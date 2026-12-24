@@ -1,0 +1,40 @@
+// ================= Daten =================
+// Fiktive Vereine in den Städten der Bundesligisten: Name, Kürzel, Niveau, Stadionplätze
+const VEREINE = [
+ ['Rot-Weiß München','MÜN',76,75000],['Schwarz-Gelb Dortmund','DOR',74,81000],['SV Rot-Schwarz Leverkusen','LEV',72,30000],
+ ['Weiß-Rot Leipzig','LEI',72,47000],['Adler Frankfurt','FRA',70,58000],['Viktoria Stuttgart','STU',69,60000],
+ ['SC Schwarzwald Freiburg','FRE',67,34000],['Grün-Weiß Bremen','BRE',66,42000],['VfR Wolfsburg','WOB',66,30000],
+ ['SC Niederrhein Mönchengladbach','MGL',66,54000],['FC Elbe Hamburg','HAM',65,57000],['TSV Kraichgau Sinsheim','SIN',65,30000],
+ ['Rheinhessen Mainz','MAI',64,33000],['1. FC Domstadt Köln','KÖL',64,50000],['SC Spree Berlin','BER',63,22000],
+ ['FC Fuggerstadt Augsburg','AUG',62,30000],['SV Hafen Hamburg','HAF',61,29000],['FC Brenz Heidenheim','HDH',60,15000]];
+const NATIONEN = { // Kürzel: [Name, Sprache, Gewicht, Namenspool]
+ GER:['Deutschland','de',58,'de'], AUT:['Österreich','de',5,'de'], SUI:['Schweiz','de',3,'de'], NED:['Niederlande','nl',3,'nl'],
+ DEN:['Dänemark','da',2,'da'], POL:['Polen','pl',3,'pl'], CRO:['Kroatien','hr',3,'hr'], SRB:['Serbien','sr',2,'sr'],
+ TUR:['Türkei','tr',4,'tr'], FRA:['Frankreich','fr',4,'fr'], SEN:['Senegal','fr',2,'wa'], CIV:['Elfenbeinküste','fr',2,'wa'],
+ BRA:['Brasilien','pt',3,'pt'], POR:['Portugal','pt',2,'pt'], ESP:['Spanien','es',2,'es'], ARG:['Argentinien','es',2,'es'],
+ ENG:['England','en',2,'en'], GHA:['Ghana','en',2,'ga'], JPN:['Japan','ja',1,'ja'], KOR:['Südkorea','ko',1,'ko']};
+const SPRACHE = {de:'Deutsch',nl:'Niederländisch',da:'Dänisch',pl:'Polnisch',hr:'Kroatisch',sr:'Serbisch',tr:'Türkisch',fr:'Französisch',pt:'Portugiesisch',es:'Spanisch',en:'Englisch',ja:'Japanisch',ko:'Koreanisch'};
+const NAMEN = { // Vornamen | Nachnamen
+ de:'Jonas Lukas Finn Leon Paul Ben Elias Noah Felix Tim Jan Nico Luca Moritz Max Tom Erik Jannik Julian Marvin Kevin Dennis Florian Simon Malte Ole Hannes Lennart Mats Till Niklas Fabian Tobias|Brandt Hoffmann Krüger Wagner Becker Schulz Meyer Fischer Weber Lange Vogel Hartmann Kuhn Arnold Lorenz Ziegler Otto Busch Seidel Brinkmann Wessels Janssen Ahrens Harms Gerdes Bruns Kramer Böhm Winkler Pohl Engel Sommer Haas Peters Jacobs Albers Heinen Berger Frank Graf Roth Schuster Gruber Huber Steiner',
+ nl:'Daan Sem Joris Ruben Stijn Bram|Bakker Visser Smit Meijer Mulder Dekker', da:'Mads Rasmus Kasper Mikkel|Nielsen Jensen Pedersen Andersen Larsen',
+ pl:'Kacper Jakub Mateusz Bartosz|Kowalski Nowak Wiśniewski Zieliński Wójcik', hr:'Luka Ivan Marko Josip|Horvat Kovačić Babić Marić Jurić',
+ sr:'Nikola Stefan Miloš Andrej|Petrović Jovanović Nikolić Marković', tr:'Emre Can Deniz Mehmet Burak Arda|Yılmaz Demir Kaya Şahin Çelik Aydın',
+ fr:'Hugo Théo Lucas Mathis Yanis|Moreau Dubois Laurent Lefèvre Girard Fontaine', wa:'Ousmane Moussa Ibrahima Cheikh Seydou|Diallo Ndiaye Sarr Koné Traoré Diop',
+ pt:'Rafael Diego Pedro Thiago Gabriel João|Santos Silva Oliveira Costa Ferreira Almeida', es:'Pablo Sergio Mateo Álvaro Nicolás|García Fernández López Romero Ruiz Herrera',
+ en:'Harry Jack Callum Ryan|Walker Clarke Hughes Turner Cooper', ga:'Kofi Kwame Samuel Emmanuel|Mensah Boateng Owusu Asante',
+ ja:'Takumi Yuto Haruto Ren|Tanaka Sato Suzuki Nakamura', ko:'Min-jun Ji-ho Seo-jun|Kim Lee Park Choi'};
+const CHARAKTER = { // Gewicht, Wirkung auf die Eingespieltheit im Mannschaftsteil, Erklärung
+ 'Führungsspieler':[10, 6,'Hält seinen Mannschaftsteil zusammen.'],
+ 'Teamplayer':[20, 3,'Fügt sich leicht ein.'],
+ 'Ruhig':[32, 0,'Unauffällig, verliert erst nach fünf Spielen auf der Bank die Geduld.'],
+ 'Ehrgeizig':[16, 0,'Entwickelt sich schneller.'],
+ 'Launisch':[11,-2,'Starke Formschwankungen.'],
+ 'Egoist':[11,-6,'Trifft gern selbst, stört aber das Zusammenspiel.']};
+const FUSS = [['rechts',68],['links',24],['beidfüßig',8]];
+const STIL_FORMATION = [['4-4-2',30],['4-3-3',22],['3-5-2',12],['4-5-1',14],['5-3-2',10],['3-4-3',12]];
+
+const TEXTE = { // Reportertexte für den Liveticker: {P} Spieler, {T} Verein, {S} Spielstand
+ tor:['TOR! {P} schiebt eiskalt ein, {S}.','Und drin ist das Ding! {P} trifft zum {S}.','Was für ein Schuss! {P} hämmert den Ball in den Winkel, {S}.','{P} steht goldrichtig und köpft ein, {S}!','Abstauber! {P} reagiert am schnellsten, {S}.','Traumkombination über drei Stationen, {P} vollendet zum {S}.','{P} lässt den Keeper ins Leere laufen und schiebt ein, {S}.'],
+ chance:['{P} zieht aus 18 Metern ab, knapp drüber!','{P} scheitert am glänzend reagierenden Torwart.','Pfosten! {P} hat den Treffer auf dem Fuß.','{P} köpft nach einer Ecke knapp vorbei.','Im letzten Moment geblockt, {P} schlägt die Hände über dem Kopf zusammen.','{P} taucht frei vor dem Tor auf, vergibt aber kläglich.','Freistoß {P}: Der Ball streicht um Zentimeter am Pfosten vorbei.','{P} mit dem Volley, der Torwart lenkt ihn über die Latte.'],
+ szene:['{T} lässt den Ball geduldig durch die eigenen Reihen laufen.','{P} gewinnt einen wichtigen Zweikampf im Mittelfeld.','Ecke für {T}, doch die Abwehr klärt souverän.','Die Fans von {T} peitschen ihre Mannschaft nach vorn.','{P} mit einem feinen Pass in die Tiefe, aber da war ein Bein dazwischen.','Hektik im Strafraum, am Ende landet der Ball im Aus.','{T} presst hoch und erzwingt einen Ballverlust.','{P} versucht es mit einem Dribbling, bleibt aber hängen.','Ruhige Phase, beide Teams belauern sich.','{P} holt einen Freistoß in guter Position heraus.','Flanke von {P}, zu weit für alle.','{T} kontert schnell, doch der letzte Pass kommt nicht an.','{P} reklamiert lautstark, der Schiedsrichter winkt ab.','Schöner Spielzug von {T}, aber im Abschluss fehlt die Präzision.']};
+

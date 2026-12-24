@@ -1,0 +1,916 @@
+// ================= Zufall und Hilfen =================
+const zufall = (a,b) => a + Math.random()*(b-a);
+const ganz = (a,b) => Math.floor(zufall(a,b+1));
+const wahl = arr => arr[Math.floor(Math.random()*arr.length)];
+const gewichtet = paare => { let r = Math.random()*paare.reduce((a,p)=>a+p[1],0); for(const p of paare){ r-=p[1]; if(r<=0) return p[0]; } return paare[0][0]; };
+const gauss = () => { let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+const begrenzt = (x,a,b) => Math.max(a,Math.min(b,x));
+function poisson(l){ const L=Math.exp(-l); let k=0,p=1; do{k++;p*=Math.random();}while(p>L); return k-1; }
+
+// ================= ENGINE START =================
+function gehaltFuer(st){ return Math.round(BALANCE.gehaltBasis*Math.pow(st/60,BALANCE.gehaltExponent)/5000)*5000; }
+
+// Persönliche Eigenschaften eines Spielers würfeln (auch für alte Spielstände)
+function profilErgaenzen(p, mitName){
+  if(p.nat===undefined) p.nat = gewichtet(Object.entries(NATIONEN).map(([k,v])=>[k,v[2]]));
+  const [, sprache, , pool] = NATIONEN[p.nat];
+  if(mitName){ const [vn, nn] = NAMEN[pool].split('|'); p.vorname = wahl(vn.split(' ')); p.name = wahl(nn.split(' ')); }
+  if(p.deutsch===undefined) p.deutsch = sprache==='de' || Math.random()<0.45;
+  if(p.charakter===undefined) p.charakter = gewichtet(Object.entries(CHARAKTER).map(([k,v])=>[k,v[0]]));
+  if(p.fuss===undefined) p.fuss = gewichtet(FUSS);
+  if(p.talent===undefined) p.talent = gewichtet([[1,15],[2,30],[3,30],[4,18],[5,7]]);
+  if(p.potenzial===undefined) p.potenzial = Math.min(95, Math.round(p.staerke + Math.max(0,27-p.alter)*p.talent*0.6 + ganz(0,3)));
+  if(p.sf===undefined){ p.sf = {}; const pass = Object.keys(SF).filter(k=>SF[k][1].includes(p.pos));
+    if(pass.length && Math.random() < 0.25 + Math.max(0,p.staerke-65)*0.015) p.sf[wahl(pass)] = Math.random() < 0.2 + Math.max(0,p.staerke-70)*0.02 ? 2 : 1; }
+  for(const [k,w] of [['form',ganz(-1,1)],['moral',0],['frische',100],['stamm',0],['bank',0],['einsaetze',0],['einsaetzeHalb',0]]) if(typeof p[k]!=='number') p[k]=w;
+  return p;
+}
+function neuerSpieler(S, pos, niv, alter, verein){
+  const st = Math.round(begrenzt(niv + gauss()*BALANCE.spielerStreuung - (alter<21?4:0), 30, 95));
+  S.naechsteId = S.naechsteId||1;
+  const p = {id:'p'+(S.naechsteId++), alter, pos, staerke:st, verein, gehalt:gehaltFuer(st), vertragBis:S.saison+ganz(0,3)};
+  return profilErgaenzen(p, true);
+}
+function stilWuerfeln(v){ v.stil = {formation:gewichtet(STIL_FORMATION), ausrichtung: v.niveau>=72 ? ganz(0,1) : v.niveau<=62 ? ganz(-1,0) : ganz(-1,1)}; tkWuerfeln(v); }
+function tkWuerfeln(v){
+  const stark = v.niveau>=70, schwach = v.niveau<=63;
+  v.stil.tk = {sw: gewichtet([['normal',30],['kurzpass',stark?35:12],['fluegel',22],['konter',schwach?35:14]]),
+    pr: gewichtet([['-1',schwach?30:12],['0',50],['1',stark?35:18]])|0, af: Math.random()<0.3?1:0, ei: Math.random()<0.15?1:0, md:null};
+}
+
+function neuesSpiel(eigenIdx){
+  const S = {format:FORMAT, stufe:'leicht', saison:SAISONSTART, spieltag:1, eigen:null, vereine:[], spieler:[], spiele:[], buchungen:[], historie:[], letzterSpieltag:null, bericht:null, naechsteId:1, nachrichten:[], live:null};
+  const nmin = Math.min(...VEREINE.map(v=>v[2])), nmax = Math.max(...VEREINE.map(v=>v[2]));
+  VEREINE.forEach(([name,kurz,niveau,plaetze],i)=>{
+    const niv = niveau + gauss()*BALANCE.vereinStreuung, rel = (niveau-nmin)/(nmax-nmin);
+    const v = {id:'v'+(i+1), name, kurz, niveau, plaetze, taktik:{ausrichtung:0},
+      ansehen:Math.round(40+rel*50), konto:Math.round((BALANCE.startkapitalMin+rel*(BALANCE.startkapitalMax-BALANCE.startkapitalMin))/50000)*50000, elf:[]};
+    stilWuerfeln(v);
+    S.vereine.push(v);
+    const plan = {TW:3,AB:7,MF:7,ST:5};
+    for(const pos in plan) for(let k=0;k<plan[pos];k++) S.spieler.push(neuerSpieler(S, pos, niv, ganz(18,34), v.id));
+  });
+  S.eigen = S.vereine[eigenIdx].id;
+  S.vereine.forEach(v=>{ v.elf = besteElf(S, v.id, v.id===S.eigen?'4-4-2':v.stil.formation, true); });
+  const m = spielerMap(S); // wer in der Startelf steht, kennt seine Nebenleute schon
+  S.vereine.forEach(v=> v.elf.forEach(id=> m[id].stamm = ganz(4,8)));
+  S.spiele = spielplan(S.vereine.map(v=>v.id));
+  S.ticketpreis = BALANCE.ticketpreis; S.angebote = []; schirisErzeugen(S);
+  marktAuffrischen(S); sponsorAngebote(S);
+  return S;
+}
+
+// Alte Spielstände um die neuen Felder ergänzen
+function migrieren(S){
+  if(S.format>=FORMAT) return S;
+  S.spieler.forEach(p=> profilErgaenzen(p,false));
+  S.vereine.forEach(v=>{ v.taktik = v.taktik||{ausrichtung:0}; v.niveau = v.niveau||65; if(!v.stil) stilWuerfeln(v); if(!v.stil.tk) tkWuerfeln(v); });
+  S.stufe = S.stufe || 'mittel';
+  if(!S.ticketpreis) S.ticketpreis = BALANCE.ticketpreis;
+  if(!S.schiris) schirisErzeugen(S);
+  if(S.live && S.live.L){ S.live.L.gelb = S.live.L.gelb||{}; S.live.L.karten = S.live.L.karten||[]; }
+  S.angebote = S.angebote||[];
+  if(!S.markt) marktAuffrischen(S);
+  if(S.sponsor===undefined) sponsorAngebote(S);
+  S.naechsteId = S.naechsteId || Math.max(...S.spieler.map(p=>+p.id.slice(1)))+1;
+  if(S.format<2) S.bericht = null;
+  if(S.bericht && S.bericht.liste) S.bericht.gezeigt = S.bericht.liste.length;
+  S.nachrichten = S.nachrichten||[];
+  if(S.live && S.live.L && S.live.L.min===undefined){ const L = S.live.L; L.min = (L.k||0)*15; L.rolle = [{},{}]; delete L.k; }
+  if(S.live && S.live.L && !S.live.L.tk){ const L = S.live.L, sp = S.spiele[S.live.i];
+    L.tk = [sp.h,sp.g].map(id=>{ const v = vereinVon(S,id); return tkVon(id===S.eigen ? taktikVon(v) : v.stil.tk); });
+    L.st = L.st || {bb:[L.min/2, L.min/2], sch:[0,0]}; }
+  S.format = FORMAT;
+  return S;
+}
+
+// Rundenturnier nach der Kreismethode, Rückrunde gespiegelt
+function spielplan(ids){
+  ids = ids.slice().sort(()=>Math.random()-0.5);
+  const n = ids.length, runden = [], t = ids.slice(1), fest = ids[0];
+  for(let r=0;r<n-1;r++){
+    const rot = t.slice(r).concat(t.slice(0,r)), erst = [fest, ...rot], paare = [];
+    for(let i=0;i<n/2;i++){
+      let h = erst[i], g = erst[n-1-i];
+      if(i===0 ? r%2===1 : i%2===1) [h,g]=[g,h];
+      paare.push([h,g]);
+    }
+    runden.push(paare);
+  }
+  const spiele = [];
+  runden.forEach((p,r)=> p.forEach(([h,g])=>{ spiele.push({t:r+1,h,g,th:null,tg:null}); spiele.push({t:r+n,h:g,g:h,th:null,tg:null}); }));
+  return spiele.sort((a,b)=>a.t-b.t);
+}
+
+const spielerVon = (S,vid) => S.spieler.filter(p=>p.verein===vid);
+const spielerMap = S => { const m={}; S.spieler.forEach(p=>m[p.id]=p); return m; };
+const vereinVon = (S,vid) => S.vereine.find(v=>v.id===vid);
+const taktikVon = v => (v.taktik = v.taktik || {ausrichtung:0});
+
+// Spielstärke heute: Grundstärke plus Form und Moral, gebremst durch fehlende Frische
+function heute(p){
+  const b = BALANCE;
+  return (p.staerke + p.form*b.formWert + p.moral*b.moralWert + (p.fuss==='beidfüßig'?b.beidfuessig:0)) * (1 - b.frischeWirkung*(1-p.frische/100));
+}
+const spricht = p => { const s = NATIONEN[p.nat][1]; return p.deutsch && s!=='de' ? [s,'de'] : [s]; };
+
+// Eingespieltheit eines Mannschaftsteils: gemeinsame Einsätze, Charaktere, Verständigung
+function teilWert(ps){
+  if(!ps.length) return {wert:0, sprache:1};
+  const basis = ps.reduce((a,p)=>a+Math.min(p.stamm,8)/8,0)/ps.length;
+  const chars = ps.reduce((a,p)=>a+CHARAKTER[p.charakter][1],0);
+  const sprachen = {}; ps.forEach(p=> spricht(p).forEach(l=> sprachen[l]=(sprachen[l]||0)+1));
+  const anteil = Math.max(...Object.values(sprachen))/ps.length;
+  return {wert:Math.round(begrenzt((35 + 65*basis + chars) * (0.75+0.25*anteil), 0, 100)), sprache:anteil};
+}
+function eingespieltheit(elf, rolle){
+  const t = {abwehr:[], mittelfeld:[], angriff:[]};
+  elf.forEach(p=> t[TEIL[(rolle&&rolle[p.id])||p.pos]].push(p));
+  return {abwehr:teilWert(t.abwehr), mittelfeld:teilWert(t.mittelfeld), angriff:teilWert(t.angriff)};
+}
+
+function besteElf(S, vid, formation, ki){
+  const [ab,mf,st] = FORMATIONEN[formation] || FORMATIONEN['4-4-2'];
+  const wert = p => heute(p) + (ki ? Math.min(p.stamm,8)*0.4 : 0);
+  const kader = spielerVon(S,vid).filter(p=>!fehltHeute(p)).sort((a,b)=>wert(b)-wert(a));
+  const nimm = (pos,k) => kader.filter(p=>p.pos===pos).slice(0,k).map(p=>p.id);
+  const elf = [...nimm('TW',1),...nimm('AB',ab),...nimm('MF',mf),...nimm('ST',st)];
+  kader.forEach(p=>{ if(elf.length<11 && !elf.includes(p.id) && (p.pos!=='TW' || !elf.some(id=>kader.find(q=>q.id===id).pos==='TW'))) elf.push(p.id); });
+  return elf;
+}
+
+function elfPruefen(S, vid){
+  const m = spielerMap(S), elf = vereinVon(S,vid).elf.map(id=>m[id]).filter(p=>p && p.verein===vid);
+  const z = {TW:0,AB:0,MF:0,ST:0}; elf.forEach(p=>z[p.pos]++);
+  return {ok: elf.length===11 && z.TW===1, anzahl:elf.length, z, formation:`${z.AB}-${z.MF}-${z.ST}`};
+}
+
+// Angriff und Abwehr einer Elf (Liste von Spieler-IDs). rolle: im Spiel umgestellte Spieler {id: Position}
+const POSNR = {TW:0, AB:1, MF:2, ST:3};
+function rollenMalus(p, r){ const d = Math.abs(POSNR[p.pos]-POSNR[r]); return d===0 ? 1 : d===1 ? 1-BALANCE.malusNachbar : 1-BALANCE.malusFremd; }
+// Tagesform eines Spielers in diesem Spiel, einmal gewürfelt
+const tfVon = (L, pid) => { L.tf = L.tf||{}; if(L.tf[pid]===undefined) L.tf[pid] = Math.round(begrenzt(gauss(),-2.5,2.5)*BALANCE.spielerTagesform*100)/100; return L.tf[pid]; };
+function werteVonIds(S, ids, m, rolle, L, md){
+  m = m || spielerMap(S); rolle = rolle || {};
+  const elf = ids.map(id=>m[id]).filter(Boolean), rol = p => rolle[p.id] || p.pos, eing = eingespieltheit(elf, rolle);
+  let A=0,D=0; const sf = {tempo:0, passspiel:0, kopfball:0, zweikampf:0, freistoss:0, reflexe:0}, k = BALANCE.spezial.stufe;
+  elf.forEach(p=>{
+    const r = rol(p), h = heute(p)*rollenMalus(p,r)*(1 - BALANCE.eingWirkung*(1-eing[TEIL[r]].wert/100))
+      *(L ? 1+tfVon(L,p.id) : 1)*(p.id===md ? BALANCE.taktik.manndeckungGegner : 1);
+    const s = x => SF[x][1].includes(r) ? sfStufe(p,x) : 0;
+    const fa = 1 + k*(s('tempo') + s('passspiel') + (r==='ST' ? s('kopfball') : 0)), fd = 1 + k*(s('zweikampf') + (r==='AB' ? s('kopfball') : 0) + 1.5*s('reflexe'));
+    A += h*fa*BALANCE.gewichtAngriff[r]; D += h*fd*BALANCE.gewichtAbwehr[r];
+    sf.tempo += s('tempo'); sf.passspiel += s('passspiel'); sf.kopfball += s('kopfball'); sf.zweikampf += s('zweikampf');
+    sf.freistoss = Math.max(sf.freistoss, s('freistoss')); sf.reflexe = Math.max(sf.reflexe, s('reflexe'));
+  });
+  return {A:A/REF_A, D:D/REF_D, elf, eing, sf};
+}
+const teamWerte = (S, vid) => werteVonIds(S, vereinVon(S,vid).elf);
+// Wirkung der eigenen Taktik T gegen die gegnerische Taktik G: Faktoren auf Angriff, Abwehr, Frischeverbrauch
+function taktikWirkung(T, G, eingAbwehr, gegnerAB, gegnerAus, sf){
+  const k = BALANCE.taktik; let a = 1, d = 1, fr = 1;
+  if(sf){ const z = BALANCE.spezial.taktik;
+    if(T.sw==='konter') a *= 1 + z*sf.tempo; if(T.sw==='kurzpass') a *= 1 + z*sf.passspiel; if(T.sw==='fluegel') a *= 1 + z*sf.kopfball; if(T.pr==1) d *= 1 + z*sf.zweikampf; }
+  if(T.sw==='konter'){ a *= 1 + k.konterJeStufe*gegnerAus + (G.pr==1 ? k.konterGegenPressing : 0); d *= k.konterAbwehr; }
+  if(T.sw==='kurzpass') a *= G.pr==1 ? k.kurzpassGegenPressing : G.pr==-1 ? k.kurzpassGegenTief : k.kurzpassGut;
+  if(T.sw==='fluegel') a *= gegnerAB<=3 ? k.fluegelGegenDreier : gegnerAB>=5 ? k.fluegelGegenFuenfer : G.pr==-1 ? k.fluegelGegenTief : k.fluegelSonst;
+  if(T.pr==1){ d *= G.sw==='kurzpass' ? k.pressingGegenKurzpass : G.sw==='konter' ? k.pressingGegenKonter : k.pressingAbwehr; fr *= k.pressingFrische; }
+  if(T.pr==-1){ d *= k.tiefAbwehr; a *= k.tiefAngriff; fr *= k.tiefFrische; }
+  if(T.af==1) d *= eingAbwehr>=k.abseitsEingespielt ? (G.sw==='konter' ? k.abseitsGegenKonter : k.abseitsGut) : k.abseitsSchlecht;
+  if(T.ei==1){ a *= k.einsatz; d *= k.einsatz; fr *= k.einsatzFrische; }
+  if(T.md) d *= k.manndeckungLuecke;
+  return {a, d, fr};
+}
+const abwehrZahl = (elf, rolle) => elf.filter(p=>((rolle&&rolle[p.id])||p.pos)==='AB').length;
+// Note 1 bis 6 aus Leistung (mit Tagesform), Toren, Ergebnis und Gegentoren
+function noteVon(p, tf, tore, diff, gegen){
+  const l = p.staerke + p.form*BALANCE.formWert + p.moral*BALANCE.moralWert;
+  const n = 3.6 - (l-66)/11 - (tf||0)*15 - tore*0.6 - begrenzt(diff,-3,3)*0.25 + ((p.pos==='TW'||p.pos==='AB') ? Math.max(0,gegen-1)*0.3 : 0);
+  return begrenzt(Math.round(n*2)/2, 1, 6);
+}
+function formationVon(elf, rolle){ const z = {TW:0,AB:0,MF:0,ST:0}; elf.forEach(p=>z[(rolle&&rolle[p.id])||p.pos]++); return `${z.AB}-${z.MF}-${z.ST}`; }
+
+function torschuetze(elf, rolle, md){
+  const w = elf.map(p=>BALANCE.torGewicht[(rolle&&rolle[p.id])||p.pos]*Math.pow(p.staerke/60,2)*(p.charakter==='Egoist'?1.5:1)*(p.id===md?0.5:1));
+  let r = Math.random()*w.reduce((a,b)=>a+b,0);
+  for(let i=0;i<elf.length;i++){ r-=w[i]; if(r<=0) return elf[i]; }
+  return elf[elf.length-1];
+}
+
+// KI-Ausrichtung: Grundhaltung nach Kräfteverhältnis und Stil, ab der 60. Minute Reaktion auf den Spielstand
+function kiAusrichtung(eigen, gegner, minute, vorsprung, stil){
+  const d = (eigen.A+eigen.D) - (gegner.A+gegner.D);
+  let a = (d>4 ? 1 : d<-4 ? -1 : 0) + (stil ? stil.ausrichtung : 0);
+  if(minute>=60 && vorsprung<0) a += minute>=75 ? 2 : 1;
+  if(minute>=60 && vorsprung>0) a -= 1;
+  if(vorsprung>=3) a = -2;
+  return begrenzt(a,-2,2);
+}
+
+// ----- Spiel: Start, Phase (1 bis 15 Minuten), Wechsel, Umstellung, Ende -----
+function spielStart(S, sp, mitTicker){
+  const b = BALANCE, vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g);
+  sp.th = 0; sp.tg = 0; sp.tore = []; sp.taktik = [];
+  const L = {min:0, f:[1+zufall(-b.tagesform,b.tagesform), 1+zufall(-b.tagesform,b.tagesform)],
+    elf:[vH.elf.slice(), vG.elf.slice()], aus:[0,0], wechsel:[0,0], gespielt:[vH.elf.slice(), vG.elf.slice()], rolle:[{},{}],
+    ticker: mitTicker ? [[0,'info','Anpfiff']] : null, st: mitTicker ? {bb:[0,0], sch:[0,0]} : null};
+  const m = spielerMap(S), W = [werteVonIds(S,L.elf[0],m), werteVonIds(S,L.elf[1],m)];
+  [vH,vG].forEach((v,s)=>{ L.aus[s] = v.id===S.eigen ? taktikVon(v).ausrichtung : kiAusrichtung(W[s],W[1-s],0,0,v.stil); });
+  L.tk = [vH,vG].map((v,s)=>{ const t = tkVon(v.id===S.eigen ? taktikVon(v) : v.stil.tk); if(t.md && !L.elf[1-s].includes(t.md)) t.md = null; return t; });
+  return L;
+}
+
+function wechseln(S, sp, L, s, raus, rein, min){
+  const i = L.elf[s].indexOf(raus);
+  if(i<0 || L.elf[s].includes(rein) || L.gespielt[s].includes(rein) || L.wechsel[s]>=BALANCE.wechselMax) return false;
+  L.elf[s][i] = rein; L.wechsel[s]++; L.gespielt[s].push(rein);
+  delete L.rolle[s][raus];
+  (sp.wechsel = sp.wechsel||[]).push([min, s, raus, rein]);
+  if(L.ticker) L.ticker.push([min, 'wechsel', s, raus, rein]);
+  return true;
+}
+
+// Umstellen auf eine andere Formation ohne Wechsel: Spieler auf fremden Positionen verlieren Stärke
+function umstellen(S, sp, L, s, formation, min){
+  const [ab,mf,st] = FORMATIONEN[formation], m = spielerMap(S);
+  const feld = L.elf[s].map(id=>m[id]).filter(p=>p.pos!=='TW' && (L.rolle[s][p.id]||p.pos)!=='TW');
+  const plaetze = {AB:ab, MF:mf, ST:st}, rolle = {}, rest = [];
+  feld.slice().sort((a,c)=>heute(c)-heute(a)).forEach(p=>{ if(plaetze[p.pos]>0){ plaetze[p.pos]--; } else rest.push(p); });
+  rest.forEach(p=>{
+    const frei = ['AB','MF','ST'].filter(r=>plaetze[r]>0).sort((x,y)=>Math.abs(POSNR[x]-POSNR[p.pos])-Math.abs(POSNR[y]-POSNR[p.pos]))[0];
+    if(frei){ plaetze[frei]--; rolle[p.id] = frei; }
+  });
+  L.rolle[s] = rolle;
+  if(L.ticker) L.ticker.push([min,'formation',s,formation]);
+}
+
+// KI wechselt ab der 60. Minute müde Spieler; liegt sie hinten, kommt ein zusätzlicher Stürmer
+function kiWechsel(S, sp, L, s, min, m, vorsprung){
+  const vid = s ? sp.g : sp.h;
+  const bank = spielerVon(S,vid).filter(p=>!L.elf[s].includes(p.id) && !L.gespielt[s].includes(p.id) && einsatzbereit(S,p));
+  if(vorsprung<0 && min>=60 && !L.kiSturm){
+    const st = bank.filter(q=>q.pos==='ST').sort((a,b)=>heute(b)-heute(a))[0];
+    const raus = L.elf[s].map(id=>m[id]).filter(p=>p.pos==='AB'||p.pos==='MF').sort((a,b)=>heute(a)-heute(b))[0];
+    if(st && raus && wechseln(S, sp, L, s, raus.id, st.id, min)){ L.kiSturm = 1; bank.splice(bank.indexOf(st),1); }
+  }
+  const muede = L.elf[s].map(id=>m[id]).filter(p=>p.frische<55).sort((a,b)=>a.frische-b.frische).slice(0,2);
+  muede.forEach(p=>{
+    const ers = bank.filter(q=>q.pos===p.pos && heute(q)>heute(p)).sort((a,b)=>heute(b)-heute(a))[0];
+    if(ers && wechseln(S, sp, L, s, p.id, ers.id, min)) bank.splice(bank.indexOf(ers),1);
+  });
+}
+
+// Eine Phase von L.min bis bis (KI-Spiele in 15er-Schritten, das eigene Spiel Minute für Minute)
+function phase(S, sp, L, bis){
+  const b = BALANCE, von = L.min, len = bis-von, anteil = len/90, m = spielerMap(S);
+  const ids = [sp.h, sp.g], vs = ids.map(id=>vereinVon(S,id));
+  if(von>0 && von%15===0) for(let s=0;s<2;s++){
+    if(ids[s]===S.eigen) continue;
+    const vor = s ? sp.tg-sp.th : sp.th-sp.tg;
+    if(von>=60) kiWechsel(S, sp, L, s, von, m, vor);
+    const W = [werteVonIds(S,L.elf[0],m,L.rolle[0]), werteVonIds(S,L.elf[1],m,L.rolle[1])];
+    const a = kiAusrichtung(W[s], W[1-s], von, vor, vs[s].stil);
+    if(a!==L.aus[s]){ L.aus[s] = a; sp.taktik.push([von,s,a]); if(L.ticker) L.ticker.push([von,'taktik',s,a]); }
+    if(von>=75 && vor<0 && L.tk[s].pr!=1){ L.tk[s].pr = 1; L.tk[s].ei = 1; if(L.ticker) L.ticker.push([von,'tk',s,'presst jetzt hoch und erhöht den Einsatz']); }
+    else if(von>=75 && vor>0 && L.tk[s].pr!=-1){ L.tk[s].pr = -1; if(L.ticker) L.ticker.push([von,'tk',s,'zieht sich zurück und verteidigt den Vorsprung']); }
+  }
+  if(!L.tk) L.tk = [tkVon(vs[0].id===S.eigen ? taktikVon(vs[0]) : vs[0].stil.tk), tkVon(vs[1].id===S.eigen ? taktikVon(vs[1]) : vs[1].stil.tk)];
+  const H = werteVonIds(S,L.elf[0],m,L.rolle[0],L,L.tk[1].md), G = werteVonIds(S,L.elf[1],m,L.rolle[1],L,L.tk[0].md);
+  const [hA,hD] = b.ausrichtung[L.aus[0]], [gA,gD] = b.ausrichtung[L.aus[1]];
+  const tH = taktikWirkung(L.tk[0], L.tk[1], H.eing.abwehr.wert, abwehrZahl(G.elf,L.rolle[1]), L.aus[1], H.sf);
+  const tG = taktikWirkung(L.tk[1], L.tk[0], G.eing.abwehr.wert, abwehrZahl(H.elf,L.rolle[0]), L.aus[0], G.sf);
+  tH.a *= 1 + b.spezial.freistoss*H.sf.freistoss; tG.a *= 1 + b.spezial.freistoss*G.sf.freistoss;
+  const tw = S.tw || {sp:0, at:0}, stufe = (b.schwierigkeit[S.stufe||'mittel']||1)*(1 + b.training.spielformBonus*tw.sp), kH = ids[0]===S.eigen ? stufe : 1, kG = ids[1]===S.eigen ? stufe : 1;
+  const xH = b.torBasis*anteil*Math.pow((H.A*L.f[0]*hA*tH.a*kH)/(G.D*L.f[1]*gD*tG.d*kG), b.staerkeExponent)*b.heimvorteil;
+  const xG = b.torBasis*anteil*Math.pow((G.A*L.f[1]*gA*tG.a*kG)/(H.D*L.f[0]*hD*tH.d*kH), b.staerkeExponent)/b.heimvorteil*0.98;
+  const ev = [], minute = () => ganz(von+1, bis);
+  [[xH,H,0],[xG,G,1]].forEach(([x,W,s])=>{
+    const md = L.tk[1-s].md, tore = poisson(x);
+    for(let i=0;i<tore;i++) ev.push([minute(), 'tor', s, torschuetze(W.elf,L.rolle[s],md).id, ganz(0,TEXTE.tor.length-1)]);
+    if(L.ticker){
+      const ch = poisson(x*b.chancenFaktor);
+      for(let i=0;i<ch;i++) ev.push([minute(), 'chance', s, torschuetze(W.elf,L.rolle[s],md).id, ganz(0,TEXTE.chance.length-1)]);
+      if(L.st) L.st.sch[s] += tore + ch;
+    }
+  });
+  if(L.st){ const p0 = begrenzt(0.5 + 0.5*(xH/(xH+xG)-0.5) + BALLBESITZ[L.tk[0].sw] - BALLBESITZ[L.tk[1].sw] + 0.03*(L.tk[0].pr-L.tk[1].pr) + zufall(-0.12,0.12), 0.25, 0.75);
+    L.st.bb[0] += p0*len; L.st.bb[1] += (1-p0)*len;
+    L.st.xg = L.st.xg || [0,0]; L.st.xg[0] += xH; L.st.xg[1] += xG;
+    // grobe Heatmap: 3 Drittel (hinten, Mitte, vorn) mal 3 Bahnen, aus Überlegenheit, Ballbesitz, Taktik
+    const hm = L.st.hm || (L.st.hm = [[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0]]), seite = L.seite || (L.seite = [zufall(-0.07,0.07), zufall(-0.07,0.07)]);
+    [[xH/(xH+xG), p0, 0], [xG/(xH+xG), 1-p0, 1]].forEach(([d, bb, s])=>{
+      const T = L.tk[s], ver = 0.06*T.pr + 0.03*L.aus[s];
+      const vorn = begrenzt(0.15+0.35*d+ver, 0.08, 0.6), hinten = begrenzt(0.15+0.35*(1-d)-ver, 0.08, 0.6), bahn = BAHNEN[T.sw];
+      const bahnen = [bahn[0]+seite[s], bahn[1], bahn[2]-seite[s]];
+      [hinten, 1-vorn-hinten, vorn].forEach((w,dr)=> bahnen.forEach((x,ln)=> hm[s][dr*3+ln] += w*x*bb*len*zufall(0.8,1.2)));
+    }); }
+  // Spielszenen für die Stimmung: die überlegene Seite hat öfter den Ball
+  if(L.ticker && H.elf.length && G.elf.length && Math.random() < b.szenenRate*len){
+    const s = Math.random() < xH/(xH+xG) ? 0 : 1, W = s ? G : H;
+    const n = TEXTE.szene.length; L.sz = ((L.sz ?? -1) + ganz(1,n-1) + n) % n; // nie zweimal dieselbe Szene hintereinander
+    ev.push([minute(), 'szene', s, wahl(W.elf).id, L.sz]);
+  }
+  // Karten und Verletzungen: mehr bei strengem Schiri, hohem Einsatz und hohem Pressing
+  const sr = schiriVon(S, sp), streng = 0.6 + 0.2*(sr.strenge-1);
+  L.gelb = L.gelb||{}; L.karten = L.karten||[];
+  [H,G].forEach((W,s)=>{
+    const T = L.tk[s], hinten = (s ? sp.tg-sp.th : sp.th-sp.tg) < 0 ? 1.1 : 1;
+    const fk = streng*(T.ei==1?b.einsatzKarten:1)*(T.pr==1?b.pressingKarten:1)*hinten, fv = (T.ei==1?b.einsatzVerletzung:1)*(T.pr==1?b.pressingVerletzung:1);
+    const wk = W.elf.map(p=>[p, KARTEN_GEWICHT[(L.rolle[s]&&L.rolle[s][p.id])||p.pos]*(KARTEN_CHARAKTER[p.charakter]||1)]);
+    const wv = W.elf.map(p=>[p, (p.frische<50?2:1)*(p.alter>=31?1.3:1)]);
+    for(let i=poisson(b.gelbRate*anteil*fk); i>0; i--) ev.push([minute(), 'karte', s, gewichtet(wk).id, 'g']);
+    for(let i=poisson(b.rotRate*anteil*fk); i>0; i--) ev.push([minute(), 'karte', s, gewichtet(wk).id, 'r']);
+    for(let i=poisson(b.verletzungRate*anteil*fv); i>0; i--) ev.push([minute(), 'verl', s, gewichtet(wv).id, gewichtet([[1,40],[2,25],[3,15],[4,8],[6,7],[10,4],[16,1]])]);
+  });
+  if(Math.random() < b.schiriElfer*(5-sr.kompetenz)*len){ const s = Math.random()<0.6 ? 0 : 1; const sch = torschuetze((s?G:H).elf, L.rolle[s]), tw = (s?H:G).sf.reflexe; ev.push([minute(), 'elfer', s, sch.id, Math.random() < 0.76 + b.spezial.elfer*sfStufe(sch,'freistoss') - b.spezial.reflexe*tw ? 1 : 0]); }
+  const eigenSeite = ids[0]===S.eigen ? 0 : ids[1]===S.eigen ? 1 : -1, m2 = spielerMap(S), nm = p => `${p.vorname} ${p.name}`;
+  ev.sort((a,c)=>a[0]-c[0]).forEach(e=>{
+    const s = e[2], pid = e[3];
+    if(e[1]==='tor' && Math.random() < b.schiriFehler*(5-sr.kompetenz)) e[1] = 'aberkannt';
+    if(e[1]==='tor' || (e[1]==='elfer' && e[4])){ s ? sp.tg++ : sp.th++; sp.tore.push([e[0], pid, s]); e.push(sp.th, sp.tg); }
+    if(e[1]==='karte'){
+      if(!L.elf[s].includes(pid)) return;
+      if(e[4]==='g' && L.gelb[pid]){ if(Math.random()<0.7) return; e[4] = 'gr'; } // Vorbelastete halten sich meist zurück
+      if(e[4]==='g') L.gelb[pid] = 1;
+      else { L.elf[s] = L.elf[s].filter(id=>id!==pid); if(L.ticker && s===eigenSeite) L.halt = `${e[4]==='r'?'Rot':'Gelb-Rot'} für ${nm(m2[pid])}. Ihr spielt zu zehnt.`; }
+      L.karten.push([e[0], pid, s, e[4]]);
+    }
+    if(e[1]==='verl'){
+      if(!L.elf[s].includes(pid)) return;
+      const p = m2[pid]; p.verl = e[4];
+      if(L.ticker) L.ticker.push(e);
+      const ers = spielerVon(S, ids[s]).filter(q=>q.pos===p.pos && !L.elf[s].includes(q.id) && !L.gespielt[s].includes(q.id) && einsatzbereit(S,q)).sort((a,c)=>heute(c)-heute(a))[0];
+      if(!(ers && wechseln(S, sp, L, s, pid, ers.id, e[0]))) L.elf[s] = L.elf[s].filter(id=>id!==pid);
+      if(s===eigenSeite){ S.nachrichten.push({t:S.spieltag, text:`${nm(p)} hat sich verletzt und fällt ${e[4]===1?'ein Spiel':e[4]+' Spiele'} aus.`});
+        if(L.ticker) L.halt = `${nm(p)} ist verletzt${ers?`, ${nm(ers)} ist für ihn gekommen`:''}.`; }
+      return;
+    }
+    if(L.ticker) L.ticker.push(e);
+  });
+  [[H,tH,0],[G,tG,1]].forEach(([W,t,s])=>{ const kon = ids[s]===S.eigen ? 1 - b.training.kondition*tw.at : 1;
+    W.elf.forEach(p=>{ p.frische = Math.max(0, p.frische - (b.frischeKosten + (p.alter>=31?2:0))*t.fr*kon*anteil); }); });
+  L.min = bis;
+  if(L.ticker && bis===45) L.ticker.push([45,'info','Halbzeit']);
+  if(L.ticker && bis===90) L.ticker.push([90,'info','Abpfiff']);
+}
+
+function spielEnde(S, sp, L){
+  const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g);
+  sp.tore.sort((x,y)=>x[0]-y[0]);
+  const platz = tabelle(S).findIndex(r=>r.id===sp.h)+1;
+  const preis = sp.h===S.eigen ? (S.ticketpreis||BALANCE.ticketpreis) : BALANCE.ticketpreis;
+  const ausl = (0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>=15?-0.08:0) + zufall(-0.05,0.05))*Math.pow(BALANCE.ticketpreis/preis, BALANCE.preisElastizitaet);
+  sp.z = Math.round(vH.plaetze*begrenzt(ausl,0.3,1)/10)*10;
+  if(L.ticker) sp.ticker = L.ticker.filter(e=>e[1]!=='chance' && e[1]!=='szene');
+  if(L.st){ sp.stat = [Math.round(L.st.bb[0]/90*100), L.st.sch[0], L.st.sch[1], Math.round((L.st.xg||[0,0])[0]*100), Math.round((L.st.xg||[0,0])[1]*100)];
+    if(L.st.hm) sp.hm = L.st.hm.map(r=>r.map(x=>Math.round(x*10))); }
+  const m = spielerMap(S), noten = [];
+  [0,1].forEach(s=>{
+    const diff = s ? sp.tg-sp.th : sp.th-sp.tg, gegen = s ? sp.th : sp.tg;
+    L.gespielt[s].forEach(pid=>{ const p = m[pid]; if(!p) return;
+      const tore = sp.tore.filter(x=>x[1]===pid).length, n = noteVon(p, L.tf&&L.tf[pid], tore, diff, gegen);
+      const sn = p.sn || (p.sn = [0,0,0]); sn[0]++; sn[1] += tore; sn[2] += n*2;
+      if(L.ticker && (s ? sp.g : sp.h)===S.eigen) noten.push([pid, n]);
+    });
+  });
+  if(noten.length) sp.noten = noten;
+  (L.karten||[]).forEach(([min, pid, s, typ])=>{ const p = m[pid]; if(!p) return; const eigen = p.verein===S.eigen, nm = `${p.vorname} ${p.name}`;
+    if(typ==='g'){ p.gelb = (p.gelb||0)+1; if(p.gelb % BALANCE.gelbSperre === 0){ p.sperre = (p.sperre||0)+1; if(eigen) S.nachrichten.push({t:S.spieltag, text:`${nm} sieht seine ${p.gelb}. Gelbe Karte und ist im nächsten Spiel gesperrt.`}); } }
+    else { const n = typ==='r' ? BALANCE.rotSperre : BALANCE.gelbRotSperre; p.sperre = (p.sperre||0)+n;
+      if(eigen) S.nachrichten.push({t:S.spieltag, text:`${nm} ist nach ${typ==='r'?'der Roten':'Gelb-Rot'} für ${n===1?'ein Spiel':n+' Spiele'} gesperrt.`}); }
+  });
+  if(L.ticker) sp.karten = (L.karten||[]).length;
+  nachSpiel(S, sp.h, sp.th-sp.tg, L.gespielt[0]);
+  nachSpiel(S, sp.g, sp.tg-sp.th, L.gespielt[1]);
+}
+
+function spielBerechnen(S, sp){
+  const L = spielStart(S, sp, false);
+  while(L.min<90) phase(S, sp, L, L.min+15);
+  spielEnde(S, sp, L);
+}
+// Form, Moral und Stammplatz nach dem Spiel, mit Nachrichten für den eigenen Verein
+function nachSpiel(S, vid, diff, gespielt){
+  const res = Math.sign(diff), dabei = new Set(gespielt), kader = spielerVon(S,vid), eigen = vid===S.eigen;
+  const schnitt = kader.reduce((a,p)=>a+p.staerke,0)/kader.length;
+  const msg = t => { if(eigen) S.nachrichten.push({t:S.spieltag, text:t}); };
+  const name = p => `${p.vorname} ${p.name}`;
+  let moralAuf = 0, moralAb = 0;
+  kader.forEach(p=>{
+    const fVor = p.form;
+    if(dabei.has(p.id)){
+      p.frische = Math.round(p.frische);
+      p.stamm = Math.min(10, p.stamm+1); p.bank = 0; p.einsaetze++; p.einsaetzeHalb++;
+      const r = Math.random() - res*0.15, schritt = p.charakter==='Launisch' ? 2 : 1;
+      if(r<0.3) p.form += schritt; else if(r>0.7) p.form -= schritt;
+      if(res>0 && Math.random()<0.4 && p.moral<3){ p.moral++; moralAuf++; }
+      else if(res<0 && Math.random()<0.35 && p.moral>-3){ p.moral--; moralAb++; }
+      else if(p.moral!==0 && Math.random()<0.15) p.moral -= Math.sign(p.moral);
+      p.form = begrenzt(p.form,-3,3);
+      if(p.form!==fVor && (p.form===3 || p.form===-3 || Math.abs(p.form-fVor)>=2))
+        msg(p.form>fVor ? `${name(p)} ist ${p.form===3?'in Topform':'deutlich formverbessert'} (Form ${vz(p.form)}).` : `${name(p)} ${p.form<0?'steckt im Formtief':'lässt in der Form nach'} (Form ${vz(p.form)})${p.charakter==='Launisch'?', typisch für einen launischen Spieler':''}.`);
+    } else {
+      p.stamm = Math.max(0, p.stamm-2); p.bank++;
+      if(p.form!==0 && Math.random()<0.3) p.form -= Math.sign(p.form);
+      const geduld = p.charakter==='Ruhig' ? 5 : 3;
+      if(p.bank>=geduld && p.staerke>=schnitt && (p.bank-geduld)%2===0 && p.moral>-3){
+        p.moral--; msg(`${name(p)} ist unzufrieden: seit ${p.bank} Spielen nicht eingesetzt (Moral ${MORAL[p.moral]}). Ein Einsatz hebt die Stimmung.`);
+      } else if(p.moral!==0 && Math.random()<0.15) p.moral -= Math.sign(p.moral);
+    }
+    p.moral = begrenzt(p.moral,-3,3);
+  });
+  if(moralAuf) msg(`Nach dem Sieg steigt bei ${moralAuf} Spielern die Moral.`);
+  if(moralAb) msg(`Nach der Niederlage sinkt bei ${moralAb} Spielern die Moral.`);
+}
+
+// Auf- und Abwertungsrunde (Winterpause und Saisonende): alle eigenen Spieler in Kaderreihenfolge
+function aufAbwertung(S, titel){
+  const liste = [], ord = {TW:0,AB:1,MF:2,ST:3};
+  S.spieler.forEach(p=>{
+    const a = p.alter;
+    let d = a<=21 ? 2 : a<=24 ? 1 : a<=29 ? 0 : a<=32 ? -1 : -2.5;
+    if(a<27) d += (p.talent-3)*0.8;
+    if(p.charakter==='Ehrgeizig') d += 0.7;
+    if(a<29 && p.einsaetzeHalb>=10) d += 0.8;
+    if(a<29 && p.einsaetzeHalb<=2) d -= 0.5;
+    if(p.tp){ d += p.tp*BALANCE.training.entwicklung*(a<=24 ? 1.3 : a>=30 ? 0.6 : 1); p.tp = 0; }
+    d += gauss()*1.3;
+    let n = Math.round(p.staerke + d);
+    if(n>p.staerke) n = Math.min(n, Math.max(p.staerke, p.potenzial));
+    n = begrenzt(n,30,95);
+    if(p.verein===S.eigen) liste.push([p.id,p.staerke,n,ord[p.pos]]);
+    p.staerke = n; p.einsaetzeHalb = 0;
+  });
+  liste.sort((x,y)=>x[3]-y[3] || y[1]-x[1]);
+  S.bericht = {titel, liste:liste.map(x=>x.slice(0,3)), neu:true, gezeigt:0};
+}
+
+// Trainingswoche des eigenen Vereins: fünf Einheiten, Wirkung vor dem Spieltag
+function trainingAnwenden(S){
+  const T = S.training || (S.training = {plan:['erholung','spielform','athletik','spezial','erholung'], sf:'tempo'}), b = BALANCE.training, t = S.spieltag;
+  const st = stabVon(S).training, tf = 1 + BALANCE.stab.trainerBonus*st;
+  if(st && S.stab.auto){ const v = planVorschlag(S); T.plan = v.plan; T.sf = v.sf; S.nachrichten.push({t, text:`${STAB.training.namen[st-1]} hat die Woche geplant: ${v.plan.map(e=>EINHEIT[e]).join(', ')}.`}); }
+  const z = {}; T.plan.forEach(e=>z[e]=(z[e]||0)+1);
+  const kader = spielerVon(S,S.eigen), elf = vereinVon(S,S.eigen).elf, auf = [], verl = [];
+  let fr = 0; for(const e in z) fr += (b[e]||0)*z[e];
+  kader.forEach(p=>{
+    if(p.verl>0){ p.frische = Math.min(100, p.frische + b.erholung); return; }
+    p.frische = begrenzt(Math.round(p.frische + fr), 0, 100);
+    if(z.spielform && elf.includes(p.id)) p.stamm = Math.min(10, p.stamm + b.stamm*z.spielform);
+    if(z.athletik){ p.tp = (p.tp||0) + z.athletik*(0.15 + p.talent*0.05)*tf;
+      if(Math.random() < b.verletzung*z.athletik*(1-BALANCE.stab.trainerSchutz*st)){ p.verl = gewichtet([[1,70],[2,25],[3,5]]); verl.push(p); } }
+    if(z.frei && p.moral<3 && Math.random() < 0.12*z.frei) p.moral++;
+    if(z.spezial && SF[T.sf][1].includes(p.pos)){
+      const st = sfStufe(p,T.sf); if(st>=3) return;
+      p.sfp = p.sfp || {}; p.sfp[T.sf] = (p.sfp[T.sf]||0) + z.spezial*(0.5 + p.talent*0.25)*(p.charakter==='Ehrgeizig'?1.3:1)*(p.alter>=31?0.6:1)*tf;
+      if(p.sfp[T.sf] >= BALANCE.spezial.schwelle*(st+1)){ p.sfp[T.sf] = 0; p.sf = p.sf||{}; p.sf[T.sf] = st+1; auf.push(p); }
+    }
+  });
+  auf.forEach(p=> S.nachrichten.push({t, text:`Training: ${p.vorname} ${p.name} verbessert ${SF[T.sf][0]} auf Stufe ${p.sf[T.sf]}.`}));
+  verl.forEach(p=> S.nachrichten.push({t, text:`Training: ${p.vorname} ${p.name} hat sich bei der Athletik leicht verletzt und fällt ${p.verl===1?'ein Spiel':p.verl+' Spiele'} aus.`}));
+  S.gespraeche = 0;
+  S.tw = {sp: z.spielform||0, at: z.athletik||0};
+}
+// ----- Assistenten -----
+// Trainingsassistent: Wochenplan nach Frische, Eingespieltheit, Stimmung und Spezialfähigkeiten (je Stufe gründlicher)
+function planVorschlag(S){
+  const st = Math.max(1, stabVon(S).training), v = vereinVon(S,S.eigen), kader = spielerVon(S,S.eigen), m = spielerMap(S);
+  const elf = v.elf.map(id=>m[id]).filter(Boolean), gruende = [];
+  const fr = elf.reduce((a,p)=>a+p.frische,0)/Math.max(1,elf.length), stamm = elf.reduce((a,p)=>a+p.stamm,0)/Math.max(1,elf.length);
+  let plan;
+  if(fr<65){ plan = ['erholung','spielform','erholung','spezial','erholung']; gruende.push(`Die Elf ist müde (Frische ${Math.round(fr)}), deshalb viel Erholung.`); }
+  else if(fr<82){ plan = ['erholung','spielform','athletik','spezial','erholung']; gruende.push(`Frische ${Math.round(fr)}: ausgewogene Woche.`); }
+  else { plan = ['spielform','athletik','spezial','athletik','erholung']; gruende.push(`Die Elf ist frisch (${Math.round(fr)}), Zeit für Athletik und Entwicklung.`); }
+  if(st>=2 && stamm<4 && !plan.slice(0,4).every(e=>e==='spielform')){ const i = plan.indexOf('spezial'); if(i>=0) plan[i] = 'spielform'; gruende.push('Die Elf ist wenig eingespielt, eine zweite Spielform hilft.'); }
+  const sauer = kader.filter(p=>p.moral<0).length;
+  if(st>=3 && sauer>=3){ plan[plan.lastIndexOf('erholung')>0 ? plan.lastIndexOf('erholung') : 4] = 'frei'; gruende.push(`${sauer} Spieler sind schlecht gelaunt, ein freier Tag hebt die Stimmung.`); }
+  let sf = (S.training||{}).sf || 'tempo';
+  if(st>=2){ let best = -1; for(const k in SF){ const w = elf.filter(p=>SF[k][1].includes(p.pos) && sfStufe(p,k)<3).reduce((a,p)=>a + 1 + ((p.sfp||{})[k]||0)/(BALANCE.spezial.schwelle*(sfStufe(p,k)+1)) + p.talent*0.1, 0); if(w>best){ best = w; sf = k; } }
+    if(plan.includes('spezial')) gruende.push(`Spezialtraining ${SF[sf][0]}: Davon profitieren die meisten Stammspieler.`); }
+  return {plan, sf, gruende};
+}
+// Scout: probiert Taktiken gegen den nächsten Gegner durch und empfiehlt die beste
+function scoutEmpfehlung(S){
+  const st = stabVon(S).scout; if(st<2) return null;
+  const ich = vereinVon(S,S.eigen), T = taktikVon(ich), alt = JSON.parse(JSON.stringify(T));
+  const wert = r => r.prognose[0] - r.prognose[2];
+  const jetzt = gegnerBericht(S); if(!jetzt) return null;
+  let best = null;
+  const mds = st>=3 ? [null, ...jetzt.G.elf.filter(p=>p.pos!=='TW').sort((a,c)=>heute(c)-heute(a)).slice(0,2).map(p=>p.id)] : [alt.md||null];
+  for(const sw of Object.keys(TAKTIK.sw)) for(const pr of [-1,0,1]) for(const aus of [-2,-1,0,1,2]) for(const af of (st>=3?[0,1]:[alt.af||0])) for(const ei of (st>=3?[0,1]:[alt.ei||0])) for(const md of mds){
+    Object.assign(T, {sw, pr, af, ei, md, ausrichtung:aus});
+    const r = gegnerBericht(S), w = wert(r) - (ei?0.015:0) - (pr===1?0.01:0) - Math.abs(aus)*0.003;
+    if(!best || w>best.w) best = {w, tk:{sw, pr, af, ei, md, ausrichtung:aus}, prog:r.prognose};
+  }
+  Object.keys(T).forEach(k=>delete T[k]); Object.assign(T, alt);
+  return {...best, progJetzt:jetzt.prognose};
+}
+// Scout: Transfertipps, beste Verstärkung je Euro im Rahmen des freien Geldes
+function transferTipps(S){
+  const st = stabVon(S).scout; if(!st) return [];
+  const kader = spielerVon(S,S.eigen), plaetze = {TW:1,AB:4,MF:4,ST:2}, frei = freiesGeld(S);
+  return (S.markt||[]).map(e=>{ const p = S.spieler.find(x=>x.id===e.id); if(!p || p.verein===S.eigen || e.preis>frei || (e.vh && e.vh.phase==='aus')) return null;
+    const ps = kader.filter(q=>q.pos===p.pos).map(q=>q.staerke).sort((a,c)=>c-a), ref = ps[plaetze[p.pos]-1] ?? 30;
+    const plus = p.staerke-ref + (st>=3 ? Math.max(0,p.potenzial-p.staerke)*0.3 : 0);
+    return plus>0 ? {e, p, plus, w:plus/(e.preis/1e6+0.5)} : null; }).filter(Boolean).sort((a,c)=>c.w-a.w).slice(0, st+1);
+}
+// Spielergespräche: höchstens BALANCE.gespraeche je Woche
+function gespraech(S, pid, art, jahre, gehalt){
+  const p = S.spieler.find(x=>x.id===pid), nm = p ? `${p.vorname} ${p.name}` : '';
+  if(!p || p.verein!==S.eigen) return 'Spieler nicht gefunden.';
+  if((S.gespraeche||0) >= BALANCE.gespraeche) return `Diese Woche sind schon ${BALANCE.gespraeche} Gespräche geführt. Nach dem nächsten Spieltag wieder.`;
+  if(S.live) return 'Während des Spiels geht das nicht.';
+  S.gespraeche = (S.gespraeche||0) + 1;
+  if(art==='loben'){ const ok = Math.random() < (p.moral>=2 ? 0.3 : 0.65) * (p.charakter==='Egoist' ? 1.2 : 1);
+    if(ok){ p.moral = Math.min(3, p.moral+1); return `${nm} freut sich über das Lob. Moral jetzt ${MORAL[p.moral]}.`; } return `${nm} nimmt das Lob zur Kenntnis.`; }
+  if(art==='kritik'){ const r = Math.random(), gut = p.charakter==='Ehrgeizig' || p.charakter==='Führungsspieler' ? 0.6 : 0.35;
+    if(r < gut){ p.form = Math.min(3, p.form+1); return `${nm} nimmt die Kritik an und will es zeigen (Form ${vz(p.form)}).`; }
+    if(r < gut+0.35){ p.moral = Math.max(-3, p.moral-1); return `${nm} ist beleidigt (Moral ${MORAL[p.moral]}).`; } return `${nm} hört zu, ohne Reaktion.`; }
+  if(art==='einsatz'){ p.moral = Math.min(3, p.moral+2); p.versprechen = S.spieltag; return `${nm} ist erleichtert. Er rechnet fest damit, am ${S.spieltag}. Spieltag zu spielen.`; }
+  if(art==='vertrag'){
+    const forderung = vertragForderung(S,p), wille = begrenzt(0.6 + p.moral*0.08 - (p.bank>=3?0.15:0) + (gehalt/forderung-1)*1.8 + (p.alter>=29 ? (jahre-2)*0.06 : p.alter<=23 ? -Math.max(0,jahre-3)*0.05 : 0), 0.03, 0.97);
+    if(Math.random() < wille){ p.vertragBis = S.saison + jahre; p.gehalt = gehalt; return `${nm} verlängert bis ${p.vertragBis} für ${(gehalt/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.`; }
+    return `${nm} lehnt ab. ${gehalt<forderung ? `Er möchte etwa ${(forderung/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.` : 'Er will sich noch nicht festlegen, vielleicht hilft eine andere Laufzeit oder bessere Stimmung.'}`;
+  }
+  return '';
+}
+const vertragForderung = (S, p) => Math.round(gehaltFuer(p.staerke)*(1.1 - p.moral*0.04 + (p.einsaetzeHalb>=8?0.1:0))/5000)*5000;
+// Versprochene Einsätze prüfen
+function versprechenPruefen(S, gespielt){
+  spielerVon(S,S.eigen).forEach(p=>{ if(p.versprechen && p.versprechen<=S.spieltag){ if(!gespielt.includes(p.id)){ p.moral = Math.max(-3, p.moral-3);
+    S.nachrichten.push({t:S.spieltag, text:`${p.vorname} ${p.name} ist enttäuscht: Der versprochene Einsatz blieb aus (Moral ${MORAL[p.moral]}).`}); } p.versprechen = null; } });
+}
+
+// Spieltag: alle fremden Spiele sofort, das eigene Spiel als Liveticker
+// Erster Start: die Trainingswoche läuft, danach hält das Spiel vor dem Anpfiff an (nur einmal je Spieltag)
+function wocheSpielen(S){
+  if(S.spieltag>SPIELTAGE || S.live || (S.woche && S.woche.t===S.spieltag)) return S.woche;
+  const t = S.spieltag, vorher = S.nachrichten.length;
+  trainingAnwenden(S);
+  const texte = S.nachrichten.slice(vorher).map(n=>n.text), kader = spielerVon(S,S.eigen).filter(p=>!fehltHeute(p)), nm = p => `${p.vorname} ${p.name}`;
+  const ev = (chance, wer, f) => { if(Math.random()<chance && wer.length){ const p = wahl(wer), x = f(p); if(x){ texte.push(x); S.nachrichten.push({t, text:x}); } } };
+  ev(0.15, kader, p=>{ p.frische = Math.max(0, p.frische-15); return `${nm(p)} ist erkältet und angeschlagen (Frische ${Math.round(p.frische)}).`; });
+  ev(0.06, kader, p=>{ p.verl = 1; return `${nm(p)} hat sich beim Freizeitkick am Knöchel verletzt und fällt für das Spiel aus.`; });
+  ev(0.12, kader.filter(p=>p.form<3), p=>{ p.form++; return `${nm(p)} glänzt im Training (Form ${vz(p.form)}).`; });
+  ev(0.08, kader.filter(p=>['Launisch','Egoist'].includes(p.charakter) && p.form>-3), p=>{ p.form--; return `${nm(p)} kommt zu spät zum Training und wirkt lustlos (Form ${vz(p.form)}).`; });
+  S.woche = {t, texte};
+  return S.woche;
+}
+function spieltagStarten(S){
+  if(S.spieltag>SPIELTAGE || S.live) return null;
+  wocheSpielen(S);
+  const t = S.spieltag, eigen = vereinVon(S,S.eigen), m = spielerMap(S);
+  let aufgefuellt = false;
+  const ersetzt = [];
+  eigen.elf = eigen.elf.map(id=>{ const p = m[id]; if(!p || !fehltHeute(p)) return id;
+    const ers = spielerVon(S,S.eigen).filter(q=>q.pos===p.pos && !fehltHeute(q) && !eigen.elf.includes(q.id)).sort((a,c)=>heute(c)-heute(a))[0];
+    ersetzt.push(`${p.vorname} ${p.name} fehlt (${p.sperre>0?'gesperrt':'verletzt'})${ers?`, für ihn spielt ${ers.vorname} ${ers.name}`:''}.`);
+    return ers ? ers.id : null; }).filter(Boolean);
+  if(!elfPruefen(S,S.eigen).ok){ eigen.elf = besteElf(S,S.eigen,'4-4-2'); aufgefuellt = true; }
+  S.vereine.forEach(v=>{ if(v.id!==S.eigen) v.elf = besteElf(S,v.id,v.stil.formation,true); });
+  S.nachrichten = S.nachrichten.filter(n=>n.t>=t-2);
+  ersetzt.forEach(x=> S.nachrichten.push({t, text:x}));
+  // Wer heute fehlt, sitzt diesen Spieltag ab
+  S.spieler.forEach(p=>{ if(fehltHeute(p)){ p.fehlt = S.saison*100+t; if(p.sperre>0) p.sperre--; if(p.verl>0) p.verl--; } });
+  S.spiele.forEach((sp,i)=>{
+    if(sp.t!==t) return;
+    if(sp.h===S.eigen || sp.g===S.eigen) S.live = {i, L:spielStart(S, sp, true)};
+    else spielBerechnen(S, sp);
+  });
+  return {t, aufgefuellt};
+}
+const liveSpiel = S => S.live ? S.spiele[S.live.i] : null;
+const liveSeite_ = S => liveSpiel(S).h===S.eigen ? 0 : 1;
+// Eine Minute weiterspielen; gibt true zurück, wenn das Spiel vorbei ist
+function liveMinute(S){
+  if(!S.live) return true;
+  const L = S.live.L;
+  phase(S, liveSpiel(S), L, L.min+1);
+  if(L.min>=90){ spieltagAbschliessen(S); return true; }
+  return false;
+}
+function liveBis(S, ziel){ while(S.live && S.live.L.min<ziel) liveMinute(S); }
+function liveTaktik(S, a){
+  const sp = liveSpiel(S), L = S.live.L, s = liveSeite_(S);
+  if(L.aus[s]===a) return;
+  L.aus[s] = a; sp.taktik.push([L.min,s,a]); L.ticker.push([L.min,'taktik',s,a]);
+}
+function liveTk(S, key, wert){
+  const L = S.live.L, s = liveSeite_(S), T = L.tk[s];
+  if(T[key]===wert) return;
+  T[key] = wert;
+  const m = spielerMap(S);
+  const text = key==='md' ? (wert ? `stellt ${m[wert].vorname} ${m[wert].name} unter Manndeckung` : 'hebt die Manndeckung auf') : `ändert die Taktik, ${TAKTIK_NAME[key]}: ${TAKTIK[key][wert]}`;
+  L.ticker.push([L.min,'tk',s,text]);
+}
+function liveWechsel(S, raus, rein){ const L = S.live.L; return wechseln(S, liveSpiel(S), L, liveSeite_(S), raus, rein, L.min); }
+function liveFormation(S, f){ const L = S.live.L; umstellen(S, liveSpiel(S), L, liveSeite_(S), f, L.min); }
+function spieltagAbschliessen(S){
+  const t = S.spieltag, eigen = vereinVon(S,S.eigen), meins = liveSpiel(S);
+  spielEnde(S, meins, S.live.L);
+  versprechenPruefen(S, S.live.L.gespielt[meins.h===S.eigen?0:1]);
+  S.live = null;
+  S.spieler.forEach(p=> p.frische = Math.min(100, Math.round(p.frische + BALANCE.frischeErholung + (100-p.frische)*BALANCE.erholungMuede)));
+  spielerVon(S,S.eigen).filter(p=>p.bank===0 && p.frische<50).forEach(p=> S.nachrichten.push({t, text:`${p.vorname} ${p.name} wirkt ausgelaugt (Frische ${p.frische}). Eine Pause hilft.`}));
+  const buch = (text,betrag,k)=>{ S.buchungen.push({t, text, betrag, k}); eigen.konto += betrag; };
+  const preis = S.ticketpreis||BALANCE.ticketpreis;
+  if(meins.h===S.eigen) buch(`Zuschauer gegen ${vereinVon(S,meins.g).kurz} (${meins.z.toLocaleString('de-DE')} zu ${preis} €)`, meins.z*preis, 'Zuschauer');
+  buch('Fernsehgeld', BALANCE.tvGeld, 'Fernsehen');
+  if(S.sponsor){ buch(`Sponsor ${S.sponsor.name}`, S.sponsor.fix, 'Sponsor');
+    const sieg = (meins.h===S.eigen ? meins.th-meins.tg : meins.tg-meins.th) > 0;
+    if(sieg && S.sponsor.sieg) buch(`Siegprämie ${S.sponsor.name}`, S.sponsor.sieg, 'Sponsor'); }
+  buch('Gehälter', -Math.round(spielerVon(S,S.eigen).reduce((a,p)=>a+p.gehalt,0)/SPIELTAGE), 'Gehälter');
+  buch('Betriebskosten', -BALANCE.betriebskosten, 'Betrieb');
+  ['training','scout'].forEach(r=>{ const st = stabVon(S)[r]; if(st) buch(`${STAB[r].titel} ${STAB[r].namen[st-1]}`, -BALANCE.stab[r][st], 'Personal'); });
+  (S.kredite||[]).forEach(k=>{ const r = Math.min(k.rate, k.rest); k.rest -= r; buch('Kreditrate', -r, 'Kredit'); });
+  S.kredite = (S.kredite||[]).filter(k=>k.rest>0);
+  // KI-Vereine: grobe Kasse, damit sie Gebote bezahlen können
+  S.vereine.forEach(v=>{ if(v.id!==S.eigen) v.konto += Math.round(BALANCE.tvGeld*0.25 + (v.niveau-60)*8000); });
+  S.letzterSpieltag = t;
+  S.spieltag++;
+  vorvertraegeVollziehen(S);
+  gebote(S); marktAuffrischen(S);
+  if(t===17) aufAbwertung(S,'Auf- und Abwertungen zur Winterpause');
+  if(t===SPIELTAGE) aufAbwertung(S,'Auf- und Abwertungen zum Saisonende');
+}
+function spieltagSpielen(S){ // ohne Eingriffe, für Tests und „Sofort spielen“
+  const r = spieltagStarten(S); if(!r) return null;
+  liveBis(S, 90);
+  return r;
+}
+function tabelle(S){
+  const z = {};
+  S.vereine.forEach(v=> z[v.id] = {id:v.id, sp:0, s:0, u:0, n:0, tp:0, tm:0, pkt:0});
+  S.spiele.forEach(sp=>{
+    if(sp.th===null || (S.live && S.spiele[S.live.i]===sp) || (S.live && sp.t===S.spieltag)) return;
+    const h=z[sp.h], g=z[sp.g];
+    h.sp++; g.sp++; h.tp+=sp.th; h.tm+=sp.tg; g.tp+=sp.tg; g.tm+=sp.th;
+    if(sp.th>sp.tg){h.s++;g.n++;h.pkt+=3;} else if(sp.th<sp.tg){g.s++;h.n++;g.pkt+=3;} else {h.u++;g.u++;h.pkt++;g.pkt++;}
+  });
+  return Object.values(z).sort((a,b)=> b.pkt-a.pkt || (b.tp-b.tm)-(a.tp-a.tm) || b.tp-a.tp);
+}
+
+function kaderRang(S, vid){
+  vid = vid || S.eigen;
+  const w = S.vereine.map(v=>{ const k = spielerVon(S,v.id).map(p=>p.staerke).sort((a,b)=>b-a).slice(0,14); return [v.id, k.reduce((a,b)=>a+b,0)]; });
+  w.sort((a,b)=>b[1]-a[1]);
+  return w.findIndex(x=>x[0]===vid)+1;
+}
+
+// Gegnerbericht: voraussichtliche Elf, Werte, letzte Spiele, Prognose
+function gegnerBericht(S){
+  const sp = S.spiele.find(s=>s.t===S.spieltag && (s.h===S.eigen||s.g===S.eigen));
+  if(!sp) return null;
+  const heim = sp.h===S.eigen, gid = heim ? sp.g : sp.h, g = vereinVon(S,gid), ich = vereinVon(S,S.eigen);
+  const gElf = besteElf(S, gid, g.stil.formation, true), m = spielerMap(S);
+  const tI = tkVon(taktikVon(ich)), tGg = tkVon(g.stil.tk); if(tI.md && !gElf.includes(tI.md)) tI.md = null;
+  const W = werteVonIds(S, ich.elf, m), G = werteVonIds(S, gElf, m, null, null, tI.md), b = BALANCE;
+  let [iA,iD] = b.ausrichtung[taktikVon(ich).ausrichtung];
+  const ga = kiAusrichtung(G, W, 0, 0, g.stil), [gA,gD] = b.ausrichtung[ga];
+  const wI = taktikWirkung(tI, tGg, W.eing.abwehr.wert, abwehrZahl(G.elf), ga, W.sf), wG = taktikWirkung(tGg, tI, G.eing.abwehr.wert, abwehrZahl(W.elf), taktikVon(ich).ausrichtung, G.sf);
+  wI.a *= 1 + b.spezial.freistoss*W.sf.freistoss; wG.a *= 1 + b.spezial.freistoss*G.sf.freistoss;
+  const k = b.schwierigkeit[S.stufe||'mittel']||1;
+  iA *= wI.a*k; iD *= wI.d*k; const gA2 = gA*wG.a, gD2 = gD*wG.d;
+  const hv = heim ? b.heimvorteil : 1/b.heimvorteil;
+  const xIch = b.torBasis*Math.pow((W.A*iA)/(G.D*gD2), b.staerkeExponent)*hv*(heim?1:0.98);
+  const xGeg = b.torBasis*Math.pow((G.A*gA2)/(W.D*iD), b.staerkeExponent)/hv*(heim?0.98:1);
+  const pois = (l,k) => { let p = Math.exp(-l); for(let i=1;i<=k;i++) p*=l/i; return p; };
+  let s=0,u=0,nn=0;
+  for(let i=0;i<=10;i++) for(let j=0;j<=10;j++){ const p = pois(xIch,i)*pois(xGeg,j); if(i>j) s+=p; else if(i===j) u+=p; else nn+=p; }
+  const letzte = S.spiele.filter(x=>x.th!==null && x.t<S.spieltag && (x.h===gid||x.g===gid)).slice(-5)
+    .map(x=>{ const d = x.h===gid ? x.th-x.tg : x.tg-x.th; return {e:d>0?'S':d<0?'N':'U', erg: x.h===gid?`${x.th}:${x.tg}`:`${x.tg}:${x.th}`, geg: x.h===gid?x.g:x.h}; });
+  const schluessel = G.elf.slice().sort((a,c)=>heute(c)-heute(a)).slice(0,4);
+  const z = {TW:0,AB:0,MF:0,ST:0}; G.elf.forEach(p=>z[p.pos]++);
+  return {sp, heim, g, gid, tk:tGg, W:{A:W.A*iA, D:W.D*iD, eing:W.eing, elf:W.elf}, G:{A:G.A*gA2, D:G.D*gD2, eing:G.eing, elf:G.elf},
+    ausG:ga, formation:`${z.AB}-${z.MF}-${z.ST}`, prognose:[s,u,nn], xIch, xGeg, letzte, schluessel};
+}
+
+function neueSaison(S){
+  const tab = tabelle(S);
+  S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt});
+  S.saison++;
+  const abgang = [];
+  S.spieler.forEach((p,i)=>{
+    p.alter++;
+    if(p.alter>=35){ // Karriereende, Ersatz aus der eigenen Jugend
+      const v = vereinVon(S,p.verein);
+      const neu = neuerSpieler(S, p.pos, v.niveau-6, ganz(18,19), p.verein);
+      neu.vertragBis = S.saison+3;
+      if(p.verein===S.eigen) abgang.push(`${p.vorname} ${p.name} beendet seine Karriere, ${neu.vorname} ${neu.name} (Stärke ${sk(neu.staerke)}) rückt aus der Jugend nach.`);
+      v.elf = v.elf.filter(id=>id!==p.id);
+      S.spieler[i] = neu; return;
+    }
+    if(p.vertragBis<S.saison && p.verein===S.eigen && spielerVon(S,S.eigen).length>BALANCE.kaderMin){
+      const ziel = wahl(S.vereine.filter(v=>v.id!==S.eigen)); abgang.push(`${p.vorname} ${p.name} verlässt den Verein ablösefrei und wechselt zu ${ziel.name}.`);
+      vereinVon(S,S.eigen).elf = vereinVon(S,S.eigen).elf.filter(id=>id!==p.id); p.verein = ziel.id; p.vk = null; }
+    if(p.vertragBis<S.saison){ p.vertragBis = S.saison+ganz(1,3); p.gehalt = gehaltFuer(p.staerke); }
+    p.frische = 100; p.form = 0; p.bank = 0; p.einsaetzeHalb = 0; p.sn = [0,0,0]; p.gelb = 0;
+  });
+  S.spiele = spielplan(S.vereine.map(v=>v.id));
+  S.spieltag = 1; S.letzterSpieltag = null; S.buchungen = []; S.nachrichten = []; S.angebote = [];
+  sponsorAngebote(S); marktAuffrischen(S);
+  S.bericht = abgang.length ? {titel:'Karriereenden und Jugend', liste:[], texte:abgang, neu:true, gezeigt:0} : null;
+}
+// ----- Transfers -----
+function marktwert(p){
+  const b = BALANCE, alter = p.alter<=21 ? 1.3 : p.alter<=27 ? 1 : p.alter<=30 ? 0.75 : p.alter<=32 ? 0.5 : 0.3;
+  const mw = b.marktwertBasis*Math.pow(b.marktwertSteigung, p.staerke-60)*alter*(1 + Math.max(0,p.potenzial-p.staerke)*0.03);
+  return Math.max(50000, Math.round(mw/50000)*50000);
+}
+const fensterWieder = S => { const n = BALANCE.transferFenster.find(([a])=>a>S.spieltag); return n ? `nach dem ${n[0]-1}. Spieltag` : `nach dem ${SPIELTAGE}. Spieltag in der Sommerpause`; };
+const fensterOffen = S => S.spieltag>SPIELTAGE || BALANCE.transferFenster.some(([a,c])=>S.spieltag>=a && S.spieltag<=c);
+function marktAuffrischen(S){
+  S.markt = (S.markt||[]).filter(e=>{ const p = S.spieler.find(x=>x.id===e.id); return p && p.verein!==S.eigen && !(e.vh && e.vh.phase==='aus') && (e.vh ? Math.random()<0.95 : Math.random()<0.8); });
+  const drin = new Set(S.markt.map(e=>e.id));
+  const vv = new Set((S.vorvertraege||[]).map(x=>x.pid));
+  const pool = S.spieler.filter(p=>p.verein!==S.eigen && !drin.has(p.id) && !vv.has(p.id) && spielerVon(S,p.verein).length>18);
+  while(S.markt.length<BALANCE.marktGroesse && pool.length){
+    const p = pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+    S.markt.push({id:p.id, preis:Math.round(marktwert(p)*zufall(0.95,1.35)/50000)*50000, versuche:0});
+  }
+}
+// Interesse des Spielers am Wechsel: Ansehen der Vereine und Aussicht auf Einsätze
+function interesse(S, p){
+  const ich = vereinVon(S,S.eigen), alt = vereinVon(S,p.verein);
+  const besser = spielerVon(S,S.eigen).filter(q=>q.pos===p.pos && q.staerke>p.staerke).length, plaetze = {TW:1,AB:4,MF:4,ST:2}[p.pos];
+  let i = 0.55 + (ich.ansehen-alt.ansehen)/120 + (besser<plaetze ? 0.15 : -0.2) + (p.charakter==='Ehrgeizig' ? (ich.ansehen-alt.ansehen)/120 : 0);
+  return begrenzt(i, 0.05, 0.95);
+}
+const wunschGehalt = (S, p) => Math.round(gehaltFuer(p.staerke)*(1.05+0.4*(1-interesse(S,p)))/5000)*5000;
+// Zusage des Spielers: Interesse, Gehalt gegenüber Wunsch, Laufzeit (Ältere wollen lange, Junge kurze Verträge)
+function zusageChance(S, p, gehalt, jahre){
+  const lz = p.alter>=29 ? (jahre-2)*0.06 : p.alter<=23 ? -(Math.max(0,jahre-3))*0.05 : 0;
+  return begrenzt(interesse(S,p) + (gehalt/wunschGehalt(S,p)-1)*1.6 + lz, 0.02, 0.97);
+}
+// Angebot: Ablöse an den Verein, Gehalt und Laufzeit an den Spieler. Der Verein kann ein Gegenangebot machen.
+function angebotMachen(S, pid, betrag, gehalt, jahre){
+  const e = (S.markt||[]).find(x=>x.id===pid), p = S.spieler.find(x=>x.id===pid), ich = vereinVon(S,S.eigen);
+  if(!e || !p) return {ok:false, text:'Der Spieler steht nicht mehr auf der Liste.'};
+  if(!fensterOffen(S)) return {ok:false, text:'Das Transferfenster ist geschlossen.'};
+  if(spielerVon(S,S.eigen).length>=BALANCE.kaderMax) return {ok:false, text:`Der Kader ist voll (${BALANCE.kaderMax} Spieler).`};
+  gehalt = gehalt || wunschGehalt(S,p); jahre = jahre || 3;
+  if(e.vereinOk) betrag = e.vereinOk;
+  if(ich.konto<betrag) return {ok:false, text:'Dafür reicht das Geld nicht.'};
+  if(e.versuche>=BALANCE.verhandlungen) return {ok:false, text:`${vereinVon(S,p.verein).kurz} und ${p.name} verhandeln nicht mehr mit dir.`};
+  e.versuche++;
+  const r = betrag/e.preis, alt = vereinVon(S,p.verein);
+  if(!e.vereinOk){
+    if(r<0.8){ e.gegen = null; return {ok:false, text:`${alt.name} lehnt ab. Unter 80 % des Preises wird gar nicht verhandelt.`}; }
+    if(r<1 && Math.random() > (r-0.8)/0.2){ e.gegen = Math.round(e.preis*zufall(0.92,1.02)/50000)*50000;
+      return {ok:false, text:`${alt.name} lehnt ab, bietet dir ${p.name} aber für ${(e.gegen/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})} Mio. € an.`}; }
+    e.vereinOk = betrag; e.gegen = null;
+  }
+  if(Math.random() > zusageChance(S,p,gehalt,jahre)){
+    const mind = Math.round(wunschGehalt(S,p)*zufall(0.95,1.1)/5000)*5000;
+    const tipp = gehalt < mind ? `Unter etwa ${(mind/1e3).toLocaleString('de-DE')} Tsd. € im Jahr will er nicht.` : p.alter>=29 && jahre<4 ? 'Er hätte gern mehr Sicherheit durch einen längeren Vertrag.' : p.alter<=23 && jahre>3 ? 'So lange will er sich nicht binden.' : 'Er zögert noch, mehr Gehalt könnte ihn überzeugen.';
+    return {ok:false, text:`${alt.kurz} ist für ${(betrag/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})} Mio. € einverstanden, aber ${p.vorname} ${p.name} sagt ab. ${tipp}`};
+  }
+  // Wechsel
+  ich.konto -= betrag;
+  S.buchungen.push({t:S.spieltag, text:`Kauf ${p.vorname} ${p.name} von ${alt.kurz}`, betrag:-betrag, k:'Transfers'});
+  alt.konto += betrag; alt.elf = alt.elf.filter(id=>id!==p.id);
+  const ersatz = neuerSpieler(S, p.pos, alt.niveau-5, ganz(18,20), alt.id); ersatz.vertragBis = S.saison+3; S.spieler.push(ersatz);
+  Object.assign(p, {verein:S.eigen, gehalt, vertragBis:S.saison+jahre, stamm:0, bank:0, vk:null});
+  S.markt = S.markt.filter(x=>x.id!==pid);
+  S.nachrichten.push({t:S.spieltag-1, text:`Neuzugang: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt für ${(betrag/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})} Mio. € von ${alt.name}.`});
+  return {ok:true, text:`${p.vorname} ${p.name} unterschreibt bis ${p.vertragBis} für ${(gehalt/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.`};
+}
+// ----- Kredit: sofort Geld, Rückzahlung mit Zinsen in Raten je Spieltag -----
+const kreditRahmen = S => Math.round((BALANCE.kreditBasis + vereinVon(S,S.eigen).ansehen*BALANCE.kreditJeAnsehen)/500000)*500000;
+const kreditOffen = S => (S.kredite||[]).reduce((a,k)=>a+k.rest,0);
+function kreditAufnehmen(S, summe){
+  const frei = kreditRahmen(S) - kreditOffen(S);
+  if(summe>frei) return `Die Bank gibt höchstens noch ${mioT(Math.max(0,frei))}.`;
+  const rest = Math.round(summe*(1+BALANCE.kreditZins));
+  (S.kredite = S.kredite||[]).push({summe, rest, rate:Math.ceil(rest/SPIELTAGE/1000)*1000});
+  vereinVon(S,S.eigen).konto += summe;
+  S.buchungen.push({t:S.spieltag, text:`Kredit aufgenommen`, betrag:summe, k:'Kredit'});
+  return `${mioT(summe)} gutgeschrieben. Rate ${tsdT(Math.ceil(rest/SPIELTAGE/1000)*1000)} je Spieltag.`;
+}
+// ----- Vorverträge: Einigung bei geschlossenem Fenster, Wechsel zur nächsten Wechselphase -----
+const gebunden = S => (S.vorvertraege||[]).reduce((a,x)=>a+x.abl,0);
+const freiesGeld = S => vereinVon(S,S.eigen).konto - gebunden(S);
+function transferVollziehen(S, p, abl, gehalt, jahre){
+  const ich = vereinVon(S,S.eigen), alt = vereinVon(S,p.verein);
+  ich.konto -= abl;
+  S.buchungen.push({t:S.spieltag, text:`Kauf ${p.vorname} ${p.name} von ${alt.kurz}`, betrag:-abl, k:'Transfers'});
+  alt.konto += abl; alt.elf = alt.elf.filter(id=>id!==p.id);
+  const ersatz = neuerSpieler(S, p.pos, alt.niveau-5, ganz(18,20), alt.id); ersatz.vertragBis = S.saison+3; S.spieler.push(ersatz);
+  Object.assign(p, {verein:S.eigen, gehalt, vertragBis:S.saison+jahre+(S.spieltag>SPIELTAGE?1:0), stamm:0, bank:0, vk:null, moral:Math.min(3,p.moral+1)});
+  S.nachrichten.push({t:S.spieltag-1, text:`Neuzugang: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt für ${mioT(abl)} von ${alt.name}.`});
+}
+function vorvertraegeVollziehen(S){
+  if(!(S.vorvertraege||[]).length || !fensterOffen(S)) return;
+  S.vorvertraege.forEach(x=>{ const p = S.spieler.find(q=>q.id===x.pid), ich = vereinVon(S,S.eigen);
+    if(!p) return;
+    if(ich.konto < x.abl){ S.nachrichten.push({t:S.spieltag-1, text:`Transfer geplatzt: Für ${p.vorname} ${p.name} fehlt die Ablöse von ${mioT(x.abl)}. Das Handgeld ist verloren.`}); return; }
+    transferVollziehen(S, p, x.abl, x.gehalt, x.jahre); });
+  S.vorvertraege = [];
+}
+// ----- Verhandlung in Runden: erst der Verein (Ablöse), dann der Berater (Gehalt, Laufzeit, Handgeld) -----
+const mioT = x => (x/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})+' Mio. €', tsdT = x => x>=1e6 ? mioT(x) : (x/1e3).toLocaleString('de-DE')+' Tsd. €';
+function verhandlungVon(S, e){
+  const p = S.spieler.find(x=>x.id===e.id);
+  if(!e.vh){ const konk = Math.random() < BALANCE.konkurrenzChance;
+    e.vh = {phase:'verein', ask:e.preis, geduld:BALANCE.verhandlungen-(konk?1:0), konk, log:[]};
+    e.vh.log.push(['v', konk ? `${vereinVon(S,p.verein).kurz}: „Für ${p.name} wollen wir ${mioT(e.preis)}. Ein anderer Verein ist auch dran, lassen Sie sich nicht zu viel Zeit.“` : `${vereinVon(S,p.verein).kurz}: „Für ${p.name} wollen wir ${mioT(e.preis)}.“`]); }
+  return e.vh;
+}
+function verhandelnVerein(S, pid, betrag){
+  const e = (S.markt||[]).find(x=>x.id===pid), p = S.spieler.find(x=>x.id===pid), ich = vereinVon(S,S.eigen);
+  if(!e || !p) return 'Der Spieler steht nicht mehr auf der Liste.';
+  if(spielerVon(S,S.eigen).length+(S.vorvertraege||[]).length>=BALANCE.kaderMax) return `Der Kader ist voll (${BALANCE.kaderMax} Spieler, vereinbarte Zugänge mitgezählt).`;
+  const v = verhandlungVon(S,e), kurz = vereinVon(S,p.verein).kurz;
+  if(v.phase!=='verein') return '';
+  if(betrag>freiesGeld(S)) return 'Dafür reicht das Geld nicht, vereinbarte Ablösen sind schon eingeplant.';
+  v.log.push(['i', `Du bietest ${mioT(betrag)}.`]);
+  if(betrag>=v.ask){ v.phase = 'spieler'; v.abl = betrag; v.log.push(['v', `${kurz}: „Einverstanden. Reden Sie mit seinem Berater.“`]); beraterStart(S, e, p); return `${kurz} ist einverstanden.`; }
+  const r = betrag/v.ask;
+  v.geduld -= r<0.75 ? 2 : 1;
+  if(v.konk && Math.random()<0.2){ v.phase = 'aus'; v.log.push(['x', `Zu spät: ${p.name} unterschreibt bei einem anderen Verein.`]); return 'Die Konkurrenz war schneller.'; }
+  if(v.geduld<=0){ v.phase = 'aus'; v.log.push(['v', `${kurz}: „So kommen wir nicht zusammen. Die Gespräche sind beendet.“`]);
+    if(v.konk) v.log.push(['x', `${p.name} wechselt zu einem anderen Verein.`]); return `${kurz} bricht die Verhandlung ab.`; }
+  if(r<0.75){ v.log.push(['v', `${kurz}: „Das ist kein ernsthaftes Angebot. Wir bleiben bei ${mioT(v.ask)}.“`]); return `${kurz} ist verärgert.`; }
+  v.ask = Math.max(Math.round(e.preis*0.85/50000)*50000, Math.round((v.ask - (v.ask-betrag)*zufall(0.25,0.55))/50000)*50000);
+  v.log.push(['v', `${kurz}: „Wir kommen Ihnen entgegen: ${mioT(v.ask)}.${v.geduld===1?' Das ist unser letztes Wort.':''}“`]);
+  return `Gegenangebot: ${mioT(v.ask)}.`;
+}
+function beraterStart(S, e, p){
+  const v = e.vh, i = interesse(S,p);
+  v.forderung = Math.round(gehaltFuer(p.staerke)*(1.05+0.45*(1-i))*zufall(0.95,1.1)/5000)*5000;
+  v.jahreWunsch = p.alter>=30 ? 4 : p.alter<=22 ? 2 : 3;
+  v.bGeduld = BALANCE.beraterGeduld + (i>0.6 ? 1 : 0);
+  v.log.push(['b', `Berater: „Mein Mandant will ${tsdT(v.forderung)} im Jahr und ${v.jahreWunsch} Jahre Vertrag.${i<0.4?' Ehrlich gesagt zögert er noch.':''}“`]);
+}
+function verhandelnSpieler(S, pid, gehalt, jahre, handgeld){
+  const e = (S.markt||[]).find(x=>x.id===pid), p = S.spieler.find(x=>x.id===pid), ich = vereinVon(S,S.eigen);
+  if(!e || !p || !e.vh || e.vh.phase!=='spieler') return '';
+  const v = e.vh, alt = vereinVon(S,p.verein);
+  if(v.abl+handgeld>freiesGeld(S)) return 'Ablöse und Handgeld übersteigen das freie Geld.';
+  v.log.push(['i', `Du bietest ${tsdT(gehalt)} im Jahr, ${jahre} ${jahre===1?'Jahr':'Jahre'}${handgeld?`, dazu ${tsdT(handgeld)} Handgeld`:''}.`]);
+  const lz = -Math.abs(jahre-v.jahreWunsch)*0.04, wert = gehalt/v.forderung + handgeld/v.forderung*0.6 + lz;
+  if(wert >= 1 - zufall(0,0.03)){
+    S.markt = S.markt.filter(x=>x.id!==pid);
+    if(handgeld){ ich.konto -= handgeld; S.buchungen.push({t:S.spieltag, text:`Handgeld ${p.name}`, betrag:-handgeld, k:'Transfers'}); }
+    if(!fensterOffen(S)){
+      (S.vorvertraege = S.vorvertraege||[]).push({pid, abl:v.abl, gehalt, jahre, von:alt.id});
+      S.nachrichten.push({t:S.spieltag-1, text:`Vorvertrag: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt ${fensterWieder(S)} für ${mioT(v.abl)} von ${alt.name}.`});
+      return `Einigung! ${p.vorname} ${p.name} wechselt ${fensterWieder(S)}.`;
+    }
+    transferVollziehen(S, p, v.abl, gehalt, jahre);
+    return `${p.vorname} ${p.name} unterschreibt bis ${p.vertragBis}!`;
+  }
+  v.bGeduld -= wert<0.85 ? 2 : 1;
+  if(v.bGeduld<=0){ v.phase = 'aus'; v.log.push(['b', 'Berater: „Wir sehen keine Basis. Mein Mandant bleibt, wo er ist.“']); return 'Der Berater bricht ab.'; }
+  v.forderung = Math.round((v.forderung - Math.max(0, v.forderung-gehalt)*zufall(0.15,0.35))/5000)*5000;
+  const tipp = Math.abs(jahre-v.jahreWunsch)>=2 ? ` Und die Laufzeit passt ihm nicht, er denkt an ${v.jahreWunsch} Jahre.` : handgeld===0 && wert>0.9 ? ' Mit einem Handgeld wären wir schnell einig.' : '';
+  v.log.push(['b', `Berater: „${wert<0.85?'Da liegen wir weit auseinander.':'Wir nähern uns.'} ${tsdT(v.forderung)} im Jahr.${tipp}${v.bGeduld===1?' Letzte Chance.':''}“`]);
+  return 'Der Berater fordert nach.';
+}
+
+// Eigene Listenspieler: andere Vereine bieten nach dem Spieltag
+function gebote(S){
+  if(!fensterOffen(S)) { S.angebote = []; return; }
+  S.angebote = (S.angebote||[]).filter(a=>S.spieltag-a.t<2);
+  spielerVon(S,S.eigen).filter(p=>p.vk).forEach(p=>{
+    if(S.angebote.some(a=>a.pid===p.id)) return;
+    const q = marktwert(p)/p.vk;
+    if(Math.random() > BALANCE.gebotChance*q*q) return;
+    const kaeufer = S.vereine.filter(v=>v.id!==S.eigen && v.konto>p.vk*0.8 && spielerVon(S,v.id).length<26);
+    if(!kaeufer.length) return;
+    const v = wahl(kaeufer), betrag = Math.round(p.vk*zufall(0.8,1.02)/50000)*50000;
+    S.angebote.push({pid:p.id, vid:v.id, betrag, t:S.spieltag});
+    S.nachrichten.push({t:S.spieltag-1, text:`${v.name} bietet ${(betrag/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})} Mio. € für ${p.vorname} ${p.name}. Annehmen oder ablehnen im Markt.`});
+  });
+}
+function nachverhandeln(S, i){
+  const a = (S.angebote||[])[i]; if(!a) return 'Das Angebot gilt nicht mehr.';
+  const p = S.spieler.find(x=>x.id===a.pid), v = vereinVon(S,a.vid);
+  if(a.nach) return `${v.kurz} hat schon einmal nachgelegt.`;
+  if(Math.random() < 0.55 && v.konto > a.betrag*1.15){ a.betrag = Math.round(a.betrag*zufall(1.06,1.15)/50000)*50000; a.nach = 1; return `${v.name} legt nach: jetzt ${(a.betrag/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})} Mio. € für ${p.name}.`; }
+  S.angebote.splice(i,1); return `${v.name} zieht das Gebot für ${p.name} zurück.`;
+}
+function angebotAnnehmen(S, i){
+  const a = (S.angebote||[])[i]; if(!a) return 'Das Angebot gilt nicht mehr.';
+  const p = S.spieler.find(x=>x.id===a.pid), v = vereinVon(S,a.vid), ich = vereinVon(S,S.eigen);
+  if(!fensterOffen(S)) return 'Das Transferfenster ist geschlossen.';
+  if(spielerVon(S,S.eigen).length<=BALANCE.kaderMin) return `Mindestens ${BALANCE.kaderMin} Spieler müssen im Kader bleiben.`;
+  if(S.live) return 'Während eines Spiels geht das nicht.';
+  ich.konto += a.betrag; v.konto -= a.betrag;
+  S.buchungen.push({t:S.spieltag, text:`Verkauf ${p.vorname} ${p.name} an ${v.kurz}`, betrag:a.betrag, k:'Transfers'});
+  ich.elf = ich.elf.filter(id=>id!==p.id);
+  Object.assign(p, {verein:v.id, vk:null, gehalt:gehaltFuer(p.staerke), stamm:0, bank:0});
+  S.angebote = S.angebote.filter(x=>x.pid!==p.id);
+  return `${p.vorname} ${p.name} wechselt zu ${v.name}.`;
+}
+// ----- Sponsor -----
+function sponsorAngebote(S){
+  const v = vereinVon(S,S.eigen), basis = BALANCE.sponsorBasis*(0.6+v.ansehen/125);
+  const namen = ['Weserwerft','Hanse Logistik','Nordkap Versicherung','Deichbrauerei','Küstenstrom','Möwe Mobilfunk','Leuchtturm Bausparen','Elbtal Energie'];
+  const n = namen.slice().sort(()=>Math.random()-0.5);
+  const r = x => Math.round(x/5000)*5000;
+  S.sponsorWahl = [{name:n[0], fix:r(basis*1.1), sieg:0}, {name:n[1], fix:r(basis*0.75), sieg:r(basis*0.9)}, {name:n[2], fix:r(basis*0.45), sieg:r(basis*1.7)}];
+  S.sponsor = null;
+}
+// ================= ENGINE END =================
+

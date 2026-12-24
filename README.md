@@ -1,0 +1,34 @@
+# Fußballmanager
+
+Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. Eigener Code, fiktive Vereine und Spieler.
+
+## Aufbau
+
+| Datei | Inhalt |
+|---|---|
+| `index.html` | Seitengerüst, lädt Stil und Skripte |
+| `css/style.css` | Gestaltung, Farben hell und dunkel |
+| `js/balance.js` | Alle Stellschrauben (BALANCE) und feste Tabellen wie Taktiken, Spezialfähigkeiten, Assistenten |
+| `js/daten.js` | Vereine, Nationen, Namenspools, Charaktere, Reportertexte |
+| `js/engine.js` | Spiellogik ohne Oberfläche: Spielerzeugung, Spielberechnung, Training, Transfers, Finanzen |
+| `js/ui.js` | Speichern, alle Seiten, Bedienung |
+| `werkzeuge/bauen.py` | Baut daraus eine einzelne HTML-Datei (für das Claude-Artefakt) |
+
+Die Skripte werden in dieser Reihenfolge geladen und teilen sich den globalen Namensraum.
+`js/engine.js` greift nicht auf die Seite zu und lässt sich deshalb auch in Node für Simulationen laden.
+
+## Spielen und testen
+
+`index.html` im Browser öffnen genügt, ein Server ist nicht nötig.
+Einzeldatei bauen: `python3 werkzeuge/bauen.py` schreibt `../index.html`.
+
+## Spielstände
+
+Der Spielstand liegt im Browser (`localStorage`, Schlüssel `fm_spielstand_v1`) und ist an die Adresse der Seite gebunden.
+Beim Wechsel der Adresse (Artefakt → GitHub Pages) unter Optionen exportieren und an der neuen Adresse importieren.
+Das Format ist lesbares JSON mit Versionsnummer (`format`), ältere Stände werden beim Laden angehoben.
+
+## Datensätze
+
+Vereine stehen in `js/daten.js` als Liste `[Name, Kürzel, Niveau, Stadionplätze]`, Spieler werden zu Spielbeginn erzeugt.
+Ein späterer Import fremder Datensätze (Phase 4) liest Dateien vom Gerät ein. Solche Dateien gehören nicht ins Repository, dafür ist `daten/import/` in `.gitignore` ausgeschlossen.
