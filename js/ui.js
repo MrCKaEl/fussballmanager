@@ -115,7 +115,7 @@ function render(){
   $('nav').hidden = false;
   $('nav').innerHTML = NAV.map(([k,t])=>`<button data-nav="${k}" class="${ansicht===k?'an':''}">${t}</button>`).join('');
   const seiten = {buero, elf:elfSeite, kader:kaderSeite, tabelle:tabellenSeite, plan:planSeite, geld:geldSeite, spieltag:spieltagSeite,
-    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, plan:kalenderSeite, stab:stabSeite};
+    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite};
   main.innerHTML = (seiten[ansicht]||buero)();
 }
 
@@ -222,7 +222,7 @@ function buero(){
     ${mehrere(S) ? zugKnoepfe() : `<button class="gross" data-akt="neueSaison">Saison ${saisonText(S.saison+1)} starten</button>`}</div>`;
   } else {
     const sp = naechstesSpiel(), heim = sp.h===S.eigen, geg = heim?sp.g:sp.h, gt = tab.findIndex(r=>r.id===geg)+1;
-    oben = `${wochenKarte()}<div class="karte"><p class="leise">${S.spieltag}. Spieltag · ${heim?'Heimspiel':'Auswärtsspiel'}${S.spieltag>1?` · Gegner auf Platz ${gt}`:''}</p>
+    oben = `${wochenKarte()}<div class="karte"><p class="leise">${S.spieltag}. Spieltag · ${heim?'Heimspiel':'Auswärtsspiel'}${S.spieltag>1?` · Gegner auf Platz ${gt}`:''}${istDerby(vereinVon(S,sp.h),vereinVon(S,sp.g))?' · <b class="U">Derby</b>':''}</p>
       <div class="paar"><div><b>${vname(sp.h)}</b>${mensch(sp.h)}</div><div class="zahl">–:–</div><div><b>${vname(sp.g)}</b>${mensch(sp.g)}</div></div>
       ${pr.ok?`<p style="text-align:center">${pr.formation}, ${AUSRICHTUNG[taktikVon(v).ausrichtung]}</p>`:`<div class="karte warn">Aufstellung unvollständig (${pr.anzahl}/11${pr.torwart?'':', im Tor fehlt ein Torwart'}). Sonst spielt die beste Elf im ${pr.formation}.</div>`}
       <p class="leise" style="text-align:center">Schiedsrichter ${esc(schiriVon(S,sp).name)} · ${STRENGE[schiriVon(S,sp).strenge]}${(n=>n?` · ${n} Spieler fehlen`:'')(spielerVon(S,S.eigen).filter(fehltHeute).length)}</p>
@@ -238,14 +238,17 @@ function buero(){
   ${!S.sponsor && S.sponsorWahl?`<button class="gross dunkel" data-nav="geld">Hauptsponsor wählen</button>`:''}
   ${(n=>S.spieltag>=17 && n?`<button class="gross dunkel" data-akt="vertraege">${n===1?'Ein Vertrag läuft':n+' Verträge laufen'} zum Saisonende aus</button>`:'')(spielerVon(S,S.eigen).filter(p=>p.vertragBis<=S.saison).length)}
   ${(S.angebote||[]).length?`<button class="gross dunkel" data-nav="markt">${S.angebote.length===1?'Ein Gebot':S.angebote.length+' Gebote'} für deine Spieler</button>`:''}
+  ${dauerkartenOffen(S,v)?`<button class="gross dunkel" data-nav="fans">Preis der Dauerkarten festlegen</button>`:''}
+  ${fanpostKarte()}
   ${oben}
   ${mitspielerKarte(tab)}
   ${S.letzterSpieltag?nachrichtenKarte(S.letzterSpieltag):''}
-  <div class="reihe"><button class="gross dunkel" data-nav="plan" style="flex:1 1 160px">📅 Kalender</button><button class="gross dunkel" data-nav="stab" style="flex:1 1 160px">Mitarbeiter</button></div>
+  <div class="reihe"><button class="gross dunkel" data-nav="plan" style="flex:1 1 160px">📅 Kalender</button><button class="gross dunkel" data-nav="stab" style="flex:1 1 160px">Mitarbeiter</button><button class="gross dunkel" data-nav="fans" style="flex:1 1 160px">Fanarbeit</button></div>
   ${S.spieltag<=SPIELTAGE && S.training ? `<div class="karte"><p class="leise">Diese Woche</p><p>${S.training.plan.map((e,i)=>`${WTAGE[i]} ${EINHEIT[e]}`).join(' · ')} · Sa ${S.spieltag}. Spieltag</p><div class="reihe"><button class="knopf" data-nav="plan">Kalender</button><button class="knopf" data-nav="training">Training</button></div></div>` : ''}
   <div class="raster">
     <div class="karte"><p class="leise">Tabellenplatz</p><p class="zahl">${platz}.</p><p>${me.pkt} Punkte · ${me.tp}:${me.tm} Tore</p><p class="leise">Kaderstärke: Rang ${kaderRang(S)} der Liga</p><button class="knopf" data-nav="tabelle">Tabelle</button></div>
     ${zustandKarte()}
+    ${stimmungKarte(true)}
     <div class="karte"><p class="leise">Kontostand</p><p class="zahl ${v.konto<0?'minus':''}">${mio(v.konto)}</p><p class="leise">${v.plaetze.toLocaleString('de-DE')} Plätze · Ansehen ${v.ansehen}</p><button class="knopf" data-nav="geld">Finanzen</button></div>
     ${S.letzterSpieltag?`<div class="karte"><p class="leise">Letzter Spieltag</p>${(sp=>`<p class="zahl ${ausgang(sp)}">${sp.th}:${sp.tg}</p><p>${vname(sp.h)} gegen ${vname(sp.g)}</p>`)(S.spiele.find(s=>s.t===S.letzterSpieltag&&(s.h===S.eigen||s.g===S.eigen)))}<button class="knopf" data-nav="spieltag">Spielbericht und alle Ergebnisse</button></div>`:''}
   </div>
@@ -652,8 +655,9 @@ function trainingSeite(){
 function stabSeite(){
   const s = stabVon(S), kosten = r => BALANCE.stab[r];
   const was = {training:['schlägt einen Wochenplan nach Frische vor', 'achtet zusätzlich auf Eingespieltheit und wählt das passende Spezialtraining', 'denkt auch an die Stimmung im Kader'],
-    scout:['zeigt die voraussichtliche Aufstellung des Gegners und gibt Transfertipps', 'empfiehlt dazu Spielweise, Pressing und Ausrichtung gegen den nächsten Gegner', 'prüft auch Abseitsfalle, Einsatz und Manndeckung und erkennt Talente']};
-  const wirkung = {training: st => `Trainingsfortschritt +${Math.round(BALANCE.stab.trainerBonus*st*100)} %, Verletzungsrisiko im Athletiktraining −${Math.round(BALANCE.stab.trainerSchutz*st*100)} %.`, scout: st => `${st+1} Transfertipps.`};
+    scout:['zeigt die voraussichtliche Aufstellung des Gegners und gibt Transfertipps', 'empfiehlt dazu Spielweise, Pressing und Ausrichtung gegen den nächsten Gegner', 'prüft auch Abseitsfalle, Einsatz und Manndeckung und erkennt Talente'],
+    fanartikel:['schlägt Bestellungen für den Fanshop vor und bestellt auf Wunsch jede Woche selbst', 'plant mit Jahreszeit und Spielplan und schlägt Preise vor', `kauft ${Math.round(BALANCE.fans.assistentEinkauf*100)} % günstiger ein`]};
+  const wirkung = {training: st => `Trainingsfortschritt +${Math.round(BALANCE.stab.trainerBonus*st*100)} %, Verletzungsrisiko im Athletiktraining −${Math.round(BALANCE.stab.trainerSchutz*st*100)} %.`, scout: st => `${st+1} Transfertipps.`, fanartikel: st => `Verkäufe +${Math.round(BALANCE.fans.assistentVerkauf*st*100)} %.`};
   const karte = r => { const st = s[r];
     return `<div class="karte"><h3 style="margin-top:0">${STAB[r].titel}</h3>
     <p>${st ? `<b>${STAB[r].namen[st-1]}</b>, ${STAB[r].stufen[st-1]}, ${euro(kosten(r)[st])} je Spieltag.` : '<span class="leise">Niemand verpflichtet.</span>'}</p>
@@ -661,8 +665,8 @@ function stabSeite(){
     ${st?`<div class="reihe" style="margin-top:8px"><button class="knopf" data-stab="${r}|0">Entlassen</button></div>`:''}</div>`; };
   return `<h2>Mitarbeiter</h2>
   <p class="leise">Assistenten nehmen dir Arbeit ab und geben Empfehlungen. Entscheiden musst du weiterhin selbst. Das Gehalt wird jeden Spieltag fällig, Wechsel und Entlassung sind jederzeit möglich.</p>
-  ${karte('training')}${karte('scout')}
-  <p class="leise">Ein Assistent für Fanartikel folgt mit der Fanarbeit.</p>`;
+  ${karte('training')}${karte('scout')}${karte('fanartikel')}
+  <button class="knopf" data-fanakt="shop">Zum Fanshop</button>`;
 }
 function marktSeite(){
   const v = vereinVon(S,S.eigen), m = spielerMap(S), offen_ = fensterOffen(S), kader = spielerVon(S,S.eigen);
@@ -732,6 +736,7 @@ function kaufTeil(v_, m, kader, offen_){ const v = v_;
 function verkaufTeil(v, m, kader){
   const angebote = (S.angebote||[]).map((a,i)=>{ const p = m[a.pid]; if(!p) return '';
     return `<div class="karte"><p><b>${esc(vereinVon(S,a.vid).name)}</b> bietet <b>${mio(a.betrag)}</b> für ${esc(p.vorname)} ${esc(p.name)} (${p.pos}, ${sk(p.staerke)}, Marktwert ${mio(marktwert(p))}, dein Preis ${mio(p.vk||0)}).</p>
+      ${fansVon(S,v).liebling===p.id?'<p class="minus">Publikumsliebling: Ein Verkauf würde die Fans entsetzen.</p>':''}
       <div class="reihe"><button class="knopf voll" data-annehmen="${i}">Annehmen</button>${a.nach?'':`<button class="knopf" data-nachverh="${i}">Nachverhandeln</button>`}<button class="knopf" data-ablehnen="${i}">Ablehnen</button></div></div>`; }).join('');
   return `${angebote?`<h3>Gebote</h3>${angebote}<p class="leise">Nachverhandeln: Der Verein legt manchmal 6 bis 15 % drauf, manchmal zieht er zurück.</p>`:''}
   <h3>Verkaufsliste</h3><p class="leise">Für jeden Spieler einen Preis wählen. Gebote kommen nach den Spieltagen, solange das Fenster offen ist. Je näher am Marktwert, desto öfter.</p>
@@ -838,8 +843,8 @@ function geldSeite(){
   ${vorvertragKarte()}
   ${kreditTeil}
   <div class="karte"><h3 style="margin-top:0">Hauptsponsor</h3>${sponsorTeil}</div>
-  <div class="karte"><h3 style="margin-top:0">Eintrittspreis</h3><select id="preisWahl" aria-label="Eintrittspreis">${[10,12,14,16,18,20,22,25,28,32,36,40].map(x=>`<option value="${x}" ${x===preis?'selected':''}>${x} € je Zuschauer</option>`).join('')}</select>
-    <p class="leise">${heim?`Letztes Heimspiel: ${heim.z.toLocaleString('de-DE')} von ${v.plaetze.toLocaleString('de-DE')} Plätzen. `:''}Höhere Preise bringen mehr je Ticket, kosten aber Zuschauer. Standard sind ${BALANCE.ticketpreis} €.</p></div>
+  <div class="karte"><h3 style="margin-top:0">Eintrittspreis</h3><select id="preisWahl" aria-label="Eintrittspreis">${[...new Set([10,12,14,16,18,20,22,25,28,32,36,40,fairerPreis(v),preis])].sort((a,c)=>a-c).map(x=>`<option value="${x}" ${x===preis?'selected':''}>${x} € je Zuschauer</option>`).join('')}</select>
+    <p class="leise">${heim?`Letztes Heimspiel: ${heim.z.toLocaleString('de-DE')} von ${v.plaetze.toLocaleString('de-DE')} Plätzen. `:''}Höhere Preise bringen mehr je Ticket, kosten aber Zuschauer. Fair fänden die Fans etwa ${fairerPreis(v)} €, alles darüber drückt bei jedem Heimspiel die Stimmung.</p></div>
   ${Object.keys(posten).length?`<div class="karte"><h3 style="margin-top:0">Bilanz der Saison nach Posten</h3><table>${Object.entries(posten).sort((a,c)=>c[1]-a[1]).map(([k,x])=>`<tr><td>${esc(k)}</td><td class="r ${x<0?'minus':'plus'}">${euro(x)}</td></tr>`).join('')}</table></div>`:''}
   <div class="raster"><div class="karte"><p class="leise">Kontostand</p><p class="zahl ${v.konto<0?'minus':''}">${mio(v.konto)}</p></div>
   <div class="karte"><p class="leise">Einnahmen diese Saison</p><p class="zahl plus">${mio(ein)}</p></div>

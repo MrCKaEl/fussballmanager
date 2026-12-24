@@ -22,7 +22,7 @@ const BALANCE = {
     entwicklung: 0.3,     // Entwicklungsbonus bei der Auf- und Abwertung je Trainingspunkt
     verletzung: 0.004},   // Verletzungsrisiko je Spieler und Athletik-Einheit
   gespraeche: 2,          // Spielergespräche je Woche
-  stab: {training:[0,20000,40000,70000], scout:[0,15000,30000,55000], // Gehalt je Spieltag für Stufe 0 bis 3
+  stab: {training:[0,20000,40000,70000], scout:[0,15000,30000,55000], fanartikel:[0,6000,12000,22000], // Gehalt je Spieltag für Stufe 0 bis 3
     trainerBonus: 0.12,   // je Stufe +12 % Trainingsfortschritt (Entwicklung und Spezialtraining)
     trainerSchutz: 0.2},  // je Stufe −20 % Verletzungsrisiko bei Athletik
   frischeWirkung: 0.2,    // Frische 0 kostet 20 % Stärke
@@ -92,6 +92,40 @@ const BALANCE = {
   gewichtAbwehr:  {TW:2, LV:0.95, IV:1.05, RV:0.95, DM:0.7, LM:0.5, RM:0.5, OM:0.3, LA:0.15, RA:0.15, ST:0.1},
   torGewicht: {TW:0.02, LV:0.6, IV:0.8, RV:0.6, DM:1.5, LM:2.5, RM:2.5, OM:3.5, LA:5, RA:5, ST:6},
   kaderPlan: {TW:2, LV:2, IV:4, RV:2, DM:2, LM:2, RM:2, OM:2, ST:4}, // Kader zu Spielbeginn
+  fans: {
+    ergebnis: 8,          // Stimmungspunkte zwischen Sieg und Niederlage, gemessen an der Erwartung
+    derbyFaktor: 2, derbyAndrang: 1.1,
+    beruhigung: 0.04,     // Anteil, um den sich die Stimmung je Spieltag der Mitte (50) nähert
+    heimKurve: 0.08,      // Heimvorteil ±8 % bei bester oder schlechtester Laune der Kurve
+    choreo: 0.05, sonderzug: 0.05, // Choreo: +5 % Heimvorteil, Sonderzug: −5 % für den Gastgeber
+    andrangPlus: 0.12, andrangMinus: 0.4, familientagAndrang: 1.08, // Zuschauer nach Laune des Stammpublikums
+    fairBasis: 14, fairJeAnsehen: 0.1, // fairer Eintritt in €: Basis plus Ansehen mal Faktor
+    preisAerger: 8,       // Stimmungsverlust je Heimspiel bei doppeltem fairem Preis
+    mitgliederWachstum: 0.006, // je Spieltag bei voller Begeisterung
+    dauerkarte: {guenstig:0.7, fair:0.85, teuer:1}, // Preis im Verhältnis zu 17 Einzelkarten
+    dauerkartenAnteil: 0.3, dauerkartenElastizitaet: 0.9,
+    postChance: 0.25,     // Fanpost je Woche
+    abnutzung: 4,         // Wiederholung einer Aktion innerhalb so vieler Spieltage wirkt halb
+    trainingFrische: 4,   // Frischeverlust durch das öffentliche Training
+    aktion: {
+      autogramm:  {kosten:8000,  wirkung:{kurve:0, stamm:2, familie:4}},
+      stammtisch: {kosten:4000,  wirkung:{kurve:1.5, stamm:1.5, familie:0.5}},
+      training:   {kosten:0,     wirkung:{kurve:1, stamm:2, familie:2.5}},
+      choreo:     {kosten:25000, wirkung:{kurve:5, stamm:1, familie:0}},
+      familientag:{kosten:30000, wirkung:{kurve:-0.5, stamm:1, familie:7}},
+      sonderzug:  {kosten:25000, wirkung:{kurve:4, stamm:2, familie:0}}},
+    artikel: {            // Einkauf und üblicher Preis in €, Käufe je Zuschauer
+      trikot: {einkauf:28,  preis:69, rate:0.02},
+      schal:  {einkauf:6,   preis:18, rate:0.048},
+      muetze: {einkauf:7,   preis:20, rate:0.024},
+      becher: {einkauf:2.5, preis:9,  rate:0.04},
+      pluesch:{einkauf:8,   preis:22, rate:0.024}},
+    onlineAnteil: 0.6,    // Onlinekäufe je Mitglied im Verhältnis zu einem Zuschauer
+    rabatt: [[1000,0.05],[2500,0.1],[5000,0.16]], // Mengenrabatt im Einkauf ab Stückzahl
+    lagerkosten: 0.015,   // Anteil des Lagerwerts je Spieltag
+    restposten: 0.4,      // alte Trikots bringen am Saisonende noch 40 % des Einkaufspreises
+    vorrat: 4,            // Der Assistent plant so viele Spieltage voraus
+    assistentVerkauf: 0.06, assistentEinkauf: 0.1}, // +6 % Verkäufe je Stufe, Stufe 3 kauft 10 % günstiger ein
   managerMax: 6,          // Mitspieler an einem Gerät
   abschnitte: 6,          // Spiel in 6 Abschnitte zu 15 Minuten
   ausrichtung: {'-2':[0.85,1.15], '-1':[0.93,1.07], '0':[1,1], '1':[1.07,0.93], '2':[1.15,0.85]}
@@ -130,8 +164,9 @@ const SF = {freistoss:['Freistoß',['AB','MF','ST']], kopfball:['Kopfball',['AB'
 const EINHEIT = {erholung:'Erholung', spielform:'Spielform', athletik:'Athletik', spezial:'Spezialtraining', frei:'Frei'};
 const sfStufe = (p, k) => (p.sf && p.sf[k]) || 0;
 const STAB = {training:{titel:'Trainingsassistent', namen:['Jonas Brückner','Petra Lindqvist','Rainer Vosskamp'], stufen:['Nachwuchstrainer','erfahrener Co-Trainer','Spitzen-Co-Trainer']},
-  scout:{titel:'Scout', namen:['Malte Ewers','Carla Bettencourt','Henning Strohmeyer'], stufen:['Teilzeit-Scout','Chefscout','Spitzenscout']}};
-const stabVon = S => (S.stab = S.stab || {training:0, scout:0, auto:false});
+  scout:{titel:'Scout', namen:['Malte Ewers','Carla Bettencourt','Henning Strohmeyer'], stufen:['Teilzeit-Scout','Chefscout','Spitzenscout']},
+  fanartikel:{titel:'Fanartikel-Assistent', namen:['Wiebke Harmsen','Tarik Özdal','Leonie Falkenberg'], stufen:['Aushilfe im Fanshop','Fanshop-Leitung','Merchandising-Profi']}};
+const stabVon = S => (S.stab = S.stab || {training:0, scout:0, fanartikel:0, auto:false});
 const SCHIRI_NAMEN = ['Holger Brandt','Tobias Kranich','Sven Dahlke','Miriam Ostholt','Jens Paulsen','Ute Rehberg','Kai Winterberg','Dennis Fahrenkrog','Ole Martens','Sabine Kühnert','Lars Eckhorst','Fabian Riedl','Nina Albers','Marc Hollwede'];
 const KARTEN_GEWICHT = {TW:0.2, LV:1.2, IV:1.4, RV:1.2, DM:1.6, LM:1, RM:1, OM:1.1, LA:0.6, RA:0.6, ST:0.6}, KARTEN_CHARAKTER = {'Launisch':1.5, 'Egoist':1.2, 'Ruhig':0.7};
 function schirisErzeugen(S){ S.schiris = SCHIRI_NAMEN.map(n=>({name:n, strenge:ganz(1,5), kompetenz:gewichtet([[1,8],[2,17],[3,35],[4,28],[5,12]])})); }
