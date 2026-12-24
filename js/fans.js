@@ -13,7 +13,10 @@ const ARTIKEL = {trikot:'Trikot', schal:'Schal', muetze:'Mütze', becher:'Fanbec
 const BESTELLMENGEN = [100,250,500,1000,2500,5000,10000];
 const DERBYS = ['HAM-HAF','BRE-HAM','BRE-HAF','BRE-WOB','DOR-MGL','DOR-KÖL','DOR-LEV','KÖL-MGL','KÖL-LEV','MÜN-AUG','STU-FRE','STU-SIN','STU-HDH','AUG-HDH','FRA-MAI','LEI-BER'];
 
-const hatManager = (S, v) => v.id===S.eigen; // einzige Stelle, die nach dem menschlichen Manager fragt
+// Zugriffe auf den Manager eines Vereins, gebündelt an einer Stelle
+const hatManager = (S, v) => v.id===S.eigen;
+const fanNachricht = (S, v, text) => { if(hatManager(S,v)) S.nachrichten.push({t:S.spieltag, text}); };
+const eintrittVon = S => S.ticketpreis||BALANCE.ticketpreis;
 const istDerby = (a, b) => DERBYS.includes(a.kurz+'-'+b.kurz) || DERBYS.includes(b.kurz+'-'+a.kurz);
 const fanZeit = S => S.saison*100 + S.spieltag;
 const spielAm = (S, v, t) => S.spiele.find(s=>s.t===t && (s.h===v.id || s.g===v.id));
@@ -50,7 +53,7 @@ function fansNachSpiel(S, sp, L){
   const vs = [vereinVon(S,sp.h), vereinVon(S,sp.g)], b = BALANCE.fans, derby = istDerby(vs[0],vs[1]);
   vs.forEach((v,s)=>{
     const f = fansVon(S,v), diff = s ? sp.tg-sp.th : sp.th-sp.tg, vorher = fanStimmung(f), eigen = hatManager(S,v);
-    const msg = text => { if(eigen) S.nachrichten.push({t:S.spieltag, text}); };
+    const msg = text => fanNachricht(S, v, text);
     const erwartet = 1/(1+Math.exp(-(v.niveau-vs[1-s].niveau+(s?-3:3))/6));
     let d = ((diff>0 ? 1 : diff<0 ? 0 : 0.5) - erwartet)*b.ergebnis*(derby ? b.derbyFaktor : 1);
     if(diff>=3) d += 1.5; else if(diff<=-4) d -= 2;
@@ -59,7 +62,7 @@ function fansNachSpiel(S, sp, L){
     if(!eigen) return;
     if(derby && diff) msg(diff>0 ? `Derbysieg! Vor dem Stadion singen die Fans noch eine Stunde nach dem Abpfiff.` : `Derby verloren. Die Kurve ist bedient.`);
     if(!s){ // Eintrittspreis beim Heimspiel
-      const zu = (S.ticketpreis||BALANCE.ticketpreis)/fairerPreis(v) - 1;
+      const zu = eintrittVon(S, v)/fairerPreis(v) - 1;
       fanGefuehl(f, zu>0 ? {kurve:-zu*b.preisAerger, stamm:-zu*b.preisAerger*1.2, familie:-zu*b.preisAerger*1.3} : {kurve:-zu*3, stamm:-zu*3, familie:-zu*4});
       if(zu>0.25 && Math.random()<0.4) msg(`In der Kurve hängt ein Spruchband: „Fußball muss bezahlbar sein“. Fair fänden die Fans etwa ${fairerPreis(v)} €.`);
     }
@@ -82,7 +85,7 @@ function lieblingBestimmen(S, v){
   if(!best || best[1]<0 || (alt && best[1] < lieblingWert(alt)+1.5)) return;
   if(best[0]===alt) return;
   f.liebling = best[0].id;
-  if(hatManager(S,v)) S.nachrichten.push({t:S.spieltag, text:`${best[0].vorname} ${best[0].name} ist der neue Publikumsliebling. Sein Trikot verkauft sich besonders gut.`});
+  fanNachricht(S, v, `${best[0].vorname} ${best[0].name} ist der neue Publikumsliebling. Sein Trikot verkauft sich besonders gut.`);
 }
 
 // ----- Transfers aus Sicht der Fans -----

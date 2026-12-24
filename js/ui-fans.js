@@ -47,7 +47,7 @@ function shopTeil(){
   if(st){
     const x = shopVorschlag(S,v), was = x.liste.filter(y=>y.menge || y.preis!==s.preis[y.k]);
     assi = `<div class="karte"><h3 style="margin-top:0">Vorschlag von ${STAB.fanartikel.namen[st-1]}</h3>
-      ${was.length ? `<table>${was.map(y=>`<tr><td>${ARTIKEL[y.k]}</td><td class="r">${y.menge?`${stk(y.menge)} Stück`:'nichts bestellen'}</td><td class="r">${y.preis!==s.preis[y.k]?`Preis ${s.preis[y.k]} → ${y.preis} €`:''}</td><td class="r">${y.menge?euro(y.kosten):''}</td></tr>`).join('')}</table>` : '<p>Lager und Preise passen, im Moment ist nichts zu tun.</p>'}
+      ${was.length ? `<table>${was.map(y=>`<tr><td><b>${ARTIKEL[y.k]}</b>${y.preis!==s.preis[y.k]?`<br><span class="leise">Preis von ${s.preis[y.k]} auf ${y.preis} €</span>`:''}</td><td class="r">${y.menge?`${stk(y.menge)} Stück<br><span class="leise">${euro(y.kosten)}</span>`:'<span class="leise">nichts bestellen</span>'}</td></tr>`).join('')}</table>` : '<p>Lager und Preise passen, im Moment ist nichts zu tun.</p>'}
       ${x.hinweise.length?`<p class="leise">${x.hinweise.join(' ')}</p>`:''}
       ${x.kosten>v.konto?'<p class="minus">Das Geld reicht nicht für alles. Bestellt wird der Reihe nach, was bezahlbar ist.</p>':''}
       <div class="reihe" style="margin-top:8px">${was.length?`<button class="knopf voll" data-fanakt="vorschlag" ${S.live?'disabled':''}>Übernehmen${x.kosten?` (${euro(x.kosten)})`:''}</button>`:''}<button class="knopf ${s.auto?'voll':''}" data-fanakt="auto">${s.auto?'✓ Kümmert sich jede Woche selbst':'Jede Woche selbst machen lassen'}</button></div></div>`;
@@ -55,8 +55,8 @@ function shopTeil(){
   const karte = k => {
     const z = l && l.zeilen[k], reicht = z && z[1] ? Math.floor(s.lager[k]/z[1]) : null, m = shopMenge[k] || 250, r = mengenRabatt(m), stufen = [...new Set([...preisStufen(k), s.preis[k]])].sort((a,b)=>a-b);
     return `<div class="karte artikel"><div class="reihe" style="justify-content:space-between"><h3 style="margin:0">${ARTIKEL[k]}</h3><span><b class="${s.lager[k]===0?'minus':''}">${stk(s.lager[k])}</b> <span class="leise">auf Lager</span></span></div>
-      <p class="leise" style="margin:4px 0 8px">${z ? `${l.t}. Spieltag: ${stk(z[0])} verkauft${z[1]>z[0]?`, <span class="minus">${stk(z[1]-z[0])} gingen leer aus</span>`:''}.${reicht!==null&&s.lager[k]?` Reicht bei gleicher Nachfrage noch für ${reicht<1?'keinen ganzen Spieltag':reicht===1?'einen Spieltag':reicht+' Spieltage'}.`:''}` : 'Noch keine Verkäufe.'} Einkauf ${A[k].einkauf.toLocaleString('de-DE')} €.</p>
-      <div class="reihe"><select data-shoppreis="${k}" aria-label="Preis ${ARTIKEL[k]}">${stufen.map(p=>`<option value="${p}" ${p===s.preis[k]?'selected':''}>Preis ${p} €${p===A[k].preis?' (üblich)':''}</option>`).join('')}</select>
+      <p class="leise" style="margin:4px 0 8px">${z ? `${l.t}. Spieltag: ${stk(z[0])} verkauft${z[1]>z[0]?`, <span class="minus">${stk(z[1]-z[0])} gingen leer aus</span>`:''}.${reicht!==null&&s.lager[k]?` ${reicht<1?'Der Rest reicht nicht mehr für einen Spieltag wie diesen.':`Reicht bei gleicher Nachfrage noch für ${reicht===1?'einen Spieltag':reicht+' Spieltage'}.`}`:''}` : 'Noch keine Verkäufe.'} Einkauf ${A[k].einkauf.toLocaleString('de-DE')} €, üblicher Preis ${A[k].preis} €.</p>
+      <div class="reihe"><select data-shoppreis="${k}" aria-label="Preis ${ARTIKEL[k]}">${stufen.map(p=>`<option value="${p}" ${p===s.preis[k]?'selected':''}>Preis ${p} €</option>`).join('')}</select>
       <select data-shopmenge="${k}" aria-label="Menge ${ARTIKEL[k]}">${BESTELLMENGEN.map(n=>`<option value="${n}" ${n===m?'selected':''}>${stk(n)} Stück</option>`).join('')}</select>
       <button class="knopf voll" data-shopkauf="${k}" ${S.live || m*einkaufspreis(S,k,m)>v.konto?'disabled':''}>Bestellen, ${euro(m*einkaufspreis(S,k,m))}</button></div>${r?`<p class="leise" style="margin:6px 0 0">Mengenrabatt ${Math.round(r*100)} %</p>`:''}</div>`; };
   return `<div class="raster"><div class="karte"><p class="leise">Umsatz am letzten Spieltag</p><p class="zahl">${l?euro(l.umsatz):'–'}</p></div>
@@ -65,7 +65,7 @@ function shopTeil(){
     <p class="leise">Verkauft wird im Stadion bei Heimspielen und das ganze Jahr im Netz. Familien kaufen am meisten, zufriedene Fans zahlen auch höhere Preise. Schals und Mützen laufen im Winter, Trikots zum Saisonstart und vor Weihnachten. Nach dem letzten Spieltag kommt das neue Trikot, alte gehen dann als Restposten weg. Das Lager kostet je Spieltag ${(BALANCE.fans.lagerkosten*100).toLocaleString('de-DE')} % des Warenwerts.</p>`;
 }
 function fansSeite(){
-  const tabs = {fans:'Stimmung und Aktionen', shop:'Fanshop'};
+  const tabs = {fans:'Stimmung', shop:'Fanshop'};
   return `<h2>Fanarbeit</h2>
   <div class="reihe" style="margin-bottom:12px">${Object.keys(tabs).map(k=>`<button class="knopf ${fanTab===k?'voll':''}" data-fantab="${k}" style="flex:1 1 0">${tabs[k]}</button>`).join('')}</div>
   ${fanTab==='shop' ? shopTeil() : `${fanpostKarte()}${stimmungKarte()}${aktionenKarte()}${dauerkartenKarte()}`}`;
