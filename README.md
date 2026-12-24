@@ -44,7 +44,7 @@ Formationen, Verwandtschaft der Positionen und Abzüge stehen in `js/balance.js`
 
 ## Fanarbeit
 
-Alle Fandaten hängen am Verein (`v.fans`) und werden bei Bedarf angelegt, ältere Spielstände laufen deshalb ohne Umwandlung weiter.
+Alle Fandaten hängen am Verein (`v.fans`) und werden bei Bedarf angelegt, ältere Spielstände laufen deshalb weiter. Bei mehreren Managern hat so jeder seine eigenen Fans.
 Die Stimmung besteht aus drei Gruppen: Kurve (Heimvorteil), Stammpublikum (Zuschauer, Dauerkarten), Familien (Fanshop). Alle Werte stehen in `BALANCE.fans`.
 
 ## Datensätze
