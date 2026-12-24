@@ -92,10 +92,11 @@ const BALANCE = {
   gewichtAbwehr:  {TW:2, LV:0.95, IV:1.05, RV:0.95, DM:0.7, LM:0.5, RM:0.5, OM:0.3, LA:0.15, RA:0.15, ST:0.1},
   torGewicht: {TW:0.02, LV:0.6, IV:0.8, RV:0.6, DM:1.5, LM:2.5, RM:2.5, OM:3.5, LA:5, RA:5, ST:6},
   kaderPlan: {TW:2, LV:2, IV:4, RV:2, DM:2, LM:2, RM:2, OM:2, ST:4}, // Kader zu Spielbeginn
+  managerMax: 6,          // Mitspieler an einem Gerät
   abschnitte: 6,          // Spiel in 6 Abschnitte zu 15 Minuten
   ausrichtung: {'-2':[0.85,1.15], '-1':[0.93,1.07], '0':[1,1], '1':[1.07,0.93], '2':[1.15,0.85]}
 };
-const SAISONSTART = 2027, SPIELTAGE = 34, KEY = 'fm_spielstand_v1', FORMAT = 9;
+const SAISONSTART = 2027, SPIELTAGE = 34, KEY = 'fm_spielstand_v1', FORMAT = 10;
 // ----- Positionen: neun gelernte Positionen, dazu die Plätze LA und RA, auf denen LM und RM ohne Verlust spielen -----
 // Schlüssel für einen späteren Datensatz-Import: Libero und Manndecker werden IV, alle anderen Positionen passen eins zu eins
 const POSITION = {TW:'Torwart', LV:'Linksverteidiger', IV:'Innenverteidiger', RV:'Rechtsverteidiger', DM:'Defensives Mittelfeld', LM:'Linkes Mittelfeld', RM:'Rechtes Mittelfeld', OM:'Offensives Mittelfeld', LA:'Linksaußen', RA:'Rechtsaußen', ST:'Stürmer'};
