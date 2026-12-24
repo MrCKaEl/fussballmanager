@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Baut aus den Dateien in app/ eine einzelne HTML-Datei (für das Claude-Artefakt und zum Offline-Testen).
 Aufruf:  python3 werkzeuge/bauen.py [ziel.html]   (Standard: ../index.html neben dem app-Ordner)"""
-import sys, re, pathlib
+import sys, re, base64, pathlib
 APP = pathlib.Path(__file__).resolve().parent.parent
-SKRIPTE = ['js/balance.js', 'js/daten.js', 'js/fans.js', 'js/engine.js', 'js/ui-fans.js', 'js/ui.js']
+SKRIPTE = ['js/balance.js', 'js/daten.js', 'js/fans.js', 'js/engine.js', 'js/optik.js', 'js/ui-fans.js', 'js/ui.js']
 
 def bauen():
     html = (APP/'index.html').read_text(encoding='utf-8')
     css = (APP/'css/style.css').read_text(encoding='utf-8')
+    # Schriften und Symbol einbetten, die Einzeldatei hat keine Nachbardateien
+    b64 = lambda p: base64.b64encode((APP/p).read_bytes()).decode()
+    css = re.sub(r'url\(\.\./(fonts/[^)]+)\)', lambda m: f'url(data:font/woff2;base64,{b64(m[1])})', css)
+    html = html.replace('href="icon.svg"', f'href="data:image/svg+xml;base64,{b64("icon.svg")}"')
     js = ''.join((APP/s).read_text(encoding='utf-8') for s in SKRIPTE)
     html = html.replace('<link rel="stylesheet" href="css/style.css">\n', '<style>\n' + css + '</style>\n')
     block = re.search(r'<!-- SKRIPTE -->\n.*?<!-- /SKRIPTE -->\n', html, re.S)

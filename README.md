@@ -12,8 +12,10 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/daten.js` | Vereine, Nationen, Namenspools, Charaktere, Reportertexte |
 | `js/engine.js` | Spiellogik ohne Oberfläche: Spielerzeugung, Spielberechnung, Training, Transfers, Finanzen |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
+| `js/optik.js` | Wappen, Trikots und Symbole als SVG, Farben je Verein (`VEREINSFARBEN`) |
 | `js/ui-fans.js` | Seite „Fans“ und die Fankarten im Büro |
 | `js/ui.js` | Speichern, alle Seiten, Bedienung |
+| `fonts/` | Schriften Barlow und Barlow Condensed (SIL Open Font License) |
 | `werkzeuge/bauen.py` | Baut daraus eine einzelne HTML-Datei (für das Claude-Artefakt) |
 
 Die Skripte werden in dieser Reihenfolge geladen und teilen sich den globalen Namensraum.
@@ -46,6 +48,12 @@ Formationen, Verwandtschaft der Positionen und Abzüge stehen in `js/balance.js`
 
 Alle Fandaten hängen am Verein (`v.fans`) und werden bei Bedarf angelegt, ältere Spielstände laufen deshalb weiter. Bei mehreren Managern hat so jeder seine eigenen Fans.
 Die Stimmung besteht aus drei Gruppen: Kurve (Heimvorteil), Stammpublikum (Zuschauer, Dauerkarten), Familien (Fanshop). Alle Werte stehen in `BALANCE.fans`.
+
+## Optik
+
+Farben stehen als Variablen oben in `css/style.css`, je ein Block für hell und dunkel (der dunkle steht zweimal: feste Wahl und Geräteeinstellung).
+Wappen und Trikots entstehen aus `VEREINSFARBEN` in `js/optik.js`. Vereine ohne Eintrag bekommen feste Farben aus ihrem Kürzel, ein importierter Datensatz sieht deshalb sofort ordentlich aus.
+Ab 1000 Pixel Breite wandert die Navigation an den linken Rand.
 
 ## Datensätze
 
