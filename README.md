@@ -28,6 +28,13 @@ Der Spielstand liegt im Browser (`localStorage`, Schlüssel `fm_spielstand_v1`) 
 Beim Wechsel der Adresse (Artefakt → GitHub Pages) unter Optionen exportieren und an der neuen Adresse importieren.
 Das Format ist lesbares JSON mit Versionsnummer (`format`), ältere Stände werden beim Laden angehoben.
 
+## Mehrere Manager an einem Gerät
+
+`S.manager` ist die Liste der menschlichen Manager (`name`, `verein`), `S.aktiv` der Index dessen, der gerade dran ist. Ein Einzelspiel ist ein Spiel mit einem Manager.
+Was einem Manager gehört (`MANAGER_FELDER` in `js/engine.js`), liegt für den aktiven direkt in `S`, für alle anderen in `S.manager[i].daten`. `aktivieren` tauscht beides aus, `jederManager` führt etwas für alle nacheinander aus. Neue Felder dieser Art gehören in die Liste.
+Im Spiel und bei der Abrechnung kann ein anderer Manager aktiv sein als der des betroffenen Vereins. Dort `istMensch`, `feldVon` und `nachrichtAn` mit der Vereins-ID verwenden, nicht `S.eigen`.
+Ablauf je Spieltag: alle Büros (`zugBeenden`), dann die eigenen Spiele nacheinander aus `S.schlange` (`weitergeben`), nach dem letzten `tagAbschliessen`. `S.uebergabe` und `S.nachspiel` steuern die geführten Seiten dazwischen.
+
 ## Positionen
 
 Gelernte Positionen: TW, LV, IV, RV, DM, LM, RM, OM, ST, dazu bis zu zwei Nebenpositionen (`np`). LA und RA gibt es nur als Plätze in Formationen, dort spielen LM und RM ohne Verlust.
