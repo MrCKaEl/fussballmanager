@@ -28,6 +28,11 @@ Der Spielstand liegt im Browser (`localStorage`, Schlüssel `fm_spielstand_v1`) 
 Beim Wechsel der Adresse (Artefakt → GitHub Pages) unter Optionen exportieren und an der neuen Adresse importieren.
 Das Format ist lesbares JSON mit Versionsnummer (`format`), ältere Stände werden beim Laden angehoben.
 
+## Positionen
+
+Gelernte Positionen: TW, LV, IV, RV, DM, LM, RM, OM, ST, dazu bis zu zwei Nebenpositionen (`np`). LA und RA gibt es nur als Plätze in Formationen, dort spielen LM und RM ohne Verlust.
+Formationen, Verwandtschaft der Positionen und Abzüge stehen in `js/balance.js`. Jeder Verein speichert `formation`, `elf` und `rolle` (Spieler-ID → Platz), ein laufendes Spiel `L.rolle` je Seite.
+
 ## Datensätze
 
 Vereine stehen in `js/daten.js` als Liste `[Name, Kürzel, Niveau, Stadionplätze]`, Spieler werden zu Spielbeginn erzeugt.
