@@ -378,8 +378,9 @@ function phase(S, sp, L, bis){
   const tG = taktikWirkung(L.tk[1], L.tk[0], G.eing.abwehr.wert, abwehrZahl(H.elf,L.rolle[0]), L.aus[0], G.sf, H.sf);
   tH.a *= 1 + b.spezial.freistoss*H.sf.freistoss; tG.a *= 1 + b.spezial.freistoss*G.sf.freistoss;
   const tw = S.tw || {sp:0, at:0}, stufe = (b.schwierigkeit[S.stufe||'mittel']||1)*(1 + b.training.spielformBonus*tw.sp), kH = ids[0]===S.eigen ? stufe : 1, kG = ids[1]===S.eigen ? stufe : 1;
-  const xH = b.torBasis*anteil*Math.pow((H.A*L.f[0]*hA*tH.a*kH)/(G.D*L.f[1]*gD*tG.d*kG), b.staerkeExponent)*b.heimvorteil;
-  const xG = b.torBasis*anteil*Math.pow((G.A*L.f[1]*gA*tG.a*kG)/(H.D*L.f[0]*hD*tH.d*kH), b.staerkeExponent)/b.heimvorteil*0.98;
+  const fanH = fanHeimFaktor(S, sp);
+  const xH = b.torBasis*anteil*Math.pow((H.A*L.f[0]*hA*tH.a*kH)/(G.D*L.f[1]*gD*tG.d*kG), b.staerkeExponent)*b.heimvorteil*fanH;
+  const xG = b.torBasis*anteil*Math.pow((G.A*L.f[1]*gA*tG.a*kG)/(H.D*L.f[0]*hD*tH.d*kH), b.staerkeExponent)/(b.heimvorteil*fanH)*0.98;
   const ev = [], minute = () => ganz(von+1, bis);
   [[xH,H,0],[xG,G,1]].forEach(([x,W,s])=>{
     const md = L.tk[1-s].md, tore = poisson(x);
@@ -456,8 +457,8 @@ function spielEnde(S, sp, L){
   sp.tore.sort((x,y)=>x[0]-y[0]);
   const platz = tabelle(S).findIndex(r=>r.id===sp.h)+1;
   const preis = sp.h===S.eigen ? (S.ticketpreis||BALANCE.ticketpreis) : BALANCE.ticketpreis;
-  const ausl = (0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>=15?-0.08:0) + zufall(-0.05,0.05))*Math.pow(BALANCE.ticketpreis/preis, BALANCE.preisElastizitaet);
-  sp.z = Math.round(vH.plaetze*begrenzt(ausl,0.3,1)/10)*10;
+  const ausl = (0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>=15?-0.08:0) + zufall(-0.05,0.05))*Math.pow(BALANCE.ticketpreis/preis, BALANCE.preisElastizitaet)*fanAndrang(S,sp);
+  sp.z = Math.max(dauerkartenVon(S,vH), Math.round(vH.plaetze*begrenzt(ausl,0.3,1)/10)*10);
   if(L.ticker) sp.ticker = L.ticker.filter(e=>e[1]!=='chance' && e[1]!=='szene');
   if(L.st){ sp.stat = [Math.round(L.st.bb[0]/90*100), L.st.sch[0], L.st.sch[1], Math.round((L.st.xg||[0,0])[0]*100), Math.round((L.st.xg||[0,0])[1]*100)];
     if(L.st.hm) sp.hm = L.st.hm.map(r=>r.map(x=>Math.round(x*10))); }
@@ -479,6 +480,7 @@ function spielEnde(S, sp, L){
   if(L.ticker) sp.karten = (L.karten||[]).length;
   nachSpiel(S, sp.h, sp.th-sp.tg, L.gespielt[0]);
   nachSpiel(S, sp.g, sp.tg-sp.th, L.gespielt[1]);
+  fansNachSpiel(S, sp, L);
 }
 
 function spielBerechnen(S, sp){
@@ -644,6 +646,7 @@ function wocheSpielen(S){
   if(S.spieltag>SPIELTAGE || S.live || (S.woche && S.woche.t===S.spieltag)) return S.woche;
   const t = S.spieltag, vorher = S.nachrichten.length;
   trainingAnwenden(S);
+  fansWoche(S, vereinVon(S,S.eigen));
   const texte = S.nachrichten.slice(vorher).map(n=>n.text), kader = spielerVon(S,S.eigen).filter(p=>!fehltHeute(p)), nm = p => `${p.vorname} ${p.name}`;
   const ev = (chance, wer, f) => { if(Math.random()<chance && wer.length){ const p = wahl(wer), x = f(p); if(x){ texte.push(x); S.nachrichten.push({t, text:x}); } } };
   ev(0.15, kader, p=>{ p.frische = Math.max(0, p.frische-15); return `${nm(p)} ist erkältet und angeschlagen (Frische ${Math.round(p.frische)}).`; });
@@ -657,6 +660,7 @@ function spieltagStarten(S){
   if(S.spieltag>SPIELTAGE || S.live) return null;
   wocheSpielen(S);
   const t = S.spieltag, eigen = vereinVon(S,S.eigen), m = spielerMap(S);
+  if(dauerkartenOffen(S,eigen)) S.nachrichten.push({t, text:dauerkartenVerkaufen(S,eigen,'fair')});
   let aufgefuellt = false;
   const ersetzt = [], vergeben = new Set();
   rollenVon(S, eigen, m);
@@ -716,14 +720,16 @@ function spieltagAbschliessen(S){
   spielerVon(S,S.eigen).filter(p=>p.bank===0 && p.frische<50).forEach(p=> S.nachrichten.push({t, text:`${p.vorname} ${p.name} wirkt ausgelaugt (Frische ${p.frische}). Eine Pause hilft.`}));
   const buch = (text,betrag,k)=>{ S.buchungen.push({t, text, betrag, k}); eigen.konto += betrag; };
   const preis = S.ticketpreis||BALANCE.ticketpreis;
-  if(meins.h===S.eigen) buch(`Zuschauer gegen ${vereinVon(S,meins.g).kurz} (${meins.z.toLocaleString('de-DE')} zu ${preis} €)`, meins.z*preis, 'Zuschauer');
+  const dk = dauerkartenVon(S,eigen), kasse = meins.z-dk; // Dauerkarten sind schon bezahlt
+  if(meins.h===S.eigen) buch(`Zuschauer gegen ${vereinVon(S,meins.g).kurz} (${kasse.toLocaleString('de-DE')} zu ${preis} €${dk?`, dazu ${dk.toLocaleString('de-DE')} Dauerkarten`:''})`, kasse*preis, 'Zuschauer');
+  fansAbrechnung(S, eigen, meins, buch);
   buch('Fernsehgeld', BALANCE.tvGeld, 'Fernsehen');
   if(S.sponsor){ buch(`Sponsor ${S.sponsor.name}`, S.sponsor.fix, 'Sponsor');
     const sieg = (meins.h===S.eigen ? meins.th-meins.tg : meins.tg-meins.th) > 0;
     if(sieg && S.sponsor.sieg) buch(`Siegprämie ${S.sponsor.name}`, S.sponsor.sieg, 'Sponsor'); }
   buch('Gehälter', -Math.round(spielerVon(S,S.eigen).reduce((a,p)=>a+p.gehalt,0)/SPIELTAGE), 'Gehälter');
   buch('Betriebskosten', -BALANCE.betriebskosten, 'Betrieb');
-  ['training','scout'].forEach(r=>{ const st = stabVon(S)[r]; if(st) buch(`${STAB[r].titel} ${STAB[r].namen[st-1]}`, -BALANCE.stab[r][st], 'Personal'); });
+  ['training','scout','fanartikel'].forEach(r=>{ const st = stabVon(S)[r]; if(st) buch(`${STAB[r].titel} ${STAB[r].namen[st-1]}`, -BALANCE.stab[r][st], 'Personal'); });
   (S.kredite||[]).forEach(k=>{ const r = Math.min(k.rate, k.rest); k.rest -= r; buch('Kreditrate', -r, 'Kredit'); });
   S.kredite = (S.kredite||[]).filter(k=>k.rest>0);
   // KI-Vereine: grobe Kasse, damit sie Gebote bezahlen können
@@ -773,7 +779,7 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
   wI.a *= 1 + b.spezial.freistoss*W.sf.freistoss; wG.a *= 1 + b.spezial.freistoss*G.sf.freistoss;
   const k = b.schwierigkeit[S.stufe||'mittel']||1;
   iA *= wI.a*k; iD *= wI.d*k; const gA2 = gA*wG.a, gD2 = gD*wG.d;
-  const hv = heim ? b.heimvorteil : 1/b.heimvorteil;
+  const hv0 = b.heimvorteil*fanHeimFaktor(S,sp), hv = heim ? hv0 : 1/hv0;
   const xIch = b.torBasis*Math.pow((W.A*iA)/(G.D*gD2), b.staerkeExponent)*hv*(heim?1:0.98);
   const xGeg = b.torBasis*Math.pow((G.A*gA2)/(W.D*iD), b.staerkeExponent)/hv*(heim?0.98:1);
   const pois = (l,k) => { let p = Math.exp(-l); for(let i=1;i<=k;i++) p*=l/i; return p; };
@@ -789,6 +795,7 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
 function neueSaison(S){
   const tab = tabelle(S);
   S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt});
+  fansSaisonende(S, tab);
   S.saison++;
   const abgang = [];
   S.spieler.forEach((p,i)=>{
@@ -802,7 +809,7 @@ function neueSaison(S){
       S.spieler[i] = neu; return;
     }
     if(p.vertragBis<S.saison && p.verein===S.eigen && spielerVon(S,S.eigen).length>BALANCE.kaderMin){
-      const ziel = wahl(S.vereine.filter(v=>v.id!==S.eigen)); abgang.push(`${p.vorname} ${p.name} verlässt den Verein ablösefrei und wechselt zu ${ziel.name}.`);
+      const ziel = wahl(S.vereine.filter(v=>v.id!==S.eigen)); abgang.push(`${p.vorname} ${p.name} verlässt den Verein ablösefrei und wechselt zu ${ziel.name}.${fansAbgang(S,vereinVon(S,S.eigen),p,ziel)}`);
       vereinVon(S,S.eigen).elf = vereinVon(S,S.eigen).elf.filter(id=>id!==p.id); p.verein = ziel.id; p.vk = null; }
     if(p.vertragBis<S.saison){ p.vertragBis = S.saison+ganz(1,3); p.gehalt = gehaltFuer(p.staerke); }
     p.frische = 100; p.form = 0; p.bank = 0; p.einsaetzeHalb = 0; p.sn = [0,0,0]; p.gelb = 0;
@@ -874,6 +881,7 @@ function angebotMachen(S, pid, betrag, gehalt, jahre){
   Object.assign(p, {verein:S.eigen, gehalt, vertragBis:S.saison+jahre, stamm:0, bank:0, vk:null});
   S.markt = S.markt.filter(x=>x.id!==pid);
   S.nachrichten.push({t:S.spieltag-1, text:`Neuzugang: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt für ${(betrag/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})} Mio. € von ${alt.name}.`});
+  fansZugang(S, ich, p);
   return {ok:true, text:`${p.vorname} ${p.name} unterschreibt bis ${p.vertragBis} für ${(gehalt/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.`};
 }
 // ----- Kredit: sofort Geld, Rückzahlung mit Zinsen in Raten je Spieltag -----
@@ -899,6 +907,7 @@ function transferVollziehen(S, p, abl, gehalt, jahre){
   const ersatz = neuerSpieler(S, p.pos, alt.niveau-5, ganz(18,20), alt.id); ersatz.vertragBis = S.saison+3; S.spieler.push(ersatz);
   Object.assign(p, {verein:S.eigen, gehalt, vertragBis:S.saison+jahre+(S.spieltag>SPIELTAGE?1:0), stamm:0, bank:0, vk:null, moral:Math.min(3,p.moral+1)});
   S.nachrichten.push({t:S.spieltag-1, text:`Neuzugang: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt für ${mioT(abl)} von ${alt.name}.`});
+  fansZugang(S, ich, p);
 }
 function vorvertraegeVollziehen(S){
   if(!(S.vorvertraege||[]).length || !fensterOffen(S)) return;
@@ -997,12 +1006,13 @@ function angebotAnnehmen(S, i){
   if(!fensterOffen(S)) return 'Das Transferfenster ist geschlossen.';
   if(spielerVon(S,S.eigen).length<=BALANCE.kaderMin) return `Mindestens ${BALANCE.kaderMin} Spieler müssen im Kader bleiben.`;
   if(S.live) return 'Während eines Spiels geht das nicht.';
+  const echo = fansAbgang(S, ich, p, v);
   ich.konto += a.betrag; v.konto -= a.betrag;
   S.buchungen.push({t:S.spieltag, text:`Verkauf ${p.vorname} ${p.name} an ${v.kurz}`, betrag:a.betrag, k:'Transfers'});
   ich.elf = ich.elf.filter(id=>id!==p.id);
   Object.assign(p, {verein:v.id, vk:null, gehalt:gehaltFuer(p.staerke), stamm:0, bank:0});
   S.angebote = S.angebote.filter(x=>x.pid!==p.id);
-  return `${p.vorname} ${p.name} wechselt zu ${v.name}.`;
+  return `${p.vorname} ${p.name} wechselt zu ${v.name}.${echo}`;
 }
 // ----- Sponsor -----
 function sponsorAngebote(S){
