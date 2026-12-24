@@ -38,7 +38,7 @@ function stimmungKarte(kurz){
   const zeile = g => `<p style="margin:8px 0 0">${FANGRUPPE[g]} ${kurz?'':`<span class="leise">${FANGRUPPE_INFO[g]}</span>`}<b style="float:right">${Math.round(f[g])}</b></p><div class="balken ${launeFarbe(f[g])}"><i style="width:${f[g]}%"></i></div>`;
   return `<div class="karte"><p class="leise">Stimmung der Fans</p><p class="zahl ${launeFarbe(x)}">${FANLAUNE(x)}</p>${Object.keys(FANGRUPPE).map(zeile).join('')}
     ${kurz ? `<button class="knopf" data-nav="fans" style="margin-top:10px">Fanarbeit</button>` : `<p style="margin-top:12px">${stk(f.mitglieder)} Mitglieder · Heimvorteil durch die Kurve ${(h=>(h>=0?'+':'−')+Math.abs(h).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1}))(BALANCE.fans.heimKurve*(f.kurve-50)*2)} %</p>
-    ${lieb ? `<button class="zeile" data-sid="${lieb.id}" data-fanliebling="${lieb.id}" style="grid-template-columns:40px minmax(0,1fr) auto"><span class="pos">${lieb.pos}</span><span><b>${esc(lieb.vorname)} ${esc(lieb.name)}</b><br><span class="info">Publikumsliebling · ${statText(lieb)}</span></span><span class="st">${sk(lieb.staerke)}</span></button><p class="leise">Ein Verkauf oder eine lange Zeit auf der Bank würde die Fans hart treffen.</p>`
+    ${lieb ? `<button class="zeile" data-sid="${lieb.id}" data-fanliebling="${lieb.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(lieb.pos)}<span><b>${esc(lieb.vorname)} ${esc(lieb.name)}</b><br><span class="info">Publikumsliebling · ${statText(lieb)}</span></span><span class="st">${sk(lieb.staerke)}</span></button><p class="leise">Ein Verkauf oder eine lange Zeit auf der Bank würde die Fans hart treffen.</p>`
       : '<p class="leise">Noch kein Publikumsliebling. Nach fünf Einsätzen mit guten Noten und Toren kann einer daraus werden.</p>'}`}</div>`;
 }
 function shopTeil(){
@@ -67,7 +67,7 @@ function shopTeil(){
 function fansSeite(){
   const tabs = {fans:'Stimmung', shop:'Fanshop'};
   return `<h2>Fanarbeit</h2>
-  <div class="reihe" style="margin-bottom:12px">${Object.keys(tabs).map(k=>`<button class="knopf ${fanTab===k?'voll':''}" data-fantab="${k}" style="flex:1 1 0">${tabs[k]}</button>`).join('')}</div>
+  <div class="reiter">${Object.keys(tabs).map(k=>`<button class="knopf ${fanTab===k?'voll':''}" data-fantab="${k}" style="flex:1 1 0">${tabs[k]}</button>`).join('')}</div>
   ${fanTab==='shop' ? shopTeil() : `${fanpostKarte()}${stimmungKarte()}${aktionenKarte()}${dauerkartenKarte()}`}`;
 }
 // Eigene Bedienung, damit ui.js schlank bleibt
