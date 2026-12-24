@@ -1,6 +1,6 @@
 // ================= BALANCE: alle Stellschrauben an einer Stelle =================
 const BALANCE = {
-  torBasis: 1.15,          // erwartete Tore je Team bei gleicher Stärke
+  torBasis: 1.27,          // erwartete Tore je Team bei gleicher Stärke
   staerkeExponent: 1.8,   // wie stark Stärkeunterschiede durchschlagen
   heimvorteil: 1.12,      // Faktor auf die Torerwartung des Heimteams
   tagesform: 0.12,        // Zufallsschwankung je Spiel (±12 %)
@@ -33,8 +33,12 @@ const BALANCE = {
   wechselMax: 5,          // Auswechslungen pro Spiel
   chancenFaktor: 1.6,     // vergebene Chancen je erwartetem Tor (nur Liveticker)
   szenenRate: 0.18,       // Wahrscheinlichkeit einer Spielszene je Minute (nur Liveticker)
-  malusNachbar: 0.12,     // Stärkeverlust eine Reihe neben der gelernten Position
-  malusFremd: 0.3,        // Stärkeverlust zwei Reihen entfernt (Verteidiger im Sturm)
+  malusNeben: 0.04,       // Stärkeverlust auf einer Nebenposition
+  malusNah: 0.12,         // auf einer verwandten Position (Linksverteidiger als Innenverteidiger)
+  malusMittel: 0.2,       // auf einer entfernt verwandten Position (Linksverteidiger im defensiven Mittelfeld)
+  malusFremd: 0.3,        // auf einer fremden Position (Verteidiger im Sturm)
+  malusTor: 0.6,          // Feldspieler im Tor oder Torwart im Feld
+  nebenChance: [0.5, 0.12], // Chance auf eine und auf eine zweite Nebenposition
   gelbRate: 2.0,          // gelbe Karten je Team und Spiel bei mittlerer Strenge
   rotRate: 0.035,         // glatt Rot je Team und Spiel
   verletzungRate: 0.13,   // Verletzungen je Team und Spiel
@@ -58,6 +62,8 @@ const BALANCE = {
     abseitsEingespielt: 70,   // Abseitsfalle braucht eine eingespielte Abwehr
     abseitsGut: 1.04, abseitsGegenKonter: 1.10, abseitsSchlecht: 0.93,
     einsatz: 1.04, einsatzFrische: 1.35,
+    fluegelDuell: 0.35, fluegelMax: 0.08,   // Flügelspiel: eigene Außen gegen gegnerische Außenverteidiger, höchstens ±8 % Angriff
+    zentrumDuell: 0.35, zentrumMax: 0.06,   // Kurzpassspiel: eigenes gegen gegnerisches Zentrum (DM, OM), höchstens ±6 % Angriff
     manndeckungGegner: 0.7,   // der gedeckte Spieler bringt nur 70 % seiner Stärke
     manndeckungLuecke: 0.97   // dafür fehlt der eigenen Abwehr etwas Ordnung
   },
@@ -81,18 +87,35 @@ const BALANCE = {
   kreditZins: 0.08,       // Zinsen einmalig auf die Summe, getilgt in Raten über 34 Spieltage
   betriebskosten: 120000, // € je Spieltag
   startkapitalMin: 2000000, startkapitalMax: 9000000,
-  gewichtAngriff: {TW:0, AB:0.1, MF:0.5, ST:1},
-  gewichtAbwehr:  {TW:2, AB:1, MF:0.5, ST:0.1},
-  torGewicht: {TW:0.02, AB:0.7, MF:2.5, ST:6},
+  // Beitrag je Platz auf dem Feld zu Angriff und Abwehr, Gewicht als Torschütze
+  gewichtAngriff: {TW:0, LV:0.15, IV:0.05, RV:0.15, DM:0.3, LM:0.5, RM:0.5, OM:0.7, LA:0.9, RA:0.9, ST:1},
+  gewichtAbwehr:  {TW:2, LV:0.95, IV:1.05, RV:0.95, DM:0.7, LM:0.5, RM:0.5, OM:0.3, LA:0.15, RA:0.15, ST:0.1},
+  torGewicht: {TW:0.02, LV:0.6, IV:0.8, RV:0.6, DM:1.5, LM:2.5, RM:2.5, OM:3.5, LA:5, RA:5, ST:6},
+  kaderPlan: {TW:2, LV:2, IV:4, RV:2, DM:2, LM:2, RM:2, OM:2, ST:4}, // Kader zu Spielbeginn
   abschnitte: 6,          // Spiel in 6 Abschnitte zu 15 Minuten
   ausrichtung: {'-2':[0.85,1.15], '-1':[0.93,1.07], '0':[1,1], '1':[1.07,0.93], '2':[1.15,0.85]}
 };
-const SAISONSTART = 2027, SPIELTAGE = 34, KEY = 'fm_spielstand_v1', FORMAT = 8;
-const FORMATIONEN = {'4-4-2':[4,4,2],'4-3-3':[4,3,3],'3-5-2':[3,5,2],'4-5-1':[4,5,1],'5-3-2':[5,3,2],'3-4-3':[3,4,3]};
-const REF_A = 4*BALANCE.gewichtAngriff.AB + 4*BALANCE.gewichtAngriff.MF + 2*BALANCE.gewichtAngriff.ST + BALANCE.gewichtAngriff.TW;
-const REF_D = 4*BALANCE.gewichtAbwehr.AB + 4*BALANCE.gewichtAbwehr.MF + 2*BALANCE.gewichtAbwehr.ST + BALANCE.gewichtAbwehr.TW;
+const SAISONSTART = 2027, SPIELTAGE = 34, KEY = 'fm_spielstand_v1', FORMAT = 9;
+// ----- Positionen: neun gelernte Positionen, dazu die Plätze LA und RA, auf denen LM und RM ohne Verlust spielen -----
+// Schlüssel für einen späteren Datensatz-Import: Libero und Manndecker werden IV, alle anderen Positionen passen eins zu eins
+const POSITION = {TW:'Torwart', LV:'Linksverteidiger', IV:'Innenverteidiger', RV:'Rechtsverteidiger', DM:'Defensives Mittelfeld', LM:'Linkes Mittelfeld', RM:'Rechtes Mittelfeld', OM:'Offensives Mittelfeld', LA:'Linksaußen', RA:'Rechtsaußen', ST:'Stürmer'};
+const ORD = Object.fromEntries(Object.keys(POSITION).map((k,i)=>[k,i]));
+const GRUPPE = {TW:'TW', LV:'AB', IV:'AB', RV:'AB', DM:'MF', LM:'MF', RM:'MF', OM:'MF', LA:'ST', RA:'ST', ST:'ST', AB:'AB', MF:'MF'}; // AB und MF: alte Spielstände
+const GRUPPENNAME = {TW:'Torwart', AB:'Abwehr', MF:'Mittelfeld', ST:'Sturm'};
+const IN_GRUPPE = {TW:['TW'], AB:['LV','IV','RV'], MF:['DM','LM','RM','OM'], ST:['ST']}; // gelernte Positionen je Mannschaftsteil
+const BEDARF = {TW:1, LV:1, IV:2, RV:1, DM:1, LM:1, RM:1, OM:1, ST:2}; // Stammplätze je Position, für Transfers
+const VERWANDT = {nah:['LV-IV','RV-IV','LV-RV','LV-LM','RV-RM','IV-DM','DM-OM','LM-OM','RM-OM','LM-RM','OM-ST','LM-ST','RM-ST'],
+  mittel:['LV-DM','RV-DM','DM-LM','DM-RM']};
+const FORMATIONEN = {
+  '4-4-2':['TW','LV','IV','IV','RV','DM','LM','RM','OM','ST','ST'],
+  '4-3-3':['TW','LV','IV','IV','RV','DM','DM','OM','LA','ST','RA'],
+  '3-5-2':['TW','IV','IV','IV','DM','DM','LM','RM','OM','ST','ST'],
+  '4-5-1':['TW','LV','IV','IV','RV','DM','DM','LM','RM','OM','ST'],
+  '5-3-2':['TW','LV','IV','IV','IV','RV','DM','DM','OM','ST','ST'],
+  '3-4-3':['TW','IV','IV','IV','DM','LM','RM','OM','LA','ST','RA']};
+const REF_A = FORMATIONEN['4-4-2'].reduce((a,r)=>a+BALANCE.gewichtAngriff[r],0), REF_D = FORMATIONEN['4-4-2'].reduce((a,r)=>a+BALANCE.gewichtAbwehr[r],0);
 const AUSRICHTUNG = {'-2':'sehr defensiv','-1':'defensiv','0':'ausgewogen','1':'offensiv','2':'sehr offensiv'};
-const TEIL = {TW:'abwehr', AB:'abwehr', MF:'mittelfeld', ST:'angriff'};
+const TEIL = {TW:'abwehr', AB:'abwehr', MF:'mittelfeld', ST:'angriff'}; // Schlüssel ist die GRUPPE des Platzes
 const TAKTIK = {sw:{normal:'Normal', kurzpass:'Kurzpassspiel', fluegel:'Flügelspiel', konter:'Konter'},
   pr:{'-1':'tief stehen','0':'normal','1':'hohes Pressing'}, af:{'0':'aus','1':'an'}, ei:{'0':'normal','1':'hoch'}};
 const TAKTIK_NAME = {sw:'Spielweise', pr:'Pressing', af:'Abseitsfalle', ei:'Einsatz'};
@@ -109,7 +132,7 @@ const STAB = {training:{titel:'Trainingsassistent', namen:['Jonas Brückner','Pe
   scout:{titel:'Scout', namen:['Malte Ewers','Carla Bettencourt','Henning Strohmeyer'], stufen:['Teilzeit-Scout','Chefscout','Spitzenscout']}};
 const stabVon = S => (S.stab = S.stab || {training:0, scout:0, auto:false});
 const SCHIRI_NAMEN = ['Holger Brandt','Tobias Kranich','Sven Dahlke','Miriam Ostholt','Jens Paulsen','Ute Rehberg','Kai Winterberg','Dennis Fahrenkrog','Ole Martens','Sabine Kühnert','Lars Eckhorst','Fabian Riedl','Nina Albers','Marc Hollwede'];
-const KARTEN_GEWICHT = {TW:0.2, AB:1.3, MF:1.2, ST:0.6}, KARTEN_CHARAKTER = {'Launisch':1.5, 'Egoist':1.2, 'Ruhig':0.7};
+const KARTEN_GEWICHT = {TW:0.2, LV:1.2, IV:1.4, RV:1.2, DM:1.6, LM:1, RM:1, OM:1.1, LA:0.6, RA:0.6, ST:0.6}, KARTEN_CHARAKTER = {'Launisch':1.5, 'Egoist':1.2, 'Ruhig':0.7};
 function schirisErzeugen(S){ S.schiris = SCHIRI_NAMEN.map(n=>({name:n, strenge:ganz(1,5), kompetenz:gewichtet([[1,8],[2,17],[3,35],[4,28],[5,12]])})); }
 // Schiedsrichter eines Spiels: fest aus der Position im Spielplan, ohne Speicherplatz
 const schiriVon = (S, sp) => { const i = S.spiele.indexOf(sp); return S.schiris[((Math.imul(i+1, 2654435761) ^ Math.imul(S.saison, 40503)) >>> 0) % S.schiris.length]; };
