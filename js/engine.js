@@ -49,8 +49,83 @@ function tkWuerfeln(v){
     pr: gewichtet([['-1',schwach?30:12],['0',50],['1',stark?35:18]])|0, af: Math.random()<0.3?1:0, ei: Math.random()<0.15?1:0, md:null};
 }
 
-function neuesSpiel(eigenIdx){
-  const S = {format:FORMAT, stufe:'leicht', saison:SAISONSTART, spieltag:1, eigen:null, vereine:[], spieler:[], spiele:[], buchungen:[], historie:[], letzterSpieltag:null, bericht:null, naechsteId:1, nachrichten:[], live:null};
+// ================= Manager: mehrere Menschen an einem Gerät =================
+// Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
+// Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis'];
+const mehrere = S => S.manager.length>1;
+const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
+const istMensch = (S, vid) => managerIdx(S, vid)>=0;
+const managerName = (S, i) => S.manager[i].name || `Manager ${i+1}`;
+// Ein Feld des Managers, der den Verein führt
+function feldVon(S, vid, k){ const i = managerIdx(S, vid); return i<0 ? undefined : i===S.aktiv ? S[k] : S.manager[i].daten[k]; }
+const nachrichtAn = (S, vid, text) => { const n = feldVon(S, vid, 'nachrichten'); if(n) n.push({t:S.spieltag, text}); };
+function aktivieren(S, j){
+  if(j===S.aktiv) return;
+  const d = {vhs:{}}, neu = S.manager[j];
+  MANAGER_FELDER.forEach(k=>{ if(S[k]!==undefined) d[k] = S[k]; delete S[k]; });
+  (S.markt||[]).forEach(e=>{ if(e.vh){ d.vhs[e.id] = e.vh; delete e.vh; } }); // Der Markt ist gemeinsam, Verhandlungen sind es nicht
+  S.manager[S.aktiv].daten = d;
+  MANAGER_FELDER.forEach(k=>{ if(neu.daten[k]!==undefined) S[k] = neu.daten[k]; });
+  (S.markt||[]).forEach(e=>{ if(neu.daten.vhs[e.id]) e.vh = neu.daten.vhs[e.id]; });
+  delete neu.daten; S.aktiv = j;
+}
+function mitManager(S, j, f){ const alt = S.aktiv; aktivieren(S, j); try{ return f(); } finally { aktivieren(S, alt); } }
+const jederManager = (S, f) => S.manager.forEach((m,i)=> mitManager(S, i, ()=>f(m,i)));
+const verhandlungen = (S, id) => S.manager.map((m,i)=> i===S.aktiv ? ((S.markt||[]).find(e=>e.id===id)||{}).vh : m.daten.vhs[id]).filter(Boolean);
+const alleVorvertraege = S => S.manager.flatMap((m,i)=> (i===S.aktiv ? S.vorvertraege : m.daten.vorvertraege)||[]);
+const managerDaten = (S, vid, stufe) => ({eigen:vid, stufe, ticketpreis:BALANCE.ticketpreis, angebote:[], nachrichten:[], buchungen:[], historie:[], bericht:null, vhs:{}});
+// Jemand steigt in ein laufendes Spiel ein und übernimmt einen Verein vom Computer
+function managerHinzu(S, vid, name, stufe){
+  if(amSpieltag(S) || S.nachspiel) return 'Einsteigen geht nur zwischen den Spieltagen.';
+  if(S.manager.length>=BALANCE.managerMax) return `Höchstens ${BALANCE.managerMax} Manager.`;
+  const v = vereinVon(S, vid); if(!v || istMensch(S, vid)) return 'Dieser Verein ist schon vergeben.';
+  S.manager.push({name, verein:vid, daten:managerDaten(S, vid, stufe)});
+  v.konto = Math.max(v.konto, BALANCE.startkapitalMin);
+  aufstellen(S, v, v.stil.formation, true);
+  jederManager(S, ()=>{ S.angebote = (S.angebote||[]).filter(a=>a.vid!==vid); });
+  mitManager(S, S.manager.length-1, ()=>sponsorAngebote(S));
+  marktAuffrischen(S);
+  return '';
+}
+// Ein anderer Manager hört auf, der Computer übernimmt seinen Verein
+function managerWeg(S, i){
+  if(amSpieltag(S) || S.nachspiel) return 'Das geht nur zwischen den Spieltagen.';
+  if(i===S.aktiv || !S.manager[i]) return 'Wer gerade dran ist, kann nicht aussteigen.';
+  spielerVon(S, S.manager[i].verein).forEach(p=>{ p.vk = null; p.versprechen = null; });
+  S.manager.splice(i,1); if(S.aktiv>i) S.aktiv--;
+  return '';
+}
+// ----- Ablauf reihum: erst alle Büros, dann die Spiele rückwärts. Wer zuletzt im Büro war, spielt zuerst, und wer zuletzt spielt,
+// beginnt die nächste Woche. So wird das Gerät möglichst selten weitergereicht. Wer anfängt, wechselt jede Halbserie. -----
+const amSpieltag = S => !!S.live || (S.schlange||[]).length>0;
+function reihenfolge(S){ const n = S.manager.length, a = ((S.saison-SAISONSTART)*2 + (S.spieltag>17?1:0)) % n; return S.manager.map((_,i)=>(a+i)%n); }
+const tagNr = S => S.saison*100+S.spieltag;
+const naechsterImBuero = S => reihenfolge(S).find(i=>i!==S.aktiv && S.manager[i].fertig!==tagNr(S));
+const managerImSpiel = (S, sp) => [sp.h, sp.g].map(id=>managerIdx(S,id)).filter(i=>i>=0);
+const duellLive = S => !!S.live && managerImSpiel(S, liveSpiel(S)).length>1;
+function uebergeben(S, j){ if(j!==S.aktiv){ aktivieren(S, j); S.uebergabe = true; } }
+// Der aktive Manager ist im Büro fertig. ohne: sein Spiel läuft ohne Liveticker
+function zugBeenden(S, ohne){
+  const m = S.manager[S.aktiv]; m.fertig = tagNr(S); m.ohne = !!ohne;
+  const j = naechsterImBuero(S);
+  if(j!==undefined){ uebergeben(S, j); return 'weiter'; }
+  if(S.spieltag>SPIELTAGE){ neueSaison(S); uebergeben(S, reihenfolge(S)[0]); return 'saison'; }
+  spieltagStarten(S); return 'spiel';
+}
+function naechstesLive(S){
+  const x = S.schlange.shift(), wer = managerImSpiel(S, S.spiele[x.i]);
+  S.live = {i:x.i, L:x.L};
+  if(!wer.includes(S.aktiv)) uebergeben(S, wer[0]);
+  if(wer.length>1) S.uebergabe = true; // direktes Duell: beide ans Gerät
+}
+// Nach dem Spielbericht: nächstes Spiel oder nächste Woche
+function weitergeben(S){ S.nachspiel = false; if((S.schlange||[]).length) naechstesLive(S); else uebergeben(S, reihenfolge(S)[0]); }
+
+// wer: Index des Vereins oder Liste [{name, idx, stufe}] für mehrere Manager
+function neuesSpiel(wer){
+  const leute = Array.isArray(wer) ? wer : [{name:'', idx:wer, stufe:'leicht'}];
+  const S = {format:FORMAT, saison:SAISONSTART, spieltag:1, vereine:[], spieler:[], spiele:[], letzterSpieltag:null, naechsteId:1, live:null, schlange:[]};
   const nmin = Math.min(...VEREINE.map(v=>v[2])), nmax = Math.max(...VEREINE.map(v=>v[2]));
   VEREINE.forEach(([name,kurz,niveau,plaetze],i)=>{
     const niv = niveau + gauss()*BALANCE.vereinStreuung, rel = (niveau-nmin)/(nmax-nmin);
@@ -61,19 +136,21 @@ function neuesSpiel(eigenIdx){
     const plan = BALANCE.kaderPlan;
     for(const pos in plan) for(let k=0;k<plan[pos];k++) S.spieler.push(neuerSpieler(S, pos, niv, ganz(18,34), v.id));
   });
-  S.eigen = S.vereine[eigenIdx].id;
-  S.vereine.forEach(v=> aufstellen(S, v, v.id===S.eigen?'4-4-2':v.stil.formation, true));
+  S.manager = leute.map(x=>{ const vid = S.vereine[x.idx].id; return {name:x.name, verein:vid, daten:managerDaten(S, vid, x.stufe)}; });
+  S.aktiv = 0; const ich = S.manager[0]; delete ich.daten.vhs; Object.assign(S, ich.daten); delete ich.daten;
+  S.vereine.forEach(v=> aufstellen(S, v, istMensch(S,v.id)?'4-4-2':v.stil.formation, true));
   const m = spielerMap(S); // wer in der Startelf steht, kennt seine Nebenleute schon
   S.vereine.forEach(v=> v.elf.forEach(id=> m[id].stamm = ganz(4,8)));
   S.spiele = spielplan(S.vereine.map(v=>v.id));
-  S.ticketpreis = BALANCE.ticketpreis; S.angebote = []; schirisErzeugen(S);
-  marktAuffrischen(S); sponsorAngebote(S);
+  schirisErzeugen(S); marktAuffrischen(S); jederManager(S, ()=>sponsorAngebote(S));
   return S;
 }
 
 // Alte Spielstände um die neuen Felder ergänzen
 function migrieren(S){
   if(S.format>=FORMAT) return S;
+  S.manager = [{name:'', verein:S.eigen}]; S.aktiv = 0; S.schlange = []; // Format 10: Einzelspieler ist ein Spiel mit einem Manager
+  if(S.format===9){ S.format = FORMAT; return S; }
   S.spieler.forEach(p=> profilErgaenzen(p,false));
   S.vereine.forEach(v=>{ v.taktik = v.taktik||{ausrichtung:0}; v.niveau = v.niveau||65; if(!v.stil) stilWuerfeln(v); if(!v.stil.tk) tkWuerfeln(v); });
   S.stufe = S.stufe || 'mittel';
@@ -313,8 +390,8 @@ function spielStart(S, sp, mitTicker){
     elf:[vH.elf.slice(), vG.elf.slice()], aus:[0,0], wechsel:[0,0], gespielt:[vH.elf.slice(), vG.elf.slice()], rolle:[vH,vG].map(v=>({...rollenVon(S,v)})),
     ticker: mitTicker ? [[0,'info','Anpfiff']] : null, st: mitTicker ? {bb:[0,0], sch:[0,0]} : null};
   const m = spielerMap(S), W = [werteVonIds(S,L.elf[0],m,L.rolle[0]), werteVonIds(S,L.elf[1],m,L.rolle[1])];
-  [vH,vG].forEach((v,s)=>{ L.aus[s] = v.id===S.eigen ? taktikVon(v).ausrichtung : kiAusrichtung(W[s],W[1-s],0,0,v.stil); });
-  L.tk = [vH,vG].map((v,s)=>{ const t = tkVon(v.id===S.eigen ? taktikVon(v) : v.stil.tk); if(t.md && !L.elf[1-s].includes(t.md)) t.md = null; return t; });
+  [vH,vG].forEach((v,s)=>{ L.aus[s] = istMensch(S,v.id) ? taktikVon(v).ausrichtung : kiAusrichtung(W[s],W[1-s],0,0,v.stil); });
+  L.tk = [vH,vG].map((v,s)=>{ const t = tkVon(istMensch(S,v.id) ? taktikVon(v) : v.stil.tk); if(t.md && !L.elf[1-s].includes(t.md)) t.md = null; return t; });
   return L;
 }
 
@@ -362,7 +439,7 @@ function phase(S, sp, L, bis){
   const b = BALANCE, von = L.min, len = bis-von, anteil = len/90, m = spielerMap(S);
   const ids = [sp.h, sp.g], vs = ids.map(id=>vereinVon(S,id));
   if(von>0 && von%15===0) for(let s=0;s<2;s++){
-    if(ids[s]===S.eigen) continue;
+    if(istMensch(S,ids[s])) continue;
     const vor = s ? sp.tg-sp.th : sp.th-sp.tg;
     if(von>=60) kiWechsel(S, sp, L, s, von, m, vor);
     const W = [werteVonIds(S,L.elf[0],m,L.rolle[0]), werteVonIds(S,L.elf[1],m,L.rolle[1])];
@@ -371,13 +448,14 @@ function phase(S, sp, L, bis){
     if(von>=75 && vor<0 && L.tk[s].pr!=1){ L.tk[s].pr = 1; L.tk[s].ei = 1; if(L.ticker) L.ticker.push([von,'tk',s,'presst jetzt hoch und erhöht den Einsatz']); }
     else if(von>=75 && vor>0 && L.tk[s].pr!=-1){ L.tk[s].pr = -1; if(L.ticker) L.ticker.push([von,'tk',s,'zieht sich zurück und verteidigt den Vorsprung']); }
   }
-  if(!L.tk) L.tk = [tkVon(vs[0].id===S.eigen ? taktikVon(vs[0]) : vs[0].stil.tk), tkVon(vs[1].id===S.eigen ? taktikVon(vs[1]) : vs[1].stil.tk)];
+  if(!L.tk) L.tk = [tkVon(istMensch(S,ids[0]) ? taktikVon(vs[0]) : vs[0].stil.tk), tkVon(istMensch(S,ids[1]) ? taktikVon(vs[1]) : vs[1].stil.tk)];
   const H = werteVonIds(S,L.elf[0],m,L.rolle[0],L,L.tk[1].md), G = werteVonIds(S,L.elf[1],m,L.rolle[1],L,L.tk[0].md);
   const [hA,hD] = b.ausrichtung[L.aus[0]], [gA,gD] = b.ausrichtung[L.aus[1]];
   const tH = taktikWirkung(L.tk[0], L.tk[1], H.eing.abwehr.wert, abwehrZahl(G.elf,L.rolle[1]), L.aus[1], H.sf, G.sf);
   const tG = taktikWirkung(L.tk[1], L.tk[0], G.eing.abwehr.wert, abwehrZahl(H.elf,L.rolle[0]), L.aus[0], G.sf, H.sf);
   tH.a *= 1 + b.spezial.freistoss*H.sf.freistoss; tG.a *= 1 + b.spezial.freistoss*G.sf.freistoss;
-  const tw = S.tw || {sp:0, at:0}, stufe = (b.schwierigkeit[S.stufe||'mittel']||1)*(1 + b.training.spielformBonus*tw.sp), kH = ids[0]===S.eigen ? stufe : 1, kG = ids[1]===S.eigen ? stufe : 1;
+  const mensch = ids.map(id=>istMensch(S,id)), tw = ids.map((id,s)=>(mensch[s] && feldVon(S,id,'tw')) || {sp:0, at:0});
+  const [kH, kG] = ids.map((id,s)=> mensch[s] ? (b.schwierigkeit[feldVon(S,id,'stufe')||'mittel']||1)*(1 + b.training.spielformBonus*tw[s].sp) : 1);
   const fanH = fanHeimFaktor(S, sp);
   const xH = b.torBasis*anteil*Math.pow((H.A*L.f[0]*hA*tH.a*kH)/(G.D*L.f[1]*gD*tG.d*kG), b.staerkeExponent)*b.heimvorteil*fanH;
   const xG = b.torBasis*anteil*Math.pow((G.A*L.f[1]*gA*tG.a*kG)/(H.D*L.f[0]*hD*tH.d*kH), b.staerkeExponent)/(b.heimvorteil*fanH)*0.98;
@@ -420,8 +498,9 @@ function phase(S, sp, L, bis){
     for(let i=poisson(b.rotRate*anteil*fk); i>0; i--) ev.push([minute(), 'karte', s, gewichtet(wk).id, 'r']);
     for(let i=poisson(b.verletzungRate*anteil*fv); i>0; i--) ev.push([minute(), 'verl', s, gewichtet(wv).id, gewichtet([[1,40],[2,25],[3,15],[4,8],[6,7],[10,4],[16,1]])]);
   });
-  if(Math.random() < b.schiriElfer*(5-sr.kompetenz)*len){ const s = Math.random()<0.6 ? 0 : 1; const sch = torschuetze((s?G:H).elf, L.rolle[s]), tw = (s?H:G).sf.reflexe; ev.push([minute(), 'elfer', s, sch.id, Math.random() < 0.76 + b.spezial.elfer*sfStufe(sch,'freistoss') - b.spezial.reflexe*tw ? 1 : 0]); }
-  const eigenSeite = ids[0]===S.eigen ? 0 : ids[1]===S.eigen ? 1 : -1, m2 = spielerMap(S), nm = p => `${p.vorname} ${p.name}`;
+  if(Math.random() < b.schiriElfer*(5-sr.kompetenz)*len){ const s = Math.random()<0.6 ? 0 : 1; const sch = torschuetze((s?G:H).elf, L.rolle[s]), rf = (s?H:G).sf.reflexe; ev.push([minute(), 'elfer', s, sch.id, Math.random() < 0.76 + b.spezial.elfer*sfStufe(sch,'freistoss') - b.spezial.reflexe*rf ? 1 : 0]); }
+  const m2 = spielerMap(S), nm = p => `${p.vorname} ${p.name}`;
+  const halt = (s, text) => { if(L.ticker && mensch[s]){ L.halt = (L.halt ? L.halt+' ' : '') + text; L.haltSeite = s; } };
   ev.sort((a,c)=>a[0]-c[0]).forEach(e=>{
     const s = e[2], pid = e[3];
     if(e[1]==='tor' && Math.random() < b.schiriFehler*(5-sr.kompetenz)) e[1] = 'aberkannt';
@@ -430,7 +509,7 @@ function phase(S, sp, L, bis){
       if(!L.elf[s].includes(pid)) return;
       if(e[4]==='g' && L.gelb[pid]){ if(Math.random()<0.7) return; e[4] = 'gr'; } // Vorbelastete halten sich meist zurück
       if(e[4]==='g') L.gelb[pid] = 1;
-      else { L.elf[s] = L.elf[s].filter(id=>id!==pid); if(L.ticker && s===eigenSeite) L.halt = `${e[4]==='r'?'Rot':'Gelb-Rot'} für ${nm(m2[pid])}. Ihr spielt zu zehnt.`; }
+      else { L.elf[s] = L.elf[s].filter(id=>id!==pid); halt(s, `${e[4]==='r'?'Rot':'Gelb-Rot'} für ${nm(m2[pid])}. ${mensch[0]&&mensch[1] ? vs[s].kurz+' spielt' : 'Ihr spielt'} mit ${L.elf[s].length} Mann weiter.`); }
       L.karten.push([e[0], pid, s, e[4]]);
     }
     if(e[1]==='verl'){
@@ -439,13 +518,13 @@ function phase(S, sp, L, bis){
       if(L.ticker) L.ticker.push(e);
       const ers = ersatzFuer(spielerVon(S, ids[s]).filter(q=>!L.elf[s].includes(q.id) && !L.gespielt[s].includes(q.id) && einsatzbereit(S,q)), L.rolle[s][pid]||p.pos);
       if(!(ers && wechseln(S, sp, L, s, pid, ers.id, e[0]))) L.elf[s] = L.elf[s].filter(id=>id!==pid);
-      if(s===eigenSeite){ S.nachrichten.push({t:S.spieltag, text:`${nm(p)} hat sich verletzt und fällt ${e[4]===1?'ein Spiel':e[4]+' Spiele'} aus.`});
-        if(L.ticker) L.halt = `${nm(p)} ist verletzt${ers?`, ${nm(ers)} ist für ihn gekommen`:''}.`; }
+      if(mensch[s]){ nachrichtAn(S, ids[s], `${nm(p)} hat sich verletzt und fällt ${e[4]===1?'ein Spiel':e[4]+' Spiele'} aus.`);
+        halt(s, `${nm(p)} ist verletzt${ers?`, ${nm(ers)} ist für ihn gekommen`:''}.`); }
       return;
     }
     if(L.ticker) L.ticker.push(e);
   });
-  [[H,tH,0],[G,tG,1]].forEach(([W,t,s])=>{ const kon = ids[s]===S.eigen ? 1 - b.training.kondition*tw.at : 1;
+  [[H,tH,0],[G,tG,1]].forEach(([W,t,s])=>{ const kon = 1 - b.training.kondition*tw[s].at;
     W.elf.forEach(p=>{ p.frische = Math.max(0, p.frische - (b.frischeKosten + (p.alter>=31?2:0))*t.fr*kon*anteil); }); });
   L.min = bis;
   if(L.ticker && bis===45) L.ticker.push([45,'info','Halbzeit']);
@@ -456,7 +535,7 @@ function spielEnde(S, sp, L){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g);
   sp.tore.sort((x,y)=>x[0]-y[0]);
   const platz = tabelle(S).findIndex(r=>r.id===sp.h)+1;
-  const preis = sp.h===S.eigen ? (S.ticketpreis||BALANCE.ticketpreis) : BALANCE.ticketpreis;
+  const preis = feldVon(S, sp.h, 'ticketpreis') || BALANCE.ticketpreis, duell_ = istMensch(S,sp.h) && istMensch(S,sp.g);
   const ausl = (0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>=15?-0.08:0) + zufall(-0.05,0.05))*Math.pow(BALANCE.ticketpreis/preis, BALANCE.preisElastizitaet)*fanAndrang(S,sp);
   sp.z = Math.max(dauerkartenVon(S,vH), Math.round(vH.plaetze*begrenzt(ausl,0.3,1)/10)*10);
   if(L.ticker) sp.ticker = L.ticker.filter(e=>e[1]!=='chance' && e[1]!=='szene');
@@ -468,14 +547,14 @@ function spielEnde(S, sp, L){
     L.gespielt[s].forEach(pid=>{ const p = m[pid]; if(!p) return;
       const tore = sp.tore.filter(x=>x[1]===pid).length, n = noteVon(p, L.tf&&L.tf[pid], tore, diff, gegen);
       const sn = p.sn || (p.sn = [0,0,0]); sn[0]++; sn[1] += tore; sn[2] += n*2;
-      if(L.ticker && (s ? sp.g : sp.h)===S.eigen) noten.push([pid, n]);
+      if(L.ticker && istMensch(S, s ? sp.g : sp.h)) noten.push(duell_ ? [pid, n, s] : [pid, n]);
     });
   });
   if(noten.length) sp.noten = noten;
-  (L.karten||[]).forEach(([min, pid, s, typ])=>{ const p = m[pid]; if(!p) return; const eigen = p.verein===S.eigen, nm = `${p.vorname} ${p.name}`;
-    if(typ==='g'){ p.gelb = (p.gelb||0)+1; if(p.gelb % BALANCE.gelbSperre === 0){ p.sperre = (p.sperre||0)+1; if(eigen) S.nachrichten.push({t:S.spieltag, text:`${nm} sieht seine ${p.gelb}. Gelbe Karte und ist im nächsten Spiel gesperrt.`}); } }
+  (L.karten||[]).forEach(([min, pid, s, typ])=>{ const p = m[pid]; if(!p) return; const nm = `${p.vorname} ${p.name}`;
+    if(typ==='g'){ p.gelb = (p.gelb||0)+1; if(p.gelb % BALANCE.gelbSperre === 0){ p.sperre = (p.sperre||0)+1; nachrichtAn(S, p.verein, `${nm} sieht seine ${p.gelb}. Gelbe Karte und ist im nächsten Spiel gesperrt.`); } }
     else { const n = typ==='r' ? BALANCE.rotSperre : BALANCE.gelbRotSperre; p.sperre = (p.sperre||0)+n;
-      if(eigen) S.nachrichten.push({t:S.spieltag, text:`${nm} ist nach ${typ==='r'?'der Roten':'Gelb-Rot'} für ${n===1?'ein Spiel':n+' Spiele'} gesperrt.`}); }
+      nachrichtAn(S, p.verein, `${nm} ist nach ${typ==='r'?'der Roten':'Gelb-Rot'} für ${n===1?'ein Spiel':n+' Spiele'} gesperrt.`); }
   });
   if(L.ticker) sp.karten = (L.karten||[]).length;
   nachSpiel(S, sp.h, sp.th-sp.tg, L.gespielt[0]);
@@ -490,9 +569,9 @@ function spielBerechnen(S, sp){
 }
 // Form, Moral und Stammplatz nach dem Spiel, mit Nachrichten für den eigenen Verein
 function nachSpiel(S, vid, diff, gespielt){
-  const res = Math.sign(diff), dabei = new Set(gespielt), kader = spielerVon(S,vid), eigen = vid===S.eigen;
+  const res = Math.sign(diff), dabei = new Set(gespielt), kader = spielerVon(S,vid);
   const schnitt = kader.reduce((a,p)=>a+p.staerke,0)/kader.length;
-  const msg = t => { if(eigen) S.nachrichten.push({t:S.spieltag, text:t}); };
+  const msg = t => nachrichtAn(S, vid, t);
   const name = p => `${p.vorname} ${p.name}`;
   let moralAuf = 0, moralAb = 0;
   kader.forEach(p=>{
@@ -524,7 +603,7 @@ function nachSpiel(S, vid, diff, gespielt){
 
 // Auf- und Abwertungsrunde (Winterpause und Saisonende): alle eigenen Spieler in Kaderreihenfolge
 function aufAbwertung(S, titel){
-  const liste = [];
+  const listen = {}; S.manager.forEach(m=> listen[m.verein] = []);
   S.spieler.forEach(p=>{
     const a = p.alter;
     let d = a<=21 ? 2 : a<=24 ? 1 : a<=29 ? 0 : a<=32 ? -1 : -2.5;
@@ -537,11 +616,11 @@ function aufAbwertung(S, titel){
     let n = Math.round(p.staerke + d);
     if(n>p.staerke) n = Math.min(n, Math.max(p.staerke, p.potenzial));
     n = begrenzt(n,30,95);
-    if(p.verein===S.eigen) liste.push([p.id,p.staerke,n,ORD[p.pos]]);
+    if(listen[p.verein]) listen[p.verein].push([p.id,p.staerke,n,ORD[p.pos]]);
     p.staerke = n; p.einsaetzeHalb = 0;
   });
-  liste.sort((x,y)=>x[3]-y[3] || y[1]-x[1]);
-  S.bericht = {titel, liste:liste.map(x=>x.slice(0,3)), neu:true, gezeigt:0};
+  jederManager(S, m=>{ const liste = listen[m.verein].sort((x,y)=>x[3]-y[3] || y[1]-x[1]);
+    S.bericht = {titel, liste:liste.map(x=>x.slice(0,3)), neu:true, gezeigt:0}; });
 }
 
 // Trainingswoche des eigenen Vereins: fünf Einheiten, Wirkung vor dem Spieltag
@@ -657,11 +736,28 @@ function wocheSpielen(S){
   return S.woche;
 }
 function spieltagStarten(S){
-  if(S.spieltag>SPIELTAGE || S.live) return null;
+  if(S.spieltag>SPIELTAGE || amSpieltag(S)) return null;
+  const t = S.spieltag; let aufgefuellt = false;
+  jederManager(S, (m,i)=>{ if(elfFertigstellen(S) && i===S.aktiv) aufgefuellt = true; });
+  S.vereine.forEach(v=>{ if(!istMensch(S,v.id)) aufstellen(S, v, v.stil.formation, true); });
+  // Wer heute fehlt, sitzt diesen Spieltag ab
+  S.spieler.forEach(p=>{ if(fehltHeute(p)){ p.fehlt = S.saison*100+t; if(p.sperre>0) p.sperre--; if(p.verl>0) p.verl--; } });
+  const reihe = reihenfolge(S).reverse(), schlange = [];
+  [S.aktiv, ...reihe.filter(i=>i!==S.aktiv)].forEach(k=>{ // eigene Spiele als Liveticker, eins nach dem anderen
+    const vid = S.manager[k].verein, i = S.spiele.findIndex(sp=>sp.t===t && (sp.h===vid || sp.g===vid));
+    if(!schlange.some(x=>x.i===i)) schlange.push({i, L:spielStart(S, S.spiele[i], true), ohne:managerImSpiel(S, S.spiele[i]).every(j=>S.manager[j].ohne)}); });
+  S.schlange = schlange.filter(x=>x.ohne).concat(schlange.filter(x=>!x.ohne));
+  S.manager.forEach(m=>{ delete m.ohne; });
+  S.spiele.forEach((sp,i)=>{ if(sp.t===t && !schlange.some(x=>x.i===i)) spielBerechnen(S, sp); });
+  while(S.schlange.length && S.schlange[0].ohne){ const x = S.schlange.shift(); S.live = {i:x.i, L:x.L}; liveBis(S, 90); }
+  if(S.schlange.length && managerImSpiel(S, S.spiele[S.schlange[0].i]).includes(S.aktiv)){ S.nachspiel = false; naechstesLive(S); }
+  return {t, aufgefuellt};
+}
+// Vor dem Anpfiff für den aktiven Manager: Woche nachholen, Ausfälle ersetzen, unvollständige Elf auffüllen
+function elfFertigstellen(S){
   wocheSpielen(S);
   const t = S.spieltag, eigen = vereinVon(S,S.eigen), m = spielerMap(S);
   if(dauerkartenOffen(S,eigen)) S.nachrichten.push({t, text:dauerkartenVerkaufen(S,eigen,'fair')});
-  let aufgefuellt = false;
   const ersetzt = [], vergeben = new Set();
   rollenVon(S, eigen, m);
   eigen.elf = eigen.elf.map(id=>{ const p = m[id]; if(!p || !fehltHeute(p)) return id;
@@ -669,18 +765,12 @@ function spieltagStarten(S){
     if(ers){ vergeben.add(ers.id); eigen.rolle[ers.id] = platz; }
     ersetzt.push(`${p.vorname} ${p.name} fehlt (${p.sperre>0?'gesperrt':'verletzt'})${ers?`, für ihn spielt ${ers.vorname} ${ers.name}`:''}.`);
     return ers ? ers.id : null; }).filter(Boolean);
-  if(!elfPruefen(S,S.eigen).ok){ aufstellen(S, eigen, eigen.formation); aufgefuellt = true; }
-  S.vereine.forEach(v=>{ if(v.id!==S.eigen) aufstellen(S, v, v.stil.formation, true); });
+  const auffuellen = !elfPruefen(S,S.eigen).ok;
+  if(auffuellen) aufstellen(S, eigen, eigen.formation);
   S.nachrichten = S.nachrichten.filter(n=>n.t>=t-2);
   ersetzt.forEach(x=> S.nachrichten.push({t, text:x}));
-  // Wer heute fehlt, sitzt diesen Spieltag ab
-  S.spieler.forEach(p=>{ if(fehltHeute(p)){ p.fehlt = S.saison*100+t; if(p.sperre>0) p.sperre--; if(p.verl>0) p.verl--; } });
-  S.spiele.forEach((sp,i)=>{
-    if(sp.t!==t) return;
-    if(sp.h===S.eigen || sp.g===S.eigen) S.live = {i, L:spielStart(S, sp, true)};
-    else spielBerechnen(S, sp);
-  });
-  return {t, aufgefuellt};
+  if(auffuellen && mehrere(S)) S.nachrichten.push({t, text:'Die Aufstellung war unvollständig, deshalb hat die beste Elf gespielt.'});
+  return auffuellen;
 }
 const liveSpiel = S => S.live ? S.spiele[S.live.i] : null;
 const liveSeite_ = S => liveSpiel(S).h===S.eigen ? 0 : 1;
@@ -711,12 +801,31 @@ function platzTausch(rolle, a, b){ [rolle[a], rolle[b]] = [rolle[b], rolle[a]]; 
 function livePlatzTausch(S, a, b){ const L = S.live.L, s = liveSeite_(S), m = spielerMap(S); platzTausch(L.rolle[s], a, b);
   L.ticker.push([L.min,'tk',s,`tauscht die Plätze von ${m[a].name} (jetzt ${L.rolle[s][a]}) und ${m[b].name} (jetzt ${L.rolle[s][b]})`]); }
 function liveFormation(S, f){ const L = S.live.L; umstellen(S, liveSpiel(S), L, liveSeite_(S), f, L.min); }
+// Ein Live-Spiel ist aus. War es das letzte, ist der Spieltag für alle zu Ende
 function spieltagAbschliessen(S){
-  const t = S.spieltag, eigen = vereinVon(S,S.eigen), meins = liveSpiel(S);
-  spielEnde(S, meins, S.live.L);
-  versprechenPruefen(S, S.live.L.gespielt[meins.h===S.eigen?0:1]);
+  const meins = liveSpiel(S), L = S.live.L;
+  spielEnde(S, meins, L);
+  managerImSpiel(S, meins).forEach(i=> mitManager(S, i, ()=> versprechenPruefen(S, L.gespielt[meins.h===S.eigen?0:1])));
   S.live = null;
+  if(mehrere(S)) S.nachspiel = true;
+  if(!(S.schlange||[]).length) tagAbschliessen(S);
+}
+function tagAbschliessen(S){
+  const t = S.spieltag;
   S.spieler.forEach(p=> p.frische = Math.min(100, Math.round(p.frische + BALANCE.frischeErholung + (100-p.frische)*BALANCE.erholungMuede)));
+  jederManager(S, ()=> kasseAbrechnen(S, t));
+  // KI-Vereine: grobe Kasse, damit sie Gebote bezahlen können
+  S.vereine.forEach(v=>{ if(!istMensch(S,v.id)) v.konto += Math.round(BALANCE.tvGeld*0.25 + (v.niveau-60)*8000); });
+  S.letzterSpieltag = t;
+  S.spieltag++;
+  jederManager(S, ()=>{ vorvertraegeVollziehen(S); gebote(S); });
+  marktAuffrischen(S);
+  if(t===17) aufAbwertung(S,'Auf- und Abwertungen zur Winterpause');
+  if(t===SPIELTAGE) aufAbwertung(S,'Auf- und Abwertungen zum Saisonende');
+}
+// Einnahmen und Ausgaben des aktiven Managers nach dem Spieltag
+function kasseAbrechnen(S, t){
+  const eigen = vereinVon(S,S.eigen), meins = S.spiele.find(sp=>sp.t===t && (sp.h===S.eigen || sp.g===S.eigen));
   spielerVon(S,S.eigen).filter(p=>p.bank===0 && p.frische<50).forEach(p=> S.nachrichten.push({t, text:`${p.vorname} ${p.name} wirkt ausgelaugt (Frische ${p.frische}). Eine Pause hilft.`}));
   const buch = (text,betrag,k)=>{ S.buchungen.push({t, text, betrag, k}); eigen.konto += betrag; };
   const preis = S.ticketpreis||BALANCE.ticketpreis;
@@ -732,14 +841,6 @@ function spieltagAbschliessen(S){
   ['training','scout','fanartikel'].forEach(r=>{ const st = stabVon(S)[r]; if(st) buch(`${STAB[r].titel} ${STAB[r].namen[st-1]}`, -BALANCE.stab[r][st], 'Personal'); });
   (S.kredite||[]).forEach(k=>{ const r = Math.min(k.rate, k.rest); k.rest -= r; buch('Kreditrate', -r, 'Kredit'); });
   S.kredite = (S.kredite||[]).filter(k=>k.rest>0);
-  // KI-Vereine: grobe Kasse, damit sie Gebote bezahlen können
-  S.vereine.forEach(v=>{ if(v.id!==S.eigen) v.konto += Math.round(BALANCE.tvGeld*0.25 + (v.niveau-60)*8000); });
-  S.letzterSpieltag = t;
-  S.spieltag++;
-  vorvertraegeVollziehen(S);
-  gebote(S); marktAuffrischen(S);
-  if(t===17) aufAbwertung(S,'Auf- und Abwertungen zur Winterpause');
-  if(t===SPIELTAGE) aufAbwertung(S,'Auf- und Abwertungen zum Saisonende');
 }
 function spieltagSpielen(S){ // ohne Eingriffe, für Tests und „Sofort spielen“
   const r = spieltagStarten(S); if(!r) return null;
@@ -750,7 +851,7 @@ function tabelle(S){
   const z = {};
   S.vereine.forEach(v=> z[v.id] = {id:v.id, sp:0, s:0, u:0, n:0, tp:0, tm:0, pkt:0});
   S.spiele.forEach(sp=>{
-    if(sp.th===null || (S.live && S.spiele[S.live.i]===sp) || (S.live && sp.t===S.spieltag)) return;
+    if(sp.th===null || (amSpieltag(S) && sp.t===S.spieltag)) return;
     const h=z[sp.h], g=z[sp.g];
     h.sp++; g.sp++; h.tp+=sp.th; h.tm+=sp.tg; g.tp+=sp.tg; g.tm+=sp.th;
     if(sp.th>sp.tg){h.s++;g.n++;h.pkt+=3;} else if(sp.th<sp.tg){g.s++;h.n++;g.pkt+=3;} else {h.u++;g.u++;h.pkt++;g.pkt++;}
@@ -770,15 +871,16 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
   const sp = S.spiele.find(s=>s.t===S.spieltag && (s.h===S.eigen||s.g===S.eigen));
   if(!sp) return null;
   const heim = sp.h===S.eigen, gid = heim ? sp.g : sp.h, g = vereinVon(S,gid), ich = vereinVon(S,S.eigen);
-  const auf = vorab ? {elf:vorab.elf.map(p=>p.id), rolle:vorab.rolle} : besteAufstellung(S, gid, g.stil.formation, true), gElf = auf.elf, m = spielerMap(S), meine = rollenVon(S, ich, m);
-  const tI = tkVon(taktikVon(ich)), tGg = tkVon(g.stil.tk); if(tI.md && !gElf.includes(tI.md)) tI.md = null;
+  const mensch = istMensch(S,gid); // Taktik eines Mitspielers verrät der Bericht nicht: beste Elf in seiner Formation, alles andere neutral
+  const auf = vorab ? {elf:vorab.elf.map(p=>p.id), rolle:vorab.rolle} : besteAufstellung(S, gid, mensch ? g.formation : g.stil.formation, true), gElf = auf.elf, m = spielerMap(S), meine = rollenVon(S, ich, m);
+  const tI = tkVon(taktikVon(ich)), tGg = tkVon(mensch ? null : g.stil.tk); if(tI.md && !gElf.includes(tI.md)) tI.md = null;
   const W = werteVonIds(S, ich.elf, m, meine), G = werteVonIds(S, gElf, m, auf.rolle, null, tI.md), b = BALANCE;
   let [iA,iD] = b.ausrichtung[taktikVon(ich).ausrichtung];
-  const ga = kiAusrichtung(G, W, 0, 0, g.stil), [gA,gD] = b.ausrichtung[ga];
+  const ga = mensch ? 0 : kiAusrichtung(G, W, 0, 0, g.stil), [gA,gD] = b.ausrichtung[ga];
   const wI = taktikWirkung(tI, tGg, W.eing.abwehr.wert, abwehrZahl(G.elf, auf.rolle), ga, W.sf, G.sf), wG = taktikWirkung(tGg, tI, G.eing.abwehr.wert, abwehrZahl(W.elf, meine), taktikVon(ich).ausrichtung, G.sf, W.sf);
   wI.a *= 1 + b.spezial.freistoss*W.sf.freistoss; wG.a *= 1 + b.spezial.freistoss*G.sf.freistoss;
-  const k = b.schwierigkeit[S.stufe||'mittel']||1;
-  iA *= wI.a*k; iD *= wI.d*k; const gA2 = gA*wG.a, gD2 = gD*wG.d;
+  const k = b.schwierigkeit[S.stufe||'mittel']||1, kG = mensch ? b.schwierigkeit[feldVon(S,gid,'stufe')||'mittel']||1 : 1;
+  iA *= wI.a*k; iD *= wI.d*k; const gA2 = gA*wG.a*kG, gD2 = gD*wG.d*kG;
   const hv0 = b.heimvorteil*fanHeimFaktor(S,sp), hv = heim ? hv0 : 1/hv0;
   const xIch = b.torBasis*Math.pow((W.A*iA)/(G.D*gD2), b.staerkeExponent)*hv*(heim?1:0.98);
   const xGeg = b.torBasis*Math.pow((G.A*gA2)/(W.D*iD), b.staerkeExponent)/hv*(heim?0.98:1);
@@ -788,36 +890,38 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
   const letzte = S.spiele.filter(x=>x.th!==null && x.t<S.spieltag && (x.h===gid||x.g===gid)).slice(-5)
     .map(x=>{ const d = x.h===gid ? x.th-x.tg : x.tg-x.th; return {e:d>0?'S':d<0?'N':'U', erg: x.h===gid?`${x.th}:${x.tg}`:`${x.tg}:${x.th}`, geg: x.h===gid?x.g:x.h}; });
   const schluessel = G.elf.slice().sort((a,c)=>heute(c)-heute(a)).slice(0,4);
-  return {sp, heim, g, gid, tk:tGg, W:{A:W.A*iA, D:W.D*iD, eing:W.eing, elf:W.elf, sf:W.sf}, G:{A:G.A*gA2, D:G.D*gD2, eing:G.eing, elf:G.elf, sf:G.sf, rolle:auf.rolle},
+  return {sp, heim, g, gid, mensch, tk:tGg, W:{A:W.A*iA, D:W.D*iD, eing:W.eing, elf:W.elf, sf:W.sf}, G:{A:G.A*gA2, D:G.D*gD2, eing:G.eing, elf:G.elf, sf:G.sf, rolle:auf.rolle},
     ausG:ga, formation:formationVon(G.elf, auf.rolle), prognose:[s,u,nn], xIch, xGeg, letzte, schluessel};
 }
 
 function neueSaison(S){
   const tab = tabelle(S);
-  S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt});
+  jederManager(S, ()=> S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt}));
   fansSaisonende(S, tab);
   S.saison++;
-  const abgang = [];
+  const abgang = {}; S.manager.forEach(m=> abgang[m.verein] = []);
   S.spieler.forEach((p,i)=>{
     p.alter++;
     if(p.alter>=35){ // Karriereende, Ersatz aus der eigenen Jugend
       const v = vereinVon(S,p.verein);
       const neu = neuerSpieler(S, p.pos, v.niveau-6, ganz(18,19), p.verein);
       neu.vertragBis = S.saison+3;
-      if(p.verein===S.eigen) abgang.push(`${p.vorname} ${p.name} beendet seine Karriere, ${neu.vorname} ${neu.name} (Stärke ${sk(neu.staerke)}) rückt aus der Jugend nach.`);
+      if(abgang[p.verein]) abgang[p.verein].push(`${p.vorname} ${p.name} beendet seine Karriere, ${neu.vorname} ${neu.name} (Stärke ${sk(neu.staerke)}) rückt aus der Jugend nach.`);
       v.elf = v.elf.filter(id=>id!==p.id);
       S.spieler[i] = neu; return;
     }
-    if(p.vertragBis<S.saison && p.verein===S.eigen && spielerVon(S,S.eigen).length>BALANCE.kaderMin){
-      const ziel = wahl(S.vereine.filter(v=>v.id!==S.eigen)); abgang.push(`${p.vorname} ${p.name} verlässt den Verein ablösefrei und wechselt zu ${ziel.name}.${fansAbgang(S,vereinVon(S,S.eigen),p,ziel)}`);
-      vereinVon(S,S.eigen).elf = vereinVon(S,S.eigen).elf.filter(id=>id!==p.id); p.verein = ziel.id; p.vk = null; }
+    if(p.vertragBis<S.saison && abgang[p.verein] && spielerVon(S,p.verein).length>BALANCE.kaderMin){
+      const ziel = wahl(S.vereine.filter(v=>!istMensch(S,v.id))), von = vereinVon(S,p.verein); abgang[p.verein].push(`${p.vorname} ${p.name} verlässt den Verein ablösefrei und wechselt zu ${ziel.name}.${fansAbgang(S,von,p,ziel)}`);
+      von.elf = von.elf.filter(id=>id!==p.id); p.verein = ziel.id; p.vk = null; }
     if(p.vertragBis<S.saison){ p.vertragBis = S.saison+ganz(1,3); p.gehalt = gehaltFuer(p.staerke); }
     p.frische = 100; p.form = 0; p.bank = 0; p.einsaetzeHalb = 0; p.sn = [0,0,0]; p.gelb = 0;
   });
   S.spiele = spielplan(S.vereine.map(v=>v.id));
-  S.spieltag = 1; S.letzterSpieltag = null; S.buchungen = []; S.nachrichten = []; S.angebote = [];
-  sponsorAngebote(S); marktAuffrischen(S);
-  S.bericht = abgang.length ? {titel:'Karriereenden und Jugend', liste:[], texte:abgang, neu:true, gezeigt:0} : null;
+  S.spieltag = 1; S.letzterSpieltag = null;
+  jederManager(S, m=>{ const texte = abgang[m.verein];
+    S.buchungen = []; S.nachrichten = []; S.angebote = []; sponsorAngebote(S);
+    S.bericht = texte.length ? {titel:'Karriereenden und Jugend', liste:[], texte, neu:true, gezeigt:0} : null; });
+  marktAuffrischen(S);
 }
 // ----- Transfers -----
 function marktwert(p){
@@ -828,10 +932,10 @@ function marktwert(p){
 const fensterWieder = S => { const n = BALANCE.transferFenster.find(([a])=>a>S.spieltag); return n ? `nach dem ${n[0]-1}. Spieltag` : `nach dem ${SPIELTAGE}. Spieltag in der Sommerpause`; };
 const fensterOffen = S => S.spieltag>SPIELTAGE || BALANCE.transferFenster.some(([a,c])=>S.spieltag>=a && S.spieltag<=c);
 function marktAuffrischen(S){
-  S.markt = (S.markt||[]).filter(e=>{ const p = S.spieler.find(x=>x.id===e.id); return p && p.verein!==S.eigen && !(e.vh && e.vh.phase==='aus') && (e.vh ? Math.random()<0.95 : Math.random()<0.8); });
+  S.markt = (S.markt||[]).filter(e=>{ const p = S.spieler.find(x=>x.id===e.id); const vs = verhandlungen(S, e.id); return p && !istMensch(S,p.verein) && !vs.some(v=>v.phase==='aus') && Math.random() < (vs.length ? 0.95 : 0.8); });
   const drin = new Set(S.markt.map(e=>e.id));
-  const vv = new Set((S.vorvertraege||[]).map(x=>x.pid));
-  const pool = S.spieler.filter(p=>p.verein!==S.eigen && !drin.has(p.id) && !vv.has(p.id) && spielerVon(S,p.verein).length>18);
+  const vv = new Set(alleVorvertraege(S).map(x=>x.pid));
+  const pool = S.spieler.filter(p=>!istMensch(S,p.verein) && !drin.has(p.id) && !vv.has(p.id) && spielerVon(S,p.verein).length>18);
   while(S.markt.length<BALANCE.marktGroesse && pool.length){
     const p = pool.splice(Math.floor(Math.random()*pool.length),1)[0];
     S.markt.push({id:p.id, preis:Math.round(marktwert(p)*zufall(0.95,1.35)/50000)*50000, versuche:0});
@@ -928,7 +1032,7 @@ function verhandlungVon(S, e){
 }
 function verhandelnVerein(S, pid, betrag){
   const e = (S.markt||[]).find(x=>x.id===pid), p = S.spieler.find(x=>x.id===pid), ich = vereinVon(S,S.eigen);
-  if(!e || !p) return 'Der Spieler steht nicht mehr auf der Liste.';
+  if(!e || !p || istMensch(S,p.verein)) return 'Der Spieler steht nicht mehr auf der Liste.';
   if(spielerVon(S,S.eigen).length+(S.vorvertraege||[]).length>=BALANCE.kaderMax) return `Der Kader ist voll (${BALANCE.kaderMax} Spieler, vereinbarte Zugänge mitgezählt).`;
   const v = verhandlungVon(S,e), kurz = vereinVon(S,p.verein).kurz;
   if(v.phase!=='verein') return '';
@@ -960,6 +1064,8 @@ function verhandelnSpieler(S, pid, gehalt, jahre, handgeld){
   v.log.push(['i', `Du bietest ${tsdT(gehalt)} im Jahr, ${jahre} ${jahre===1?'Jahr':'Jahre'}${handgeld?`, dazu ${tsdT(handgeld)} Handgeld`:''}.`]);
   const lz = -Math.abs(jahre-v.jahreWunsch)*0.04, wert = gehalt/v.forderung + handgeld/v.forderung*0.6 + lz;
   if(wert >= 1 - zufall(0,0.03)){
+    S.manager.forEach((x,i)=>{ const o = i!==S.aktiv && x.daten.vhs[pid]; // Mitspieler, die auch verhandelt haben
+      if(o && o.phase!=='aus') nachrichtAn(S, x.verein, `${p.vorname} ${p.name} hat sich für ${ich.name} entschieden. Deine Verhandlung ist beendet.`); });
     S.markt = S.markt.filter(x=>x.id!==pid);
     if(handgeld){ ich.konto -= handgeld; S.buchungen.push({t:S.spieltag, text:`Handgeld ${p.name}`, betrag:-handgeld, k:'Transfers'}); }
     if(!fensterOffen(S)){
@@ -986,7 +1092,7 @@ function gebote(S){
     if(S.angebote.some(a=>a.pid===p.id)) return;
     const q = marktwert(p)/p.vk;
     if(Math.random() > BALANCE.gebotChance*q*q) return;
-    const kaeufer = S.vereine.filter(v=>v.id!==S.eigen && v.konto>p.vk*0.8 && spielerVon(S,v.id).length<26);
+    const kaeufer = S.vereine.filter(v=>!istMensch(S,v.id) && v.konto>p.vk*0.8 && spielerVon(S,v.id).length<26);
     if(!kaeufer.length) return;
     const v = wahl(kaeufer), betrag = Math.round(p.vk*zufall(0.8,1.02)/50000)*50000;
     S.angebote.push({pid:p.id, vid:v.id, betrag, t:S.spieltag});

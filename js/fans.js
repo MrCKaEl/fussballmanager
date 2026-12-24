@@ -14,9 +14,9 @@ const BESTELLMENGEN = [100,250,500,1000,2500,5000,10000];
 const DERBYS = ['HAM-HAF','BRE-HAM','BRE-HAF','BRE-WOB','DOR-MGL','DOR-KÖL','DOR-LEV','KÖL-MGL','KÖL-LEV','MÜN-AUG','STU-FRE','STU-SIN','STU-HDH','AUG-HDH','FRA-MAI','LEI-BER'];
 
 // Zugriffe auf den Manager eines Vereins, gebündelt an einer Stelle
-const hatManager = (S, v) => v.id===S.eigen;
-const fanNachricht = (S, v, text) => { if(hatManager(S,v)) S.nachrichten.push({t:S.spieltag, text}); };
-const eintrittVon = S => S.ticketpreis||BALANCE.ticketpreis;
+const hatManager = (S, v) => istMensch(S, v.id);
+const fanNachricht = (S, v, text) => nachrichtAn(S, v.id, text);
+const eintrittVon = (S, v) => feldVon(S, v.id, 'ticketpreis')||BALANCE.ticketpreis;
 const istDerby = (a, b) => DERBYS.includes(a.kurz+'-'+b.kurz) || DERBYS.includes(b.kurz+'-'+a.kurz);
 const fanZeit = S => S.saison*100 + S.spieltag;
 const spielAm = (S, v, t) => S.spiele.find(s=>s.t===t && (s.h===v.id || s.g===v.id));
@@ -104,7 +104,7 @@ function fansAbgang(S, v, p, ziel){ // Aufruf, bevor p den Kader verlässt; gibt
 }
 
 // ----- Dauerkarten: vor dem ersten Spieltag, bezahlt in zwei Raten (Saisonstart und Winterpause) -----
-const dauerkartenOffen = (S, v) => S.spieltag===1 && !S.live && fansVon(S,v).dk.saison!==S.saison;
+const dauerkartenOffen = (S, v) => S.spieltag===1 && !amSpieltag(S) && fansVon(S,v).dk.saison!==S.saison;
 function dauerkartenAngebot(S, v, art){
   const b = BALANCE.fans, f = fansVon(S,v), faktor = b.dauerkarte[art], einzel = S.ticketpreis||BALANCE.ticketpreis;
   const preis = Math.round(einzel*17*faktor/5)*5;
@@ -124,7 +124,7 @@ function dauerkartenVerkaufen(S, v, art){
 // ----- Fanaktion der Woche: eine je Spieltag, Wiederholungen nutzen sich ab -----
 function aktionSperre(S, v, id){
   const f = fansVon(S,v), A = FANAKTION[id], sp = spielAm(S, v, S.spieltag);
-  if(!sp || S.live) return 'Gerade nicht möglich.';
+  if(!sp || amSpieltag(S)) return 'Gerade nicht möglich.';
   if(f.aktion && f.aktion.t===fanZeit(S)) return `Diese Woche läuft schon: ${FANAKTION[f.aktion.id].name}.`;
   if(A.ort==='heim' && sp.h!==v.id) return 'Nur vor einem Heimspiel.';
   if(A.ort==='aus' && sp.g!==v.id) return 'Nur vor einem Auswärtsspiel.';
@@ -183,7 +183,7 @@ function fanpostWuerfeln(S, v){
 function fanpostAntwort(S, v, i){
   const f = fansVon(S,v), P = f.post && FANPOST[f.post.id], o = P && P.opt[i];
   if(!o) return 'Das Anliegen hat sich erledigt.';
-  if(S.live) return 'Während des Spiels geht das nicht.';
+  if(amSpieltag(S)) return 'Während des Spiels geht das nicht.';
   if(o.geld && v.konto<o.geld) return 'Dafür fehlt das Geld.';
   if(o.geld){ v.konto -= o.geld; S.buchungen.push({t:S.spieltag, text:`Fanpost: ${P.titel}`, betrag:-o.geld, k:'Fanarbeit'}); }
   if(o.tu) o.tu(S, v);
@@ -224,7 +224,7 @@ const mengenRabatt = n => BALANCE.fans.rabatt.reduce((r,[ab,x])=> n>=ab ? x : r,
 const einkaufspreis = (S, k, n) => BALANCE.fans.artikel[k].einkauf*(1-mengenRabatt(n))*(shopStufe(S)>=3 ? 1-BALANCE.fans.assistentEinkauf : 1);
 function shopBestellen(S, v, k, n, still){
   const s = shopVon(S,v), kosten = Math.round(n*einkaufspreis(S,k,n));
-  if(S.live) return 'Während des Spiels geht das nicht.';
+  if(amSpieltag(S)) return 'Während des Spiels geht das nicht.';
   if(!(n>0) || !ARTIKEL[k]) return 'Keine Menge gewählt.';
   if(kosten>v.konto) return `Dafür fehlt das Geld (${tsdT(kosten)}).`;
   v.konto -= kosten; s.lager[k] += n;

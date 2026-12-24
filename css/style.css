@@ -14,6 +14,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gruen);outline
 select{min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--linie);background:var(--karte);padding:0 8px}
 main{max-width:960px;margin:0 auto;padding:12px 16px}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--dunkel);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav[hidden]{display:none}
 nav button{color:#cfe6d8;min-height:60px;font-size:13px;padding:0 1px;font-weight:600;border-top:4px solid transparent}
 nav button.an{color:#fff;border-top-color:var(--gruen);background:#ffffff12}
 .band{background:var(--dunkel);color:#fff;margin:-12px -16px 14px;padding:18px 16px 16px}
@@ -21,6 +22,9 @@ nav button.an{color:#fff;border-top-color:var(--gruen);background:#ffffff12}
 .karte{background:var(--karte);border:1px solid var(--linie);border-radius:14px;padding:14px 16px;margin-bottom:12px}
 .raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-bottom:12px}
 .raster .karte{margin:0}
+input[type=text]{min-height:44px;font:16px Barlow,system-ui,sans-serif;border-radius:10px;border:1px solid var(--linie);background:var(--karte);color:var(--ink);padding:0 10px}
+.mname{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--dunkel);color:#fff}
+.uebergabe{text-align:center;padding:12vh 0 0;max-width:520px;margin:0 auto}.uebergabe h1{font-size:48px;margin:6px 0 10px}.uebergabe .gross{margin-top:28px;min-height:72px}
 .gross{display:block;width:100%;min-height:58px;border-radius:14px;background:var(--gruen);color:#fff;font-size:20px;font-weight:600;margin:6px 0}
 .gross.dunkel{background:var(--dunkel)}
 .knopf{min-height:46px;padding:0 16px;border-radius:12px;background:var(--hell);color:var(--ink);font-weight:600;border:1px solid var(--linie)}
@@ -104,6 +108,7 @@ textarea{width:100%;min-height:110px;font:14px/1.4 monospace;border-radius:10px;
 #meldung{position:fixed;left:16px;right:16px;bottom:88px;max-width:520px;margin:0 auto;background:var(--ink);color:var(--bg);padding:14px 16px;border-radius:12px;display:none;z-index:9}
 .wahl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
 .wahl button{background:var(--karte);border:1px solid var(--linie);border-radius:14px;padding:12px 14px;text-align:left;min-height:76px}
+.wahl button[disabled]{opacity:.45}
 .wahl b{display:block;font-size:18px}
 .balken.N i{background:var(--rot)}.balken.U i{background:var(--gelb)}
 .post{border-left:5px solid var(--gruen)}

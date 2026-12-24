@@ -126,10 +126,11 @@ const BALANCE = {
     restposten: 0.4,      // alte Trikots bringen am Saisonende noch 40 % des Einkaufspreises
     vorrat: 4,            // Der Assistent plant so viele Spieltage voraus
     assistentVerkauf: 0.06, assistentEinkauf: 0.1}, // +6 % Verkäufe je Stufe, Stufe 3 kauft 10 % günstiger ein
+  managerMax: 6,          // Mitspieler an einem Gerät
   abschnitte: 6,          // Spiel in 6 Abschnitte zu 15 Minuten
   ausrichtung: {'-2':[0.85,1.15], '-1':[0.93,1.07], '0':[1,1], '1':[1.07,0.93], '2':[1.15,0.85]}
 };
-const SAISONSTART = 2027, SPIELTAGE = 34, KEY = 'fm_spielstand_v1', FORMAT = 9;
+const SAISONSTART = 2027, SPIELTAGE = 34, KEY = 'fm_spielstand_v1', FORMAT = 10;
 // ----- Positionen: neun gelernte Positionen, dazu die Plätze LA und RA, auf denen LM und RM ohne Verlust spielen -----
 // Schlüssel für einen späteren Datensatz-Import: Libero und Manndecker werden IV, alle anderen Positionen passen eins zu eins
 const POSITION = {TW:'Torwart', LV:'Linksverteidiger', IV:'Innenverteidiger', RV:'Rechtsverteidiger', DM:'Defensives Mittelfeld', LM:'Linkes Mittelfeld', RM:'Rechtes Mittelfeld', OM:'Offensives Mittelfeld', LA:'Linksaußen', RA:'Rechtsaußen', ST:'Stürmer'};

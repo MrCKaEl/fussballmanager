@@ -6,7 +6,7 @@ const wirkungText = (w, k) => Object.entries(w).filter(([,x])=>x).map(([g,x])=>`
 
 function fanpostKarte(){
   const v = vereinVon(S,S.eigen), f = fansVon(S,v), P = f.post && FANPOST[f.post.id];
-  if(!P || S.live) return '';
+  if(!P || amSpieltag(S)) return '';
   return `<div class="karte post"><p class="leise">Fanpost</p><h3 style="margin-top:0">${esc(P.titel)}</h3><p>${esc(P.text(S,v))}</p>
     <div class="liste">${P.opt.map((o,i)=>`<button class="knopf" data-fanpost="${i}" ${o.geld>v.konto?'disabled':''}>${esc(o.n)}</button>`).join('')}</div></div>`;
 }
@@ -50,7 +50,7 @@ function shopTeil(){
       ${was.length ? `<table>${was.map(y=>`<tr><td><b>${ARTIKEL[y.k]}</b>${y.preis!==s.preis[y.k]?`<br><span class="leise">Preis von ${s.preis[y.k]} auf ${y.preis} €</span>`:''}</td><td class="r">${y.menge?`${stk(y.menge)} Stück<br><span class="leise">${euro(y.kosten)}</span>`:'<span class="leise">nichts bestellen</span>'}</td></tr>`).join('')}</table>` : '<p>Lager und Preise passen, im Moment ist nichts zu tun.</p>'}
       ${x.hinweise.length?`<p class="leise">${x.hinweise.join(' ')}</p>`:''}
       ${x.kosten>v.konto?'<p class="minus">Das Geld reicht nicht für alles. Bestellt wird der Reihe nach, was bezahlbar ist.</p>':''}
-      <div class="reihe" style="margin-top:8px">${was.length?`<button class="knopf voll" data-fanakt="vorschlag" ${S.live?'disabled':''}>Übernehmen${x.kosten?` (${euro(x.kosten)})`:''}</button>`:''}<button class="knopf ${s.auto?'voll':''}" data-fanakt="auto">${s.auto?'✓ Kümmert sich jede Woche selbst':'Jede Woche selbst machen lassen'}</button></div></div>`;
+      <div class="reihe" style="margin-top:8px">${was.length?`<button class="knopf voll" data-fanakt="vorschlag" ${amSpieltag(S)?'disabled':''}>Übernehmen${x.kosten?` (${euro(x.kosten)})`:''}</button>`:''}<button class="knopf ${s.auto?'voll':''}" data-fanakt="auto">${s.auto?'✓ Kümmert sich jede Woche selbst':'Jede Woche selbst machen lassen'}</button></div></div>`;
   } else assi = `<div class="karte"><p style="margin-top:0">Ein Fanartikel-Assistent schlägt dir Bestellungen und Preise vor oder übernimmt den Fanshop ganz.</p><button class="knopf voll" data-nav="stab">Assistent einstellen</button></div>`;
   const karte = k => {
     const z = l && l.zeilen[k], reicht = z && z[1] ? Math.floor(s.lager[k]/z[1]) : null, m = shopMenge[k] || 250, r = mengenRabatt(m), stufen = [...new Set([...preisStufen(k), s.preis[k]])].sort((a,b)=>a-b);
@@ -58,7 +58,7 @@ function shopTeil(){
       <p class="leise" style="margin:4px 0 8px">${z ? `${l.t}. Spieltag: ${stk(z[0])} verkauft${z[1]>z[0]?`, <span class="minus">${stk(z[1]-z[0])} gingen leer aus</span>`:''}.${reicht!==null&&s.lager[k]?` ${reicht<1?'Der Rest reicht nicht mehr für einen Spieltag wie diesen.':`Reicht bei gleicher Nachfrage noch für ${reicht===1?'einen Spieltag':reicht+' Spieltage'}.`}`:''}` : 'Noch keine Verkäufe.'} Einkauf ${A[k].einkauf.toLocaleString('de-DE')} €, üblicher Preis ${A[k].preis} €.</p>
       <div class="reihe"><select data-shoppreis="${k}" aria-label="Preis ${ARTIKEL[k]}">${stufen.map(p=>`<option value="${p}" ${p===s.preis[k]?'selected':''}>Preis ${p} €</option>`).join('')}</select>
       <select data-shopmenge="${k}" aria-label="Menge ${ARTIKEL[k]}">${BESTELLMENGEN.map(n=>`<option value="${n}" ${n===m?'selected':''}>${stk(n)} Stück</option>`).join('')}</select>
-      <button class="knopf voll" data-shopkauf="${k}" ${S.live || m*einkaufspreis(S,k,m)>v.konto?'disabled':''}>Bestellen, ${euro(m*einkaufspreis(S,k,m))}</button></div>${r?`<p class="leise" style="margin:6px 0 0">Mengenrabatt ${Math.round(r*100)} %</p>`:''}</div>`; };
+      <button class="knopf voll" data-shopkauf="${k}" ${amSpieltag(S) || m*einkaufspreis(S,k,m)>v.konto?'disabled':''}>Bestellen, ${euro(m*einkaufspreis(S,k,m))}</button></div>${r?`<p class="leise" style="margin:6px 0 0">Mengenrabatt ${Math.round(r*100)} %</p>`:''}</div>`; };
   return `<div class="raster"><div class="karte"><p class="leise">Umsatz am letzten Spieltag</p><p class="zahl">${l?euro(l.umsatz):'–'}</p></div>
     <div class="karte"><p class="leise">Gewinn mit Fanartikeln in dieser Saison</p><p class="zahl ${bilanz<0?'minus':'plus'}">${mio(bilanz)}</p></div></div>
     ${assi}<div class="raster">${Object.keys(ARTIKEL).map(karte).join('')}</div>
