@@ -15,13 +15,13 @@ function wochenStartKnopf(){
 }
 // Wer die Woche für etwas anderes angehalten hat, kommt von jeder Seite direkt zurück
 function wochenRueckweg(){
-  return ansicht==='woche' || ansicht==='buero' || !wocheLaeuft(S) || S.live ? '' : `<button class="knopf voll" data-nav="woche" style="width:100%;margin-bottom:12px">‹ Zurück zur Trainingswoche</button>`;
+  return ansicht==='woche' || ansicht==='buero' || !wocheLaeuft(S) || pokalHalt(S) || S.live ? '' : `<button class="knopf voll" data-nav="woche" style="width:100%;margin-bottom:12px">‹ Zurück zur Trainingswoche</button>`;
 }
 function wochenKopf(){
-  const tage = wocheDa(S) ? S.woche.tage : [], fertig = wocheFertig(S) && !wochenUhr, i = fertig ? 5 : Math.max(0, tage.length-1), d = plusTage(datumVon(S,S.spieltag), i-5), x = tage[i];
+  const tage = wocheDa(S) ? S.woche.tage : [], halt = pokalHalt(S) && !wochenUhr, fertig = wocheFertig(S) && !wochenUhr, i = halt ? 2 : fertig ? 5 : Math.max(0, tage.length-1), d = plusTage(datumVon(S,S.spieltag), i-5), x = tage[i];
   return `<p class="leise mitte">Woche vor dem ${S.spieltag}. Spieltag</p><h2 class="mitte" style="margin:4px 0 0">${WOCHENTAG[i]}, ${d.getUTCDate()}. ${MONATE[d.getUTCMonth()]}</h2>
-    <p class="mitte" style="margin:4px 0 0">${fertig ? 'Die Trainingswoche ist gelaufen' : x ? EINHEIT[x.e] : 'Gleich geht es los'}</p>
-    <div class="wlauf">${S.training.plan.map((e,k)=>`<span class="${k===i?'an':k<i?'vorbei':''}"><b>${WTAGE[k]}</b><i>${EINHEIT[tage[k] ? tage[k].e : e]}</i></span>`).join('')}<span class="${fertig?'an':''}"><b>Sa</b><i>Spiel</i></span></div>`;
+    <p class="mitte" style="margin:4px 0 0">${halt ? 'Pokalabend. Das Training geht am Donnerstag weiter' : fertig ? 'Die Trainingswoche ist gelaufen' : x ? EINHEIT[x.e] : 'Gleich geht es los'}</p>
+    <div class="wlauf">${planJetzt(S).map((e,k)=>`<span class="${k===i?'an':k<i?'vorbei':''}"><b>${WTAGE[k]}</b><i>${EINHEIT[tage[k] ? tage[k].e : e]}</i></span>`).join('')}<span class="${fertig?'an':''}"><b>Sa</b><i>Spiel</i></span></div>`;
 }
 function wochenLog(){ // neuester Tag oben, damit er auf dem Handy ohne Scrollen zu sehen ist
   const tage = wocheDa(S) ? S.woche.tage||[] : [];
@@ -33,11 +33,11 @@ function wochenLog(){ // neuester Tag oben, damit er auf dem Handy ohne Scrollen
 function wochenSeite(){
   if(S.spieltag>SPIELTAGE || (wocheDa(S) && !S.woche.tage)) return buero();
   trainingVon(S);
-  if(wocheFertig(S) && !wochenUhr) return `<div class="tafel">${wochenKopf()}</div>
+  if(wocheBereit(S) && !wochenUhr) return `<div class="tafel">${wochenKopf()}</div>
     <div class="karte">${ausfallTeil()}</div><div style="margin-bottom:12px">${spielKnoepfe()}</div>${wochenLog()}`;
   return `<div class="leiste"><div class="tafel"><div id="wKopf">${wochenKopf()}</div>
     <div class="reihe" style="margin-top:10px"><button class="knopf voll" data-akt="${wochenUhr?'wochePause':'woche'}" style="flex:1 1 110px">${wochenUhr?'Pause':'Weiter'}</button>
-      ${!wochenUhr?'<button class="knopf" data-akt="wocheRest" style="flex:1 1 110px">Bis Samstag</button>':`<select id="wTempoWahl" aria-label="Tempo">${Object.keys(TEMPO_NAME).map(k=>`<option value="${k}" ${k===wTempo?'selected':''}>${TEMPO_NAME[k]}</option>`).join('')}</select>`}</div></div></div>
+      ${!wochenUhr?'<button class="knopf" data-akt="wocheRest" style="flex:1 1 110px">'+(pokalDran(S)?'Bis zum Pokalspiel':'Bis Samstag')+'</button>':`<select id="wTempoWahl" aria-label="Tempo">${Object.keys(TEMPO_NAME).map(k=>`<option value="${k}" ${k===wTempo?'selected':''}>${TEMPO_NAME[k]}</option>`).join('')}</select>`}</div></div></div>
   ${wochenUhr?'':`<div class="karte"><p>Die Woche ist angehalten. Was noch kommt, kannst du umplanen.</p><div class="reihe"><button class="knopf" data-nav="training">Training und Gespräche</button><button class="knopf" data-nav="elf">Aufstellung</button><button class="knopf" data-nav="fans">Fanarbeit</button></div></div>`}
   <div id="wLog">${wochenLog()}</div>`;
 }
@@ -46,13 +46,13 @@ function wochenSeite(){
 function wochenUhrStop(){ clearTimeout(wochenUhr); wochenUhr = null; wSicht = null; }
 function wochenPause(){ if(!wochenUhr) return; wochenUhrStop(); renderHalten(); }
 function wochenUhrStart(){
-  if(wochenUhr || wocheFertig(S)) return;
+  if(wochenUhr || wocheBereit(S)) return;
   wochenUhr = setTimeout(wochenSchritt, 500); render(); window.scrollTo(0,0);
 }
 function wochenSchritt(){
   const W = wocheDa(S) ? S.woche : null, x = W && W.tage[W.tage.length-1];
   if(x && wSicht!==null && wSicht<x.ev.length) wSicht++;
-  else if(wocheFertig(S)){ wochenUhrStop(); render(); window.scrollTo(0,0); return; }
+  else if(wocheBereit(S)){ wochenUhrStop(); render(); window.scrollTo(0,0); return; }
   else { wochenTag(S); wSicht = 0; speichern(); }
   const k = $('wKopf'), l = $('wLog');
   if(k) k.innerHTML = wochenKopf();
