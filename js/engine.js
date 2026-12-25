@@ -52,7 +52,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','leihversuche','leihangebote'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -648,12 +648,13 @@ function aufAbwertung(S, titel){
     if(p.charakter==='Ehrgeizig') d += 0.7;
     if(a<29 && p.einsaetzeHalb>=10) d += 0.8;
     if(a<29 && p.einsaetzeHalb<=2) d -= 0.5;
+    if(p.leihe && a<=BALANCE.leihe.entwicklungAlter && p.einsaetzeHalb>=BALANCE.leihe.entwicklungSpiele) d += BALANCE.leihe.entwicklung;
     if(p.tp){ d += p.tp*BALANCE.training.entwicklung*(a<=24 ? 1.3 : a>=30 ? 0.6 : 1); p.tp = 0; }
     d += gauss()*1.3;
     let n = Math.round(p.staerke + d);
     if(n>p.staerke) n = Math.min(n, Math.max(p.staerke, p.potenzial));
     n = begrenzt(n,30,95);
-    if(listen[p.verein]) listen[p.verein].push([p.id,p.staerke,n,ORD[p.pos]]);
+    [p.verein, p.leihe && p.leihe.von].forEach(vid=>{ if(listen[vid]) listen[vid].push([p.id,p.staerke,n,ORD[p.pos]]); }); // Verliehene auch beim Stammverein
     p.staerke = n; p.einsaetzeHalb = 0;
   });
   jederManager(S, m=>{ const liste = listen[m.verein].sort((x,y)=>x[3]-y[3] || y[1]-x[1]);
@@ -784,6 +785,7 @@ function gespraech(S, pid, art, jahre, gehalt){
     if(r < gut+0.35){ p.moral = Math.max(-3, p.moral-1); return `${nm} ist beleidigt (Moral ${MORAL[p.moral]}).`; } return `${nm} hört zu, ohne Reaktion.`; }
   if(art==='einsatz'){ p.moral = Math.min(3, p.moral+2); p.versprechen = S.spieltag; return `${nm} ist erleichtert. Er rechnet fest damit, am ${S.spieltag}. Spieltag zu spielen.`; }
   if(art==='vertrag'){
+    if(p.leihe) return `${nm} ist nur geliehen, über seinen Vertrag entscheidet ${vereinVon(S,p.leihe.von).name}.`;
     const forderung = vertragForderung(S,p), wille = begrenzt(0.6 + p.moral*0.08 - (p.bank>=3?0.15:0) + (gehalt/forderung-1)*1.8 + (p.alter>=29 ? (jahre-2)*0.06 : p.alter<=23 ? -Math.max(0,jahre-3)*0.05 : 0), 0.03, 0.97);
     if(Math.random() < wille){ p.vertragBis = S.saison + jahre; p.gehalt = gehalt; return `${nm} verlängert bis ${p.vertragBis} für ${(gehalt/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.`; }
     return `${nm} lehnt ab. ${gehalt<forderung ? `Er möchte etwa ${(forderung/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.` : 'Er will sich noch nicht festlegen, vielleicht hilft eine andere Laufzeit oder bessere Stimmung.'}`;
@@ -888,6 +890,7 @@ function tagAbschliessen(S){
   marktAuffrischen(S);
   if(t===17) aufAbwertung(S,'Auf- und Abwertungen zur Winterpause');
   if(t===SPIELTAGE) aufAbwertung(S,'Auf- und Abwertungen zum Saisonende');
+  leihenBeenden(S, t);
 }
 // Einnahmen und Ausgaben des aktiven Managers nach dem Spieltag
 function kasseAbrechnen(S, t){
@@ -902,7 +905,8 @@ function kasseAbrechnen(S, t){
   if(S.sponsor){ buch(`Sponsor ${S.sponsor.name}`, S.sponsor.fix, 'Sponsor');
     const sieg = (meins.h===S.eigen ? meins.th-meins.tg : meins.tg-meins.th) > 0;
     if(sieg && S.sponsor.sieg) buch(`Siegprämie ${S.sponsor.name}`, S.sponsor.sieg, 'Sponsor'); }
-  buch('Gehälter', -Math.round(spielerVon(S,S.eigen).reduce((a,p)=>a+p.gehalt,0)/SPIELTAGE), 'Gehälter');
+  buch('Gehälter', -Math.round(gehaltKader(S,S.eigen)/SPIELTAGE), 'Gehälter');
+  if(gehaltVerliehen(S,S.eigen)) buch('Gehaltsanteil für Verliehene', -Math.round(gehaltVerliehen(S,S.eigen)/SPIELTAGE), 'Gehälter');
   buch('Betriebskosten', -BALANCE.betriebskosten, 'Betrieb');
   ['training','scout','fanartikel'].forEach(r=>{ const st = stabVon(S)[r]; if(st) buch(`${STAB[r].titel} ${STAB[r].namen[st-1]}`, -BALANCE.stab[r][st], 'Personal'); });
   (S.kredite||[]).forEach(k=>{ const r = Math.min(k.rate, k.rest); k.rest -= r; buch('Kreditrate', -r, 'Kredit'); });
@@ -1013,14 +1017,15 @@ function marktwert(p){
 const fensterWieder = S => { const n = BALANCE.transferFenster.find(([a])=>a>S.spieltag); return n ? `nach dem ${n[0]-1}. Spieltag` : `nach dem ${SPIELTAGE}. Spieltag in der Sommerpause`; };
 const fensterOffen = S => S.spieltag>SPIELTAGE || BALANCE.transferFenster.some(([a,c])=>S.spieltag>=a && S.spieltag<=c);
 function marktAuffrischen(S){
-  S.markt = (S.markt||[]).filter(e=>{ const p = S.spieler.find(x=>x.id===e.id); const vs = verhandlungen(S, e.id); return p && !istMensch(S,p.verein) && !vs.some(v=>v.phase==='aus') && Math.random() < (vs.length ? 0.95 : 0.8); });
+  S.markt = (S.markt||[]).filter(e=>{ const p = S.spieler.find(x=>x.id===e.id); const vs = verhandlungen(S, e.id); return p && !p.leihe && !istMensch(S,p.verein) && !vs.some(v=>v.phase==='aus') && Math.random() < (vs.length ? 0.95 : 0.8); });
   const drin = new Set(S.markt.map(e=>e.id));
-  const vv = new Set(alleVorvertraege(S).map(x=>x.pid));
-  const pool = S.spieler.filter(p=>!istMensch(S,p.verein) && !drin.has(p.id) && !vv.has(p.id) && spielerVon(S,p.verein).length>18);
+  const vv = new Set([...alleVorvertraege(S).map(x=>x.pid), ...(S.leihmarkt||[]).map(e=>e.id)]);
+  const pool = S.spieler.filter(p=>!p.leihe && !istMensch(S,p.verein) && !drin.has(p.id) && !vv.has(p.id) && spielerVon(S,p.verein).length>18);
   while(S.markt.length<BALANCE.marktGroesse && pool.length){
     const p = pool.splice(Math.floor(Math.random()*pool.length),1)[0];
     S.markt.push({id:p.id, preis:Math.round(marktwert(p)*zufall(0.95,1.35)/50000)*50000, versuche:0});
   }
+  leihmarktAuffrischen(S);
 }
 // Interesse des Spielers am Wechsel: Ansehen der Vereine und Aussicht auf Einsätze
 function interesse(S, p){
@@ -1169,7 +1174,7 @@ function verhandelnSpieler(S, pid, gehalt, jahre, handgeld){
 function gebote(S){
   if(!fensterOffen(S)) { S.angebote = []; return; }
   S.angebote = (S.angebote||[]).filter(a=>S.spieltag-a.t<2);
-  spielerVon(S,S.eigen).filter(p=>p.vk).forEach(p=>{
+  spielerVon(S,S.eigen).filter(p=>p.vk && !p.leihe).forEach(p=>{
     if(S.angebote.some(a=>a.pid===p.id)) return;
     const q = marktwert(p)/p.vk;
     if(Math.random() > BALANCE.gebotChance*q*q) return;
@@ -1190,6 +1195,7 @@ function nachverhandeln(S, i){
 function angebotAnnehmen(S, i){
   const a = (S.angebote||[])[i]; if(!a) return 'Das Angebot gilt nicht mehr.';
   const p = S.spieler.find(x=>x.id===a.pid), v = vereinVon(S,a.vid), ich = vereinVon(S,S.eigen);
+  if(!p || p.verein!==S.eigen || p.leihe) return 'Das Angebot gilt nicht mehr.';
   if(!fensterOffen(S)) return 'Das Transferfenster ist geschlossen.';
   if(spielerVon(S,S.eigen).length<=BALANCE.kaderMin) return `Mindestens ${BALANCE.kaderMin} Spieler müssen im Kader bleiben.`;
   if(S.live) return 'Während eines Spiels geht das nicht.';
