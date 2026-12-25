@@ -51,6 +51,7 @@ const BALANCE = {
   gelbSperre: 5, rotSperre: 2, gelbRotSperre: 1,  // Sperre nach jeder 5. Gelben, Spiele Sperre für Rot und Gelb-Rot
   schiriFehler: 0.025,    // Chance je Tor und fehlender Kompetenzstufe, dass es zu Unrecht aberkannt wird
   schiriElfer: 0.0004,    // Chance je Minute und fehlender Kompetenzstufe auf einen strittigen Elfmeter
+  zweikampf: {jeMinute:1.5, wucht:7, min:0.12, max:0.88, abMinute:15, abAnzahl:4}, // Zweikämpfe im Liveticker-Spiel: Anzahl, wie stark Unterschiede durchschlagen, Grenzen der Siegchance, ab wann eine Schwachstelle gemeldet wird
   spielerTagesform: 0.06, // Tagesform einzelner Spieler (±6 %), zeigt sich in der Note
   schwierigkeit: {leicht:1.07, mittel:1, schwer:0.93}, // Faktor auf Angriff und Abwehr des eigenen Teams
   taktik: {               // Wirkung der Taktikeinstellungen (Faktoren auf Angriff a oder Abwehr d)

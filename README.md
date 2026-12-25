@@ -85,6 +85,10 @@ Ein Leihspieler trägt `p.leihe` (Stammverein `von`, Ende `bis`, Gehaltsanteil, 
 Zurück geht es in `leihenBeenden` nach dem 17. oder 34. Spieltag (steht das Pokalfinale noch aus, erst danach), also vor `neueSaison`. In der Sommerpause vereinbarte Leihen laufen über `neueSaison` hinweg, dort Spieler mit `p.leihe` nicht entlassen oder verschieben.
 Spieler, deren Vertrag vorher endet oder die älter als `alterMax` sind, lassen sich nicht leihen. Alle Werte stehen in `BALANCE.leihe`. Leihen zwischen zwei Mitspielern gibt es noch nicht.
 
+## Zweikämpfe im Liveticker-Spiel
+
+`zweikaempfe` in `js/engine.js` würfelt je Minute Duelle aus denselben Werten wie die Spielstärke (Stärke heute, Position, Tagesform, Manndeckung) und zählt sie in `L.zk`. Auf das Ergebnis wirken sie nicht, sie machen nur sichtbar, wer mithält. `schwachstelle` meldet den auffälligsten Spieler samt Grund. Werte in `BALANCE.zweikampf`.
+
 ## Fanarbeit
 
 Alle Fandaten hängen am Verein (`v.fans`) und werden bei Bedarf angelegt, ältere Spielstände laufen deshalb weiter. Bei mehreren Managern hat so jeder seine eigenen Fans.

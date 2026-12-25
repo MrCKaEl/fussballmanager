@@ -463,6 +463,7 @@ function vermutungKarte(){
   return L.min===0 ? `<div class="karte ${r.falsch?'warn':''}"><h3 style="margin-top:0">So tritt der Gegner an</h3>${inhalt}</div>`
     : `<details class="karte"><summary>So ist der Gegner angetreten</summary>${inhalt}</details>`;
 }
+const schwachText = x => `<b>${pname(x.p)}</b> (${x.r}) ${x.grund}: ${x.gewonnen} von ${x.von} Zweikämpfen gewonnen.`;
 function liveSeite(){
   if(!S.live) return spieltagSeite();
   const sp = liveSpiel(S), L = S.live.L, m = spielerMap(S), s = sp.h===S.eigen ? 0 : 1;
@@ -474,13 +475,14 @@ function liveSeite(){
   const diff = s ? sp.tg-sp.th : sp.th-sp.tg, gegen = s ? sp.th : sp.tg;
   const liveNote = p => L.min>=15 ? ` · Note ${noteText(noteVon(p, L.tf&&L.tf[p.id], sp.tore.filter(x=>x[1]===p.id).length, diff, gegen))}` : '';
   const T = L.tk ? L.tk[s] : tkVon(taktikVon(vereinVon(S,S.eigen)));
+  const zkText = p => { const z = L.zk && L.zk[p.id]; return z && L.min>=15 ? ` · Zweikämpfe ${z[0]} von ${z[1]}` : ''; };
   let coaching = '';
   if(!uhr && L.es) coaching = elferWahl(L, s, m);
   else if(!uhr){
     let wechselTeil;
     if(wechselRaus===null){
       wechselTeil = `<p class="leise">Wechsel ${L.wechsel[s]}/${wechselMax(L)}. Antippen, wer raus soll.</p><div class="karte liste">${elf.map(p=>{ const r = rol(p);
-        return `<button class="zeile" data-raus="${p.id}">${posTafel(r)}<span>${spielerName(p)}${eignung(p,r)<1||liveNote(p)?` <span class="info">${eignung(p,r)<1?`gelernt ${p.pos}`:''}${liveNote(p)}</span>`:''}${werteZeile(p)}</span><span class="st">${sk(heute(p)*eignung(p,r))}<small>heute</small></span><span>⇄</span></button>`; }).join('')}</div>`;
+        return `<button class="zeile" data-raus="${p.id}">${posTafel(r)}<span>${spielerName(p)}${eignung(p,r)<1||liveNote(p)?` <span class="info">${eignung(p,r)<1?`gelernt ${p.pos}`:''}${liveNote(p)}${zkText(p)}</span>`:''}${werteZeile(p)}</span><span class="st">${sk(heute(p)*eignung(p,r))}<small>heute</small></span><span>⇄</span></button>`; }).join('')}</div>`;
     } else {
       const raus = m[wechselRaus], rr = rol(raus), wert = p => heute(p)*eignung(p,rr);
       wechselTeil = `<p>Für <b>${esc(raus.vorname)} ${esc(raus.name)}</b> (${rr}) kommt: <button class="knopf" data-akt="wechselAbbruch">Abbrechen</button></p>
@@ -489,7 +491,8 @@ function liveSeite(){
         `<button class="zeile" data-rein="${p.id}">${posTafel(p.pos)}<span>${spielerName(p)} <span class="info">${malusText(p,rr).replace(/ · $/,'')}</span>${werteZeile(p)}</span><span class="st">${sk(wert(p))}<small>als ${rr}</small></span><span>↑</span></button>`).join('')}</div>`;
     }
     const duell = duellLive(S) ? `<div class="reihe" style="margin-top:10px">${managerImSpiel(S,sp).map(i=>`<button class="knopf ${i===S.aktiv?'voll':''}" data-coach="${i}" style="flex:1 1 130px">${esc(managerName(S,i))} coacht</button>`).join('')}</div>` : '';
-    coaching = `${duell}${vermutungKarte()}<div class="teil"><h3>Eingreifen</h3><span class="leise">${form} · eingespielt ${W.eing.abwehr.wert} / ${W.eing.mittelfeld.wert} / ${W.eing.angriff.wert}</span></div>
+    const sw = schwachstelle(S, L, s);
+    coaching = `${duell}${vermutungKarte()}${sw?`<div class="karte warn">${schwachText(sw)}</div>`:''}<div class="teil"><h3>Eingreifen</h3><span class="leise">${form} · eingespielt ${W.eing.abwehr.wert} / ${W.eing.mittelfeld.wert} / ${W.eing.angriff.wert}</span></div>
     <div class="reihe"><select id="liveAusr" aria-label="Ausrichtung" style="flex:1 1 160px">${Object.keys(AUSRICHTUNG).sort((x,y)=>x-y).map(a=>`<option value="${a}" ${+a===L.aus[s]?'selected':''}>Ausrichtung: ${AUSRICHTUNG[a]}</option>`).join('')}</select>
     <select id="liveForm" aria-label="Formation" style="flex:1 1 160px"><option value="">Umstellen auf …</option>${Object.keys(FORMATIONEN).filter(f=>f!==form).map(f=>`<option value="${f}">Umstellen auf ${f}</option>`).join('')}</select></div>
     ${feldAufstellung(elf, L.rolle[s], p=>`data-raus="${p.id}"`, wechselRaus)}

@@ -485,6 +485,40 @@ function kiWechsel(S, sp, L, s, min, m, vorsprung){
   });
 }
 
+// ----- Zweikämpfe: machen sichtbar, was in der Stärkeberechnung steckt (Stärke heute, Position, Tagesform, Manndeckung). Auf das Ergebnis wirken sie nicht -----
+// L.zk[id] = [gewonnen, bestritten, Summe der Siegchancen], L.zkNeu = Zweikämpfe der letzten Phase [Seite, Angreifer, Verteidiger, Angreifer gewinnt, gehört zu Tor oder Chance]
+const ZK_REIHE = {LV:0, IV:0, RV:0, DM:1, LM:2, RM:2, OM:2, LA:3, RA:3, ST:3}, ZK_ANGRIFF = {LV:0.5, IV:0.12, RV:0.5, DM:0.5, LM:1.1, RM:1.1, OM:1, LA:1.2, RA:1.2, ST:1.1};
+const zkBahn = r => 'LR'.includes(r[0]) ? r[0] : 'M';
+function zkWert(L, p, s, art){
+  const gegner = L.tk && L.tk[1-s].md===p.id ? BALANCE.taktik.manndeckungGegner : 1;
+  return heute(p)*eignung(p, L.rolle[s][p.id]||p.pos)*(1+tfVon(L,p.id))*L.f[s]*gegner*(1 + BALANCE.spezial.stufe*sfStufe(p,art));
+}
+function zweikaempfe(L, elf, anteilHeim, len, angriffe){
+  const b = BALANCE.zweikampf, rol = (p,s) => L.rolle[s][p.id]||p.pos, feld = elf.map((e,s)=>e.filter(p=>rol(p,s)!=='TW'));
+  L.zk = L.zk||{}; L.zkNeu = [];
+  if(!feld[0].length || !feld[1].length) return;
+  const chance = (a, d, s) => begrenzt(1/(1+Math.pow(zkWert(L,d,1-s,'zweikampf')/zkWert(L,a,s,'tempo'), b.wucht)), b.min, b.max);
+  const zaehlen = (id, sieg, c) => { const z = L.zk[id] = L.zk[id]||[0,0,0]; z[0] += sieg?1:0; z[1]++; z[2] = Math.round((z[2]+c)*100)/100; };
+  const einer = (s, fest) => {
+    const a = gewichtet(feld[s].map(p=>[p, ZK_ANGRIFF[rol(p,s)]])), ra = rol(a,s), gegen = {L:'R', R:'L', M:'M'}[zkBahn(ra)];
+    // Direkter Gegenspieler: gleiche Bahn, Reihe gegenüber. Bei Toren und Chancen trifft es eher den, der den Zweikampf wahrscheinlich verliert
+    const d = gewichtet(feld[1-s].map(p=>{ const rd = rol(p,1-s), t = ZK_REIHE[ra]+ZK_REIHE[rd]-3; return [p, (zkBahn(rd)===gegen?1:0.15)/(1+1.5*t*t)*(fest?chance(a,p,s):1)]; }));
+    const c = chance(a,d,s), sieg = fest || Math.random()<c;
+    zaehlen(a.id, sieg, c); zaehlen(d.id, !sieg, 1-c); L.zkNeu.push([s, a.id, d.id, sieg?1:0, fest?1:0]);
+  };
+  angriffe.forEach(s=>einer(s,true));
+  for(let i=poisson(b.jeMinute*len); i>0; i--) einer(Math.random()<anteilHeim ? 0 : 1, false);
+}
+// Auffällig schwacher Spieler einer Seite mit Grund, oder null. Zählt nur, wer schlecht aussieht und es nach seinen Werten auch ist, reines Pech nicht
+function schwachstelle(S, L, s){
+  const b = BALANCE.zweikampf; if(!L.zk || L.min<b.abMinute) return null;
+  const m = L.elf[s].map(id=>[id, L.zk[id]]).filter(([,z])=>z && z[1]>=b.abAnzahl && z[0]/z[1]<=0.4 && z[2]/z[1]<0.42).sort((x,y)=>x[1][2]/x[1][1]-y[1][2]/y[1][1])[0];
+  if(!m) return null;
+  const p = S.spieler.find(x=>x.id===m[0]), r = L.rolle[s][p.id]||p.pos;
+  const grund = eignung(p,r)<1-BALANCE.malusNeben-0.001 ? 'spielt auf fremder Position' : L.tk && L.tk[1-s].md===p.id ? 'wird eng gedeckt' : p.frische<55 ? 'ist müde' : tfVon(L,p.id)<=-0.04 ? 'hat einen schlechten Tag' : 'hat zu starke Gegenspieler';
+  return {p, r, gewonnen:m[1][0], von:m[1][1], grund};
+}
+
 const heimFaktor = (S, sp) => sp.neutral ? 1 : BALANCE.heimvorteil*fanHeimFaktor(S, sp);
 // Eine Phase von L.min bis bis (KI-Spiele in 15er-Schritten, das eigene Spiel Minute für Minute)
 function phase(S, sp, L, bis){
@@ -538,6 +572,7 @@ function phase(S, sp, L, bis){
     const n = TEXTE.szene.length; L.sz = ((L.sz ?? -1) + ganz(1,n-1) + n) % n; // nie zweimal dieselbe Szene hintereinander
     ev.push([minute(), 'szene', s, wahl(W.elf).id, L.sz]);
   }
+  if(L.ticker) zweikaempfe(L, [H.elf,G.elf], begrenzt(0.5+0.8*(xH/(xH+xG)-0.5), 0.25, 0.75), len, ev.filter(e=>e[1]==='tor'||e[1]==='chance').map(e=>e[2]));
   // Karten und Verletzungen: mehr bei strengem Schiri, hohem Einsatz und hohem Pressing
   const sr = schiriVon(S, sp), streng = 0.6 + 0.2*(sr.strenge-1);
   L.gelb = L.gelb||{}; L.karten = L.karten||[];
