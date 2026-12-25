@@ -92,7 +92,7 @@ function pokaltagAbschliessen(S){
 }
 // Prämie je erreichter Runde, die Zuschauereinnahmen teilen sich beide Vereine
 function pokalKasse(S, sp){
-  const b = BALANCE.pokal, preis = sp.neutral ? b.finalpreis : eintrittVon(S, vereinVon(S,sp.h)), anteil = Math.round(sp.z*preis/2), r = POKALRUNDE[sp.pk];
+  const b = BALANCE.pokal, vH = vereinVon(S,sp.h), preis = sp.neutral ? b.finalpreis : eintrittVon(S, vH)*eintrittFaktor(vH), anteil = Math.round(sp.z*preis/2), r = POKALRUNDE[sp.pk];
   [sp.h,sp.g].forEach(vid=>{ const v = vereinVon(S,vid), B = feldVon(S, vid, 'buchungen');
     const buch = (text, betrag)=>{ v.konto += betrag; if(B) B.push({t:S.spieltag, text, betrag, k:'Pokal'}); };
     buch(`Pokal, ${r}: Prämie`, b.praemie[sp.pk]);

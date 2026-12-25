@@ -13,6 +13,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/engine.js` | Spiellogik ohne Oberfläche: Spielerzeugung, Spielberechnung, Training, Transfers, Finanzen |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
 | `js/pokal.js` | Pokal ohne Oberfläche: Klubs aus den unteren Ligen, Auslosung, Runden, Elfmeterschießen, Prämien |
+| `js/stadion.js` | Stadionausbau ohne Oberfläche: Tribünen, Einrichtungen, Baustellen, Nachfrage |
 | `js/jugend.js` | Jugend ohne Oberfläche: U19, Prognosen, Profiverträge, Karriereende, neuer Jahrgang |
 | `js/ui-jugend.js` | Seite „Jugend“ |
 | `js/optik.js` | Wappen, Trikots und Symbole als SVG, Farben je Verein (`VEREINSFARBEN`) |
@@ -20,6 +21,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-buero.js` | Startseite „Büro“: Aufgaben, nächstes Spiel, Meldungen, Überblick |
 | `js/ui-fans.js` | Seite „Fans“ mit Fanpost und Fanshop |
 | `js/ui-pokal.js` | Seite „Pokal“, Kalendereinträge, Reihenfolge der Elfmeterschützen |
+| `js/ui-stadion.js` | Seite „Stadion“ mit Grundriss, Bauverträgen und Bautagebuch |
 | `js/ui-woche.js` | Ablauf der Trainingswoche Tag für Tag |
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
 | `js/spielfeld.js` | Versuch: laufendes Spiel aus der Vogelperspektive, reine Anzeige. Wie man es ausbaut, steht am Dateianfang |
@@ -79,6 +81,11 @@ Computergegner weichen manchmal von ihrer üblichen Spielweise ab (`matchplan`),
 
 Alle Fandaten hängen am Verein (`v.fans`) und werden bei Bedarf angelegt, ältere Spielstände laufen deshalb weiter. Bei mehreren Managern hat so jeder seine eigenen Fans.
 Die Stimmung besteht aus drei Gruppen: Kurve (Heimvorteil), Stammpublikum (Zuschauer, Dauerkarten), Familien (Fanshop). Alle Werte stehen in `BALANCE.fans`.
+
+## Stadion
+
+Alle Baudaten hängen am Verein (`v.stadion`) und werden bei Bedarf angelegt, ohne neue Formatnummer. `v.plaetze` bleibt die Gesamtzahl, `platzAngebot` zieht gesperrte Plätze ab. Computergegner bauen nicht, eine begonnene Baustelle läuft aber weiter, wenn der Computer einen Verein übernimmt.
+Zuschauer eines Heimspiels liefert `stadionBesuch` aus der Auslastung. Neue Plätze füllen sich bis zum Einzugsgebiet (`einzugsgebiet`) gut, darüber kaum. Bei Umbauten steht die Platzzahl des Tages in `sp.pl`, deshalb Auslastungen immer mit `platzBeim` rechnen. Werte in `BALANCE.stadion`.
 
 ## Jugend und Saisonwechsel
 

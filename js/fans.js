@@ -40,7 +40,7 @@ const aktionHeute = (S, v, id) => { const a = v.fans && v.fans.aktion; return !!
 // Faktor auf den Heimvorteil: Laune der Kurve, Choreo des Heimvereins, Sonderzug der Gäste
 function fanHeimFaktor(S, sp){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), b = BALANCE.fans;
-  return 1 + b.heimKurve*(fansVon(S,vH).kurve-50)/50 + (istPokal(sp) ? 0 : (aktionHeute(S,vH,'choreo') ? b.choreo : 0) - (aktionHeute(S,vG,'sonderzug') ? b.sonderzug : 0)); // Aktionen gelten dem Ligaspiel der Woche
+  return 1 + b.heimKurve*(fansVon(S,vH).kurve-50)/50 + (istPokal(sp) ? 0 : (aktionHeute(S,vH,'choreo') ? b.choreo : 0) - (aktionHeute(S,vG,'sonderzug') ? b.sonderzug : 0)) + stadionLaut(vH); // Aktionen gelten dem Ligaspiel der Woche
 }
 function fanAndrang(S, sp){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), b = BALANCE.fans, d = (fansVon(S,vH).stamm-50)/50;
@@ -109,7 +109,7 @@ function dauerkartenAngebot(S, v, art){
   const b = BALANCE.fans, f = fansVon(S,v), faktor = b.dauerkarte[art], einzel = S.ticketpreis||BALANCE.ticketpreis;
   const preis = Math.round(einzel*17*faktor/5)*5;
   const anteil = b.dauerkartenAnteil*(0.6+v.ansehen/150)*(0.5+f.stamm/100)*Math.pow(fairerPreis(v)*17*0.85/preis, b.dauerkartenElastizitaet);
-  const n = Math.round(v.plaetze*begrenzt(anteil,0.05,0.6)/10)*10;
+  const n = Math.round(Math.min(nachfrageBasis(v), platzAngebot(v))*begrenzt(anteil,0.05,0.6)/10)*10;
   return {art, preis, n, summe:n*preis};
 }
 function dauerkartenVerkaufen(S, v, art){
@@ -219,7 +219,7 @@ function shopNachfrage(S, v, k, o){ // o: {t, zuschauer, preis, ohneSaison}
   if(aktionHeute(S,v,'autogramm') && o.t===S.spieltag) n *= 1.3;
   return n*(1 + BALANCE.fans.assistentVerkauf*shopStufe(S));
 }
-const zuschauerSchaetzung = v => v.plaetze*begrenzt(0.6+0.3*v.ansehen/100, 0.3, 1);
+const zuschauerSchaetzung = v => Math.min(platzAngebot(v), nachfrageBasis(v)*begrenzt(0.6+0.3*v.ansehen/100, 0.3, 1));
 const mengenRabatt = n => BALANCE.fans.rabatt.reduce((r,[ab,x])=> n>=ab ? x : r, 0);
 const einkaufspreis = (S, k, n) => BALANCE.fans.artikel[k].einkauf*(1-mengenRabatt(n))*(shopStufe(S)>=3 ? 1-BALANCE.fans.assistentEinkauf : 1);
 function shopBestellen(S, v, k, n, still){
