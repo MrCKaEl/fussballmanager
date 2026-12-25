@@ -44,3 +44,17 @@ const TRAININGSTEXT = { // Ein Satz je Trainingstag
  athletik:['Bergläufe und Medizinbälle. Heute wird geschwitzt.','Intervalle bis zum Umfallen, danach noch Kraftraum.','Sprints, Sprünge, Stabilität. Morgen gibt es Muskelkater.'],
  spezial:['Kleine Gruppen, viele Wiederholungen, jeder arbeitet an seinen Stärken.','Extraschicht mit dem Trainerteam, geübt wird bis ins Detail.','Übungen im Viertelstundentakt, die Fortschritte sind zu sehen.'],
  frei:['Der Platz bleibt leer, die Mannschaft hat frei.','Freier Tag. Einige sind beim Angeln gesehen worden.','Kein Training heute, die Köpfe werden frei.']};
+const KULISSE = [ // Ein Satz unter dem Stadionbild nach dem Spiel, von ausverkauft bis leer
+ ['Ausverkauft. Selbst der Zeugwart musste stehen.','Kein Platz mehr frei, die Bratwurst war zur Pause weg.','Volles Haus. Wer zu spät kam, sah nur Hinterköpfe.'],
+ ['Gut gefüllt, die Schlange am Bierstand war länger als die Abwehrkette.','Prächtige Kulisse, nur im Gästeblock war noch Platz für die Jacken.','Fast voll. Der Stadionsprecher hat sich gleich zweimal verzählt.'],
+ ['Ordentlicher Besuch, jeder hatte einen Platz für die Tasche.','Solide Kulisse. Die Ordner kannten am Ende die meisten beim Namen.','Auf den Rängen war Luft, an der Wurstbude nicht.'],
+ ['Viel Beinfreiheit auf den Rängen. Die Spieler hörten jeden Zwischenruf.','Übersichtliche Kulisse, die Begrüßung per Handschlag wäre möglich gewesen.','So leer, dass der Maulwurf ungestört arbeiten konnte.']];
+const SZENENTEXT = { // Unterzeile der kurzen Szenen im Spiel: {P} Spieler
+ jubel:['Der Trainer hüpft. Der Physiotherapeut macht sich Notizen.','Genau so stand es auf der Taktiktafel. Sagt er jedenfalls.','Die Ersatzbank steht, der Kaffee liegt.','{P} wird unter Mitspielern begraben und lächelt trotzdem.','Der vierte Offizielle bittet um Haltung. Vergeblich.'],
+ entsetzen:['Der Trainer will es nicht sehen. Dann doch.','Darüber wird am Montag gesprochen. Länger.','Auf der Bank betrachtet man plötzlich den Rasen.','Die Videoanalyse bekommt neues Material.','Der Trainer zählt leise bis zehn und kommt bis drei.'],
+ elferweg:['Vom Punkt kann es jeder. Vom Sofa aus.','Der Ball fliegt noch.','Elfmetertraining, Montag, acht Uhr.'],
+ elferhalten:['Der Torwart verlangt eine Gehaltserhöhung.','Das wäre erledigt. Bitte weiterspielen.'],
+ aberkannt:['Der Trainer hat dazu eine Meinung. Sie ist nicht druckreif.','Gejubelt ist gejubelt, zählen tut es nicht.'],
+ glueck:['Durchatmen. Der Trainer bedankt sich beim Himmel.','Noch einmal davongekommen.'],
+ gelb:['Der Schiedsrichter genießt den Moment.','{P} hat nur den Ball gespielt. Fast.','Eine Karte, vorgetragen wie ein Gedicht.','{P} zeigt auf den Ball. Der Ball schweigt.','Der Schiri notiert in Schönschrift.'],
+ rot:['{P} darf als Erster unter die Dusche.','Das Wasser ist noch heiß, immerhin.','{P} kennt den Weg.']};

@@ -48,6 +48,7 @@ const mio = x => (x<0?'−':'') + (Math.abs(x)/1e6).toLocaleString('de-DE',{mini
 const vname = (vid, kurzWeg) => { const v = vereinVon(S,vid); return kurzWeg ? `<span class="lang">${esc(v.name)}</span><span class="kurz">${esc(kurzname(v, S.vereine))}</span>` : esc(v.name); };
 const wp = (vid, klasse) => wappen(vereinVon(S,vid), klasse);
 const posTafel = pos => `<span class="pos ${GRUPPE[pos]||''}">${pos}</span>`;
+const bildPos = p => `<span class="bildpos">${portraet(p)}${posTafel(p.pos)}</span>`; // Porträt mit der Position darunter
 const spielerName = p => `<span class="name">${esc(p.vorname)} ${esc(p.name)}</span>`;
 // Form, Frische und Moral eines Spielers auf einen Blick
 const werteZeile = p => { const fr = Math.round(p.frische), ton = x => x>0 ? 'plus' : x<0 ? 'minus' : '';
@@ -76,7 +77,7 @@ function profilZeigen(pid){
   const v = vereinVon(S,p.verein), eigen = p.verein===S.eigen;
   $('profil').innerHTML = `<div class="pkarte" role="dialog" aria-modal="true" aria-label="Profil ${esc(p.vorname)} ${esc(p.name)}">
     <div class="reihe" style="justify-content:space-between;align-items:center"><button class="knopf voll" data-akt="profilZu">‹ Zurück</button><span class="leise">${wappen(v)} ${esc(v.name)}</span></div>
-    <div class="pkopf tafel">${trikot(v, p.pos)}<div><h2 style="margin:0">${esc(p.vorname)} ${esc(p.name)}</h2><span class="leise">${posText(p)}<br>${p.alter} Jahre · ${sterne(p.talent)}${p.verein!==S.eigen?` · Marktwert ${mio(marktwert(p))}`:''}</span></div><span class="zahl">${sk(p.staerke)}</span></div>
+    <div class="pkopf tafel">${portraet(p, 'gross-p')}<div><h2 style="margin:0">${esc(p.vorname)} ${esc(p.name)}</h2><span class="leise">${posText(p)}<br>${p.alter} Jahre · ${sterne(p.talent)}${p.verein!==S.eigen?` · Marktwert ${mio(marktwert(p))}`:''}</span></div><span class="zahl">${sk(p.staerke)}</span></div>
     ${profilDetail(p, false)}
     <p class="leise">${eigen?'Verkaufen und Verträge regelst du im Kader und im Training.':'Kaufen kannst du ihn, wenn er im Markt steht.'}</p></div>`;
   $('profil').hidden = false; document.body.classList.add('gesperrt');
@@ -110,7 +111,7 @@ function themaSetzen(x){ thema = x; try{ localStorage.setItem('fm_thema', x); }c
   const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = x==='dunkel' ? '#0a2a1a' : '#0c3d24'; }
 themaSetzen(thema);
 const istDunkel = () => thema==='dunkel' || (thema==='auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-function zeige(a){ wochenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; render(); window.scrollTo(0,0); }
+function zeige(a){ szeneWeg(); wochenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; render(); window.scrollTo(0,0); }
 function renderHalten(){ const y = window.scrollY; render(); window.scrollTo(0,y); }
 
 // Seiten ohne eigenen Platz in der Navigation gehören zum Büro
@@ -197,6 +198,7 @@ function mitspielerOptionen(){
 }
 
 const naechstesSpiel = () => S.spiele.find(s=>s.t===S.spieltag && (s.h===S.eigen||s.g===S.eigen));
+const monatVon = t => datumVon(S, Math.max(1,t)).getUTCMonth();
 const ausgang = sp => { const e = sp.h===S.eigen ? sp.th-sp.tg : sp.tg-sp.th; return e>0?'S':e<0?'N':'U'; };
 const prozent = x => Math.round(x*100)+' %';
 
@@ -241,7 +243,7 @@ function buero(){
     ${mehrere(S) ? zugKnoepfe() : `<button class="gross" data-akt="neueSaison">Saison ${saisonText(S.saison+1)} starten</button>`}</div>`;
   } else {
     const sp = naechstesSpiel(), heim = sp.h===S.eigen, geg = heim?sp.g:sp.h, gt = tab.findIndex(r=>r.id===geg)+1;
-    oben = `${wochenKarte()}<div class="tafel"><p class="leise mitte">${S.spieltag}. Spieltag · ${heim?'Heimspiel':'Auswärtsspiel'}${S.spieltag>1?` · Gegner auf Platz ${gt}`:''}${istDerby(vereinVon(S,sp.h),vereinVon(S,sp.g))?' · <b class="U">Derby</b>':''}</p>
+    oben = `${wochenKarte()}<div class="tafel">${stadionbild(vereinVon(S,sp.h), zuschauerSchaetzung(vereinVon(S,sp.h))/vereinVon(S,sp.h).plaetze, monatVon(S.spieltag))}<p class="leise mitte">${S.spieltag}. Spieltag · ${heim?'Heimspiel':'Auswärtsspiel'}${S.spieltag>1?` · Gegner auf Platz ${gt}`:''}${istDerby(vereinVon(S,sp.h),vereinVon(S,sp.g))?' · <b class="U">Derby</b>':''}</p>
       <div class="paar"><div>${wp(sp.h,'gross-w')}<b>${vname(sp.h)}</b>${mensch(sp.h)}</div><div class="zahl vs">gegen</div><div>${wp(sp.g,'gross-w')}<b>${vname(sp.g)}</b>${mensch(sp.g)}</div></div>
       ${pr.ok?`<p style="text-align:center">${pr.formation}, ${AUSRICHTUNG[taktikVon(v).ausrichtung]}</p>`:`<div class="karte warn">Aufstellung unvollständig (${pr.anzahl}/11${pr.torwart?'':', im Tor fehlt ein Torwart'}). Sonst spielt die beste Elf im ${pr.formation}.</div>`}
       <p class="leise" style="text-align:center">Schiedsrichter ${esc(schiriVon(S,sp).name)} · ${STRENGE[schiriVon(S,sp).strenge]}${(n=>n?` · ${n} Spieler fehlen`:'')(spielerVon(S,S.eigen).filter(fehltHeute).length)}</p>
@@ -552,6 +554,7 @@ function uhrTick(){
   const L = S.live.L, k = $('liveKopf'), t = $('liveTicker');
   if(k) k.innerHTML = liveKopf();
   if(t) t.innerHTML = liveTicker(L.ticker.length - vor);
+  szeneZeigen(vor);
   tippen(()=>{
     if(L.min===45){ uhrStop(); speichern(); render(); window.scrollTo(0,0); melde('Halbzeit. Zeit für Wechsel oder eine neue Ansprache an die Taktik.'); L.halt = null; return; }
     if(L.halt){ const h = L.halt; L.halt = null; if(duellLive(S)) aktivieren(S, managerIdx(S, L.haltSeite ? liveSpiel(S).g : liveSpiel(S).h)); uhrStop(); speichern(); render(); window.scrollTo(0,0); melde(h+' Die Uhr ist angehalten.'); return; }
@@ -575,8 +578,8 @@ function spieltagSeite(){
   }
   const b = S.bericht;
   return `<h2>${t}. Spieltag</h2>
-  <div class="tafel ${{S:'sieg',U:'remis',N:'nied'}[ausgang(meins)]}"><div class="paar"><div>${wp(meins.h,'gross-w')}<b>${vname(meins.h)}</b>${mensch(meins.h)}</div><div class="zahl">${meins.th}:${meins.tg}</div><div>${wp(meins.g,'gross-w')}<b>${vname(meins.g)}</b>${mensch(meins.g)}</div></div>
-  <p class="leise" style="text-align:center">Schiedsrichter ${esc(schiriVon(S,meins).name)} · ${meins.z.toLocaleString('de-DE')} Zuschauer${meins.stat?` · Ballbesitz ${meins.stat[0]} : ${100-meins.stat[0]} % · Torschüsse ${meins.stat[1]} : ${meins.stat[2]}${meins.stat[3]!==undefined?` · xG ${xgText(meins.stat[3]/100)} : ${xgText(meins.stat[4]/100)}`:''}`:''}</p>
+  <div class="tafel ${{S:'sieg',U:'remis',N:'nied'}[ausgang(meins)]}">${stadionbild(vereinVon(S,meins.h), Math.min(1, meins.z/vereinVon(S,meins.h).plaetze), monatVon(t))}<div class="paar"><div>${wp(meins.h,'gross-w')}<b>${vname(meins.h)}</b>${mensch(meins.h)}</div><div class="zahl">${meins.th}:${meins.tg}</div><div>${wp(meins.g,'gross-w')}<b>${vname(meins.g)}</b>${mensch(meins.g)}</div></div>
+  <p class="leise" style="text-align:center">Schiedsrichter ${esc(schiriVon(S,meins).name)} · ${meins.z.toLocaleString('de-DE')} Zuschauer${meins.stat?` · Ballbesitz ${meins.stat[0]} : ${100-meins.stat[0]} % · Torschüsse ${meins.stat[1]} : ${meins.stat[2]}${meins.stat[3]!==undefined?` · xG ${xgText(meins.stat[3]/100)} : ${xgText(meins.stat[4]/100)}`:''}`:''}<br>${kulisseText(meins)}</p>
   </div><div class="karte" style="padding:6px 12px">${zeilen?`<table class="ticker">${zeilen}</table>`:'<p class="mitte">Keine Tore, keine Wechsel.</p>'}</div>
   ${meins.hm ? heatKarte(meins.h===S.eigen ? meins.hm : [meins.hm[1],meins.hm[0]], 'Wir', esc(vereinVon(S, meins.h===S.eigen ? meins.g : meins.h).kurz), 'des Spiels') : ''}
   ${meins.noten?`<h3>Noten</h3><div class="karte" style="padding:6px 12px"><table>${meins.noten.filter(x=>x[2]===undefined || x[2]===(meins.h===S.eigen?0:1)).sort((a,c)=>a[1]-c[1]).map(([pid,n])=>`<tr><td>${m[pid]?m[pid].pos:''}</td><td>${pname(m[pid])}</td><td class="r"><b>${noteText(n)}</b></td></tr>`).join('')}</table></div>`:''}
@@ -648,7 +651,7 @@ function kaderSeite(){
   <p class="leise">Antippen zeigt das Profil eines Spielers. Langes Drücken auf einen Spieler öffnet sein Profil überall im Spiel.</p>
   <div class="karte liste">${kader.map(p=>{
     const auf = offen===p.id;
-    return `<button class="zeile ${auf?'an':''}" data-profil="${p.id}" aria-expanded="${auf}">${posTafel(p.pos)}
+    return `<button class="zeile mitbild ${auf?'an':''}" data-profil="${p.id}" aria-expanded="${auf}">${bildPos(p)}
       <span>${spielerName(p)}${v.elf.includes(p.id)?' <span class="leise">(Elf)</span>':''}${p.vk?' <span class="leise">(Liste)</span>':''}<br><span class="info">${auchText(p)}${p.alter} J · ${p.nat} · ${esc(p.charakter)} · ${sterne(p.talent)}${sfText(p)?` · ${sfText(p)}`:''}</span><br><span class="info">${statText(p)}${statusText(p)}</span></span>
       <span class="st">${sk(p.staerke)}<small>heute ${sk(heute(p))}</small></span><span>${auf?'▴':'▾'}</span></button>
       ${auf?profilDetail(p, true):''}`; }).join('')}</div>
@@ -667,7 +670,7 @@ function trainingSeite(){
   const g = S.gespraeche||0, wahl_ = kader.find(p=>p.id===gWahl) || null;
   let gTeil = '';
   if(wahl_){ const ford = vertragForderung(S,wahl_), opts = []; for(let f=0.8; f<=1.501; f+=0.1) opts.push(Math.round(ford*f/5000)*5000);
-    gTeil = `<div class="karte"><p><b>${esc(wahl_.vorname)} ${esc(wahl_.name)}</b> (${wahl_.pos}, ${sk(wahl_.staerke)}, Moral ${MORAL[wahl_.moral]}, Vertrag bis ${wahl_.vertragBis}, ${euro(wahl_.gehalt)} im Jahr)</p>
+    gTeil = `<div class="karte"><div class="reihe" style="flex-wrap:nowrap;gap:14px;margin-bottom:10px">${portraet(wahl_, 'mittel-p')}<span><b>${esc(wahl_.vorname)} ${esc(wahl_.name)}</b> (${wahl_.pos}, ${sk(wahl_.staerke)}, Moral ${MORAL[wahl_.moral]}, Vertrag bis ${wahl_.vertragBis}, ${euro(wahl_.gehalt)} im Jahr)</span></div>
     <div class="reihe"><button class="knopf" data-gespr="loben">Loben</button><button class="knopf" data-gespr="kritik">Kritisieren</button><button class="knopf" data-gespr="einsatz">Einsatz versprechen</button></div>
     <p class="leise" style="margin:8px 0 4px">Vertrag verlängern (Forderung etwa ${euro(ford)} im Jahr):</p>
     <div class="reihe"><select id="gJahre" style="flex:1 1 120px">${[1,2,3,4,5].map(j=>`<option value="${j}" ${j===3?'selected':''}>bis ${S.saison+j}</option>`).join('')}</select>
@@ -889,7 +892,7 @@ function geldSeite(){
   <div class="karte"><p class="leise">Ausgaben diese Saison</p><p class="zahl minus">${mio(aus)}</p></div></div>
   ${vorvertragKarte()}
   <div class="karte"><h3 style="margin-top:0">Hauptsponsor</h3>${sponsorTeil}</div>
-  <div class="karte"><h3 style="margin-top:0">Eintrittspreis</h3><select id="preisWahl" aria-label="Eintrittspreis">${[...new Set([10,12,14,16,18,20,22,25,28,32,36,40,fairerPreis(v),preis])].sort((a,c)=>a-c).map(x=>`<option value="${x}" ${x===preis?'selected':''}>${x} € je Zuschauer</option>`).join('')}</select>
+  <div class="karte">${heim ? stadionbild(v, Math.min(1, heim.z/v.plaetze), monatVon(heim.t)) : ''}<h3 style="margin-top:0">Eintrittspreis</h3><select id="preisWahl" aria-label="Eintrittspreis">${[...new Set([10,12,14,16,18,20,22,25,28,32,36,40,fairerPreis(v),preis])].sort((a,c)=>a-c).map(x=>`<option value="${x}" ${x===preis?'selected':''}>${x} € je Zuschauer</option>`).join('')}</select>
     <p class="leise">${heim?`Letztes Heimspiel: ${heim.z.toLocaleString('de-DE')} von ${v.plaetze.toLocaleString('de-DE')} Plätzen. `:''}Höhere Preise bringen mehr je Ticket, kosten aber Zuschauer. Fair fänden die Fans etwa ${fairerPreis(v)} €, alles darüber drückt bei jedem Heimspiel die Stimmung.</p></div>
   ${kreditTeil}
   ${Object.keys(posten).length?`<div class="karte"><h3 style="margin-top:0">Bilanz der Saison nach Posten</h3><table class="posten">${Object.entries(posten).sort((a,c)=>c[1]-a[1]).map(([k,x])=>`<tr><td>${esc(k)}</td><td><div class="balken ${x<0?'N':''}"><i style="width:${Math.round(Math.abs(x)/Math.max(...Object.values(posten).map(Math.abs))*100)}%"></i></div></td><td class="r ${x<0?'minus':'plus'}">${euro(x)}</td></tr>`).join('')}</table></div>`:''}
@@ -903,7 +906,8 @@ function optionenSeite(){
   <div class="karte"><h3>Sichern</h3><p class="leise">Das Spiel speichert automatisch auf diesem Gerät${cloudRef?' und in deinem Claude-Konto':''}. Für eine Sicherung oder den Umzug auf ein anderes Gerät den Spielstand exportieren.</p>
   <div class="reihe"><button class="knopf voll" data-akt="export">Als Datei speichern</button><button class="knopf" data-akt="kopieren">Text kopieren</button></div></div>
   <div class="karte"><h3>Darstellung</h3><select id="themaWahl" aria-label="Darstellung">${Object.keys(THEMEN).map(k=>`<option value="${k}" ${k===thema?'selected':''}>Farben: ${THEMEN[k]}</option>`).join('')}</select>
-  <p class="leise">Dunkel schont den Akku und die Augen am Abend. Diese Wahl gilt für dieses Gerät.</p></div>
+  <p class="leise">Dunkel schont den Akku und die Augen am Abend. Diese Wahl gilt für dieses Gerät.</p>
+  <button class="knopf ${szenenAn?'voll':''}" data-akt="szenen">${szenenAn?'✓ Szenen bei Toren und Karten':'Szenen bei Toren und Karten einschalten'}</button></div>
   <div class="karte"><h3>Schwierigkeit</h3><select id="stufeWahl" aria-label="Schwierigkeit">${Object.keys(STUFE).map(k=>`<option value="${k}" ${k===(S.stufe||'mittel')?'selected':''}>${STUFE[k]}</option>`).join('')}</select>
   <p class="leise">${mehrere(S)?`Gilt nur für ${esc(managerName(S,S.aktiv))}. `:''}Leicht: eigene Mannschaft 7 % stärker. Mittel: alle gleich. Schwer: 7 % schwächer.</p></div>
   ${mitspielerOptionen()}
@@ -962,6 +966,7 @@ document.addEventListener('click', async e=>{
   if(d.akt==='planAuto'){ S.stab.auto = !S.stab.auto; if(S.stab.auto){ const v = planVorschlag(S); S.training.plan = v.plan; S.training.sf = v.sf; } speichern(); renderHalten(); melde(S.stab.auto ? 'Der Assistent plant ab jetzt jede Woche.' : 'Du planst wieder selbst.'); return; }
   if(d.akt==='tkUebernehmen'){ const e = scoutEmpfehlung(S); if(e){ Object.assign(taktikVon(vereinVon(S,S.eigen)), e.tk); speichern(); renderHalten(); melde('Taktik übernommen. Ändern kannst du sie im Bereich Taktik.'); } return; }
   if(d.akt==='profilZu'){ profilSchliessen(false); return; }
+  if(d.akt==='szenen'){ szenenSetzen(!szenenAn); renderHalten(); return; }
   if(d.akt==='thema'){ themaSetzen(istDunkel() ? 'hell' : 'dunkel'); renderHalten(); return; }
   if(d.kredit){ const r = kreditAufnehmen(S, +d.kredit); speichern(); renderHalten(); melde(r); return; }
   if(d.sponsor!==undefined){ S.sponsor = S.sponsorWahl[+d.sponsor]; speichern(); renderHalten(); melde(`Vertrag mit ${S.sponsor.name} unterschrieben.`); return; }
