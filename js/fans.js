@@ -15,7 +15,7 @@ const DERBYS = ['HAM-HAF','BRE-HAM','BRE-HAF','BRE-WOB','DOR-MGL','DOR-KÖL','DO
 
 // Zugriffe auf den Manager eines Vereins, gebündelt an einer Stelle
 const hatManager = (S, v) => istMensch(S, v.id);
-const fanNachricht = (S, v, text) => nachrichtAn(S, v.id, text);
+const fanNachricht = (S, v, text) => nachrichtAn(S, v.id, text, 'fans');
 const eintrittVon = (S, v) => feldVon(S, v.id, 'ticketpreis')||BALANCE.ticketpreis;
 const istDerby = (a, b) => DERBYS.includes(a.kurz+'-'+b.kurz) || DERBYS.includes(b.kurz+'-'+a.kurz);
 const fanZeit = S => S.saison*100 + S.spieltag;
@@ -93,7 +93,7 @@ const kaderPlatz = (S, v, p) => spielerVon(S,v.id).filter(q=>q.staerke>p.staerke
 function fansZugang(S, v, p){ // Aufruf, wenn p schon zum Kader gehört
   if(kaderPlatz(S,v,p)>3) return;
   fanGefuehl(fansVon(S,v), {kurve:3, stamm:4, familie:5});
-  S.nachrichten.push({t:S.spieltag-1, text:`Der Transfer von ${p.vorname} ${p.name} elektrisiert die Fans.`});
+  S.nachrichten.push({t:S.spieltag-1, text:`Der Transfer von ${p.vorname} ${p.name} elektrisiert die Fans.`, typ:'fans'});
 }
 function fansAbgang(S, v, p, ziel){ // Aufruf, bevor p den Kader verlässt; gibt einen Satz für die Meldung zurück
   const f = fansVon(S,v), k = ziel && istDerby(v,ziel) ? 1.5 : 1;
@@ -178,7 +178,7 @@ function fanpostWuerfeln(S, v){
   const id = dringend && Math.random()<0.6 ? dringend : Math.random()<BALANCE.fans.postChance ? wahl(geht.filter(k=>!FANPOST[k].dringend)) : null;
   if(!id) return;
   f.post = {id, t:fanZeit(S)};
-  S.nachrichten.push({t:S.spieltag, text:`Fanpost: ${FANPOST[id].titel}. Deine Antwort wird im Büro erwartet.`});
+  S.nachrichten.push({t:S.spieltag, text:`Fanpost: ${FANPOST[id].titel}. Deine Antwort wird im Büro erwartet.`, typ:'post'});
 }
 function fanpostAntwort(S, v, i){
   const f = fansVon(S,v), P = f.post && FANPOST[f.post.id], o = P && P.opt[i];
@@ -269,7 +269,7 @@ function shopVerkauf(S, v, sp){
     if(gefragt>20 && n<gefragt*0.7) leer.push(ARTIKEL[k]);
     if(s.preis[k] > BALANCE.fans.artikel[k].preis*1.25) fanGefuehl(f, {stamm:-0.3, familie:-0.6});
   }
-  if(leer.length){ S.nachrichten.push({t:sp.t, text:`Fanshop: Ausverkauft, obwohl noch Leute anstanden (${leer.join(', ')}).`}); fanGefuehl(f, {familie:-0.4*leer.length}); }
+  if(leer.length){ S.nachrichten.push({t:sp.t, text:`Fanshop: Ausverkauft, obwohl noch Leute anstanden (${leer.join(', ')}).`, typ:'fans'}); fanGefuehl(f, {familie:-0.4*leer.length}); }
   s.letzter = {t:sp.t, zeilen, umsatz:Math.round(umsatz)};
   return Math.round(umsatz);
 }
@@ -277,9 +277,9 @@ function shopVerkauf(S, v, sp){
 // ----- Einhängepunkte im Spielablauf -----
 function fansWochenstart(S, v){ // montags in der Trainingswoche; neue Fanpost kommt im Lauf der Woche
   const f = fansVon(S,v);
-  if(f.post && f.post.t < fanZeit(S)-1){ fanGefuehl(f, alleGruppen(-2)); S.nachrichten.push({t:S.spieltag, text:`Deine Antwort auf die Fanpost „${FANPOST[f.post.id].titel}“ blieb aus. Das kommt nicht gut an.`}); f.letztePost = f.post.id; f.post = null; }
+  if(f.post && f.post.t < fanZeit(S)-1){ fanGefuehl(f, alleGruppen(-2)); S.nachrichten.push({t:S.spieltag, text:`Deine Antwort auf die Fanpost „${FANPOST[f.post.id].titel}“ blieb aus. Das kommt nicht gut an.`, typ:'fans'}); f.letztePost = f.post.id; f.post = null; }
   const st = shopStufe(S), s = shopVon(S,v);
-  if(st && s.auto){ const r = shopVorschlagAnnehmen(S, v); if(r.summe) S.nachrichten.push({t:S.spieltag, text:`${STAB.fanartikel.namen[st-1]} hat für den Fanshop ${r.stueck.toLocaleString('de-DE')} Artikel nachbestellt (${euroT(r.summe)}).`}); }
+  if(st && s.auto){ const r = shopVorschlagAnnehmen(S, v); if(r.summe) S.nachrichten.push({t:S.spieltag, text:`${STAB.fanartikel.namen[st-1]} hat für den Fanshop ${r.stueck.toLocaleString('de-DE')} Artikel nachbestellt (${euroT(r.summe)}).`, typ:'fans'}); }
 }
 function fansAbrechnung(S, v, sp, buch){ // nach dem Spieltag
   const f = fansVon(S,v), umsatz = shopVerkauf(S, v, sp), s = f.shop, A = BALANCE.fans.artikel;

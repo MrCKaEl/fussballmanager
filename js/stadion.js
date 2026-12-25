@@ -18,7 +18,7 @@ function stadionVon(v){
   for(const k of ['gegen','kurve','gast']){ trib[k] = Math.round(v.plaetze*TRIB_ANTEIL[k]/100)*100; rest -= trib[k]; }
   trib.haupt = rest;
   // basis: Plätze zu Beginn, steh/sitz: seither dazugebaut, zulauf: Faktor auf das Einzugsgebiet, neugier: Heimspiele mit Andrang nach einer Eröffnung
-  return v.stadion = {trib, basis:v.plaetze, sitz:0, steh:0, stufe:{logen:0, gastro:0, anbindung:0, dach:0}, bau:[], zulauf:1, neugier:0, letzte:null, log:[], neu:''};
+  return v.stadion = {trib, basis:v.plaetze, sitz:0, steh:0, stufe:{logen:0, gastro:0, anbindung:0, dach:0}, bau:[], zulauf:1, neugier:0, letzte:null, log:[]};
 }
 const einrichtung = (v, k) => v.stadion ? v.stadion.stufe[k] : 0;
 
@@ -93,20 +93,20 @@ function bauStarten(S, v, a, kredit){
   stadionVon(v).bau.push({...x, rest:a.dauer});
   return `Der Bau beginnt: ${bauName(a)}.`;
 }
-function bauMelden(S, v, text, wichtig){
+function bauMelden(S, v, text){
   const st = v.stadion; st.log.unshift({s:S.saison, t:Math.min(S.spieltag,SPIELTAGE), text}); st.log.length = Math.min(st.log.length, 8);
-  nachrichtAn(S, v.id, text); if(wichtig) st.neu = text;
+  nachrichtAn(S, v.id, text, 'stadion');
 }
 function bauFertig(S, v, x){
   const st = v.stadion, f = fansVon(S,v);
   if(x.trib){
     st.trib[x.trib] += x.menge; st[x.art] += x.menge; v.plaetze += x.menge; st.neugier = BALANCE.stadion.neugierSpiele;
     fanGefuehl(f, x.art==='steh' ? {kurve:6, stamm:2} : {stamm:4, familie:3});
-    bauMelden(S, v, `${TRIBUENE[x.trib]} eröffnet: ${x.menge.toLocaleString('de-DE')} neue ${PLATZART[x.art]}, das Stadion fasst jetzt ${v.plaetze.toLocaleString('de-DE')} Zuschauer.`, true);
+    bauMelden(S, v, `${TRIBUENE[x.trib]} eröffnet: ${x.menge.toLocaleString('de-DE')} neue ${PLATZART[x.art]}, das Stadion fasst jetzt ${v.plaetze.toLocaleString('de-DE')} Zuschauer.`);
   } else {
     st.stufe[x.was] = x.stufe;
     fanGefuehl(f, {logen:{kurve:-3}, gastro:{stamm:2, familie:4}, anbindung:{stamm:3, familie:3}, dach:{kurve:4, stamm:2}}[x.was]);
-    bauMelden(S, v, `${EINRICHTUNG[x.was].name} fertig: ${EINRICHTUNG[x.was].stufen[x.stufe-1]}.${x.was==='logen'?' Die Kurve pfeift auf die Häppchen.':''}`, true);
+    bauMelden(S, v, `${EINRICHTUNG[x.was].name} fertig: ${EINRICHTUNG[x.was].stufen[x.stufe-1]}.${x.was==='logen'?' Die Kurve pfeift auf die Häppchen.':''}`);
   }
 }
 const bauAbschliessen = (S, v) => { const st = v.stadion, fertig = st.bau.filter(x=>x.rest<=0); st.bau = st.bau.filter(x=>x.rest>0); fertig.forEach(x=>bauFertig(S,v,x)); };
@@ -133,7 +133,7 @@ function stadionAbrechnung(S, v, sp, buch){
   }
   const u = ausbauUnterhalt(v); if(u) buch('Unterhalt der neuen Tribünen', -u, 'Stadion');
 }
-function stadionSaisonende(S, tab){ // vor dem Hochzählen der Saison: Erfolg vergrößert das Einzugsgebiet, im Sommer geht der Bau schneller voran
+function stadionSommer(S, tab){ // zu Beginn der neuen Saison, tab ist die alte Tabelle: Erfolg vergrößert das Einzugsgebiet, im Sommer geht der Bau schneller voran
   const b = BALANCE.stadion, rang = S.vereine.slice().sort((x,y)=>y.niveau-x.niveau).map(v=>v.id);
   S.vereine.forEach(v=>{ const st = v.stadion; if(!st) return;
     const platz = tab.findIndex(r=>r.id===v.id);

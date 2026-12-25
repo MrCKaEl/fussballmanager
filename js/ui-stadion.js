@@ -7,7 +7,7 @@ function stadionPlan(v){
   const st = stadionVon(v), bau = st.bau.find(x=>x.trib), tief = k => 26 + Math.min(1, st.trib[k]/BALANCE.stadion.tribMax)*36;
   const h = tief('haupt'), g = tief('gegen'), l = tief('kurve'), r = tief('gast');
   const lage = {gegen:[112,72-g,176,g,200,72-g/2], haupt:[112,188,176,h,200,188+h/2], kurve:[104-l,76,l,108,104-l/2,130], gast:[296,76,r,108,296+r/2,130]};
-  return `<svg class="stadionplan" viewBox="0 0 400 260" role="group" aria-label="Grundriss des Stadions"><defs><pattern id="bauzaun" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#e0a21c"/><rect width="6" height="12" fill="#2b2a24"/></pattern></defs>
+  return `<svg class="stadionplan" viewBox="40 8 320 246" role="group" aria-label="Grundriss des Stadions"><defs><pattern id="bauzaun" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#e0a21c"/><rect width="6" height="12" fill="#2b2a24"/></pattern></defs>
     <rect x="112" y="80" width="176" height="100" rx="3" fill="#23884f"/><path d="M118 86H282V174H118ZM200 86V174M216 130A16 16 0 1 1 184 130A16 16 0 1 1 216 130M118 108H140V152H118M282 108H260V152H282" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.5"/>
     ${Object.entries(lage).map(([k,[x,y,b,t,mx,my]])=>`<g data-trib="${k}" role="button" tabindex="0" aria-pressed="${tribWahl===k}" aria-label="${TRIBUENE[k]}, ${stk(st.trib[k])} Plätze" class="${tribWahl===k?'an':''}"><rect x="${x}" y="${y}" width="${b}" height="${t}" rx="6"/>${bau&&bau.trib===k?`<rect x="${b>t?x+b/2:x}" y="${b>t?y:y+t/2}" width="${b>t?b/2:b}" height="${b>t?t:t/2}" fill="url(#bauzaun)" class="zaun"/>`:''}
       <text x="${mx}" y="${my}" ${b>t?'':`transform="rotate(-90 ${mx} ${my})"`}><tspan x="${mx}" dy="-2">${TRIBUENE[k]}</tspan><tspan x="${mx}" dy="13">${stk(st.trib[k])}</tspan></text></g>`).join('')}</svg>`;
@@ -41,13 +41,12 @@ function einrichtungenKarte(v){
 }
 function baustellenKarte(v){
   const st = stadionVon(v); if(!st.bau.length) return '';
-  return `<div class="karte"><h3 style="margin-top:0">Baustellen</h3>${st.bau.map(x=>`<p style="margin:8px 0 0">${bauName(x)} <b style="float:right">noch ${spieltage(x.rest)}</b></p><div class="balken U"><i style="width:${Math.round(begrenzt(1-x.rest/x.dauer,0.03,1)*100)}%"></i></div>`).join('')}
+  return `<div class="karte"><h3 style="margin-top:0">Baustellen</h3>${st.bau.map(x=>`<p class="bauzeile"><span>${bauName(x)}</span><b>noch ${spieltage(x.rest)}</b></p><div class="balken U"><i style="width:${Math.round(begrenzt(1-x.rest/x.dauer,0.03,1)*100)}%"></i></div>`).join('')}
     <p class="leise" style="margin-top:10px">Die Sommerpause zählt wie ${BALANCE.stadion.sommer} Spieltage. Wer spät in der Saison beginnt, spielt kürzer auf der Baustelle.</p></div>`;
 }
 function stadionSeite(){
   const v = vereinVon(S,S.eigen), st = stadionVon(v), kap = platzAngebot(v), l = st.letzte, gebiet = einzugsgebiet(v), laut = stadionLaut(v), offenB = bauKreditOffen(S);
   const bilanz = S.buchungen.filter(b=>b.k==='Stadion').reduce((a,b)=>a+b.betrag,0);
-  st.neu = '';
   return `<h2>Stadion</h2>
   <div class="karte">${stadionbild(v, zuschauerSchaetzung(v)/v.plaetze, monatVon(Math.min(S.spieltag,SPIELTAGE)))}<p class="zahl" style="margin:0">${stk(v.plaetze)} Plätze</p>
     <p>${kap<v.plaetze?`Wegen der Baustelle sind ${stk(v.plaetze-kap)} gesperrt. `:''}${l?`Zum letzten Heimspiel wollten ${stk(l.will)} Zuschauer, Platz war für ${stk(l.kap)}.`:'Nach dem nächsten Heimspiel steht hier, wie viele Zuschauer kommen wollten.'}</p>
