@@ -22,6 +22,8 @@ const BALANCE = {
     entwicklung: 0.3,     // Entwicklungsbonus bei der Auf- und Abwertung je Trainingspunkt
     verletzung: 0.004},   // Verletzungsrisiko je Spieler und Athletik-Einheit
   gespraeche: 2,          // Spielergespräche je Woche
+  gespraechswunsch: 0.35, // Chance je Woche, dass ein unzufriedener Spieler von sich aus reden will
+  wochenTempo: {ruhig:3600, normal:2400, schnell:1200}, // Trainingswoche: Millisekunden je Tag und je Ereignis
   stab: {training:[0,20000,40000,70000], scout:[0,15000,30000,55000], fanartikel:[0,6000,12000,22000], // Gehalt je Spieltag für Stufe 0 bis 3
     erkennt: [0,0.4,0.6,0.75],     // Chance je Scoutstufe, dass er einen geänderten Plan des Gegners bemerkt
     fehlalarm: [0,0.08,0.05,0.03], // Chance, dass er eine Umstellung ankündigt, die nicht kommt

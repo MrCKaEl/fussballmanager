@@ -14,6 +14,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
 | `js/optik.js` | Wappen, Trikots und Symbole als SVG, Farben je Verein (`VEREINSFARBEN`) |
 | `js/ui-fans.js` | Seite „Fans“ und die Fankarten im Büro |
+| `js/ui-woche.js` | Ablauf der Trainingswoche Tag für Tag |
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
 | `js/ui.js` | Speichern, alle Seiten, Bedienung |
 | `fonts/` | Schriften Barlow und Barlow Condensed (SIL Open Font License) |
@@ -39,6 +40,11 @@ Das Format ist lesbares JSON mit Versionsnummer (`format`), ältere Stände werd
 Was einem Manager gehört (`MANAGER_FELDER` in `js/engine.js`), liegt für den aktiven direkt in `S`, für alle anderen in `S.manager[i].daten`. `aktivieren` tauscht beides aus, `jederManager` führt etwas für alle nacheinander aus. Neue Felder dieser Art gehören in die Liste.
 Im Spiel und bei der Abrechnung kann ein anderer Manager aktiv sein als der des betroffenen Vereins. Dort `istMensch`, `feldVon` und `nachrichtAn` mit der Vereins-ID verwenden, nicht `S.eigen`.
 Ablauf je Spieltag: alle Büros (`zugBeenden`), dann die eigenen Spiele nacheinander aus `S.schlange` (`weitergeben`), nach dem letzten `tagAbschliessen`. `S.uebergabe` und `S.nachspiel` steuern die geführten Seiten dazwischen.
+
+## Trainingswoche
+
+`wochenTag` rechnet genau einen Tag (Training, Ereignisse) und hängt ihn an `S.woche.tage`, `wocheSpielen` rechnet den Rest ohne Halt. Nach jedem Tag wird gespeichert, die Woche lässt sich also jederzeit unterbrechen und die restlichen Tage lassen sich umplanen.
+Neue Ereignisse gehören in `wochenTag` (`melden(typ, text, spieler)`), Symbol und Knopf je `typ` in `EREIGNIS` in `js/ui-woche.js`. Das Tempo steht in `BALANCE.wochenTempo`.
 
 ## Positionen
 
