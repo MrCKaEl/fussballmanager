@@ -273,7 +273,7 @@ function vglZeile(titel, a, b, max){
 }
 function scoutKarte(r){
   const st = stabVon(S).scout;
-  if(!st) return `<div class="karte"><p class="leise">Ein Scout zeigt dir die voraussichtliche Aufstellung des Gegners und empfiehlt eine Taktik.</p><button class="knopf" data-nav="stab">Mitarbeiter</button></div>`;
+  if(!st) return `<div class="karte"><p class="leise">Ein Scout zeigt dir die voraussichtliche Aufstellung des Gegners und empfiehlt eine Taktik. Er bemerkt auch oft, wenn der Gegner von seiner üblichen Spielweise abweichen will.</p><button class="knopf" data-nav="stab">Mitarbeiter</button></div>`;
   const reihen = {AB:'Abwehr', MF:'Mittelfeld', ST:'Angriff'}, schnitt = pos => { const ps = r.G.elf.filter(p=>GRUPPE[r.G.rolle[p.id]]===pos); return ps.length ? ps.reduce((a,p)=>a+heute(p)*eignung(p,r.G.rolle[p.id]),0)/ps.length : 99; };
   const schwach = Object.keys(reihen).sort((a,c)=>schnitt(a)-schnitt(c))[0];
   const e = scoutEmpfehlung(S), T = e && e.tk;
@@ -281,6 +281,7 @@ function scoutKarte(r){
     ${e.prog[0]-e.progJetzt[0]<0.005 && e.progJetzt[2]-e.prog[2]<0.005 ? '<p class="plus">Deine aktuelle Taktik entspricht schon der Empfehlung.</p>' : `<p class="leise">Sieg damit ${prozent(e.prog[0])} statt ${prozent(e.progJetzt[0])}, Niederlage ${prozent(e.prog[2])} statt ${prozent(e.progJetzt[2])}.</p>
     <button class="knopf voll" data-akt="tkUebernehmen">Empfehlung übernehmen</button>`}` : `<p class="leise">Ab dem Chefscout gibt es auch eine Taktikempfehlung.</p>`;
   return `<div class="karte"><h3 style="margin-top:0">Scoutbericht von ${STAB.scout.namen[st-1]}</h3>
+    ${r.mensch?'':`<p class="leise">Eine Vermutung, keine Gewissheit: ${STAB.scout.namen[st-1]} liegt in etwa ${scoutQuote(st)} von 100 Spielen richtig. Ob der Gegner wirklich so antritt, siehst du beim Anpfiff.</p>`}
     <p class="leise" style="text-align:center">Voraussichtliche Aufstellung ${esc(r.g.kurz)}, ${r.formation}. Langes Drücken zeigt das Profil.</p>
     ${feldAufstellung(r.G.elf, r.G.rolle, p=>`data-sid="${p.id}"`, null)}
     <p>Schwächster Mannschaftsteil: <b>${reihen[schwach]}</b> (im Schnitt ${sk1(schnitt(schwach))}).</p>${empf}</div>`;
@@ -315,7 +316,7 @@ function gegnerSeite(){
     <div class="karte"><p class="leise">${r.heim?'Heimspiel':'Auswärtsspiel'} · Platz ${gp} · Kaderstärke Rang ${kaderRang(S,r.gid)}</p><p>${gt.pkt} Punkte, ${gt.tp}:${gt.tm} Tore</p>
       <p style="margin-top:8px">${r.letzte.length?r.letzte.map(x=>`<span class="marke ${x.e}" title="${x.erg}">${x.e}</span>`).join(''):'<span class="leise">Noch keine Spiele</span>'}</p>
       ${r.letzte.length?`<p class="leise">${r.letzte.map(x=>`${x.erg} gegen ${esc(vereinVon(S,x.geg).kurz)}`).join(' · ')}</p>`:''}</div>
-    <div class="karte"><p class="leise">Voraussichtliche Spielweise</p><p class="zahl" style="font-size:30px">${r.formation}</p><p>Grundausrichtung ${AUSRICHTUNG[r.ausG]}, ${TAKTIK.sw[r.tk.sw]}. Pressing: ${TAKTIK.pr[r.tk.pr]}, Abseitsfalle: ${TAKTIK.af[r.tk.af]}, Einsatz: ${TAKTIK.ei[r.tk.ei]}.</p>
+    <div class="karte"><p class="leise">${r.mensch?'Voraussichtliche Spielweise':stabVon(S).scout?'Vermutete Spielweise laut Scout':'So spielen sie meistens'}</p><p class="zahl" style="font-size:30px">${r.formation}</p><p>Grundausrichtung ${AUSRICHTUNG[r.ausG]}, ${TAKTIK.sw[r.tk.sw]}. Pressing: ${TAKTIK.pr[r.tk.pr]}, Abseitsfalle: ${TAKTIK.af[r.tk.af]}, Einsatz: ${TAKTIK.ei[r.tk.ei]}.</p>
       ${r.mensch?'':'<p class="leise">Liegt der Gegner hinten, stellt er ab der 60. Minute offensiver und presst ab der 75. Minute.</p>'}${tipps.length?`<p><b>Tipps:</b> ${tipps.join(' ')}</p>`:''}</div>
     <div class="karte"><p class="leise">Prognose mit deiner aktuellen Elf und Taktik</p>
       <div class="dreier"><i style="flex:${r.prognose[0]};background:var(--gruen)"></i><i style="flex:${r.prognose[1]};background:var(--linie)"></i><i style="flex:${r.prognose[2]};background:var(--rot)"></i></div>
@@ -466,6 +467,23 @@ function tippen(fertig){
   naechste();
 }
 
+// Beim Anpfiff: Hat der Gegner das vor, womit wir gerechnet haben? Später eingeklappt zum Nachschlagen
+function vermutungKarte(){
+  const r = vermutungPruefen(S); if(!r) return '';
+  const m = spielerMap(S), st = stabVon(S).scout, wer = st ? STAB.scout.namen[st-1] : '', L = S.live.L;
+  const titel = {formation:'Formation', sw:'Spielweise', pr:'Pressing', aus:'Ausrichtung'}, wort = {formation:x=>x, sw:x=>TAKTIK.sw[x], pr:x=>TAKTIK.pr[x], aus:x=>AUSRICHTUNG[x]};
+  const namen = ids => ids.map(id=>pname(m[id])).join(', '), md = taktikVon(vereinVon(S,S.eigen)).md;
+  const urteil = r.falsch ? (st ? `${wer} lag daneben: ${esc(r.v.kurz)} tritt anders an als erwartet.` : `${esc(r.v.kurz)} tritt anders an als sonst.`)
+    : r.neu.length ? `Der Plan stimmt, aber die Elf ist eine andere als erwartet.` : st ? `${wer} hatte recht: ${esc(r.v.kurz)} spielt wie erwartet.` : `${esc(r.v.kurz)} spielt wie üblich.`;
+  const inhalt = `<p class="${r.falsch||r.neu.length?'minus':'plus'}" style="font-weight:600">${urteil}</p>
+    <table><tr><th></th><th>${st?'Vermutet':'Üblich'}</th><th>Beim Anpfiff</th></tr>${r.punkte.map(x=>`<tr><td>${titel[x.k]}</td><td>${wort[x.k](x.erwartet)}</td><td class="${x.ok?'plus':'minus'}"><b>${x.ok?'✓':'✗'} ${wort[x.k](x.echt)}</b></td></tr>`).join('')}</table>
+    ${r.neu.length?`<p>Überraschend in der Elf: ${namen(r.neu)}. Nicht dabei: ${namen(r.fehlt)}.</p>`:''}
+    ${md && !r.w.elf.includes(md) && m[md] ? `<p class="minus">${pname(m[md])} spielt nicht von Beginn an, deine Manndeckung entfällt.</p>` : ''}
+    ${L.min===0 && (r.falsch||r.neu.length) ? '<p>Die Uhr steht noch. Unten kannst du Taktik und Formation umstellen, bevor es losgeht.</p>' : ''}
+    <details><summary>Aufstellung ${esc(r.v.kurz)} zeigen</summary>${feldAufstellung(r.w.elf.map(id=>m[id]), r.w.rolle, p=>`data-sid="${p.id}"`, null)}</details>`;
+  return L.min===0 ? `<div class="karte ${r.falsch?'warn':''}"><h3 style="margin-top:0">So tritt der Gegner an</h3>${inhalt}</div>`
+    : `<details class="karte"><summary>So ist der Gegner angetreten</summary>${inhalt}</details>`;
+}
 function liveSeite(){
   if(!S.live) return spieltagSeite();
   const sp = liveSpiel(S), L = S.live.L, m = spielerMap(S), s = sp.h===S.eigen ? 0 : 1;
@@ -491,7 +509,7 @@ function liveSeite(){
         `<button class="zeile" data-rein="${p.id}">${posTafel(p.pos)}<span>${spielerName(p)} <span class="info">${malusText(p,rr).replace(/ · $/,'')}</span>${werteZeile(p)}</span><span class="st">${sk(wert(p))}<small>als ${rr}</small></span><span>↑</span></button>`).join('')}</div>`;
     }
     const duell = duellLive(S) ? `<div class="reihe" style="margin-top:10px">${managerImSpiel(S,sp).map(i=>`<button class="knopf ${i===S.aktiv?'voll':''}" data-coach="${i}" style="flex:1 1 130px">${esc(managerName(S,i))} coacht</button>`).join('')}</div>` : '';
-    coaching = `${duell}<div class="teil"><h3>Eingreifen</h3><span class="leise">${form} · eingespielt ${W.eing.abwehr.wert} / ${W.eing.mittelfeld.wert} / ${W.eing.angriff.wert}</span></div>
+    coaching = `${duell}${vermutungKarte()}<div class="teil"><h3>Eingreifen</h3><span class="leise">${form} · eingespielt ${W.eing.abwehr.wert} / ${W.eing.mittelfeld.wert} / ${W.eing.angriff.wert}</span></div>
     <div class="reihe"><select id="liveAusr" aria-label="Ausrichtung" style="flex:1 1 160px">${Object.keys(AUSRICHTUNG).sort((x,y)=>x-y).map(a=>`<option value="${a}" ${+a===L.aus[s]?'selected':''}>Ausrichtung: ${AUSRICHTUNG[a]}</option>`).join('')}</select>
     <select id="liveForm" aria-label="Formation" style="flex:1 1 160px"><option value="">Umstellen auf …</option>${Object.keys(FORMATIONEN).filter(f=>f!==form).map(f=>`<option value="${f}">Umstellen auf ${f}</option>`).join('')}</select></div>
     ${feldAufstellung(elf, L.rolle[s], p=>`data-raus="${p.id}"`, wechselRaus)}
@@ -673,7 +691,7 @@ function stabSeite(){
   const was = {training:['schlägt einen Wochenplan nach Frische vor', 'achtet zusätzlich auf Eingespieltheit und wählt das passende Spezialtraining', 'denkt auch an die Stimmung im Kader'],
     scout:['zeigt die voraussichtliche Aufstellung des Gegners und gibt Transfertipps', 'empfiehlt dazu Spielweise, Pressing und Ausrichtung gegen den nächsten Gegner', 'prüft auch Abseitsfalle, Einsatz und Manndeckung und erkennt Talente'],
     fanartikel:['schlägt Bestellungen für den Fanshop vor und bestellt auf Wunsch jede Woche selbst', 'plant mit Jahreszeit und Spielplan und schlägt Preise vor', `kauft ${Math.round(BALANCE.fans.assistentEinkauf*100)} % günstiger ein`]};
-  const wirkung = {training: st => `Trainingsfortschritt +${Math.round(BALANCE.stab.trainerBonus*st*100)} %, Verletzungsrisiko im Athletiktraining −${Math.round(BALANCE.stab.trainerSchutz*st*100)} %.`, scout: st => `${st+1} Transfertipps.`, fanartikel: st => `Verkäufe +${Math.round(BALANCE.fans.assistentVerkauf*st*100)} %.`};
+  const wirkung = {training: st => `Trainingsfortschritt +${Math.round(BALANCE.stab.trainerBonus*st*100)} %, Verletzungsrisiko im Athletiktraining −${Math.round(BALANCE.stab.trainerSchutz*st*100)} %.`, scout: st => `Vermutet den Matchplan des Gegners in etwa ${scoutQuote(st)} % der Spiele richtig. ${st+1} Transfertipps.`, fanartikel: st => `Verkäufe +${Math.round(BALANCE.fans.assistentVerkauf*st*100)} %.`};
   const karte = r => { const st = s[r];
     return `<div class="karte"><h3 style="margin-top:0">${STAB[r].titel}</h3>
     <p>${st ? `<b>${STAB[r].namen[st-1]}</b>, ${STAB[r].stufen[st-1]}, ${euro(kosten(r)[st])} je Spieltag.` : '<span class="leise">Niemand verpflichtet.</span>'}</p>

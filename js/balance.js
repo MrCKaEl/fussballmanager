@@ -23,6 +23,8 @@ const BALANCE = {
     verletzung: 0.004},   // Verletzungsrisiko je Spieler und Athletik-Einheit
   gespraeche: 2,          // Spielergespräche je Woche
   stab: {training:[0,20000,40000,70000], scout:[0,15000,30000,55000], fanartikel:[0,6000,12000,22000], // Gehalt je Spieltag für Stufe 0 bis 3
+    erkennt: [0,0.4,0.6,0.75],     // Chance je Scoutstufe, dass er einen geänderten Plan des Gegners bemerkt
+    fehlalarm: [0,0.08,0.05,0.03], // Chance, dass er eine Umstellung ankündigt, die nicht kommt
     trainerBonus: 0.12,   // je Stufe +12 % Trainingsfortschritt (Entwicklung und Spezialtraining)
     trainerSchutz: 0.2},  // je Stufe −20 % Verletzungsrisiko bei Athletik
   frischeWirkung: 0.2,    // Frische 0 kostet 20 % Stärke
@@ -67,6 +69,11 @@ const BALANCE = {
     manndeckungGegner: 0.7,   // der gedeckte Spieler bringt nur 70 % seiner Stärke
     manndeckungLuecke: 0.97   // dafür fehlt der eigenen Abwehr etwas Ordnung
   },
+  gegnerPlan: {           // Computergegner weichen manchmal von ihrer üblichen Spielweise ab
+    anders: 0.35,         // Chance je Spiel auf einen anderen Matchplan
+    formation: 0.6, spielweise: 0.5, pressing: 0.35, haltung: 0.35, // was sich dann ändert (mindestens eins davon)
+    schont: 0.12,         // Chance je Spiel, dass ein Stammspieler überraschend draußen bleibt
+    formationMin: 0.96},  // andere Formation nur, wenn die Elf darin mindestens 96 % ihrer Stärke behält
   gehaltBasis: 400000,    // Jahresgehalt (€) bei Stärke 60
   gehaltExponent: 3,
   ticketpreis: 18,        // € je Zuschauer (Standard, selbst einstellbar)
