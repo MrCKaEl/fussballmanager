@@ -303,4 +303,4 @@ p.gelb{color:var(--gelb);font-weight:600}
 .stadionplan text{font-size:12px;font-weight:600;text-anchor:middle;fill:var(--ink);paint-order:stroke;stroke:var(--hell);stroke-width:3px}
 .stadionplan g.an text{fill:#fff;stroke:var(--knopf)}
 .vertrag-bau{padding:4px 12px 12px;background:var(--hell);border-bottom:1px solid var(--linie)}
-.bauzeile{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:10px 0 0}.bauzeile b{white-space:nowrap}
+.bauzeile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px;margin:10px 0 0}
