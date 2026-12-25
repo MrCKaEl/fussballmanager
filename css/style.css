@@ -300,3 +300,14 @@ p.gelb{color:var(--gelb);font-weight:600}
 .zeile.leihzeile{grid-template-columns:40px minmax(0,1fr) auto}.leihzeile .wappen{width:18px;height:18px;vertical-align:-4px}
 .leihknopf{grid-column:2/-1;display:block}.leihknopf .info{display:block;margin-top:4px}
 .leihangebot{margin:0 0 8px;font-size:15px}.leihangebot p{margin:0 0 8px}
+/* ----- Stadionausbau ----- */
+.stadionplan{display:block;width:100%;max-width:560px;margin:0 auto;-webkit-tap-highlight-color:transparent}
+.stadionplan g{cursor:pointer;outline:0}
+.stadionplan g>rect:first-child{fill:var(--hell);stroke:var(--gruen);stroke-width:1.5}
+.stadionplan g.an>rect:first-child{fill:var(--knopf)}
+.stadionplan g:focus-visible>rect:first-child{stroke:var(--ink);stroke-width:3}
+.stadionplan .zaun{opacity:.55}
+.stadionplan text{font-size:12px;font-weight:600;text-anchor:middle;fill:var(--ink);paint-order:stroke;stroke:var(--hell);stroke-width:3px}
+.stadionplan g.an text{fill:#fff;stroke:var(--knopf)}
+.vertrag-bau{padding:4px 12px 12px;background:var(--hell);border-bottom:1px solid var(--linie)}
+.bauzeile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px;margin:10px 0 0}

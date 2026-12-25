@@ -143,6 +143,29 @@ const BALANCE = {
     restposten: 0.4,      // alte Trikots bringen am Saisonende noch 40 % des Einkaufspreises
     vorrat: 4,            // Der Assistent plant so viele Spieltage voraus
     assistentVerkauf: 0.06, assistentEinkauf: 0.1}, // +6 % Verkäufe je Stufe, Stufe 3 kauft 10 % günstiger ein
+  stadion: {
+    maximum: 90000, tribMax: 28000,           // Plätze insgesamt und je Tribüne
+    preis: {sitz:800, steh:500},              // Baukosten je Platz, über 40.000 Plätzen teurer
+    ausbau: {2000:{dauer:6, faktor:1.05}, 5000:{dauer:10, faktor:1}, 10000:{dauer:15, faktor:0.95}}, // Größe: Spieltage Bauzeit, Kostenfaktor
+    sperrung: 0.5,                            // Anteil der Tribüne, der während des Baus gesperrt ist
+    sommer: 8,                                // Die Sommerpause zählt wie so viele Spieltage Bauzeit
+    pech: 0.07, glueck: 0.05,                 // Chance je Spieltag auf Verzug oder Vorsprung
+    kredit: {anzahlung:0.4, zins:0.1, raten:68}, // Baukredit: Anzahlung, Zinsen einmalig, Raten in Spieltagen
+    unterhalt: 1,                             // € je neuem Platz und Spieltag
+    stehPreis: 0.5,                           // neue Stehplätze kosten den halben Eintritt
+    gebietAb: 17, gebietJeAnsehen: 1100,      // Einzugsgebiet in Plätzen: (Ansehen − 17) mal 1.100
+    zulaufJePlatz: 0.012, zulaufMax: 0.06,    // Wachstum des Einzugsgebiets je Tabellenplatz über der Erwartung und Saison
+    zugInnen: 0.95, zugAussen: 0.35, zugSteh: 1.15, // wie gut neue Plätze gefüllt werden: im Einzugsgebiet, darüber, Stehplätze
+    neugier: 0.06, neugierSpiele: 3,          // nach einer Eröffnung kommen drei Heimspiele lang 6 % mehr
+    lautSteh: 0.002, lautMax: 0.03, lautDach: 0.01, // Heimvorteil je 1.000 neue Stehplätze (höchstens +3 %) und je Dachstufe
+    anbindung: 0.04, dachWinter: 0.04,        // mehr Zuschauer je Stufe, das Dach nur im Winter
+    logen: [0,25000,60000,110000],            // € je Heimspiel bei 40.000 Plätzen und Ansehen 60
+    gastro: [0,0.6,1.2,1.9],                  // € je Zuschauer
+    einrichtung: {                            // Kosten bei 40.000 Plätzen, Dauer in Spieltagen
+      logen:    {kosten:[1200000,2200000,3500000], dauer:[5,8,11]},
+      gastro:   {kosten:[700000,1000000,1400000],  dauer:[4,6,8]},
+      anbindung:{kosten:[900000,1400000,2000000],  dauer:[5,8,12]},
+      dach:     {kosten:[900000,1300000,1900000],  dauer:[6,8,10]}}},
   jugend: {
     etat: [0,15000,35000,70000],  // € je Spieltag für die vier Etatstufen
     jahrgang: [3,4,4,5],          // neue Spieler je Saison nach Etatstufe
