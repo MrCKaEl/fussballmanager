@@ -14,6 +14,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/leihe.js` | Leihen ohne Oberfläche: Leihliste, Holen, Verleihen, Kaufoption, Rückkehr |
 | `js/ui-leihe.js` | Reiter „Leihen“ im Markt, dazu Hinweise in Kader und Profil |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
+| `js/jugend.js` | Jugend ohne Oberfläche: U19, Prognosen, Profiverträge, Karriereende, neuer Jahrgang |
+| `js/ui-jugend.js` | Seite „Jugend“ |
 | `js/optik.js` | Wappen, Trikots und Symbole als SVG, Farben je Verein (`VEREINSFARBEN`) |
 | `js/bilder.js` | Spielerporträts, Stadionbild und die kurzen Szenen bei Toren und Karten |
 | `js/ui-buero.js` | Startseite „Büro“: Aufgaben, nächstes Spiel, Meldungen, Überblick |
@@ -76,6 +78,13 @@ Spieler, deren Vertrag vorher endet oder die älter als `alterMax` sind, lassen 
 
 Alle Fandaten hängen am Verein (`v.fans`) und werden bei Bedarf angelegt, ältere Spielstände laufen deshalb weiter. Bei mehreren Managern hat so jeder seine eigenen Fans.
 Die Stimmung besteht aus drei Gruppen: Kurve (Heimvorteil), Stammpublikum (Zuschauer, Dauerkarten), Familien (Fanshop). Alle Werte stehen in `BALANCE.fans`.
+
+## Jugend und Saisonwechsel
+
+Die Jugend hängt am Verein (`v.jugend`) und wird bei Bedarf angelegt, nur für Vereine mit menschlichem Manager. Jugendspieler stehen nicht in `S.spieler`, erst `profiWerden` bringt sie dorthin. Kennung und Gesicht bleiben dabei gleich.
+`jugendSpieltag` rechnet je Spieltag das U19-Spiel, die Entwicklung und Abwerbeversuche. Die Prognose (`prognose`) ist eine Spanne, die den wahren Wert immer enthält und mit besserem Jugendtrainer enger wird.
+Karriereenden fallen nach dem 17. Spieltag (`karriereEnden`, `p.ende` = Saison) und werden in `neueSaison` vollzogen. Beim Menschen rückt nur jemand nach, wenn der Kader zu klein ist (`kaderNachruecken`), Computervereine bekommen sofort Ersatz und werden auf `BALANCE.kaderMax` gestutzt.
+Alle Werte stehen in `BALANCE.jugend` und `BALANCE.karriereende`.
 
 ## Optik
 

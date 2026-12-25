@@ -154,7 +154,7 @@ function render(){
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = NAV.map(([k,t])=>`<button data-nav="${k}" class="${(NAV_SEITE[ansicht]||'buero')===k?'an':''}">${symbol(k)}${t}</button>`).join('');
   const seiten = {buero, elf:elfSeite, taktik:taktikSeite, kader:kaderSeite, tabelle:tabellenSeite, plan:planSeite, geld:geldSeite, spieltag:spieltagSeite,
-    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, woche:wochenSeite};
+    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, woche:wochenSeite};
   main.innerHTML = wochenRueckweg() + (seiten[ansicht]||buero)();
 }
 
@@ -328,11 +328,13 @@ function berichtSeite(){
       <p class="zahl ${d>0?'plus':d<0?'minus':''}">${sk1(a)} → ${sk1(neu)}</p><p><b>${d>0?`Aufwertung +${(skW(neu)-skW(a)).toLocaleString('de-DE',{maximumFractionDigits:1})}`:d<0?`Abwertung −${(skW(a)-skW(neu)).toLocaleString('de-DE',{maximumFractionDigits:1})}`:'Keine Veränderung'}</b></p></div>`;
   } else if(liste.length) karte = `<div class="karte aufdeck"><p>${liste.length} Spieler warten auf ihre Bewertung.</p></div>`;
   return `<h2>${esc(b.titel)}</h2>
+  ${b.teile?b.teile.map(([t,xs])=>`<div class="karte"><h3>${esc(t)}</h3>${xs.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`).join(''):''}
+  ${b.jugend?'<button class="knopf" data-nav="jugend" style="width:100%">Zur Jugend</button>':''}
   ${b.texte?b.texte.map(t=>`<div class="karte">${esc(t)}</div>`).join(''):''}
   ${karte}
   ${liste.length && !fertig?`<button class="gross" data-akt="aufdecken">${n?'Nächster Spieler':'Ersten Spieler aufdecken'}</button><button class="knopf" data-akt="alleAufdecken" style="width:100%">Alle aufdecken</button>`:''}
-  ${n>1||fertig?`<div class="karte" style="padding:6px 10px;margin-top:12px"><table><thead><tr><th>Pos</th><th>Name</th><th class="r">Alter</th><th class="r">vorher</th><th class="r">jetzt</th></tr></thead><tbody>${liste.slice(0,n).reverse().map(zeileT).join('')}</tbody></table></div>`:''}
-  <p class="leise">Junge Spieler mit Talent und Spielpraxis legen zu, ab etwa 30 Jahren geht es bergab. Ehrgeizige Spieler entwickeln sich schneller.</p>
+  ${liste.length && (n>1||fertig)?`<div class="karte" style="padding:6px 10px;margin-top:12px"><table><thead><tr><th>Pos</th><th>Name</th><th class="r">Alter</th><th class="r">vorher</th><th class="r">jetzt</th></tr></thead><tbody>${liste.slice(0,n).reverse().map(zeileT).join('')}</tbody></table></div>`:''}
+  ${b.jugend?'':`<p class="leise">Junge Spieler mit Talent und Spielpraxis legen zu, ab etwa 30 Jahren geht es bergab. Ehrgeizige Spieler entwickeln sich schneller.</p>`}
   ${fertig||!liste.length?`<button class="gross" data-nav="buero">Zurück ins Büro</button>`:''}`;
 }
 
@@ -607,7 +609,7 @@ function profilDetail(p, eigen){ const entw = entwText;
         <div><b>Marktwert</b>${mio(marktwert(p))}${p.vk?`, auf der Transferliste für ${mio(p.vk)}`:''}</div>
         ${leihProfil(p)}
         ${eigen&&!p.leihe?`<div><b>Verkaufen</b><span class="reihe" style="margin-top:4px">${p.vk?`<button class="knopf" data-liste="${p.id}|0">Von der Liste nehmen</button>`:`<button class="knopf" data-liste="${p.id}|1">Anbieten zum Marktwert</button><button class="knopf" data-liste="${p.id}|1.3">Für 130 %</button>`}</span></div>`:''}
-        <div><b>Einsätze</b>${p.einsaetze} gesamt, ${p.einsaetzeHalb} in dieser Halbserie${p.bank?`, zuletzt ${p.bank} Spiele auf der Bank`:''}</div><div><b>Vertrag</b>bis ${p.vertragBis}, ${euro(p.gehalt)} pro Jahr</div>
+        <div><b>Einsätze</b>${p.einsaetze} gesamt, ${p.einsaetzeHalb} in dieser Halbserie${p.bank?`, zuletzt ${p.bank} Spiele auf der Bank`:''}</div><div><b>Vertrag</b>bis ${p.vertragBis}, ${euro(p.gehalt)} pro Jahr${p.ende?'. <span class="minus">Hört nach dieser Saison auf</span>':''}</div>${p.eigen?'<div><b>Herkunft</b>aus der eigenen Jugend</div>':''}
       </div>`;
 }
 function kaderSeite(){
@@ -675,8 +677,9 @@ function stabSeite(){
   const s = stabVon(S), kosten = r => BALANCE.stab[r];
   const was = {training:['schlägt einen Wochenplan nach Frische vor', 'achtet zusätzlich auf Eingespieltheit und wählt das passende Spezialtraining', 'denkt auch an die Stimmung im Kader'],
     scout:['zeigt die voraussichtliche Aufstellung des Gegners und gibt Transfertipps', 'empfiehlt dazu Spielweise, Pressing und Ausrichtung gegen den nächsten Gegner', 'prüft auch Abseitsfalle, Einsatz und Manndeckung und erkennt Talente'],
-    fanartikel:['schlägt Bestellungen für den Fanshop vor und bestellt auf Wunsch jede Woche selbst', 'plant mit Jahreszeit und Spielplan und schlägt Preise vor', `kauft ${Math.round(BALANCE.fans.assistentEinkauf*100)} % günstiger ein`]};
-  const wirkung = {training: st => `Trainingsfortschritt +${Math.round(BALANCE.stab.trainerBonus*st*100)} %, Verletzungsrisiko im Athletiktraining −${Math.round(BALANCE.stab.trainerSchutz*st*100)} %.`, scout: st => `Vermutet den Matchplan des Gegners in etwa ${scoutQuote(st)} % der Spiele richtig. ${st+1} Transfertipps.`, fanartikel: st => `Verkäufe +${Math.round(BALANCE.fans.assistentVerkauf*st*100)} %.`};
+    fanartikel:['schlägt Bestellungen für den Fanshop vor und bestellt auf Wunsch jede Woche selbst', 'plant mit Jahreszeit und Spielplan und schlägt Preise vor', `kauft ${Math.round(BALANCE.fans.assistentEinkauf*100)} % günstiger ein`],
+    jugend:['betreut die U19 und schätzt ein, wie weit es ein Talent bringt', 'liegt mit seinen Prognosen seltener daneben', 'macht aus Talenten Profis']};
+  const wirkung = {training: st => `Trainingsfortschritt +${Math.round(BALANCE.stab.trainerBonus*st*100)} %, Verletzungsrisiko im Athletiktraining −${Math.round(BALANCE.stab.trainerSchutz*st*100)} %.`, scout: st => `Vermutet den Matchplan des Gegners in etwa ${scoutQuote(st)} % der Spiele richtig. ${st+1} Transfertipps.`, jugend: st => `Jugendspieler wachsen ${Math.round(BALANCE.jugend.trainerWachstum*st*100)} % schneller, Prognosen auf etwa ± ${(BALANCE.jugend.unschaerfe[st]/BALANCE.skalaSchritt).toLocaleString('de-DE',{maximumFractionDigits:1})} Stärkestufen genau.`, fanartikel: st => `Verkäufe +${Math.round(BALANCE.fans.assistentVerkauf*st*100)} %.`};
   const karte = r => { const st = s[r];
     return `<div class="karte"><h3 style="margin-top:0">${STAB[r].titel}</h3>
     <p>${st ? `<b>${STAB[r].namen[st-1]}</b>, ${STAB[r].stufen[st-1]}, ${euro(kosten(r)[st])} je Spieltag.` : '<span class="leise">Niemand verpflichtet.</span>'}</p>
@@ -684,7 +687,7 @@ function stabSeite(){
     ${st?`<div class="reihe" style="margin-top:8px"><button class="knopf" data-stab="${r}|0">Entlassen</button></div>`:''}</div>`; };
   return `<h2>Mitarbeiter</h2>
   <p class="leise">Assistenten nehmen dir Arbeit ab und geben Empfehlungen. Entscheiden musst du weiterhin selbst. Das Gehalt wird jeden Spieltag fällig, Wechsel und Entlassung sind jederzeit möglich.</p>
-  ${karte('training')}${karte('scout')}${karte('fanartikel')}
+  ${karte('training')}${karte('scout')}${karte('jugend')}${karte('fanartikel')}
   <button class="knopf" data-fanakt="shop">Zum Fanshop</button>`;
 }
 function marktSeite(){
@@ -802,7 +805,7 @@ function termine(){
   [...geliehenVon(S,S.eigen), ...verliehenVon(S,S.eigen)].filter(p=>p.leihe.bis.saison===S.saison).forEach(p=> add(plusTage(datumVon(S,p.leihe.bis.t),1), 'termin', `Leihe von ${p.vorname} ${p.name} endet`));
   add(plusTage(datumVon(S,17),1), 'termin', 'Auf- und Abwertungen zur Winterpause, danach Winterpause');
   add(plusTage(datumVon(S,34),1), 'termin', 'Auf- und Abwertungen zum Saisonende, Sommerpause und Transferfenster');
-  add(new Date(Date.UTC(S.saison+1,5,30)), 'termin', `Verträge bis ${S.saison} laufen aus`);
+  add(new Date(Date.UTC(S.saison+1,5,30)), 'termin', `Verträge bis ${S.saison} laufen aus. 18-Jährige aus der Jugend brauchen einen Profivertrag, danach kommt der neue Jahrgang`);
   return T;
 }
 const fensterAm = d => { const k = tagKey(d); return BALANCE.transferFenster.some(([a,c])=> k>=tagKey(plusTage(datumVon(S,a),-6)) && k<=tagKey(datumVon(S,c))) || k<tagKey(plusTage(datumVon(S,1),-6)) || k>tagKey(datumVon(S,SPIELTAGE)); };

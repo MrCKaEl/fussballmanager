@@ -24,7 +24,7 @@ const BALANCE = {
   gespraeche: 2,          // Spielergespräche je Woche
   gespraechswunsch: 0.35, // Chance je Woche, dass ein unzufriedener Spieler von sich aus reden will
   wochenTempo: {ruhig:3600, normal:2400, schnell:1200}, // Trainingswoche: Millisekunden je Tag und je Ereignis
-  stab: {training:[0,20000,40000,70000], scout:[0,15000,30000,55000], fanartikel:[0,6000,12000,22000], // Gehalt je Spieltag für Stufe 0 bis 3
+  stab: {training:[0,20000,40000,70000], scout:[0,15000,30000,55000], fanartikel:[0,6000,12000,22000], jugend:[0,8000,18000,35000], // Gehalt je Spieltag für Stufe 0 bis 3
     erkennt: [0,0.4,0.6,0.75],     // Chance je Scoutstufe, dass er einen geänderten Plan des Gegners bemerkt
     fehlalarm: [0,0.08,0.05,0.03], // Chance, dass er eine Umstellung ankündigt, die nicht kommt
     trainerBonus: 0.12,   // je Stufe +12 % Trainingsfortschritt (Entwicklung und Spezialtraining)
@@ -143,6 +143,21 @@ const BALANCE = {
     restposten: 0.4,      // alte Trikots bringen am Saisonende noch 40 % des Einkaufspreises
     vorrat: 4,            // Der Assistent plant so viele Spieltage voraus
     assistentVerkauf: 0.06, assistentEinkauf: 0.1}, // +6 % Verkäufe je Stufe, Stufe 3 kauft 10 % günstiger ein
+  jugend: {
+    etat: [0,15000,35000,70000],  // € je Spieltag für die vier Etatstufen
+    jahrgang: [3,4,4,5],          // neue Spieler je Saison nach Etatstufe
+    potenzial: 62, jeNiveau: 0.4, // mittlere Endstärke (intern) eines Talents bei Vereinsniveau 60, dazu je Niveaupunkt
+    potenzialJeStufe: 2, streuung: 8, // Zuschlag je Etatstufe, Zufall
+    start: 42,                    // mittlere Stärke mit 15 Jahren
+    wachstum: 0.22,               // Anteil der Lücke zur Endstärke, der sich je Saison schließt
+    trainerWachstum: 0.12, etatWachstum: 0.04, mitWachstum: 1.6, mitPlaetze: 2, // Jugendtrainer und Etat je Stufe, Training bei den Profis
+    unschaerfe: [10,6.5,4,2],     // Prognose ± je Stufe des Jugendtrainers (intern, 3,6 Punkte sind eine Stufe der Anzeige)
+    fokus: 3,                     // so viel öfter kommt die gesuchte Position
+    sprungChance: 0.08, sprung: 2.5, // Chance je Spieltag, dass ein Talent einen Satz macht
+    angebotChance: 0.06, angebotAb: 70, halteAnteil: 0.15, // Abwerbeversuche: Chance je Spieltag, Mindesttalent, Kosten des Fördervertrags
+    gegner: 50,                   // Stärke der U19 eines Computervereins bei Niveau 60
+    profiAb: 17, vertragsjahre: 3, abschlussAb: 30, abgangAb: 66}, // ab Spieltag 30 erinnert das Büro an die 18-Jährigen
+  karriereende: {chance:{32:0.05, 33:0.2, 34:0.45, 35:0.7}, torwart:2}, // Chance nach Alter, Torwarte hören zwei Jahre später auf, mit 36 ist Schluss
   managerMax: 6,          // Mitspieler an einem Gerät
   abschnitte: 6,          // Spiel in 6 Abschnitte zu 15 Minuten
   ausrichtung: {'-2':[0.85,1.15], '-1':[0.93,1.07], '0':[1,1], '1':[1.07,0.93], '2':[1.15,0.85]}
@@ -182,8 +197,9 @@ const EINHEIT = {erholung:'Erholung', spielform:'Spielform', athletik:'Athletik'
 const sfStufe = (p, k) => (p.sf && p.sf[k]) || 0;
 const STAB = {training:{titel:'Trainingsassistent', namen:['Jonas Brückner','Petra Lindqvist','Rainer Vosskamp'], stufen:['Nachwuchstrainer','erfahrener Co-Trainer','Spitzen-Co-Trainer']},
   scout:{titel:'Scout', namen:['Malte Ewers','Carla Bettencourt','Henning Strohmeyer'], stufen:['Teilzeit-Scout','Chefscout','Spitzenscout']},
-  fanartikel:{titel:'Fanartikel-Assistent', namen:['Wiebke Harmsen','Tarik Özdal','Leonie Falkenberg'], stufen:['Aushilfe im Fanshop','Fanshop-Leitung','Merchandising-Profi']}};
-const stabVon = S => (S.stab = S.stab || {training:0, scout:0, fanartikel:0, auto:false});
+  fanartikel:{titel:'Fanartikel-Assistent', namen:['Wiebke Harmsen','Tarik Özdal','Leonie Falkenberg'], stufen:['Aushilfe im Fanshop','Fanshop-Leitung','Merchandising-Profi']},
+  jugend:{titel:'Jugendtrainer', namen:['Gerrit Lohmann','Samira Holtkamp','Ruud Terhorst'], stufen:['Übungsleiter','A-Lizenz-Trainerin','Talentförderer']}};
+const stabVon = S => (S.stab = S.stab || {training:0, scout:0, fanartikel:0, jugend:0, auto:false});
 const SCHIRI_NAMEN = ['Holger Brandt','Tobias Kranich','Sven Dahlke','Miriam Ostholt','Jens Paulsen','Ute Rehberg','Kai Winterberg','Dennis Fahrenkrog','Ole Martens','Sabine Kühnert','Lars Eckhorst','Fabian Riedl','Nina Albers','Marc Hollwede'];
 const KARTEN_GEWICHT = {TW:0.2, LV:1.2, IV:1.4, RV:1.2, DM:1.6, LM:1, RM:1, OM:1.1, LA:0.6, RA:0.6, ST:0.6}, KARTEN_CHARAKTER = {'Launisch':1.5, 'Egoist':1.2, 'Ruhig':0.7};
 function schirisErzeugen(S){ S.schiris = SCHIRI_NAMEN.map(n=>({name:n, strenge:ganz(1,5), kompetenz:gewichtet([[1,8],[2,17],[3,35],[4,28],[5,12]])})); }

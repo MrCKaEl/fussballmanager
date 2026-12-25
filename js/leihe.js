@@ -4,7 +4,7 @@
 // Training und Spiel ohne Sonderfall. Zurück geht es in tagAbschliessen nach dem 17. oder 34. Spieltag, also immer vor neueSaison.
 const verliehenVon = (S, vid) => S.spieler.filter(p=>p.leihe && p.leihe.von===vid);
 const geliehenVon = (S, vid) => S.spieler.filter(p=>p.leihe && p.verein===vid);
-const laeuftAus = (S, p) => p.vertragBis<=S.saison && !p.leihe; // Verträge von Leihspielern sind Sache des Stammvereins
+const laeuftAus = (S, p) => p.vertragBis<=S.saison && !p.leihe && !p.ende; // Verträge von Leihspielern sind Sache des Stammvereins
 const anteilHier = p => p.leihe ? p.leihe.anteil : 1;
 // Gehälter pro Jahr, die ein Verein trägt: der eigene Kader und der Rest für Verliehene
 const gehaltKader = (S, vid) => spielerVon(S,vid).reduce((a,p)=>a+p.gehalt*anteilHier(p), 0);
