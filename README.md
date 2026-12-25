@@ -77,6 +77,10 @@ Formationen, Verwandtschaft der Positionen und Abzüge stehen in `js/balance.js`
 Computergegner weichen manchmal von ihrer üblichen Spielweise ab (`matchplan`), Werte in `BALANCE.gegnerPlan`. Der Plan kommt aus festem Zufall je Verein und Spieltag und steht deshalb nicht im Spielstand.
 `gegnerBericht` rechnet nur mit der Vermutung des Scouts (`vermuteterPlan`), wie oft sie stimmt, steht in `BALANCE.stab`. Beim Anpfiff liegt sie in `L.vermutet`, `vermutungPruefen` vergleicht sie mit der Wirklichkeit.
 
+## Zweikämpfe im Liveticker-Spiel
+
+`zweikaempfe` in `js/engine.js` würfelt je Minute Duelle aus denselben Werten wie die Spielstärke (Stärke heute, Position, Tagesform, Manndeckung) und zählt sie in `L.zk`. Auf das Ergebnis wirken sie nicht, sie machen nur sichtbar, wer mithält. `schwachstelle` meldet den auffälligsten Spieler samt Grund. Werte in `BALANCE.zweikampf`.
+
 ## Fanarbeit
 
 Alle Fandaten hängen am Verein (`v.fans`) und werden bei Bedarf angelegt, ältere Spielstände laufen deshalb weiter. Bei mehreren Managern hat so jeder seine eigenen Fans.
