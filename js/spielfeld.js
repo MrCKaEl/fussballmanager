@@ -184,7 +184,7 @@ function vogelZeichnen(c, B, jetzt){
 // Nach dem Zeichnen der Seite aufrufen. Die Schleife endet von selbst, sobald die Uhr steht oder das Bild nicht mehr auf der Seite ist
 function vogelStart(){
   const cv = $('vogelBild'); if(!cv || !uhr || !S.live) return;
-  const sp = liveSpiel(S), spiel = `${S.saison}-${S.live.i}`, f = vogelFarben(vereinVon(S,sp.h), vereinVon(S,sp.g));
+  const sp = liveSpiel(S), spiel = `${S.saison}-${S.live.pk ? 'pokal' : 'liga'}-${S.live.i}`, f = vogelFarben(vereinVon(S,sp.h), vereinVon(S,sp.g));
   if(!vogel || vogel.spiel!==spiel || S.live.L.min===0) vogel = {spiel, neu:true, leute:{}, team:0, ball:{x:52.5, y:34, vx:52.5, vy:34, t:1, ms:1, bogen:0, ruhe:0, ziel:null}};
   if(vogel.jubel) Object.assign(vogel.ball, {x:52.5, y:34, t:1, ziel:null});
   cvNr++; vogelRuhe(); vogelMannschaften();

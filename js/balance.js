@@ -136,6 +136,16 @@ const BALANCE = {
     restposten: 0.4,      // alte Trikots bringen am Saisonende noch 40 % des Einkaufspreises
     vorrat: 4,            // Der Assistent plant so viele Spieltage voraus
     assistentVerkauf: 0.06, assistentEinkauf: 0.1}, // +6 % Verkäufe je Stufe, Stufe 3 kauft 10 % günstiger ein
+  pokal: {
+    termine: [4,10,20,28,35], // Runde 1 bis Halbfinale: Mittwoch vor diesem Spieltag, 35 heißt nach dem letzten Spieltag
+    klubs: {'2. Liga':[5,54,58], '3. Liga':[5,48,52], 'Regionalliga':[4,42,46]}, // Anzahl (zusammen 14) und Niveau von bis
+    kampfgeist: 1,        // Faktor auf Angriff und Abwehr eines Unterklassigen gegen einen Erstligisten
+    praemie: [100000,200000,400000,800000,1500000], siegpraemie: 1500000, // € je erreichter Runde, dazu für den Titel
+    finalpreis: 30,       // € je Karte im Finale
+    erholung: 6,          // Frische bis zum Wochenende, ein Pokalspiel kostet etwa 16
+    wechselExtra: 1,      // zusätzlicher Wechsel in der Verlängerung
+    elferBasis: 0.76, elferStaerke: 0.004, // Trefferquote im Elfmeterschießen und Einfluss je Stärkepunkt
+    fansWeiter: 1.5, fansTitel: 14, fansBlamage: 4, siegAnsehen: 2},
   stadion: {
     maximum: 90000, tribMax: 28000,           // Plätze insgesamt und je Tribüne
     preis: {sitz:800, steh:500},              // Baukosten je Platz, über 40.000 Plätzen teurer
@@ -178,7 +188,7 @@ const BALANCE = {
   abschnitte: 6,          // Spiel in 6 Abschnitte zu 15 Minuten
   ausrichtung: {'-2':[0.85,1.15], '-1':[0.93,1.07], '0':[1,1], '1':[1.07,0.93], '2':[1.15,0.85]}
 };
-const SAISONSTART = 2027, SPIELTAGE = 34, KEY = 'fm_spielstand_v1', FORMAT = 10;
+const SAISONSTART = 2027, SPIELTAGE = 34, KEY = 'fm_spielstand_v1', FORMAT = 11;
 // ----- Positionen: neun gelernte Positionen, dazu die Plätze LA und RA, auf denen LM und RM ohne Verlust spielen -----
 // Schlüssel für einen späteren Datensatz-Import: Libero und Manndecker werden IV, alle anderen Positionen passen eins zu eins
 const POSITION = {TW:'Torwart', LV:'Linksverteidiger', IV:'Innenverteidiger', RV:'Rechtsverteidiger', DM:'Defensives Mittelfeld', LM:'Linkes Mittelfeld', RM:'Rechtes Mittelfeld', OM:'Offensives Mittelfeld', LA:'Linksaußen', RA:'Rechtsaußen', ST:'Stürmer'};
@@ -210,6 +220,7 @@ const skW = x => begrenzt((x-BALANCE.skalaNull)/BALANCE.skalaSchritt, 1, 15);
 const sk = x => Math.round(skW(x)), sk1 = x => skW(x).toLocaleString('de-DE',{minimumFractionDigits:1, maximumFractionDigits:1});
 const SF = {freistoss:['Freistoß',['AB','MF','ST']], kopfball:['Kopfball',['AB','ST']], tempo:['Tempo',['MF','ST']], zweikampf:['Zweikampf',['AB','MF']], passspiel:['Passspiel',['MF']], reflexe:['Reflexe',['TW']]};
 const EINHEIT = {erholung:'Erholung', spielform:'Spielform', athletik:'Athletik', spezial:'Spezialtraining', frei:'Frei'};
+Object.defineProperty(EINHEIT, 'pokal', {value:'Pokalspiel'}); // hat einen Namen, taucht aber in keiner Auswahl auf
 const sfStufe = (p, k) => (p.sf && p.sf[k]) || 0;
 const STAB = {training:{titel:'Trainingsassistent', namen:['Jonas Brückner','Petra Lindqvist','Rainer Vosskamp'], stufen:['Nachwuchstrainer','erfahrener Co-Trainer','Spitzen-Co-Trainer']},
   scout:{titel:'Scout', namen:['Malte Ewers','Carla Bettencourt','Henning Strohmeyer'], stufen:['Teilzeit-Scout','Chefscout','Spitzenscout']},
@@ -220,7 +231,7 @@ const SCHIRI_NAMEN = ['Holger Brandt','Tobias Kranich','Sven Dahlke','Miriam Ost
 const KARTEN_GEWICHT = {TW:0.2, LV:1.2, IV:1.4, RV:1.2, DM:1.6, LM:1, RM:1, OM:1.1, LA:0.6, RA:0.6, ST:0.6}, KARTEN_CHARAKTER = {'Launisch':1.5, 'Egoist':1.2, 'Ruhig':0.7};
 function schirisErzeugen(S){ S.schiris = SCHIRI_NAMEN.map(n=>({name:n, strenge:ganz(1,5), kompetenz:gewichtet([[1,8],[2,17],[3,35],[4,28],[5,12]])})); }
 // Schiedsrichter eines Spiels: fest aus der Position im Spielplan, ohne Speicherplatz
-const schiriVon = (S, sp) => { const i = S.spiele.indexOf(sp); return S.schiris[((Math.imul(i+1, 2654435761) ^ Math.imul(S.saison, 40503)) >>> 0) % S.schiris.length]; };
+const schiriVon = (S, sp) => { const i = spielNr(S, sp); return S.schiris[((Math.imul(i+1, 2654435761) ^ Math.imul(S.saison, 40503)) >>> 0) % S.schiris.length]; };
 const fehltHeute = p => p.sperre>0 || p.verl>0;
-const einsatzbereit = (S, p) => !(p.verl>0) && p.fehlt!==S.saison*100+S.spieltag;
+const einsatzbereit = (S, p) => !(p.verl>0) && p.fehlt!==tagNr(S);
 

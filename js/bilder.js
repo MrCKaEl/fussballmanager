@@ -101,7 +101,7 @@ function stadionbild(v, auslastung, monat){
 }
 // Ein Satz zur Kulisse, gleiches Spiel gibt immer den gleichen Satz
 function kulisseText(sp){
-  const v = vereinVon(S, sp.h), a = sp.z/platzBeim(sp, v), k = a>=0.99 ? 0 : a>=0.8 ? 1 : a>=0.55 ? 2 : 3;
+  const v = spielort(S, sp), a = sp.z/platzBeim(sp, v), k = a>=0.99 ? 0 : a>=0.8 ? 1 : a>=0.55 ? 2 : 3;
   return KULISSE[k][(sp.t*7+v.plaetze/1000|0)%KULISSE[k].length];
 }
 

@@ -40,11 +40,11 @@ const aktionHeute = (S, v, id) => { const a = v.fans && v.fans.aktion; return !!
 // Faktor auf den Heimvorteil: Laune der Kurve, Choreo des Heimvereins, Sonderzug der Gäste
 function fanHeimFaktor(S, sp){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), b = BALANCE.fans;
-  return 1 + b.heimKurve*(fansVon(S,vH).kurve-50)/50 + (aktionHeute(S,vH,'choreo') ? b.choreo : 0) - (aktionHeute(S,vG,'sonderzug') ? b.sonderzug : 0) + stadionLaut(vH);
+  return 1 + b.heimKurve*(fansVon(S,vH).kurve-50)/50 + (istPokal(sp) ? 0 : (aktionHeute(S,vH,'choreo') ? b.choreo : 0) - (aktionHeute(S,vG,'sonderzug') ? b.sonderzug : 0)) + stadionLaut(vH); // Aktionen gelten dem Ligaspiel der Woche
 }
 function fanAndrang(S, sp){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), b = BALANCE.fans, d = (fansVon(S,vH).stamm-50)/50;
-  return (1 + d*(d>0 ? b.andrangPlus : b.andrangMinus)) * (istDerby(vH,vG) ? b.derbyAndrang : 1) * (aktionHeute(S,vH,'familientag') ? b.familientagAndrang : 1);
+  return (1 + d*(d>0 ? b.andrangPlus : b.andrangMinus)) * (istDerby(vH,vG) ? b.derbyAndrang : 1) * (!istPokal(sp) && aktionHeute(S,vH,'familientag') ? b.familientagAndrang : 1);
 }
 const dauerkartenVon = (S, v) => v.fans && v.fans.dk.saison===S.saison ? v.fans.dk.n : 0;
 
@@ -52,7 +52,7 @@ const dauerkartenVon = (S, v) => v.fans && v.fans.dk.saison===S.saison ? v.fans.
 function fansNachSpiel(S, sp, L){
   const vs = [vereinVon(S,sp.h), vereinVon(S,sp.g)], b = BALANCE.fans, derby = istDerby(vs[0],vs[1]);
   vs.forEach((v,s)=>{
-    const f = fansVon(S,v), diff = s ? sp.tg-sp.th : sp.th-sp.tg, vorher = fanStimmung(f), eigen = hatManager(S,v);
+    const f = fansVon(S,v), diff = (s ? -1 : 1)*heimDiff(sp), vorher = fanStimmung(f), eigen = hatManager(S,v);
     const msg = text => fanNachricht(S, v, text);
     const erwartet = 1/(1+Math.exp(-(v.niveau-vs[1-s].niveau+(s?-3:3))/6));
     let d = ((diff>0 ? 1 : diff<0 ? 0 : 0.5) - erwartet)*b.ergebnis*(derby ? b.derbyFaktor : 1);
@@ -61,7 +61,7 @@ function fansNachSpiel(S, sp, L){
     fanGefuehl(f, {kurve:d*1.2, stamm:d, familie:d*0.6});
     if(!eigen) return;
     if(derby && diff) msg(diff>0 ? `Derbysieg! Vor dem Stadion singen die Fans noch eine Stunde nach dem Abpfiff.` : `Derby verloren. Die Kurve ist bedient.`);
-    if(!s){ // Eintrittspreis beim Heimspiel
+    if(!s && !sp.neutral){ // Eintrittspreis beim Heimspiel
       const zu = eintrittVon(S, v)/fairerPreis(v) - 1;
       fanGefuehl(f, zu>0 ? {kurve:-zu*b.preisAerger, stamm:-zu*b.preisAerger*1.2, familie:-zu*b.preisAerger*1.3} : {kurve:-zu*3, stamm:-zu*3, familie:-zu*4});
       if(zu>0.25 && Math.random()<0.4) msg(`In der Kurve hängt ein Spruchband: „Fußball muss bezahlbar sein“. Fair fänden die Fans etwa ${fairerPreis(v)} €.`);

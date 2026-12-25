@@ -7,6 +7,11 @@ const VEREINE = [
  ['SC Niederrhein Mönchengladbach','MGL',66,54000],['FC Elbe Hamburg','HAM',65,57000],['TSV Kraichgau Sinsheim','SIN',65,30000],
  ['Rheinhessen Mainz','MAI',64,33000],['1. FC Domstadt Köln','KÖL',64,50000],['SC Spree Berlin','BER',63,22000],
  ['FC Fuggerstadt Augsburg','AUG',62,30000],['SV Hafen Hamburg','HAF',61,29000],['FC Brenz Heidenheim','HDH',60,15000]];
+// Pokalgegner aus den unteren Ligen, jede Saison werden 14 davon gezogen: Name, Kürzel, Plätze
+const POKALKLUBS = {
+ '2. Liga':[['SV Salzhafen 09','SLH',18000],['FC Kohlenberg','KOB',24000],['Eintracht Lindenbruch','LIB',21000],['TSV Mühlenrode','MÜR',15000],['VfL Karstenwerder','KAW',16500],['Fortuna Ziegelbach','ZIB',22000],['Union Eisenfurt','EIF',19000]],
+ '3. Liga':[['SpVgg Hinterwalden','HIW',9000],['SC Nordersand','NOS',7500],['TuS Deichhausen','DEI',8200],['FC Blau-Gelb Krummbeck','KRB',6800],['VfB Oberkirchberg','OKB',10500],['Wacker Tannenried','TAR',7900],['SV Stromfelde','STF',8800]],
+ 'Regionalliga':[['SV Moorkirchen','MOK',2800],['TSV Rübenfelde','RÜF',1900],['FC Wiesengrund','WIG',3200],['Germania Kuhstedt-Süd','KUS',2400],['SG Hasenmoor/Entenfang','HEN',1500],['Concordia Schafbrücken','SBR',3600]]};
 const NATIONEN = { // Kürzel: [Name, Sprache, Gewicht, Namenspool]
  GER:['Deutschland','de',58,'de'], AUT:['Österreich','de',5,'de'], SUI:['Schweiz','de',3,'de'], NED:['Niederlande','nl',3,'nl'],
  DEN:['Dänemark','da',2,'da'], POL:['Polen','pl',3,'pl'], CRO:['Kroatien','hr',3,'hr'], SRB:['Serbien','sr',2,'sr'],
@@ -43,7 +48,8 @@ const TRAININGSTEXT = { // Ein Satz je Trainingstag
  spielform:['Elf gegen elf auf dem ganzen Platz, die Laufwege sitzen immer besser.','Die Elf übt den Spielaufbau, bis jeder Pass passt.','Kleines Feld, große Lautstärke. Es geht zur Sache.'],
  athletik:['Bergläufe und Medizinbälle. Heute wird geschwitzt.','Intervalle bis zum Umfallen, danach noch Kraftraum.','Sprints, Sprünge, Stabilität. Morgen gibt es Muskelkater.'],
  spezial:['Kleine Gruppen, viele Wiederholungen, jeder arbeitet an seinen Stärken.','Extraschicht mit dem Trainerteam, geübt wird bis ins Detail.','Übungen im Viertelstundentakt, die Fortschritte sind zu sehen.'],
- frei:['Der Platz bleibt leer, die Mannschaft hat frei.','Freier Tag. Einige sind beim Angeln gesehen worden.','Kein Training heute, die Köpfe werden frei.']};
+ frei:['Der Platz bleibt leer, die Mannschaft hat frei.','Freier Tag. Einige sind beim Angeln gesehen worden.','Kein Training heute, die Köpfe werden frei.'],
+ pokal:['Pokalabend. Nach dem Duschen gab es Nudeln, danach die Rückfahrt durch die Nacht.','Flutlicht, Pokal, müde Beine. Am Samstag geht es schon weiter.','Mittwochabend im Pokal. Der Physiotherapeut macht Überstunden.']};
 const KULISSE = [ // Ein Satz unter dem Stadionbild nach dem Spiel, von ausverkauft bis leer
  ['Ausverkauft. Selbst der Zeugwart musste stehen.','Kein Platz mehr frei, die Bratwurst war zur Pause weg.','Volles Haus. Wer zu spät kam, sah nur Hinterköpfe.'],
  ['Gut gefüllt, die Schlange am Bierstand war länger als die Abwehrkette.','Prächtige Kulisse, nur im Gästeblock war noch Platz für die Jacken.','Fast voll. Der Stadionsprecher hat sich gleich zweimal verzählt.'],
