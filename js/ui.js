@@ -506,9 +506,10 @@ function liveSeite(){
     <div class="reihe" style="margin-top:8px">
       <button class="knopf voll" data-akt="${uhr?'uhrPause':'uhrStart'}" style="flex:1 1 90px">${uhr?'Pause':L.min===0?'Anpfiff':'Weiter'}</button>
       ${uhr?'':`<button class="knopf" data-akt="naechster" style="flex:1 1 90px">Bis ${naechster}. Min.</button>`}
+      ${uhr?`<button class="knopf" data-akt="vogel" aria-pressed="${vogelAn}">Feld ${vogelAn?'aus':'an'}</button>`:''}
       <select id="tempoWahl" aria-label="Tempo">${[['1000','Tempo 1'],['500','Tempo 2'],['200','Tempo 3']].map(([v,t])=>`<option value="${v}" ${+v===tempo?'selected':''}>${t}</option>`).join('')}</select>
     </div></div></div>
-  <div class="karte" style="padding:6px 12px" id="liveTicker">${liveTicker()}</div>
+  <div class="${uhr&&vogelAn?'mitvogel':''}">${uhr&&vogelAn?vogelHtml():''}<div class="karte" style="padding:6px 12px" id="liveTicker">${liveTicker()}</div></div>
   ${uhr?'<p class="leise" style="text-align:center">Pause drücken, um zu wechseln oder umzustellen. Zur Halbzeit hält die Uhr von selbst an.</p>':coaching}
   ${uhr?'':`<button class="knopf" data-akt="bisEnde" style="width:100%;margin-top:8px">Ohne Eingriffe bis zum Abpfiff</button>`}`;
 }
@@ -521,6 +522,11 @@ function uhrTick(){
   if(!uhr || !S.live) return;
   const vor = S.live.L.ticker.length, ende = liveMinute(S);
   if(ende){ uhrStop(); speichern(); zeige('spieltag'); return; }
+  const warten = vogelSzene(S.live.L.ticker.slice(vor)); // Spielfeld: erst die Szene, dann Anzeigetafel und Ticker
+  if(warten) uhrT = setTimeout(()=>uhrZeigen(vor), warten); else uhrZeigen(vor);
+}
+function uhrZeigen(vor){
+  if(!uhr || !S.live) return;
   const L = S.live.L, k = $('liveKopf'), t = $('liveTicker');
   if(k) k.innerHTML = liveKopf();
   if(t) t.innerHTML = liveTicker(L.ticker.length - vor);
@@ -530,7 +536,7 @@ function uhrTick(){
     if(uhr) uhrT = setTimeout(uhrTick, tempo);
   });
 }
-function uhrStart(){ if(uhr || !S.live) return; wechselRaus = null; uhr = true; render(); window.scrollTo(0,0); uhrT = setTimeout(uhrTick, tempo); }
+function uhrStart(){ if(uhr || !S.live) return; wechselRaus = null; uhr = true; render(); vogelStart(); window.scrollTo(0,0); uhrT = setTimeout(uhrTick, tempo); }
 
 function spieltagSeite(){
   const zwischen = amSpieltag(S) && !S.live, t = zwischen ? S.spieltag : S.letzterSpieltag; // zwischen: andere Manager spielen noch
@@ -964,6 +970,7 @@ document.addEventListener('click', async e=>{
   if(akt==='woche'){ wocheSpielen(S); speichern(); renderHalten(); melde(`Die Trainingswoche ist gelaufen. Jetzt Aufstellung prüfen, dann ${mehrere(S)?'„Fertig“':'Anpfiff'}.`); return; }
   if(akt==='anpfiff'){ const r = spieltagStarten(S); speichern(); zeige('live'); if(r&&r.aufgefuellt) melde('Aufstellung war unvollständig, die beste Elf in deiner Formation spielt.'); return; }
   if(akt==='sofort'){ const r = spieltagSpielen(S); speichern(); zeige('spieltag'); if(r&&r.aufgefuellt) melde('Aufstellung war unvollständig, die beste Elf in deiner Formation hat gespielt.'); return; }
+  if(akt==='vogel'){ vogelSetzen(!vogelAn); uhrStop(); uhrStart(); return; }
   if(akt==='uhrStart'){ uhrStart(); return; }
   if(akt==='uhrPause'){ uhrStop(); speichern(); render(); window.scrollTo(0,0); return; }
   if(akt==='naechster' || akt==='bisEnde'){
