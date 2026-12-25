@@ -36,6 +36,7 @@ function taktikSeite(){
   ${pr.ok?'':`<div class="karte warn"><p>Deine Aufstellung ist unvollständig (${pr.anzahl}/11${pr.torwart?'':', im Tor fehlt ein Torwart'}). Der Vergleich rechnet nur mit den aufgestellten Spielern.</p><button class="knopf voll" data-nav="elf">Zur Aufstellung</button></div>`}
   ${geheim?`<div class="karte warn">Direktes Duell mit ${esc(managerName(S,managerIdx(S,r.gid)))}. Die Taktik bleibt geheim: Zu sehen ist die beste Elf in der zuletzt gewählten Formation, gerechnet wird mit neutraler Taktik.</div>`:''}
   <div class="taktikraster"><div class="karte">
+    ${geheim?'':`<p class="leise">Voraussichtliche Aufstellung und Taktik von ${name}, ${stabVon(S).scout?'vermutet vom Scout':'nach der üblichen Spielweise'}. Beim Anpfiff siehst du, ob es stimmt.</p>`}
     <div class="duellkopf">${wappen(r.g)}<b>${name}</b><span class="leise">${r.formation}${geheim?'':', '+AUSRICHTUNG[r.ausG]}</span></div>
     ${duellFeld(r, T, aus, rollenVon(S,v))}
     <div class="duellkopf">${wappen(v)}<b>${esc(kurzname(v, S.vereine))}</b><span class="leise">${pr.formation}, ${AUSRICHTUNG[aus]}</span></div>

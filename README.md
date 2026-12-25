@@ -14,6 +14,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
 | `js/optik.js` | Wappen, Trikots und Symbole als SVG, Farben je Verein (`VEREINSFARBEN`) |
 | `js/ui-fans.js` | Seite „Fans“ und die Fankarten im Büro |
+| `js/ui-woche.js` | Ablauf der Trainingswoche Tag für Tag |
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
 | `js/spielfeld.js` | Versuch: laufendes Spiel aus der Vogelperspektive, reine Anzeige. Wie man es ausbaut, steht am Dateianfang |
 | `js/ui.js` | Speichern, alle Seiten, Bedienung |
@@ -41,10 +42,20 @@ Was einem Manager gehört (`MANAGER_FELDER` in `js/engine.js`), liegt für den a
 Im Spiel und bei der Abrechnung kann ein anderer Manager aktiv sein als der des betroffenen Vereins. Dort `istMensch`, `feldVon` und `nachrichtAn` mit der Vereins-ID verwenden, nicht `S.eigen`.
 Ablauf je Spieltag: alle Büros (`zugBeenden`), dann die eigenen Spiele nacheinander aus `S.schlange` (`weitergeben`), nach dem letzten `tagAbschliessen`. `S.uebergabe` und `S.nachspiel` steuern die geführten Seiten dazwischen.
 
+## Trainingswoche
+
+`wochenTag` rechnet genau einen Tag (Training, Ereignisse) und hängt ihn an `S.woche.tage`, `wocheSpielen` rechnet den Rest ohne Halt. Nach jedem Tag wird gespeichert, die Woche lässt sich also jederzeit unterbrechen und die restlichen Tage lassen sich umplanen.
+Neue Ereignisse gehören in `wochenTag` (`melden(typ, text, spieler)`), Symbol und Knopf je `typ` in `EREIGNIS` in `js/ui-woche.js`. Das Tempo steht in `BALANCE.wochenTempo`.
+
 ## Positionen
 
 Gelernte Positionen: TW, LV, IV, RV, DM, LM, RM, OM, ST, dazu bis zu zwei Nebenpositionen (`np`). LA und RA gibt es nur als Plätze in Formationen, dort spielen LM und RM ohne Verlust.
 Formationen, Verwandtschaft der Positionen und Abzüge stehen in `js/balance.js`. Jeder Verein speichert `formation`, `elf` und `rolle` (Spieler-ID → Platz), ein laufendes Spiel `L.rolle` je Seite.
+
+## Matchplan und Scout
+
+Computergegner weichen manchmal von ihrer üblichen Spielweise ab (`matchplan`), Werte in `BALANCE.gegnerPlan`. Der Plan kommt aus festem Zufall je Verein und Spieltag und steht deshalb nicht im Spielstand.
+`gegnerBericht` rechnet nur mit der Vermutung des Scouts (`vermuteterPlan`), wie oft sie stimmt, steht in `BALANCE.stab`. Beim Anpfiff liegt sie in `L.vermutet`, `vermutungPruefen` vergleicht sie mit der Wirklichkeit.
 
 ## Fanarbeit
 

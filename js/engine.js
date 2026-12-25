@@ -287,13 +287,13 @@ function zuordnen(ps, plaetze, wert){
   return rolle;
 }
 // Beste Elf mit Plätzen, ohne etwas zu verändern
-function besteAufstellung(S, vid, formation, ki){
+function besteAufstellung(S, vid, formation, ki, ohne){
   const plaetze = FORMATIONEN[formation] || FORMATIONEN['4-4-2'];
-  const rolle = zuordnen(spielerVon(S,vid).filter(p=>!fehltHeute(p)), plaetze, p => heute(p) + (ki ? Math.min(p.stamm,8)*0.4 : 0));
+  const rolle = zuordnen(spielerVon(S,vid).filter(p=>!fehltHeute(p) && p.id!==ohne), plaetze, p => heute(p) + (ki ? Math.min(p.stamm,8)*0.4 : 0));
   return {elf:Object.keys(rolle).sort((a,b)=>ORD[rolle[a]]-ORD[rolle[b]]), rolle};
 }
 const besteElf = (S, vid, formation, ki) => besteAufstellung(S, vid, formation, ki).elf;
-function aufstellen(S, v, formation, ki){ v.formation = FORMATIONEN[formation] ? formation : '4-4-2'; Object.assign(v, besteAufstellung(S, v.id, v.formation, ki)); }
+function aufstellen(S, v, formation, ki, ohne){ v.formation = FORMATIONEN[formation] ? formation : '4-4-2'; Object.assign(v, besteAufstellung(S, v.id, v.formation, ki, ohne)); }
 // Plätze einer Vereinself: Vergebene Plätze bleiben, neue Spieler bekommen den besten freien
 function rollenVon(S, v, m){
   m = m || spielerMap(S);
@@ -372,6 +372,41 @@ function torschuetze(elf, rolle, md){
   return elf[elf.length-1];
 }
 
+// ----- Matchplan der Computergegner -----
+// Fester Zufall je Verein und Spieltag: Bericht und Spiel kommen unabhängig voneinander zum selben Plan, ohne ihn im Spielstand zu verraten
+function planZufall(S, vid, k){
+  const i = S.spiele.findIndex(sp=>sp.t===S.spieltag && (sp.h===vid || sp.g===vid));
+  let x = Math.imul(i+1, 2654435761) ^ Math.imul(S.saison, 40503) ^ Math.imul(+vid.slice(1), 97561) ^ Math.imul(k+1, 668265263);
+  x = Math.imul(x ^ (x>>>15), 2246822519); x = Math.imul(x ^ (x>>>13), 3266489917);
+  return ((x ^ (x>>>16))>>>0) / 4294967296;
+}
+const ueblicherPlan = v => ({formation:v.stil.formation, ausrichtung:v.stil.ausrichtung, tk:v.stil.tk, ohne:null});
+// Ein anderer Plan als üblich. n trennt den wirklichen Plan (0) vom Irrtum des Scouts (20)
+function andererPlan(S, v, n){
+  const g = BALANCE.gegnerPlan, z = k => planZufall(S, v.id, n+k), aus = (liste, k) => liste[Math.floor(z(k)*liste.length)];
+  const plan = ueblicherPlan(v), T = plan.tk = {...tkVon(v.stil.tk)}, m = spielerMap(S);
+  const kraft = f => { const a = besteAufstellung(S, v.id, f, true); return a.elf.reduce((s,id)=>s+heute(m[id])*eignung(m[id],a.rolle[id]),0); };
+  if(z(1)<g.formation){ const soll = kraft(plan.formation)*g.formationMin, wahlen = Object.keys(FORMATIONEN).filter(f=>f!==plan.formation && kraft(f)>=soll); if(wahlen.length) plan.formation = aus(wahlen, 2); }
+  if(z(5)<g.pressing) T.pr = aus([-1,0,1].filter(x=>x!==+T.pr), 6);
+  if(z(7)<g.haltung) plan.ausrichtung += z(8)<0.5 ? -1 : 1;
+  if(z(3)<g.spielweise || (plan.formation===v.stil.formation && +T.pr===+tkVon(v.stil.tk).pr && plan.ausrichtung===v.stil.ausrichtung)) T.sw = aus(Object.keys(TAKTIK.sw).filter(x=>x!==T.sw), 4);
+  return plan;
+}
+// So spielt der Computergegner an diesem Spieltag wirklich
+function matchplan(S, v){
+  const g = BALANCE.gegnerPlan, z = k => planZufall(S, v.id, k), plan = z(0)<g.anders ? andererPlan(S, v, 0) : ueblicherPlan(v);
+  if(z(10)<g.schont){ const feld = besteAufstellung(S, v.id, plan.formation, true), id = feld.elf.filter(x=>feld.rolle[x]!=='TW'); plan.ohne = id[Math.floor(z(11)*id.length)] || null; }
+  return plan;
+}
+// Was der Scout vermutet. Ohne Scout bleibt nur das, was der Gegner sonst spielt
+function vermuteterPlan(S, v){
+  const st = stabVon(S).scout, b = BALANCE.stab, z = k => planZufall(S, v.id, k);
+  const echt = matchplan(S, v), plan = z(0)<BALANCE.gegnerPlan.anders ? (z(12)<b.erkennt[st] ? echt : ueblicherPlan(v)) : z(13)<b.fehlalarm[st] ? andererPlan(S, v, 20) : ueblicherPlan(v);
+  return {...plan, ohne: echt.ohne && z(14)<b.erkennt[st] ? echt.ohne : null};
+}
+// Trefferquote des Scouts für den Matchplan, in Prozent
+const scoutQuote = st => { const a = BALANCE.gegnerPlan.anders; return Math.round((a*BALANCE.stab.erkennt[st] + (1-a)*(1-BALANCE.stab.fehlalarm[st]))*100); };
+
 // KI-Ausrichtung: Grundhaltung nach Kräfteverhältnis und Stil, ab der 60. Minute Reaktion auf den Spielstand
 function kiAusrichtung(eigen, gegner, minute, vorsprung, stil){
   const d = (eigen.A+eigen.D) - (gegner.A+gegner.D);
@@ -390,8 +425,10 @@ function spielStart(S, sp, mitTicker){
     elf:[vH.elf.slice(), vG.elf.slice()], aus:[0,0], wechsel:[0,0], gespielt:[vH.elf.slice(), vG.elf.slice()], rolle:[vH,vG].map(v=>({...rollenVon(S,v)})),
     ticker: mitTicker ? [[0,'info','Anpfiff']] : null, st: mitTicker ? {bb:[0,0], sch:[0,0]} : null};
   const m = spielerMap(S), W = [werteVonIds(S,L.elf[0],m,L.rolle[0]), werteVonIds(S,L.elf[1],m,L.rolle[1])];
-  [vH,vG].forEach((v,s)=>{ L.aus[s] = istMensch(S,v.id) ? taktikVon(v).ausrichtung : kiAusrichtung(W[s],W[1-s],0,0,v.stil); });
-  L.tk = [vH,vG].map((v,s)=>{ const t = tkVon(istMensch(S,v.id) ? taktikVon(v) : v.stil.tk); if(t.md && !L.elf[1-s].includes(t.md)) t.md = null; return t; });
+  const plan = [vH,vG].map(v=> istMensch(S,v.id) ? null : matchplan(S, v));
+  L.haltung = plan.map(p=> p ? p.ausrichtung : 0);
+  [vH,vG].forEach((v,s)=>{ L.aus[s] = istMensch(S,v.id) ? taktikVon(v).ausrichtung : kiAusrichtung(W[s],W[1-s],0,0,plan[s]); });
+  L.tk = [vH,vG].map((v,s)=>{ const t = tkVon(plan[s] ? plan[s].tk : taktikVon(v)); if(t.md && !L.elf[1-s].includes(t.md)) t.md = null; return t; });
   return L;
 }
 
@@ -443,7 +480,7 @@ function phase(S, sp, L, bis){
     const vor = s ? sp.tg-sp.th : sp.th-sp.tg;
     if(von>=60) kiWechsel(S, sp, L, s, von, m, vor);
     const W = [werteVonIds(S,L.elf[0],m,L.rolle[0]), werteVonIds(S,L.elf[1],m,L.rolle[1])];
-    const a = kiAusrichtung(W[s], W[1-s], von, vor, vs[s].stil);
+    const a = kiAusrichtung(W[s], W[1-s], von, vor, L.haltung ? {ausrichtung:L.haltung[s]} : vs[s].stil);
     if(a!==L.aus[s]){ L.aus[s] = a; sp.taktik.push([von,s,a]); if(L.ticker) L.ticker.push([von,'taktik',s,a]); }
     if(von>=75 && vor<0 && L.tk[s].pr!=1){ L.tk[s].pr = 1; L.tk[s].ei = 1; if(L.ticker) L.ticker.push([von,'tk',s,'presst jetzt hoch und erhöht den Einsatz']); }
     else if(von>=75 && vor>0 && L.tk[s].pr!=-1){ L.tk[s].pr = -1; if(L.ticker) L.ticker.push([von,'tk',s,'zieht sich zurück und verteidigt den Vorsprung']); }
@@ -623,31 +660,72 @@ function aufAbwertung(S, titel){
     S.bericht = {titel, liste:liste.map(x=>x.slice(0,3)), neu:true, gezeigt:0}; });
 }
 
-// Trainingswoche des eigenen Vereins: fünf Einheiten, Wirkung vor dem Spieltag
-function trainingAnwenden(S){
-  const T = S.training || (S.training = {plan:['erholung','spielform','athletik','spezial','erholung'], sf:'tempo'}), b = BALANCE.training, t = S.spieltag;
-  const st = stabVon(S).training, tf = 1 + BALANCE.stab.trainerBonus*st;
-  if(st && S.stab.auto){ const v = planVorschlag(S); T.plan = v.plan; T.sf = v.sf; S.nachrichten.push({t, text:`${STAB.training.namen[st-1]} hat die Woche geplant: ${v.plan.map(e=>EINHEIT[e]).join(', ')}.`}); }
-  const z = {}; T.plan.forEach(e=>z[e]=(z[e]||0)+1);
-  const kader = spielerVon(S,S.eigen), elf = vereinVon(S,S.eigen).elf, auf = [], verl = [];
-  let fr = 0; for(const e in z) fr += (b[e]||0)*z[e];
+// ----- Trainingswoche des aktiven Managers: Montag bis Freitag, jeder Tag wird einzeln gerechnet -----
+// S.woche = {t, wurf, tage:[{e: Einheit, text, fr: Frische der Elf, ev:[{typ, text, pid}]}]}. Spielstände bis Version 13 haben stattdessen
+// {t, texte}, dort war die Woche immer schon ganz gelaufen.
+const wocheDa = S => !!S.woche && S.woche.t===S.spieltag;
+const wocheFertig = S => wocheDa(S) && (!S.woche.tage || S.woche.tage.length>=5);
+const wocheLaeuft = S => wocheDa(S) && !wocheFertig(S);
+const wochenTexte = S => !wocheDa(S) ? [] : S.woche.tage ? S.woche.tage.flatMap((x,i)=>x.ev.map(e=>({i, text:e.text}))) : S.woche.texte.map(text=>({text}));
+// Plan mit den Einheiten, die an den gelaufenen Tagen wirklich dran waren
+const planJetzt = S => S.training.plan.map((e,i)=> wocheLaeuft(S) && S.woche.tage[i] ? S.woche.tage[i].e : e);
+const trainingVon = S => S.training || (S.training = {plan:['erholung','spielform','athletik','spezial','erholung'], sf:'tempo'});
+function wocheBeginnen(S){
+  const T = trainingVon(S), st = stabVon(S).training, ev = [];
+  S.gespraeche = 0; S.tw = {sp:0, at:0};
+  if(st && S.stab.auto){ const v = planVorschlag(S); T.plan = v.plan; T.sf = v.sf; ev.push({typ:'stab', text:`${STAB.training.namen[st-1]} hat die Woche geplant: ${v.plan.map(e=>EINHEIT[e]).join(', ')}.`}); }
+  spielerVon(S,S.eigen).forEach(p=>{ if(p.verl>0) p.frische = Math.min(100, p.frische + BALANCE.training.erholung); });
+  // An welchem Tag etwas passieren kann, steht am Montag fest, ob es passiert, entscheidet sich am Tag selbst
+  S.woche = {t:S.spieltag, wurf:{post:ganz(1,3), krank:ganz(0,4), knoechel:ganz(0,4), glanz:ganz(0,4), spaet:ganz(0,4), wunsch:ganz(1,4)}, tage:[]};
+  return ev;
+}
+function trainingstag(S, e, melden){
+  const T = S.training, b = BALANCE.training, st = stabVon(S).training, tf = 1 + BALANCE.stab.trainerBonus*st;
+  const kader = spielerVon(S,S.eigen), elf = vereinVon(S,S.eigen).elf, nm = p => `${p.vorname} ${p.name}`;
+  if(e==='spielform') S.tw.sp++;
+  if(e==='athletik') S.tw.at++;
   kader.forEach(p=>{
-    if(p.verl>0){ p.frische = Math.min(100, p.frische + b.erholung); return; }
-    p.frische = begrenzt(Math.round(p.frische + fr), 0, 100);
-    if(z.spielform && elf.includes(p.id)) p.stamm = Math.min(10, p.stamm + b.stamm*z.spielform);
-    if(z.athletik){ p.tp = (p.tp||0) + z.athletik*(0.15 + p.talent*0.05)*tf;
-      if(Math.random() < b.verletzung*z.athletik*(1-BALANCE.stab.trainerSchutz*st)){ p.verl = gewichtet([[1,70],[2,25],[3,5]]); verl.push(p); } }
-    if(z.frei && p.moral<3 && Math.random() < 0.12*z.frei) p.moral++;
-    if(z.spezial && SF[T.sf][1].includes(GRUPPE[p.pos])){
-      const st = sfStufe(p,T.sf); if(st>=3) return;
-      p.sfp = p.sfp || {}; p.sfp[T.sf] = (p.sfp[T.sf]||0) + z.spezial*(0.5 + p.talent*0.25)*(p.charakter==='Ehrgeizig'?1.3:1)*(p.alter>=31?0.6:1)*tf;
-      if(p.sfp[T.sf] >= BALANCE.spezial.schwelle*(st+1)){ p.sfp[T.sf] = 0; p.sf = p.sf||{}; p.sf[T.sf] = st+1; auf.push(p); }
+    if(p.verl>0) return;
+    p.frische = begrenzt(Math.round(p.frische + (b[e]||0)), 0, 100);
+    if(e==='spielform' && elf.includes(p.id)) p.stamm = Math.min(10, p.stamm + b.stamm);
+    if(e==='athletik'){ p.tp = (p.tp||0) + (0.15 + p.talent*0.05)*tf;
+      if(Math.random() < b.verletzung*(1-BALANCE.stab.trainerSchutz*st)){ p.verl = gewichtet([[1,70],[2,25],[3,5]]);
+        melden('verletzt', `${nm(p)} hat sich bei der Athletik leicht verletzt und fällt ${p.verl===1?'ein Spiel':p.verl+' Spiele'} aus.`, p); } }
+    if(e==='frei' && p.moral<3 && Math.random() < 0.12) p.moral++;
+    if(e==='spezial' && SF[T.sf][1].includes(GRUPPE[p.pos])){
+      const stufe = sfStufe(p,T.sf); if(stufe>=3) return;
+      p.sfp = p.sfp || {}; p.sfp[T.sf] = (p.sfp[T.sf]||0) + (0.5 + p.talent*0.25)*(p.charakter==='Ehrgeizig'?1.3:1)*(p.alter>=31?0.6:1)*tf;
+      if(p.sfp[T.sf] >= BALANCE.spezial.schwelle*(stufe+1)){ p.sfp[T.sf] = 0; p.sf = p.sf||{}; p.sf[T.sf] = stufe+1; melden('plus', `${nm(p)} verbessert ${SF[T.sf][0]} auf Stufe ${p.sf[T.sf]}.`, p); }
     }
   });
-  auf.forEach(p=> S.nachrichten.push({t, text:`Training: ${p.vorname} ${p.name} verbessert ${SF[T.sf][0]} auf Stufe ${p.sf[T.sf]}.`}));
-  verl.forEach(p=> S.nachrichten.push({t, text:`Training: ${p.vorname} ${p.name} hat sich bei der Athletik leicht verletzt und fällt ${p.verl===1?'ein Spiel':p.verl+' Spiele'} aus.`}));
-  S.gespraeche = 0;
-  S.tw = {sp: z.spielform||0, at: z.athletik||0};
+}
+// Rechnet den nächsten Tag der Woche; gibt ihn zurück oder null, wenn die Woche vorbei ist
+function wochenTag(S){
+  if(S.spieltag>SPIELTAGE || S.live || wocheFertig(S)) return null;
+  const start = wocheDa(S) ? [] : wocheBeginnen(S), W = S.woche, i = W.tage.length, e = S.training.plan[i], v = vereinVon(S,S.eigen), ev = start.slice();
+  start.forEach(x=> S.nachrichten.push({t:S.spieltag, text:x.text}));
+  const melden = (typ, text, p) => { ev.push({typ, text, pid:p && p.id}); S.nachrichten.push({t:S.spieltag, text}); };
+  const fangen = (typ, f) => { const n = S.nachrichten.length; f(); S.nachrichten.slice(n).forEach(x=>ev.push({typ, text:x.text})); };
+  if(i===0){
+    if(BALANCE.transferFenster.some(([a])=>a===S.spieltag)) melden('markt', 'Das Transferfenster ist jetzt offen.');
+    else if(BALANCE.transferFenster.some(([,c])=>c===S.spieltag)) melden('markt', 'Letzte Woche im Transferfenster. Nach dem Spieltag schließt es.');
+    fangen('fans', ()=>fansWochenstart(S, v));
+  }
+  if(i===W.wurf.post) fangen('post', ()=>fanpostWuerfeln(S, v));
+  trainingstag(S, e, melden);
+  const kader = spielerVon(S,S.eigen).filter(p=>!fehltHeute(p)), nm = p => `${p.vorname} ${p.name}`;
+  const zufallsfall = (k, chance, wer, f, training) => { if(i!==W.wurf[k]) return;
+    if(training && e==='frei'){ if(i<4) W.wurf[k]++; return; } // am freien Tag trainiert niemand, dann vielleicht morgen
+    if(Math.random()<chance && wer.length) f(wahl(wer)); };
+  zufallsfall('krank', 0.15, kader, p=>{ p.frische = Math.max(0, p.frische-15); melden('krank', `${nm(p)} ist erkältet und angeschlagen (Frische ${Math.round(p.frische)}).`, p); });
+  zufallsfall('knoechel', 0.06, kader, p=>{ p.verl = 1; melden('verletzt', `${nm(p)} hat sich beim Freizeitkick am Knöchel verletzt und fällt für das Spiel aus.`, p); });
+  zufallsfall('glanz', 0.12, kader.filter(p=>p.form<3), p=>{ p.form++; melden('plus', `${nm(p)} glänzt im Training (Form ${vz(p.form)}).`, p); }, true);
+  zufallsfall('spaet', 0.08, kader.filter(p=>['Launisch','Egoist'].includes(p.charakter) && p.form>-3), p=>{ p.form--; melden('minus', `${nm(p)} kommt zu spät zum Training und wirkt lustlos (Form ${vz(p.form)}).`, p); }, true);
+  if((S.gespraeche||0)<BALANCE.gespraeche) zufallsfall('wunsch', BALANCE.gespraechswunsch, kader.filter(p=>p.moral<=-2), p=> melden('gespraech', `${nm(p)} ist ${MORAL[p.moral]} und möchte mit dir reden.`, p));
+  const m = spielerMap(S), elf = v.elf.map(id=>m[id]).filter(Boolean);
+  const tag = {e, text:wahl(TRAININGSTEXT[e]), fr:Math.round(elf.reduce((a,p)=>a+p.frische,0)/Math.max(1,elf.length)), ev};
+  W.tage.push(tag);
+  return tag;
 }
 // ----- Assistenten -----
 // Trainingsassistent: Wochenplan nach Frische, Eingespieltheit, Stimmung und Spezialfähigkeiten (je Stufe gründlicher)
@@ -720,32 +798,20 @@ function versprechenPruefen(S, gespielt){
 }
 
 // Spieltag: alle fremden Spiele sofort, das eigene Spiel als Liveticker
-// Erster Start: die Trainingswoche läuft, danach hält das Spiel vor dem Anpfiff an (nur einmal je Spieltag)
-function wocheSpielen(S){
-  if(S.spieltag>SPIELTAGE || S.live || (S.woche && S.woche.t===S.spieltag)) return S.woche;
-  const t = S.spieltag, vorher = S.nachrichten.length;
-  trainingAnwenden(S);
-  fansWoche(S, vereinVon(S,S.eigen));
-  const texte = S.nachrichten.slice(vorher).map(n=>n.text), kader = spielerVon(S,S.eigen).filter(p=>!fehltHeute(p)), nm = p => `${p.vorname} ${p.name}`;
-  const ev = (chance, wer, f) => { if(Math.random()<chance && wer.length){ const p = wahl(wer), x = f(p); if(x){ texte.push(x); S.nachrichten.push({t, text:x}); } } };
-  ev(0.15, kader, p=>{ p.frische = Math.max(0, p.frische-15); return `${nm(p)} ist erkältet und angeschlagen (Frische ${Math.round(p.frische)}).`; });
-  ev(0.06, kader, p=>{ p.verl = 1; return `${nm(p)} hat sich beim Freizeitkick am Knöchel verletzt und fällt für das Spiel aus.`; });
-  ev(0.12, kader.filter(p=>p.form<3), p=>{ p.form++; return `${nm(p)} glänzt im Training (Form ${vz(p.form)}).`; });
-  ev(0.08, kader.filter(p=>['Launisch','Egoist'].includes(p.charakter) && p.form>-3), p=>{ p.form--; return `${nm(p)} kommt zu spät zum Training und wirkt lustlos (Form ${vz(p.form)}).`; });
-  S.woche = {t, texte};
-  return S.woche;
-}
+// Den Rest der Trainingswoche ohne Halt durchrechnen (nur einmal je Spieltag)
+function wocheSpielen(S){ while(wochenTag(S)); return S.woche; }
 function spieltagStarten(S){
   if(S.spieltag>SPIELTAGE || amSpieltag(S)) return null;
   const t = S.spieltag; let aufgefuellt = false;
   jederManager(S, (m,i)=>{ if(elfFertigstellen(S) && i===S.aktiv) aufgefuellt = true; });
-  S.vereine.forEach(v=>{ if(!istMensch(S,v.id)) aufstellen(S, v, v.stil.formation, true); });
+  const vermutet = {}; jederManager(S, m=>{ vermutet[m.verein] = vermutung(S); }); // vor dem Anpfiff festhalten, wovon jeder ausging
+  S.vereine.forEach(v=>{ if(!istMensch(S,v.id)) { const plan = matchplan(S, v); aufstellen(S, v, plan.formation, true, plan.ohne); } });
   // Wer heute fehlt, sitzt diesen Spieltag ab
   S.spieler.forEach(p=>{ if(fehltHeute(p)){ p.fehlt = S.saison*100+t; if(p.sperre>0) p.sperre--; if(p.verl>0) p.verl--; } });
   const reihe = reihenfolge(S).reverse(), schlange = [];
   [S.aktiv, ...reihe.filter(i=>i!==S.aktiv)].forEach(k=>{ // eigene Spiele als Liveticker, eins nach dem anderen
     const vid = S.manager[k].verein, i = S.spiele.findIndex(sp=>sp.t===t && (sp.h===vid || sp.g===vid));
-    if(!schlange.some(x=>x.i===i)) schlange.push({i, L:spielStart(S, S.spiele[i], true), ohne:managerImSpiel(S, S.spiele[i]).every(j=>S.manager[j].ohne)}); });
+    if(!schlange.some(x=>x.i===i)) schlange.push({i, L:Object.assign(spielStart(S, S.spiele[i], true), {vermutet:vermutet[vid]}), ohne:managerImSpiel(S, S.spiele[i]).every(j=>S.manager[j].ohne)}); });
   S.schlange = schlange.filter(x=>x.ohne).concat(schlange.filter(x=>!x.ohne));
   S.manager.forEach(m=>{ delete m.ohne; });
   S.spiele.forEach((sp,i)=>{ if(sp.t===t && !schlange.some(x=>x.i===i)) spielBerechnen(S, sp); });
@@ -866,17 +932,32 @@ function kaderRang(S, vid){
   return w.findIndex(x=>x[0]===vid)+1;
 }
 
+// Kern des Berichts für den Vergleich beim Anpfiff. Bei einem Mitspieler gibt es keine Vermutung
+function vermutung(S){
+  const r = gegnerBericht(S); if(!r || r.mensch) return null;
+  return {formation:r.plan.formation, sw:r.tk.sw, pr:+r.tk.pr, aus:r.ausG, elf:r.G.elf.map(p=>p.id)};
+}
+// Vergleich von Vermutung und Wirklichkeit für den aktiven Manager; Stand beim Anpfiff
+function vermutungPruefen(S){
+  const L = S.live && S.live.L, e = L && L.vermutet; if(!e) return null;
+  const s = 1-liveSeite_(S), sp = liveSpiel(S), v = vereinVon(S, s ? sp.g : sp.h);
+  L.anpfiff = L.anpfiff || {formation:v.formation, sw:L.tk[s].sw, pr:+L.tk[s].pr, aus:L.aus[s], elf:L.elf[s].slice(), rolle:{...L.rolle[s]}};
+  const w = L.anpfiff, punkte = ['formation','sw','pr','aus'].map(k=>({k, erwartet:e[k], echt:w[k], ok:e[k]===w[k]}));
+  return {v, w, punkte, falsch:punkte.filter(x=>!x.ok).length, fehlt:e.elf.filter(id=>!w.elf.includes(id)), neu:w.elf.filter(id=>!e.elf.includes(id))};
+}
+
 // Gegnerbericht: voraussichtliche Elf, Werte, letzte Spiele, Prognose
 function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart beim Durchprobieren Rechenzeit
   const sp = S.spiele.find(s=>s.t===S.spieltag && (s.h===S.eigen||s.g===S.eigen));
   if(!sp) return null;
   const heim = sp.h===S.eigen, gid = heim ? sp.g : sp.h, g = vereinVon(S,gid), ich = vereinVon(S,S.eigen);
   const mensch = istMensch(S,gid); // Taktik eines Mitspielers verrät der Bericht nicht: beste Elf in seiner Formation, alles andere neutral
-  const auf = vorab ? {elf:vorab.elf.map(p=>p.id), rolle:vorab.rolle} : besteAufstellung(S, gid, mensch ? g.formation : g.stil.formation, true), gElf = auf.elf, m = spielerMap(S), meine = rollenVon(S, ich, m);
-  const tI = tkVon(taktikVon(ich)), tGg = tkVon(mensch ? null : g.stil.tk); if(tI.md && !gElf.includes(tI.md)) tI.md = null;
+  const plan = vorab ? vorab.plan : mensch ? {formation:g.formation} : vermuteterPlan(S, g); // nur eine Vermutung, der Gegner kann anders spielen
+  const auf = vorab ? {elf:vorab.elf.map(p=>p.id), rolle:vorab.rolle} : besteAufstellung(S, gid, plan.formation, true, plan.ohne), gElf = auf.elf, m = spielerMap(S), meine = rollenVon(S, ich, m);
+  const tI = tkVon(taktikVon(ich)), tGg = tkVon(plan.tk); if(tI.md && !gElf.includes(tI.md)) tI.md = null;
   const W = werteVonIds(S, ich.elf, m, meine), G = werteVonIds(S, gElf, m, auf.rolle, null, tI.md), b = BALANCE;
   let [iA,iD] = b.ausrichtung[taktikVon(ich).ausrichtung];
-  const ga = mensch ? 0 : kiAusrichtung(G, W, 0, 0, g.stil), [gA,gD] = b.ausrichtung[ga];
+  const ga = mensch ? 0 : kiAusrichtung(G, W, 0, 0, plan), [gA,gD] = b.ausrichtung[ga];
   const wI = taktikWirkung(tI, tGg, W.eing.abwehr.wert, abwehrZahl(G.elf, auf.rolle), ga, W.sf, G.sf), wG = taktikWirkung(tGg, tI, G.eing.abwehr.wert, abwehrZahl(W.elf, meine), taktikVon(ich).ausrichtung, G.sf, W.sf);
   wI.a *= 1 + b.spezial.freistoss*W.sf.freistoss; wG.a *= 1 + b.spezial.freistoss*G.sf.freistoss;
   const k = b.schwierigkeit[S.stufe||'mittel']||1, kG = mensch ? b.schwierigkeit[feldVon(S,gid,'stufe')||'mittel']||1 : 1;
@@ -890,7 +971,7 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
   const letzte = S.spiele.filter(x=>x.th!==null && x.t<S.spieltag && (x.h===gid||x.g===gid)).slice(-5)
     .map(x=>{ const d = x.h===gid ? x.th-x.tg : x.tg-x.th; return {e:d>0?'S':d<0?'N':'U', erg: x.h===gid?`${x.th}:${x.tg}`:`${x.tg}:${x.th}`, geg: x.h===gid?x.g:x.h}; });
   const schluessel = G.elf.slice().sort((a,c)=>heute(c)-heute(a)).slice(0,4);
-  return {sp, heim, g, gid, mensch, tk:tGg, W:{A:W.A*iA, D:W.D*iD, eing:W.eing, elf:W.elf, sf:W.sf}, G:{A:G.A*gA2, D:G.D*gD2, eing:G.eing, elf:G.elf, sf:G.sf, rolle:auf.rolle},
+  return {sp, heim, g, gid, mensch, plan, tk:tGg, W:{A:W.A*iA, D:W.D*iD, eing:W.eing, elf:W.elf, sf:W.sf}, G:{A:G.A*gA2, D:G.D*gD2, eing:G.eing, elf:G.elf, sf:G.sf, rolle:auf.rolle, plan},
     ausG:ga, formation:formationVon(G.elf, auf.rolle), prognose:[s,u,nn], xIch, xGeg, letzte, schluessel};
 }
 
