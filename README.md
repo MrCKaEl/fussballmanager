@@ -12,9 +12,12 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/daten.js` | Vereine, Nationen, Namenspools, Charaktere, Reportertexte |
 | `js/engine.js` | Spiellogik ohne Oberfläche: Spielerzeugung, Spielberechnung, Training, Transfers, Finanzen |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
+| `js/pokal.js` | Pokal ohne Oberfläche: Klubs aus den unteren Ligen, Auslosung, Runden, Elfmeterschießen, Prämien |
 | `js/optik.js` | Wappen, Trikots und Symbole als SVG, Farben je Verein (`VEREINSFARBEN`) |
 | `js/bilder.js` | Spielerporträts, Stadionbild und die kurzen Szenen bei Toren und Karten |
-| `js/ui-fans.js` | Seite „Fans“ und die Fankarten im Büro |
+| `js/ui-buero.js` | Startseite „Büro“: Aufgaben, nächstes Spiel, Meldungen, Überblick |
+| `js/ui-fans.js` | Seite „Fans“ mit Fanpost und Fanshop |
+| `js/ui-pokal.js` | Seite „Pokal“, Kalendereinträge, Reihenfolge der Elfmeterschützen |
 | `js/ui-woche.js` | Ablauf der Trainingswoche Tag für Tag |
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
 | `js/spielfeld.js` | Versuch: laufendes Spiel aus der Vogelperspektive, reine Anzeige. Wie man es ausbaut, steht am Dateianfang |
@@ -43,10 +46,22 @@ Was einem Manager gehört (`MANAGER_FELDER` in `js/engine.js`), liegt für den a
 Im Spiel und bei der Abrechnung kann ein anderer Manager aktiv sein als der des betroffenen Vereins. Dort `istMensch`, `feldVon` und `nachrichtAn` mit der Vereins-ID verwenden, nicht `S.eigen`.
 Ablauf je Spieltag: alle Büros (`zugBeenden`), dann die eigenen Spiele nacheinander aus `S.schlange` (`weitergeben`), nach dem letzten `tagAbschliessen`. `S.uebergabe` und `S.nachspiel` steuern die geführten Seiten dazwischen.
 
+## Büro und Meldungen
+
+Das Büro hat feste Plätze: Was eine Entscheidung braucht, ist eine Zeile in `aufgaben()`, was nur passiert ist, eine Meldung, eine neue Seite bekommt eine Kachel in `BUERO_KACHELN` (alles in `js/ui-buero.js`). Eigene Karten im Büro bitte vermeiden.
+Meldungen schreibt `nachrichtAn(S, vereinsId, text, typ)`. `typ` bestimmt Symbol und Ziel beim Antippen (`MELDUNG`). Neu bleiben sie, bis die nächste Woche oder das nächste Spiel beginnt (`meldungenAblegen`), danach stehen sie eingeklappt unter „Ältere Meldungen“.
+
 ## Trainingswoche
 
 `wochenTag` rechnet genau einen Tag (Training, Ereignisse) und hängt ihn an `S.woche.tage`, `wocheSpielen` rechnet den Rest ohne Halt. Nach jedem Tag wird gespeichert, die Woche lässt sich also jederzeit unterbrechen und die restlichen Tage lassen sich umplanen.
 Neue Ereignisse gehören in `wochenTag` (`melden(typ, text, spieler)`), Symbol und Knopf je `typ` in `EREIGNIS` in `js/ui-woche.js`. Das Tempo steht in `BALANCE.wochenTempo`.
+
+## Pokal
+
+32 Klubs: die 18 der Liga und 14 aus unteren Ligen (`POKALKLUBS` in `js/daten.js`, jede Saison neu gezogen). Alles liegt in `S.pokal` (ab Format 11), auch die Spieler der kleinen Klubs. `vereinVon`, `spielerVon` und `spielerMap` finden sie, `S.vereine` und `S.spieler` enthalten nur die Liga.
+Ein Pokalspiel erkennt man an `sp.pk` (Runde ab 0, `istPokal`). `S.live` und `S.schlange` tragen dann `pk:1`, das Spiel dazu liefert `spielZu` oder `liveSpiel`, nie `S.spiele[i]`.
+Gespielt wird am Mittwoch vor den Spieltagen in `BALANCE.pokal.termine`, das Finale nach dem letzten Spieltag. Steht eine Runde mit eigenem Spiel an, ist `pokalDran(S)` wahr: Die Trainingswoche hält nach Dienstag, `spielVon` liefert das Pokalspiel, `spieltagStarten` startet die Pokalrunde, und nur Manager im Pokal sind an der Reihe. Danach läuft die Woche weiter. `S.spieltag` bleibt dabei gleich.
+Ob angepfiffen werden kann, sagt `wocheBereit`, wer gewonnen hat, `heimDiff` (mit Elfmeterschießen).
 
 ## Positionen
 

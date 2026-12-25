@@ -1,4 +1,4 @@
-// ================= Oberfläche der Fanarbeit: Seite „Fans“, Fanshop, Karten im Büro =================
+// ================= Oberfläche der Fanarbeit: Seite „Fans“ und Fanshop =================
 let fanTab = 'fans', shopMenge = {};
 const stk = x => x.toLocaleString('de-DE');
 const launeFarbe = x => x<35 ? 'N' : x<48 ? 'U' : 'S';
@@ -33,13 +33,13 @@ function aktionenKarte(){
     <div class="liste">${ids.map(id=>{ const B = BALANCE.fans.aktion[id], k = aktionMuede(S,v,id) ? 0.5 : 1, sperre = aktionSperre(S,v,id);
       return `<button class="zeile" data-fanaktion="${id}" ${sperre?'disabled':''} style="grid-template-columns:minmax(0,1fr) auto"><span><b>${FANAKTION[id].name}</b><br><span class="info">${FANAKTION[id].text}<br>${wirkungText(B.wirkung,k)}${k<1?' <span class="U">(halbe Wirkung)</span>':''}</span></span><span class="st" style="font-size:20px">${B.kosten?tsdT(B.kosten):'0 €'}</span></button>`; }).join('')}</div></div>`;
 }
-function stimmungKarte(kurz){
+function stimmungKarte(){
   const v = vereinVon(S,S.eigen), f = fansVon(S,v), x = fanStimmung(f), lieb = lieblingVon(S,v);
-  const zeile = g => `<p style="margin:8px 0 0">${FANGRUPPE[g]} ${kurz?'':`<span class="leise">${FANGRUPPE_INFO[g]}</span>`}<b style="float:right">${Math.round(f[g])}</b></p><div class="balken ${launeFarbe(f[g])}"><i style="width:${f[g]}%"></i></div>`;
+  const zeile = g => `<p style="margin:8px 0 0">${FANGRUPPE[g]} <span class="leise">${FANGRUPPE_INFO[g]}</span><b style="float:right">${Math.round(f[g])}</b></p><div class="balken ${launeFarbe(f[g])}"><i style="width:${f[g]}%"></i></div>`;
   return `<div class="karte"><p class="leise">Stimmung der Fans</p><p class="zahl ${launeFarbe(x)}">${FANLAUNE(x)}</p>${Object.keys(FANGRUPPE).map(zeile).join('')}
-    ${kurz ? `<button class="knopf" data-nav="fans" style="margin-top:10px">Fanarbeit</button>` : `<p style="margin-top:12px">${stk(f.mitglieder)} Mitglieder · Heimvorteil durch die Kurve ${(h=>(h>=0?'+':'−')+Math.abs(h).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1}))(BALANCE.fans.heimKurve*(f.kurve-50)*2)} %</p>
+    <p style="margin-top:12px">${stk(f.mitglieder)} Mitglieder · Heimvorteil durch die Kurve ${(h=>(h>=0?'+':'−')+Math.abs(h).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1}))(BALANCE.fans.heimKurve*(f.kurve-50)*2)} %</p>
     ${lieb ? `<button class="zeile" data-sid="${lieb.id}" data-fanliebling="${lieb.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(lieb.pos)}<span><b>${esc(lieb.vorname)} ${esc(lieb.name)}</b><br><span class="info">Publikumsliebling · ${statText(lieb)}</span></span><span class="st">${sk(lieb.staerke)}</span></button><p class="leise">Ein Verkauf oder eine lange Zeit auf der Bank würde die Fans hart treffen.</p>`
-      : '<p class="leise">Noch kein Publikumsliebling. Nach fünf Einsätzen mit guten Noten und Toren kann einer daraus werden.</p>'}`}</div>`;
+      : '<p class="leise">Noch kein Publikumsliebling. Nach fünf Einsätzen mit guten Noten und Toren kann einer daraus werden.</p>'}</div>`;
 }
 function shopTeil(){
   const v = vereinVon(S,S.eigen), s = shopVon(S,v), st = shopStufe(S), A = BALANCE.fans.artikel, l = s.letzter, bilanz = S.buchungen.filter(b=>b.k==='Fanartikel').reduce((a,b)=>a+b.betrag,0);

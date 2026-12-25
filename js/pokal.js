@@ -57,7 +57,7 @@ function pokalAuslosen(S){
     const heim = sp.h===m.verein, geg = vereinVon(S, heim ? sp.g : sp.h), wer = `${geg.name}${geg.liga ? ` (${geg.liga})` : ''}`;
     pokalNachricht(S, m.verein, r===4 ? `Finale! Der Gegner heißt ${wer}, gespielt wird im Pokalstadion.` : `Auslosung ${POKALRUNDE[r]}: ${heim ? 'Heimspiel gegen' : 'auswärts bei'} ${wer}, Mittwoch vor dem ${sp.t}. Spieltag.`); });
 }
-function pokalNachricht(S, vid, text){ const n = feldVon(S, vid, 'nachrichten'); if(n) n.push({t:S.spieltag, text, pk:1}); }
+function pokalNachricht(S, vid, text){ const n = feldVon(S, vid, 'nachrichten'); if(n) n.push({t:S.spieltag, text, typ:'pokal', pk:1}); }
 
 // Nach jedem Spieltag: Ist jetzt eine Pokalrunde an der Reihe?
 function pokalPruefen(S){
@@ -66,7 +66,7 @@ function pokalPruefen(S){
   if(S.manager.some(m=>spielVon(S, m.verein))) return;
   const runde = pokalSpiele(S, P.runde);
   antreten(S, runde); runde.forEach(sp=>spielBerechnen(S, sp));
-  pokaltagAbschliessen(S);
+  pokaltagAbschliessen(S); delete P.zuletzt; // kein eigenes Spiel, also auch kein Bericht
 }
 function pokaltagAbschliessen(S){
   const P = S.pokal, r = P.runde, runde = pokalSpiele(S, r), b = BALANCE.pokal, dabei = new Set(runde.flatMap(sp=>[sp.h,sp.g]));
@@ -103,10 +103,10 @@ function pokalKasse(S, sp){
 function pokalAuslastung(S, sp){
   if(sp.neutral) return 1;
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g);
-  if(vH.liga) return zufall(0.88,1.05);
+  if(vH.liga) return zufall(0.98,1.1);
   return (0.4 + 0.3*vH.ansehen/100 + 0.2*vG.ansehen/100 + 0.08*sp.pk + zufall(-0.05,0.05)) * Math.pow(BALANCE.ticketpreis/eintrittVon(S,vH), BALANCE.preisElastizitaet) * fanAndrang(S,sp);
 }
-// Gegen einen Erstligisten wachsen Unterklassige über sich hinaus
+// Stellschraube für Sensationen: über 1 wachsen Unterklassige gegen Erstligisten über sich hinaus
 const pokalFaktor = (S, sp, s) => istPokal(sp) && pokalKlub(S, s ? sp.g : sp.h) && !pokalKlub(S, s ? sp.h : sp.g) ? BALANCE.pokal.kampfgeist : 1;
 
 // ----- Elfmeterschießen: ein Schuss je Schritt. L.es = {reihe:[Schützen Heim, Schützen Gast], n: Schüsse bisher, stand, erst: wer beginnt} -----
@@ -138,5 +138,5 @@ function pokalWeg(S, vid){
   const P = S.pokal; if(!P || !P.spiele.length) return '';
   if(P.sieger===vid) return 'Pokalsieger';
   const letzte = P.spiele.filter(sp=>sp.h===vid || sp.g===vid).pop();
-  return !letzte ? '' : letzte.th===null ? `im ${POKALRUNDE[letzte.pk]}` : `Aus ${letzte.pk===0 ? 'in der 1. Runde' : `im ${POKALRUNDE[letzte.pk]}`}`;
+  return !letzte ? '' : `${letzte.th===null ? '' : 'Aus '}${letzte.pk===0 ? 'in der 1. Runde' : `im ${POKALRUNDE[letzte.pk]}`}`;
 }

@@ -137,8 +137,8 @@ const BALANCE = {
     assistentVerkauf: 0.06, assistentEinkauf: 0.1}, // +6 % Verkäufe je Stufe, Stufe 3 kauft 10 % günstiger ein
   pokal: {
     termine: [4,10,20,28,35], // Runde 1 bis Halbfinale: Mittwoch vor diesem Spieltag, 35 heißt nach dem letzten Spieltag
-    klubs: {'2. Liga':[5,55,59], '3. Liga':[5,49,54], 'Regionalliga':[4,43,48]}, // Anzahl (zusammen 14) und Niveau von bis
-    kampfgeist: 1.03,     // Faktor auf Angriff und Abwehr eines Unterklassigen gegen einen Erstligisten
+    klubs: {'2. Liga':[5,54,58], '3. Liga':[5,48,52], 'Regionalliga':[4,42,46]}, // Anzahl (zusammen 14) und Niveau von bis
+    kampfgeist: 1,        // Faktor auf Angriff und Abwehr eines Unterklassigen gegen einen Erstligisten
     praemie: [100000,200000,400000,800000,1500000], siegpraemie: 1500000, // € je erreichter Runde, dazu für den Titel
     finalpreis: 30,       // € je Karte im Finale
     erholung: 6,          // Frische bis zum Wochenende, ein Pokalspiel kostet etwa 16
