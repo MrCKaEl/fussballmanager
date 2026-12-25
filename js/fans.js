@@ -76,7 +76,7 @@ function fansNachSpiel(S, sp, L){
 }
 function lieblingWert(p){
   const s = p.sn||[0,0,0]; if(s[0]<5) return -99;
-  return s[1]*(GRUPPE[p.pos]==='ST' ? 0.9 : 1.3) + s[0]*0.15 + (3.5-s[2]/2/s[0])*4 + p.talent*0.3 + (p.charakter==='Führungsspieler' ? 1.5 : p.charakter==='Egoist' ? -1 : 0);
+  return s[1]*(GRUPPE[p.pos]==='ST' ? 0.9 : 1.3) + s[0]*0.15 + (3.5-s[2]/2/s[0])*4 + p.talent*0.3 + (p.charakter==='Führungsspieler' ? 1.5 : p.charakter==='Egoist' ? -1 : 0) + (p.eigen ? 1.5 : 0); // Eigengewächse haben es leichter
 }
 function lieblingBestimmen(S, v){
   const f = fansVon(S,v), kader = spielerVon(S,v.id), alt = kader.find(p=>p.id===f.liebling);
