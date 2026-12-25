@@ -152,7 +152,7 @@ function render(){
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = NAV.map(([k,t])=>`<button data-nav="${k}" class="${(NAV_SEITE[ansicht]||'buero')===k?'an':''}">${symbol(k)}${t}</button>`).join('');
   const seiten = {buero, elf:elfSeite, taktik:taktikSeite, kader:kaderSeite, tabelle:tabellenSeite, plan:planSeite, geld:geldSeite, spieltag:spieltagSeite,
-    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, woche:wochenSeite};
+    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite};
   main.innerHTML = wochenRueckweg() + (seiten[ansicht]||buero)();
 }
 
@@ -551,7 +551,7 @@ function spieltagSeite(){
   }
   const b = S.bericht;
   return `<h2>${t}. Spieltag</h2>
-  <div class="tafel ${{S:'sieg',U:'remis',N:'nied'}[ausgang(meins)]}">${stadionbild(vereinVon(S,meins.h), Math.min(1, meins.z/vereinVon(S,meins.h).plaetze), monatVon(t))}<div class="paar"><div>${wp(meins.h,'gross-w')}<b>${vname(meins.h)}</b>${mensch(meins.h)}</div><div class="zahl">${meins.th}:${meins.tg}</div><div>${wp(meins.g,'gross-w')}<b>${vname(meins.g)}</b>${mensch(meins.g)}</div></div>
+  <div class="tafel ${{S:'sieg',U:'remis',N:'nied'}[ausgang(meins)]}">${stadionbild(vereinVon(S,meins.h), Math.min(1, meins.z/platzBeim(meins, vereinVon(S,meins.h))), monatVon(t))}<div class="paar"><div>${wp(meins.h,'gross-w')}<b>${vname(meins.h)}</b>${mensch(meins.h)}</div><div class="zahl">${meins.th}:${meins.tg}</div><div>${wp(meins.g,'gross-w')}<b>${vname(meins.g)}</b>${mensch(meins.g)}</div></div>
   <p class="leise" style="text-align:center">Schiedsrichter ${esc(schiriVon(S,meins).name)} · ${meins.z.toLocaleString('de-DE')} Zuschauer${meins.stat?` · Ballbesitz ${meins.stat[0]} : ${100-meins.stat[0]} % · Torschüsse ${meins.stat[1]} : ${meins.stat[2]}${meins.stat[3]!==undefined?` · xG ${xgText(meins.stat[3]/100)} : ${xgText(meins.stat[4]/100)}`:''}`:''}<br>${kulisseText(meins)}</p>
   </div><div class="karte" style="padding:6px 12px">${zeilen?`<table class="ticker">${zeilen}</table>`:'<p class="mitte">Keine Tore, keine Wechsel.</p>'}</div>
   ${meins.hm ? heatKarte(meins.h===S.eigen ? meins.hm : [meins.hm[1],meins.hm[0]], 'Wir', esc(vereinVon(S, meins.h===S.eigen ? meins.g : meins.h).kurz), 'des Spiels') : ''}
@@ -856,18 +856,18 @@ function geldSeite(){
   const preis = S.ticketpreis||BALANCE.ticketpreis;
   const sponsorTeil = S.sponsor ? `<p><b>${esc(S.sponsor.name)}</b>: ${euro(S.sponsor.fix)} je Spieltag${S.sponsor.sieg?`, dazu ${euro(S.sponsor.sieg)} je Sieg`:''}. Vertrag bis Saisonende.</p>`
     : `<p>Wähle einen Hauptsponsor für diese Saison. Mehr Festgeld ist sicher, mehr Siegprämie lohnt sich, wenn du oft gewinnst.</p><div class="karte liste">${(S.sponsorWahl||[]).map((o,i)=>`<button class="zeile" data-sponsor="${i}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(o.name)}</b><br><span class="info">${euro(o.fix)} je Spieltag${o.sieg?` + ${euro(o.sieg)} je Sieg`:''}</span></span><span class="st">${mio(o.fix*SPIELTAGE + o.sieg*12)}<small>bei 12 Siegen</small></span></button>`).join('')}</div>`;
-  const rahmen = kreditRahmen(S), offenK = kreditOffen(S), frei = rahmen - offenK, rate = (S.kredite||[]).reduce((a,k)=>a+Math.min(k.rate,k.rest),0);
+  const rahmen = kreditRahmen(S), offenK = kreditOffen(S), frei = rahmen - offenK, rate = (S.kredite||[]).filter(k=>!k.bau).reduce((a,k)=>a+Math.min(k.rate,k.rest),0);
   const kreditTeil = `<div class="karte"><h3 style="margin-top:0">Kredit</h3><p>${offenK?`Offen: <b>${mio(offenK)}</b>, Rate <b>${euro(rate)}</b> je Spieltag. `:''}Kreditrahmen ${mio(rahmen)}, frei ${mio(frei)}. Zinsen ${Math.round(BALANCE.kreditZins*100)} %, getilgt über ${SPIELTAGE} Spieltage.</p>
     <div class="reihe">${[500000,1000000,2000000].map(x=>`<button class="knopf" data-kredit="${x}" ${x>frei?'disabled':''}>${mio(x)} leihen</button>`).join('')}</div>
-    <p class="leise">Mehr Ansehen, größerer Rahmen. Die Raten belasten jeden Spieltag, auch in der nächsten Saison.</p></div>`;
+    <p class="leise">Mehr Ansehen, größerer Rahmen. Die Raten belasten jeden Spieltag, auch in der nächsten Saison.${bauKreditOffen(S)?` Dazu läuft ein Baukredit, offen sind noch ${mio(bauKreditOffen(S))}.`:''}</p></div>`;
   return `<h2>Finanzen</h2>
   <div class="raster wert"><div class="karte breit"><p class="leise">Kontostand</p><p class="zahl ${v.konto<0?'minus':''}">${mio(v.konto)}</p></div>
   <div class="karte"><p class="leise">Einnahmen diese Saison</p><p class="zahl plus">${mio(ein)}</p></div>
   <div class="karte"><p class="leise">Ausgaben diese Saison</p><p class="zahl minus">${mio(aus)}</p></div></div>
   ${vorvertragKarte()}
   <div class="karte"><h3 style="margin-top:0">Hauptsponsor</h3>${sponsorTeil}</div>
-  <div class="karte">${heim ? stadionbild(v, Math.min(1, heim.z/v.plaetze), monatVon(heim.t)) : ''}<h3 style="margin-top:0">Eintrittspreis</h3><select id="preisWahl" aria-label="Eintrittspreis">${[...new Set([10,12,14,16,18,20,22,25,28,32,36,40,fairerPreis(v),preis])].sort((a,c)=>a-c).map(x=>`<option value="${x}" ${x===preis?'selected':''}>${x} € je Zuschauer</option>`).join('')}</select>
-    <p class="leise">${heim?`Letztes Heimspiel: ${heim.z.toLocaleString('de-DE')} von ${v.plaetze.toLocaleString('de-DE')} Plätzen. `:''}Höhere Preise bringen mehr je Ticket, kosten aber Zuschauer. Fair fänden die Fans etwa ${fairerPreis(v)} €, alles darüber drückt bei jedem Heimspiel die Stimmung.</p></div>
+  <div class="karte">${heim ? stadionbild(v, Math.min(1, heim.z/platzBeim(heim, v)), monatVon(heim.t)) : ''}<h3 style="margin-top:0">Eintrittspreis</h3><select id="preisWahl" aria-label="Eintrittspreis">${[...new Set([10,12,14,16,18,20,22,25,28,32,36,40,fairerPreis(v),preis])].sort((a,c)=>a-c).map(x=>`<option value="${x}" ${x===preis?'selected':''}>${x} € je Zuschauer</option>`).join('')}</select>
+    <p class="leise">${heim?`Letztes Heimspiel: ${heim.z.toLocaleString('de-DE')} von ${platzBeim(heim, v).toLocaleString('de-DE')} Plätzen. `:''}Höhere Preise bringen mehr je Ticket, kosten aber Zuschauer. Fair fänden die Fans etwa ${fairerPreis(v)} €, alles darüber drückt bei jedem Heimspiel die Stimmung.</p><button class="knopf" data-nav="stadion">Stadion ausbauen</button></div>
   ${kreditTeil}
   ${Object.keys(posten).length?`<div class="karte"><h3 style="margin-top:0">Bilanz der Saison nach Posten</h3><table class="posten">${Object.entries(posten).sort((a,c)=>c[1]-a[1]).map(([k,x])=>`<tr><td>${esc(k)}</td><td><div class="balken ${x<0?'N':''}"><i style="width:${Math.round(Math.abs(x)/Math.max(...Object.values(posten).map(Math.abs))*100)}%"></i></div></td><td class="r ${x<0?'minus':'plus'}">${euro(x)}</td></tr>`).join('')}</table></div>`:''}
   <div>${tage.length?tage.map(t=>{ const s = nachT[t].reduce((a,x)=>a+x.betrag,0);

@@ -1,10 +1,10 @@
 // ================= Büro: Aufgaben, nächstes Spiel, Meldungen, Überblick =================
 // Feste Plätze: Entscheidungen in aufgaben(), Ereignisse als Meldung (nachrichtAn), neue Seiten als Kachel.
-const BUERO_KACHELN = [['plan','Kalender'],['stab','Mitarbeiter'],['fans','Fanarbeit'],['jugend','Jugend']]; // [Seite, Name], das Symbol heißt wie die Seite
+const BUERO_KACHELN = [['plan','Kalender'],['stab','Mitarbeiter'],['fans','Fanarbeit'],['jugend','Jugend'],['stadion','Stadion']]; // [Seite, Name], das Symbol heißt wie die Seite
 // Art der Meldung → Symbol und Seite beim Antippen
 const MELDUNG = {verletzt:['verletzt','elf'], krank:['verletzt','elf'], gesperrt:['wechsel','elf'], elf:['elf','elf'], markt:['markt','markt'], gebot:['markt','markt'],
   fans:['fans','fans'], post:['post','fans'], gespraech:['leute','training'], plus:['bericht','kader'], minus:['training','kader'], stab:['stab','training'],
-  jugend:['jugend','jugend'], jugendgebot:['jugend','jugend'], abschied:['vertrag','kader']};
+  jugend:['jugend','jugend'], jugendgebot:['jugend','jugend'], abschied:['vertrag','kader'], stadion:['stadion','stadion']};
 const MELDUNG_AUFGABE = ['post','gebot','jugendgebot']; // stehen im Büro schon als Aufgabe
 
 function meldungZeile(n, alt){
