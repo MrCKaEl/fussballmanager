@@ -287,13 +287,13 @@ function zuordnen(ps, plaetze, wert){
   return rolle;
 }
 // Beste Elf mit Plätzen, ohne etwas zu verändern
-function besteAufstellung(S, vid, formation, ki){
+function besteAufstellung(S, vid, formation, ki, ohne){
   const plaetze = FORMATIONEN[formation] || FORMATIONEN['4-4-2'];
-  const rolle = zuordnen(spielerVon(S,vid).filter(p=>!fehltHeute(p)), plaetze, p => heute(p) + (ki ? Math.min(p.stamm,8)*0.4 : 0));
+  const rolle = zuordnen(spielerVon(S,vid).filter(p=>!fehltHeute(p) && p.id!==ohne), plaetze, p => heute(p) + (ki ? Math.min(p.stamm,8)*0.4 : 0));
   return {elf:Object.keys(rolle).sort((a,b)=>ORD[rolle[a]]-ORD[rolle[b]]), rolle};
 }
 const besteElf = (S, vid, formation, ki) => besteAufstellung(S, vid, formation, ki).elf;
-function aufstellen(S, v, formation, ki){ v.formation = FORMATIONEN[formation] ? formation : '4-4-2'; Object.assign(v, besteAufstellung(S, v.id, v.formation, ki)); }
+function aufstellen(S, v, formation, ki, ohne){ v.formation = FORMATIONEN[formation] ? formation : '4-4-2'; Object.assign(v, besteAufstellung(S, v.id, v.formation, ki, ohne)); }
 // Plätze einer Vereinself: Vergebene Plätze bleiben, neue Spieler bekommen den besten freien
 function rollenVon(S, v, m){
   m = m || spielerMap(S);
@@ -372,6 +372,41 @@ function torschuetze(elf, rolle, md){
   return elf[elf.length-1];
 }
 
+// ----- Matchplan der Computergegner -----
+// Fester Zufall je Verein und Spieltag: Bericht und Spiel kommen unabhängig voneinander zum selben Plan, ohne ihn im Spielstand zu verraten
+function planZufall(S, vid, k){
+  const i = S.spiele.findIndex(sp=>sp.t===S.spieltag && (sp.h===vid || sp.g===vid));
+  let x = Math.imul(i+1, 2654435761) ^ Math.imul(S.saison, 40503) ^ Math.imul(+vid.slice(1), 97561) ^ Math.imul(k+1, 668265263);
+  x = Math.imul(x ^ (x>>>15), 2246822519); x = Math.imul(x ^ (x>>>13), 3266489917);
+  return ((x ^ (x>>>16))>>>0) / 4294967296;
+}
+const ueblicherPlan = v => ({formation:v.stil.formation, ausrichtung:v.stil.ausrichtung, tk:v.stil.tk, ohne:null});
+// Ein anderer Plan als üblich. n trennt den wirklichen Plan (0) vom Irrtum des Scouts (20)
+function andererPlan(S, v, n){
+  const g = BALANCE.gegnerPlan, z = k => planZufall(S, v.id, n+k), aus = (liste, k) => liste[Math.floor(z(k)*liste.length)];
+  const plan = ueblicherPlan(v), T = plan.tk = {...tkVon(v.stil.tk)}, m = spielerMap(S);
+  const kraft = f => { const a = besteAufstellung(S, v.id, f, true); return a.elf.reduce((s,id)=>s+heute(m[id])*eignung(m[id],a.rolle[id]),0); };
+  if(z(1)<g.formation){ const soll = kraft(plan.formation)*g.formationMin, wahlen = Object.keys(FORMATIONEN).filter(f=>f!==plan.formation && kraft(f)>=soll); if(wahlen.length) plan.formation = aus(wahlen, 2); }
+  if(z(5)<g.pressing) T.pr = aus([-1,0,1].filter(x=>x!==+T.pr), 6);
+  if(z(7)<g.haltung) plan.ausrichtung += z(8)<0.5 ? -1 : 1;
+  if(z(3)<g.spielweise || (plan.formation===v.stil.formation && +T.pr===+tkVon(v.stil.tk).pr && plan.ausrichtung===v.stil.ausrichtung)) T.sw = aus(Object.keys(TAKTIK.sw).filter(x=>x!==T.sw), 4);
+  return plan;
+}
+// So spielt der Computergegner an diesem Spieltag wirklich
+function matchplan(S, v){
+  const g = BALANCE.gegnerPlan, z = k => planZufall(S, v.id, k), plan = z(0)<g.anders ? andererPlan(S, v, 0) : ueblicherPlan(v);
+  if(z(10)<g.schont){ const feld = besteAufstellung(S, v.id, plan.formation, true), id = feld.elf.filter(x=>feld.rolle[x]!=='TW'); plan.ohne = id[Math.floor(z(11)*id.length)] || null; }
+  return plan;
+}
+// Was der Scout vermutet. Ohne Scout bleibt nur das, was der Gegner sonst spielt
+function vermuteterPlan(S, v){
+  const st = stabVon(S).scout, b = BALANCE.stab, z = k => planZufall(S, v.id, k);
+  const echt = matchplan(S, v), plan = z(0)<BALANCE.gegnerPlan.anders ? (z(12)<b.erkennt[st] ? echt : ueblicherPlan(v)) : z(13)<b.fehlalarm[st] ? andererPlan(S, v, 20) : ueblicherPlan(v);
+  return {...plan, ohne: echt.ohne && z(14)<b.erkennt[st] ? echt.ohne : null};
+}
+// Trefferquote des Scouts für den Matchplan, in Prozent
+const scoutQuote = st => { const a = BALANCE.gegnerPlan.anders; return Math.round((a*BALANCE.stab.erkennt[st] + (1-a)*(1-BALANCE.stab.fehlalarm[st]))*100); };
+
 // KI-Ausrichtung: Grundhaltung nach Kräfteverhältnis und Stil, ab der 60. Minute Reaktion auf den Spielstand
 function kiAusrichtung(eigen, gegner, minute, vorsprung, stil){
   const d = (eigen.A+eigen.D) - (gegner.A+gegner.D);
@@ -390,8 +425,10 @@ function spielStart(S, sp, mitTicker){
     elf:[vH.elf.slice(), vG.elf.slice()], aus:[0,0], wechsel:[0,0], gespielt:[vH.elf.slice(), vG.elf.slice()], rolle:[vH,vG].map(v=>({...rollenVon(S,v)})),
     ticker: mitTicker ? [[0,'info','Anpfiff']] : null, st: mitTicker ? {bb:[0,0], sch:[0,0]} : null};
   const m = spielerMap(S), W = [werteVonIds(S,L.elf[0],m,L.rolle[0]), werteVonIds(S,L.elf[1],m,L.rolle[1])];
-  [vH,vG].forEach((v,s)=>{ L.aus[s] = istMensch(S,v.id) ? taktikVon(v).ausrichtung : kiAusrichtung(W[s],W[1-s],0,0,v.stil); });
-  L.tk = [vH,vG].map((v,s)=>{ const t = tkVon(istMensch(S,v.id) ? taktikVon(v) : v.stil.tk); if(t.md && !L.elf[1-s].includes(t.md)) t.md = null; return t; });
+  const plan = [vH,vG].map(v=> istMensch(S,v.id) ? null : matchplan(S, v));
+  L.haltung = plan.map(p=> p ? p.ausrichtung : 0);
+  [vH,vG].forEach((v,s)=>{ L.aus[s] = istMensch(S,v.id) ? taktikVon(v).ausrichtung : kiAusrichtung(W[s],W[1-s],0,0,plan[s]); });
+  L.tk = [vH,vG].map((v,s)=>{ const t = tkVon(plan[s] ? plan[s].tk : taktikVon(v)); if(t.md && !L.elf[1-s].includes(t.md)) t.md = null; return t; });
   return L;
 }
 
@@ -443,7 +480,7 @@ function phase(S, sp, L, bis){
     const vor = s ? sp.tg-sp.th : sp.th-sp.tg;
     if(von>=60) kiWechsel(S, sp, L, s, von, m, vor);
     const W = [werteVonIds(S,L.elf[0],m,L.rolle[0]), werteVonIds(S,L.elf[1],m,L.rolle[1])];
-    const a = kiAusrichtung(W[s], W[1-s], von, vor, vs[s].stil);
+    const a = kiAusrichtung(W[s], W[1-s], von, vor, L.haltung ? {ausrichtung:L.haltung[s]} : vs[s].stil);
     if(a!==L.aus[s]){ L.aus[s] = a; sp.taktik.push([von,s,a]); if(L.ticker) L.ticker.push([von,'taktik',s,a]); }
     if(von>=75 && vor<0 && L.tk[s].pr!=1){ L.tk[s].pr = 1; L.tk[s].ei = 1; if(L.ticker) L.ticker.push([von,'tk',s,'presst jetzt hoch und erhöht den Einsatz']); }
     else if(von>=75 && vor>0 && L.tk[s].pr!=-1){ L.tk[s].pr = -1; if(L.ticker) L.ticker.push([von,'tk',s,'zieht sich zurück und verteidigt den Vorsprung']); }
@@ -739,13 +776,14 @@ function spieltagStarten(S){
   if(S.spieltag>SPIELTAGE || amSpieltag(S)) return null;
   const t = S.spieltag; let aufgefuellt = false;
   jederManager(S, (m,i)=>{ if(elfFertigstellen(S) && i===S.aktiv) aufgefuellt = true; });
-  S.vereine.forEach(v=>{ if(!istMensch(S,v.id)) aufstellen(S, v, v.stil.formation, true); });
+  const vermutet = {}; jederManager(S, m=>{ vermutet[m.verein] = vermutung(S); }); // vor dem Anpfiff festhalten, wovon jeder ausging
+  S.vereine.forEach(v=>{ if(!istMensch(S,v.id)) { const plan = matchplan(S, v); aufstellen(S, v, plan.formation, true, plan.ohne); } });
   // Wer heute fehlt, sitzt diesen Spieltag ab
   S.spieler.forEach(p=>{ if(fehltHeute(p)){ p.fehlt = S.saison*100+t; if(p.sperre>0) p.sperre--; if(p.verl>0) p.verl--; } });
   const reihe = reihenfolge(S).reverse(), schlange = [];
   [S.aktiv, ...reihe.filter(i=>i!==S.aktiv)].forEach(k=>{ // eigene Spiele als Liveticker, eins nach dem anderen
     const vid = S.manager[k].verein, i = S.spiele.findIndex(sp=>sp.t===t && (sp.h===vid || sp.g===vid));
-    if(!schlange.some(x=>x.i===i)) schlange.push({i, L:spielStart(S, S.spiele[i], true), ohne:managerImSpiel(S, S.spiele[i]).every(j=>S.manager[j].ohne)}); });
+    if(!schlange.some(x=>x.i===i)) schlange.push({i, L:Object.assign(spielStart(S, S.spiele[i], true), {vermutet:vermutet[vid]}), ohne:managerImSpiel(S, S.spiele[i]).every(j=>S.manager[j].ohne)}); });
   S.schlange = schlange.filter(x=>x.ohne).concat(schlange.filter(x=>!x.ohne));
   S.manager.forEach(m=>{ delete m.ohne; });
   S.spiele.forEach((sp,i)=>{ if(sp.t===t && !schlange.some(x=>x.i===i)) spielBerechnen(S, sp); });
@@ -866,17 +904,32 @@ function kaderRang(S, vid){
   return w.findIndex(x=>x[0]===vid)+1;
 }
 
+// Kern des Berichts für den Vergleich beim Anpfiff. Bei einem Mitspieler gibt es keine Vermutung
+function vermutung(S){
+  const r = gegnerBericht(S); if(!r || r.mensch) return null;
+  return {formation:r.plan.formation, sw:r.tk.sw, pr:+r.tk.pr, aus:r.ausG, elf:r.G.elf.map(p=>p.id)};
+}
+// Vergleich von Vermutung und Wirklichkeit für den aktiven Manager; Stand beim Anpfiff
+function vermutungPruefen(S){
+  const L = S.live && S.live.L, e = L && L.vermutet; if(!e) return null;
+  const s = 1-liveSeite_(S), sp = liveSpiel(S), v = vereinVon(S, s ? sp.g : sp.h);
+  L.anpfiff = L.anpfiff || {formation:v.formation, sw:L.tk[s].sw, pr:+L.tk[s].pr, aus:L.aus[s], elf:L.elf[s].slice(), rolle:{...L.rolle[s]}};
+  const w = L.anpfiff, punkte = ['formation','sw','pr','aus'].map(k=>({k, erwartet:e[k], echt:w[k], ok:e[k]===w[k]}));
+  return {v, w, punkte, falsch:punkte.filter(x=>!x.ok).length, fehlt:e.elf.filter(id=>!w.elf.includes(id)), neu:w.elf.filter(id=>!e.elf.includes(id))};
+}
+
 // Gegnerbericht: voraussichtliche Elf, Werte, letzte Spiele, Prognose
 function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart beim Durchprobieren Rechenzeit
   const sp = S.spiele.find(s=>s.t===S.spieltag && (s.h===S.eigen||s.g===S.eigen));
   if(!sp) return null;
   const heim = sp.h===S.eigen, gid = heim ? sp.g : sp.h, g = vereinVon(S,gid), ich = vereinVon(S,S.eigen);
   const mensch = istMensch(S,gid); // Taktik eines Mitspielers verrät der Bericht nicht: beste Elf in seiner Formation, alles andere neutral
-  const auf = vorab ? {elf:vorab.elf.map(p=>p.id), rolle:vorab.rolle} : besteAufstellung(S, gid, mensch ? g.formation : g.stil.formation, true), gElf = auf.elf, m = spielerMap(S), meine = rollenVon(S, ich, m);
-  const tI = tkVon(taktikVon(ich)), tGg = tkVon(mensch ? null : g.stil.tk); if(tI.md && !gElf.includes(tI.md)) tI.md = null;
+  const plan = vorab ? vorab.plan : mensch ? {formation:g.formation} : vermuteterPlan(S, g); // nur eine Vermutung, der Gegner kann anders spielen
+  const auf = vorab ? {elf:vorab.elf.map(p=>p.id), rolle:vorab.rolle} : besteAufstellung(S, gid, plan.formation, true, plan.ohne), gElf = auf.elf, m = spielerMap(S), meine = rollenVon(S, ich, m);
+  const tI = tkVon(taktikVon(ich)), tGg = tkVon(plan.tk); if(tI.md && !gElf.includes(tI.md)) tI.md = null;
   const W = werteVonIds(S, ich.elf, m, meine), G = werteVonIds(S, gElf, m, auf.rolle, null, tI.md), b = BALANCE;
   let [iA,iD] = b.ausrichtung[taktikVon(ich).ausrichtung];
-  const ga = mensch ? 0 : kiAusrichtung(G, W, 0, 0, g.stil), [gA,gD] = b.ausrichtung[ga];
+  const ga = mensch ? 0 : kiAusrichtung(G, W, 0, 0, plan), [gA,gD] = b.ausrichtung[ga];
   const wI = taktikWirkung(tI, tGg, W.eing.abwehr.wert, abwehrZahl(G.elf, auf.rolle), ga, W.sf, G.sf), wG = taktikWirkung(tGg, tI, G.eing.abwehr.wert, abwehrZahl(W.elf, meine), taktikVon(ich).ausrichtung, G.sf, W.sf);
   wI.a *= 1 + b.spezial.freistoss*W.sf.freistoss; wG.a *= 1 + b.spezial.freistoss*G.sf.freistoss;
   const k = b.schwierigkeit[S.stufe||'mittel']||1, kG = mensch ? b.schwierigkeit[feldVon(S,gid,'stufe')||'mittel']||1 : 1;
@@ -890,7 +943,7 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
   const letzte = S.spiele.filter(x=>x.th!==null && x.t<S.spieltag && (x.h===gid||x.g===gid)).slice(-5)
     .map(x=>{ const d = x.h===gid ? x.th-x.tg : x.tg-x.th; return {e:d>0?'S':d<0?'N':'U', erg: x.h===gid?`${x.th}:${x.tg}`:`${x.tg}:${x.th}`, geg: x.h===gid?x.g:x.h}; });
   const schluessel = G.elf.slice().sort((a,c)=>heute(c)-heute(a)).slice(0,4);
-  return {sp, heim, g, gid, mensch, tk:tGg, W:{A:W.A*iA, D:W.D*iD, eing:W.eing, elf:W.elf, sf:W.sf}, G:{A:G.A*gA2, D:G.D*gD2, eing:G.eing, elf:G.elf, sf:G.sf, rolle:auf.rolle},
+  return {sp, heim, g, gid, mensch, plan, tk:tGg, W:{A:W.A*iA, D:W.D*iD, eing:W.eing, elf:W.elf, sf:W.sf}, G:{A:G.A*gA2, D:G.D*gD2, eing:G.eing, elf:G.elf, sf:G.sf, rolle:auf.rolle, plan},
     ausG:ga, formation:formationVon(G.elf, auf.rolle), prognose:[s,u,nn], xIch, xGeg, letzte, schluessel};
 }
 

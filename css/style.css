@@ -157,6 +157,7 @@ td .wappen{margin:-3px 7px -3px 0}
 .vgl .l{display:flex;justify-content:flex-end}.vgl .l i,.vgl .rr i{display:block;height:10px;background:var(--gruen)}.vgl .l i{border-radius:5px 0 0 5px}.vgl .rr i{background:var(--leise);border-radius:0 5px 5px 0}
 .vgl span:last-child{text-align:right}
 .vgl small{grid-column:1/-1;text-align:center;color:var(--leise);margin-bottom:-4px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}summary::before{content:'▸';margin-right:8px}details[open]>summary::before{content:'▾'}
 .marke{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:6px;font-weight:600;color:#fff;margin-right:4px}
 .marke.S{background:#17804a;color:#fff}.marke.U{background:#8f6200;color:#fff}.marke.N{background:#c0392b;color:#fff}
 .detail{background:var(--bg);padding:12px;border-bottom:1px solid var(--linie);display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 16px;font-size:14px}
