@@ -275,10 +275,9 @@ function shopVerkauf(S, v, sp){
 }
 
 // ----- Einhängepunkte im Spielablauf -----
-function fansWoche(S, v){ // in der Trainingswoche, einmal je Spieltag
+function fansWochenstart(S, v){ // montags in der Trainingswoche; neue Fanpost kommt im Lauf der Woche
   const f = fansVon(S,v);
   if(f.post && f.post.t < fanZeit(S)-1){ fanGefuehl(f, alleGruppen(-2)); S.nachrichten.push({t:S.spieltag, text:`Deine Antwort auf die Fanpost „${FANPOST[f.post.id].titel}“ blieb aus. Das kommt nicht gut an.`}); f.letztePost = f.post.id; f.post = null; }
-  fanpostWuerfeln(S, v);
   const st = shopStufe(S), s = shopVon(S,v);
   if(st && s.auto){ const r = shopVorschlagAnnehmen(S, v); if(r.summe) S.nachrichten.push({t:S.spieltag, text:`${STAB.fanartikel.namen[st-1]} hat für den Fanshop ${r.stueck.toLocaleString('de-DE')} Artikel nachbestellt (${euroT(r.summe)}).`}); }
 }

@@ -623,31 +623,72 @@ function aufAbwertung(S, titel){
     S.bericht = {titel, liste:liste.map(x=>x.slice(0,3)), neu:true, gezeigt:0}; });
 }
 
-// Trainingswoche des eigenen Vereins: fünf Einheiten, Wirkung vor dem Spieltag
-function trainingAnwenden(S){
-  const T = S.training || (S.training = {plan:['erholung','spielform','athletik','spezial','erholung'], sf:'tempo'}), b = BALANCE.training, t = S.spieltag;
-  const st = stabVon(S).training, tf = 1 + BALANCE.stab.trainerBonus*st;
-  if(st && S.stab.auto){ const v = planVorschlag(S); T.plan = v.plan; T.sf = v.sf; S.nachrichten.push({t, text:`${STAB.training.namen[st-1]} hat die Woche geplant: ${v.plan.map(e=>EINHEIT[e]).join(', ')}.`}); }
-  const z = {}; T.plan.forEach(e=>z[e]=(z[e]||0)+1);
-  const kader = spielerVon(S,S.eigen), elf = vereinVon(S,S.eigen).elf, auf = [], verl = [];
-  let fr = 0; for(const e in z) fr += (b[e]||0)*z[e];
+// ----- Trainingswoche des aktiven Managers: Montag bis Freitag, jeder Tag wird einzeln gerechnet -----
+// S.woche = {t, wurf, tage:[{e: Einheit, text, fr: Frische der Elf, ev:[{typ, text, pid}]}]}. Spielstände bis Version 13 haben stattdessen
+// {t, texte}, dort war die Woche immer schon ganz gelaufen.
+const wocheDa = S => !!S.woche && S.woche.t===S.spieltag;
+const wocheFertig = S => wocheDa(S) && (!S.woche.tage || S.woche.tage.length>=5);
+const wocheLaeuft = S => wocheDa(S) && !wocheFertig(S);
+const wochenTexte = S => !wocheDa(S) ? [] : S.woche.tage ? S.woche.tage.flatMap((x,i)=>x.ev.map(e=>({i, text:e.text}))) : S.woche.texte.map(text=>({text}));
+// Plan mit den Einheiten, die an den gelaufenen Tagen wirklich dran waren
+const planJetzt = S => S.training.plan.map((e,i)=> wocheLaeuft(S) && S.woche.tage[i] ? S.woche.tage[i].e : e);
+const trainingVon = S => S.training || (S.training = {plan:['erholung','spielform','athletik','spezial','erholung'], sf:'tempo'});
+function wocheBeginnen(S){
+  const T = trainingVon(S), st = stabVon(S).training, ev = [];
+  S.gespraeche = 0; S.tw = {sp:0, at:0};
+  if(st && S.stab.auto){ const v = planVorschlag(S); T.plan = v.plan; T.sf = v.sf; ev.push({typ:'stab', text:`${STAB.training.namen[st-1]} hat die Woche geplant: ${v.plan.map(e=>EINHEIT[e]).join(', ')}.`}); }
+  spielerVon(S,S.eigen).forEach(p=>{ if(p.verl>0) p.frische = Math.min(100, p.frische + BALANCE.training.erholung); });
+  // An welchem Tag etwas passieren kann, steht am Montag fest, ob es passiert, entscheidet sich am Tag selbst
+  S.woche = {t:S.spieltag, wurf:{post:ganz(1,3), krank:ganz(0,4), knoechel:ganz(0,4), glanz:ganz(0,4), spaet:ganz(0,4), wunsch:ganz(1,4)}, tage:[]};
+  return ev;
+}
+function trainingstag(S, e, melden){
+  const T = S.training, b = BALANCE.training, st = stabVon(S).training, tf = 1 + BALANCE.stab.trainerBonus*st;
+  const kader = spielerVon(S,S.eigen), elf = vereinVon(S,S.eigen).elf, nm = p => `${p.vorname} ${p.name}`;
+  if(e==='spielform') S.tw.sp++;
+  if(e==='athletik') S.tw.at++;
   kader.forEach(p=>{
-    if(p.verl>0){ p.frische = Math.min(100, p.frische + b.erholung); return; }
-    p.frische = begrenzt(Math.round(p.frische + fr), 0, 100);
-    if(z.spielform && elf.includes(p.id)) p.stamm = Math.min(10, p.stamm + b.stamm*z.spielform);
-    if(z.athletik){ p.tp = (p.tp||0) + z.athletik*(0.15 + p.talent*0.05)*tf;
-      if(Math.random() < b.verletzung*z.athletik*(1-BALANCE.stab.trainerSchutz*st)){ p.verl = gewichtet([[1,70],[2,25],[3,5]]); verl.push(p); } }
-    if(z.frei && p.moral<3 && Math.random() < 0.12*z.frei) p.moral++;
-    if(z.spezial && SF[T.sf][1].includes(GRUPPE[p.pos])){
-      const st = sfStufe(p,T.sf); if(st>=3) return;
-      p.sfp = p.sfp || {}; p.sfp[T.sf] = (p.sfp[T.sf]||0) + z.spezial*(0.5 + p.talent*0.25)*(p.charakter==='Ehrgeizig'?1.3:1)*(p.alter>=31?0.6:1)*tf;
-      if(p.sfp[T.sf] >= BALANCE.spezial.schwelle*(st+1)){ p.sfp[T.sf] = 0; p.sf = p.sf||{}; p.sf[T.sf] = st+1; auf.push(p); }
+    if(p.verl>0) return;
+    p.frische = begrenzt(Math.round(p.frische + (b[e]||0)), 0, 100);
+    if(e==='spielform' && elf.includes(p.id)) p.stamm = Math.min(10, p.stamm + b.stamm);
+    if(e==='athletik'){ p.tp = (p.tp||0) + (0.15 + p.talent*0.05)*tf;
+      if(Math.random() < b.verletzung*(1-BALANCE.stab.trainerSchutz*st)){ p.verl = gewichtet([[1,70],[2,25],[3,5]]);
+        melden('verletzt', `${nm(p)} hat sich bei der Athletik leicht verletzt und fällt ${p.verl===1?'ein Spiel':p.verl+' Spiele'} aus.`, p); } }
+    if(e==='frei' && p.moral<3 && Math.random() < 0.12) p.moral++;
+    if(e==='spezial' && SF[T.sf][1].includes(GRUPPE[p.pos])){
+      const stufe = sfStufe(p,T.sf); if(stufe>=3) return;
+      p.sfp = p.sfp || {}; p.sfp[T.sf] = (p.sfp[T.sf]||0) + (0.5 + p.talent*0.25)*(p.charakter==='Ehrgeizig'?1.3:1)*(p.alter>=31?0.6:1)*tf;
+      if(p.sfp[T.sf] >= BALANCE.spezial.schwelle*(stufe+1)){ p.sfp[T.sf] = 0; p.sf = p.sf||{}; p.sf[T.sf] = stufe+1; melden('plus', `${nm(p)} verbessert ${SF[T.sf][0]} auf Stufe ${p.sf[T.sf]}.`, p); }
     }
   });
-  auf.forEach(p=> S.nachrichten.push({t, text:`Training: ${p.vorname} ${p.name} verbessert ${SF[T.sf][0]} auf Stufe ${p.sf[T.sf]}.`}));
-  verl.forEach(p=> S.nachrichten.push({t, text:`Training: ${p.vorname} ${p.name} hat sich bei der Athletik leicht verletzt und fällt ${p.verl===1?'ein Spiel':p.verl+' Spiele'} aus.`}));
-  S.gespraeche = 0;
-  S.tw = {sp: z.spielform||0, at: z.athletik||0};
+}
+// Rechnet den nächsten Tag der Woche; gibt ihn zurück oder null, wenn die Woche vorbei ist
+function wochenTag(S){
+  if(S.spieltag>SPIELTAGE || S.live || wocheFertig(S)) return null;
+  const start = wocheDa(S) ? [] : wocheBeginnen(S), W = S.woche, i = W.tage.length, e = S.training.plan[i], v = vereinVon(S,S.eigen), ev = start.slice();
+  start.forEach(x=> S.nachrichten.push({t:S.spieltag, text:x.text}));
+  const melden = (typ, text, p) => { ev.push({typ, text, pid:p && p.id}); S.nachrichten.push({t:S.spieltag, text}); };
+  const fangen = (typ, f) => { const n = S.nachrichten.length; f(); S.nachrichten.slice(n).forEach(x=>ev.push({typ, text:x.text})); };
+  if(i===0){
+    if(BALANCE.transferFenster.some(([a])=>a===S.spieltag)) melden('markt', 'Das Transferfenster ist jetzt offen.');
+    else if(BALANCE.transferFenster.some(([,c])=>c===S.spieltag)) melden('markt', 'Letzte Woche im Transferfenster. Nach dem Spieltag schließt es.');
+    fangen('fans', ()=>fansWochenstart(S, v));
+  }
+  if(i===W.wurf.post) fangen('post', ()=>fanpostWuerfeln(S, v));
+  trainingstag(S, e, melden);
+  const kader = spielerVon(S,S.eigen).filter(p=>!fehltHeute(p)), nm = p => `${p.vorname} ${p.name}`;
+  const zufallsfall = (k, chance, wer, f, training) => { if(i!==W.wurf[k]) return;
+    if(training && e==='frei'){ if(i<4) W.wurf[k]++; return; } // am freien Tag trainiert niemand, dann vielleicht morgen
+    if(Math.random()<chance && wer.length) f(wahl(wer)); };
+  zufallsfall('krank', 0.15, kader, p=>{ p.frische = Math.max(0, p.frische-15); melden('krank', `${nm(p)} ist erkältet und angeschlagen (Frische ${Math.round(p.frische)}).`, p); });
+  zufallsfall('knoechel', 0.06, kader, p=>{ p.verl = 1; melden('verletzt', `${nm(p)} hat sich beim Freizeitkick am Knöchel verletzt und fällt für das Spiel aus.`, p); });
+  zufallsfall('glanz', 0.12, kader.filter(p=>p.form<3), p=>{ p.form++; melden('plus', `${nm(p)} glänzt im Training (Form ${vz(p.form)}).`, p); }, true);
+  zufallsfall('spaet', 0.08, kader.filter(p=>['Launisch','Egoist'].includes(p.charakter) && p.form>-3), p=>{ p.form--; melden('minus', `${nm(p)} kommt zu spät zum Training und wirkt lustlos (Form ${vz(p.form)}).`, p); }, true);
+  if((S.gespraeche||0)<BALANCE.gespraeche) zufallsfall('wunsch', BALANCE.gespraechswunsch, kader.filter(p=>p.moral<=-2), p=> melden('gespraech', `${nm(p)} ist ${MORAL[p.moral]} und möchte mit dir reden.`, p));
+  const m = spielerMap(S), elf = v.elf.map(id=>m[id]).filter(Boolean);
+  const tag = {e, text:wahl(TRAININGSTEXT[e]), fr:Math.round(elf.reduce((a,p)=>a+p.frische,0)/Math.max(1,elf.length)), ev};
+  W.tage.push(tag);
+  return tag;
 }
 // ----- Assistenten -----
 // Trainingsassistent: Wochenplan nach Frische, Eingespieltheit, Stimmung und Spezialfähigkeiten (je Stufe gründlicher)
@@ -720,21 +761,8 @@ function versprechenPruefen(S, gespielt){
 }
 
 // Spieltag: alle fremden Spiele sofort, das eigene Spiel als Liveticker
-// Erster Start: die Trainingswoche läuft, danach hält das Spiel vor dem Anpfiff an (nur einmal je Spieltag)
-function wocheSpielen(S){
-  if(S.spieltag>SPIELTAGE || S.live || (S.woche && S.woche.t===S.spieltag)) return S.woche;
-  const t = S.spieltag, vorher = S.nachrichten.length;
-  trainingAnwenden(S);
-  fansWoche(S, vereinVon(S,S.eigen));
-  const texte = S.nachrichten.slice(vorher).map(n=>n.text), kader = spielerVon(S,S.eigen).filter(p=>!fehltHeute(p)), nm = p => `${p.vorname} ${p.name}`;
-  const ev = (chance, wer, f) => { if(Math.random()<chance && wer.length){ const p = wahl(wer), x = f(p); if(x){ texte.push(x); S.nachrichten.push({t, text:x}); } } };
-  ev(0.15, kader, p=>{ p.frische = Math.max(0, p.frische-15); return `${nm(p)} ist erkältet und angeschlagen (Frische ${Math.round(p.frische)}).`; });
-  ev(0.06, kader, p=>{ p.verl = 1; return `${nm(p)} hat sich beim Freizeitkick am Knöchel verletzt und fällt für das Spiel aus.`; });
-  ev(0.12, kader.filter(p=>p.form<3), p=>{ p.form++; return `${nm(p)} glänzt im Training (Form ${vz(p.form)}).`; });
-  ev(0.08, kader.filter(p=>['Launisch','Egoist'].includes(p.charakter) && p.form>-3), p=>{ p.form--; return `${nm(p)} kommt zu spät zum Training und wirkt lustlos (Form ${vz(p.form)}).`; });
-  S.woche = {t, texte};
-  return S.woche;
-}
+// Den Rest der Trainingswoche ohne Halt durchrechnen (nur einmal je Spieltag)
+function wocheSpielen(S){ while(wochenTag(S)); return S.woche; }
 function spieltagStarten(S){
   if(S.spieltag>SPIELTAGE || amSpieltag(S)) return null;
   const t = S.spieltag; let aufgefuellt = false;
