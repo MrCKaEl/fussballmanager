@@ -24,6 +24,10 @@ function geliehenListe(){
   return `<h3>Geliehen</h3><div class="karte liste">${ps.map(p=>`<div class="zeile leihzeile" data-sid="${p.id}">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">von ${esc(vereinVon(S,p.leihe.von).name)} ${leihBis(p)}<br>${leihStandText(p)}, ${euro(p.gehalt*p.leihe.anteil/SPIELTAGE)} Gehalt je Spieltag</span></span><span class="st">${sk(p.staerke)}</span>
     ${p.leihe.kauf?`<span class="leihknopf"><button class="knopf voll" data-lkauf="${p.id}" ${p.leihe.kauf>freiesGeld(S)?'disabled':''}>${leihKaufFrage===p.id?'Wirklich kaufen':'Kaufen'} für ${mio(p.leihe.kauf)}${leihKaufFrage===p.id?'?':''}</button><span class="info">Kaufoption, danach 3 Jahre Vertrag für ${euro(optionGehalt(p))} im Jahr${p.leihe.kauf>freiesGeld(S)?'. Dafür fehlt gerade das Geld':''}.</span></span>`:''}</div>`).join('')}</div>`;
 }
+// Aufgaben im Büro: Kaufoptionen, die bald verfallen
+const leihAufgaben = () => geliehenVon(S,S.eigen).filter(p=>p.leihe.kauf && p.leihe.bis.saison===S.saison && p.leihe.bis.t-S.spieltag<=1)
+  .map(p=>[true, 'markt', `Kaufoption für ${esc(p.name)} endet ${p.leihe.bis.t===S.spieltag?'mit diesem':'nach dem nächsten'} Spieltag`, 'data-leihauf="1"']);
+function leihAufklappen(id){ leihOffen = id; leihForm = {gebuehr:0, anteil:1, kauf:false, text:''}; }
 const endeAuswahl = () => { const l = leihEnden(S), k = leihEnde(S,leihEndeWahl).k; return `<select data-lende="1" aria-label="Dauer der Leihe" style="flex:1 1 200px">${l.map(x=>`<option value="${x.k}" ${x.k===k?'selected':''}>${x.text} (${x.spiele} Spieltage)</option>`).join('')}</select>`; };
 
 function leihTeil(kader){
@@ -53,7 +57,7 @@ function holenDetail(e, p, w){
       ${gebuehr>freiesGeld(S)?`<p class="minus">Dein freies Geld reicht dafür nicht (${mio(freiesGeld(S))}).</p>`:''}
       <button class="knopf voll" data-lbieten="${p.id}" ${gebuehr>freiesGeld(S)?'disabled':''}>Leihe anbieten</button>
       <p class="leise">Der Verein will ${euro(ask)} Gebühr und das volle Gehalt. Zahlst du weniger Gehalt, muss die Gebühr steigen. Eine Kaufoption erhöht die Gebühr um ${Math.round(BALANCE.leihe.optionAufschlag*100)} %. Geduld: ${'●'.repeat(g)}${'○'.repeat(BALANCE.leihe.geduld-g)}</p>`;
-  return `<div class="detail"><div><b>Profil</b>${posText(p)}. ${esc(p.charakter)}, Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}${sfText(p)?`, ${sfText(p)}`:''}</div>
+  return `<div class="detail">${naechsterKnopf}<div><b>Profil</b>${posText(p)}. ${esc(p.charakter)}, Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}${sfText(p)?`, ${sfText(p)}`:''}</div>
     <div><b>Saison</b>${statText(p)}${statusText(p)}</div><div><b>Gehalt</b>${euro(p.gehalt)} im Jahr</div>
     <div style="grid-column:1/-1"><b>Spieler</b>${esc(p.name)} ${w.text}.</div>${form?`<div style="grid-column:1/-1">${form}</div>`:''}</div>`;
 }
@@ -67,8 +71,8 @@ function gebenTeil(kader){
 }
 function gebenDetail(p){
   const h = verleihHindernis(S,p), a = leihAngebote(S,p.id), ende = leihEnde(S,leihEndeWahl);
-  if(h) return `<div class="detail"><div style="grid-column:1/-1">${esc(h)}</div></div>`;
-  return `<div class="detail"><div style="grid-column:1/-1">${!a ? `<button class="knopf voll" data-lfragen="${p.id}">Vereine anfragen</button><p class="leise">Bis zu drei Vereine melden sich sofort.</p>`
+  if(h) return `<div class="detail">${naechsterKnopf}<div style="grid-column:1/-1">${esc(h)}</div></div>`;
+  return `<div class="detail">${naechsterKnopf}<div style="grid-column:1/-1">${!a ? `<button class="knopf voll" data-lfragen="${p.id}">Vereine anfragen</button><p class="leise">Bis zu drei Vereine melden sich sofort.</p>`
     : !a.length ? '<p>Gerade will ihn niemand leihen. Nach dem nächsten Spieltag kannst du wieder fragen, solange das Fenster offen ist.</p>'
     : `<div class="reihe" style="margin-bottom:8px">${endeAuswahl()}</div>${vereinVon(S,S.eigen).elf.includes(p.id)?'<p class="gelb">Er steht in deiner Elf, sein Platz wäre danach frei.</p>':''}
       ${a.map(x=>{ const v = vereinVon(S,x.vid), i = S.leihangebote[p.id].liste.indexOf(x), g = angebotsGebuehr(p,x,ende);
@@ -81,7 +85,7 @@ function leihKlick(d){
   if(!d.lkauf) leihKaufFrage = null;
   if(d.ltab){ leihTab = d.ltab; leihOffen = null; renderHalten(); return true; }
   if(d.leihauf){ marktTab = 'leihen'; zeige('markt'); return true; }
-  if(d.lholen || d.lgeben){ const id = d.lholen||d.lgeben; leihOffen = leihOffen===id ? null : id; leihForm = {gebuehr:0, anteil:1, kauf:false, text:''}; renderHalten(); return true; }
+  if(d.lholen || d.lgeben){ const id = d.lholen||d.lgeben; leihAufklappen(leihOffen===id ? null : id); renderHalten(); return true; }
   if(d.lfragen) return fertig(vereineAnfragen(S, d.lfragen));
   if(d.lgib){ const [pid, i] = d.lgib.split('|'); return fertig(verleihen(S, pid, +i, leihEndeWahl)); }
   if(d.lkauf && leihKaufFrage!==d.lkauf){ leihKaufFrage = d.lkauf; renderHalten(); return true; }

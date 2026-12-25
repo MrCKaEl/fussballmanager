@@ -16,7 +16,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
 | `js/optik.js` | Wappen, Trikots und Symbole als SVG, Farben je Verein (`VEREINSFARBEN`) |
 | `js/bilder.js` | Spielerporträts, Stadionbild und die kurzen Szenen bei Toren und Karten |
-| `js/ui-fans.js` | Seite „Fans“ und die Fankarten im Büro |
+| `js/ui-buero.js` | Startseite „Büro“: Aufgaben, nächstes Spiel, Meldungen, Überblick |
+| `js/ui-fans.js` | Seite „Fans“ mit Fanpost und Fanshop |
 | `js/ui-woche.js` | Ablauf der Trainingswoche Tag für Tag |
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
 | `js/spielfeld.js` | Versuch: laufendes Spiel aus der Vogelperspektive, reine Anzeige. Wie man es ausbaut, steht am Dateianfang |
@@ -44,6 +45,11 @@ Das Format ist lesbares JSON mit Versionsnummer (`format`), ältere Stände werd
 Was einem Manager gehört (`MANAGER_FELDER` in `js/engine.js`), liegt für den aktiven direkt in `S`, für alle anderen in `S.manager[i].daten`. `aktivieren` tauscht beides aus, `jederManager` führt etwas für alle nacheinander aus. Neue Felder dieser Art gehören in die Liste.
 Im Spiel und bei der Abrechnung kann ein anderer Manager aktiv sein als der des betroffenen Vereins. Dort `istMensch`, `feldVon` und `nachrichtAn` mit der Vereins-ID verwenden, nicht `S.eigen`.
 Ablauf je Spieltag: alle Büros (`zugBeenden`), dann die eigenen Spiele nacheinander aus `S.schlange` (`weitergeben`), nach dem letzten `tagAbschliessen`. `S.uebergabe` und `S.nachspiel` steuern die geführten Seiten dazwischen.
+
+## Büro und Meldungen
+
+Das Büro hat feste Plätze: Was eine Entscheidung braucht, ist eine Zeile in `aufgaben()`, was nur passiert ist, eine Meldung, eine neue Seite bekommt eine Kachel in `BUERO_KACHELN` (alles in `js/ui-buero.js`). Eigene Karten im Büro bitte vermeiden.
+Meldungen schreibt `nachrichtAn(S, vereinsId, text, typ)`. `typ` bestimmt Symbol und Ziel beim Antippen (`MELDUNG`). Neu bleiben sie, bis die nächste Woche oder das nächste Spiel beginnt (`meldungenAblegen`), danach stehen sie eingeklappt unter „Ältere Meldungen“.
 
 ## Trainingswoche
 

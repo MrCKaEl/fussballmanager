@@ -93,7 +93,7 @@ function leiheHolen(S, pid, w){ // w: {ende, gebuehr, anteil, kauf}
   leiheStarten(S, p, ich, {bis:ende.bis, anteil:w.anteil, gebuehr:w.gebuehr, kauf:w.kauf ? leihKaufpreis(p) : 0});
   p.moral = Math.min(3, p.moral+1);
   S.buchungen.push({t:S.spieltag, text:`Leihgebühr ${p.vorname} ${p.name} an ${alt.kurz}`, betrag:-w.gebuehr, k:'Transfers'});
-  S.nachrichten.push({t:S.spieltag-1, text:`Leihe: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt ${ende.text} von ${alt.name}.`});
+  S.nachrichten.push({t:S.spieltag-1, text:`Leihe: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt ${ende.text} von ${alt.name}.`, typ:'markt'});
   return {ok:true, text:`${p.vorname} ${p.name} kommt ${ende.text} von ${alt.name}.`};
 }
 // Kaufoption eines geliehenen Spielers ziehen, jederzeit bis zum Ende der Leihe
@@ -107,7 +107,7 @@ function kaufoptionZiehen(S, pid){
   S.buchungen.push({t:S.spieltag, text:`Kauf ${p.vorname} ${p.name} von ${von.kurz} (Kaufoption)`, betrag:-preis, k:'Transfers'});
   const j = managerIdx(S, von.id), ganzer = `${p.vorname} ${p.name}`;
   if(j<0){ const ersatz = neuerSpieler(S, p.pos, von.niveau-5, ganz(18,20), von.id); ersatz.vertragBis = S.saison+3; S.spieler.push(ersatz); }
-  else mitManager(S, j, ()=>{ S.buchungen.push({t:S.spieltag, text:`Verkauf ${ganzer} an ${ich.kurz} (Kaufoption)`, betrag:preis, k:'Transfers'}); S.nachrichten.push({t:S.spieltag-1, text:`${ich.name} zieht die Kaufoption: ${ganzer} wechselt für ${mioT(preis)}.`}); });
+  else mitManager(S, j, ()=>{ S.buchungen.push({t:S.spieltag, text:`Verkauf ${ganzer} an ${ich.kurz} (Kaufoption)`, betrag:preis, k:'Transfers'}); S.nachrichten.push({t:S.spieltag-1, text:`${ich.name} zieht die Kaufoption: ${ganzer} wechselt für ${mioT(preis)}.`, typ:'markt'}); });
   Object.assign(p, {gehalt:optionGehalt(p), vertragBis:S.saison+3+(S.spieltag>SPIELTAGE?1:0), moral:Math.min(3,p.moral+1), leihe:null});
   fansZugang(S, ich, p);
   return `${ganzer} gehört jetzt dir, Vertrag bis ${p.vertragBis} für ${tsdT(p.gehalt)} im Jahr.`;
@@ -147,7 +147,7 @@ function verleihen(S, pid, i, endeK){
   p.moral = begrenzt(p.moral + {Stamm:1, Rotation:0, 'Ergänzung':-1}[a.rolle], -3, 3);
   if(gebuehr) S.buchungen.push({t:S.spieltag, text:`Leihgebühr ${p.vorname} ${p.name} von ${v.kurz}`, betrag:gebuehr, k:'Transfers'});
   delete S.leihangebote[pid]; S.angebote = (S.angebote||[]).filter(x=>x.pid!==pid);
-  S.nachrichten.push({t:S.spieltag-1, text:`Verliehen: ${p.vorname} ${p.name} spielt ${ende.text} für ${v.name}.`});
+  S.nachrichten.push({t:S.spieltag-1, text:`Verliehen: ${p.vorname} ${p.name} spielt ${ende.text} für ${v.name}.`, typ:'markt'});
   return `${p.vorname} ${p.name} spielt ${ende.text} für ${v.name}.${echo}`;
 }
 
@@ -156,12 +156,12 @@ function leihenBeenden(S, t){
   const vorZeichen = x => (x>0?'+':x<0?'−':'±')+(Math.abs(x)/BALANCE.skalaSchritt).toLocaleString('de-DE',{minimumFractionDigits:1, maximumFractionDigits:1});
   S.spieler.filter(p=>p.leihe && p.leihe.bis.saison*100+p.leihe.bis.t<=S.saison*100+t).forEach(p=>{
     const L = p.leihe, von = vereinVon(S,L.von), bei = vereinVon(S,p.verein), name = `${p.vorname} ${p.name}`, st = leihStand(p), i = managerIdx(S,von.id);
-    const sag = (vid, text) => { const n = feldVon(S, vid, 'nachrichten'); if(n) n.push({t, text}); };
+    const sag = (vid, text) => { const n = feldVon(S, vid, 'nachrichten'); if(n) n.push({t, text, typ:'markt'}); };
     const bilanz = `${st.einsaetze} ${st.einsaetze===1?'Einsatz':'Einsätze'}${st.note?`, Note ${st.note.toLocaleString('de-DE',{minimumFractionDigits:1, maximumFractionDigits:1})}`:''}, Stärke ${vorZeichen(st.plus)}`;
     if(L.kauf && !istMensch(S,bei.id) && bei.konto>=L.kauf && st.einsaetze>=8 && Math.random()<BALANCE.leihe.optionZieht){
       bei.konto -= L.kauf; von.konto += L.kauf;
       if(i>=0) mitManager(S, i, ()=>{ S.buchungen.push({t, text:`Verkauf ${name} an ${bei.kurz} (Kaufoption)`, betrag:L.kauf, k:'Transfers'});
-        S.nachrichten.push({t, text:`${bei.name} zieht die Kaufoption: ${name} bleibt für ${mioT(L.kauf)} dort (${bilanz}).${fansAbgang(S,von,p,bei)}`}); });
+        S.nachrichten.push({t, text:`${bei.name} zieht die Kaufoption: ${name} bleibt für ${mioT(L.kauf)} dort (${bilanz}).${fansAbgang(S,von,p,bei)}`, typ:'markt'}); });
       Object.assign(p, {leihe:null, gehalt:Math.max(p.gehalt, gehaltFuer(p.staerke)), vertragBis:S.saison+3}); return;
     }
     bei.elf = bei.elf.filter(id=>id!==p.id);

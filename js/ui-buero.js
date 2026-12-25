@@ -1,0 +1,75 @@
+// ================= Büro: Aufgaben, nächstes Spiel, Meldungen, Überblick =================
+// Feste Plätze: Entscheidungen in aufgaben(), Ereignisse als Meldung (nachrichtAn), neue Seiten als Kachel.
+const BUERO_KACHELN = [['plan','Kalender'],['stab','Mitarbeiter'],['fans','Fanarbeit']]; // [Seite, Name], das Symbol heißt wie die Seite
+// Art der Meldung → Symbol und Seite beim Antippen
+const MELDUNG = {verletzt:['verletzt','elf'], krank:['verletzt','elf'], gesperrt:['wechsel','elf'], elf:['elf','elf'], markt:['markt','markt'], gebot:['markt','markt'],
+  fans:['fans','fans'], post:['post','fans'], gespraech:['leute','training'], plus:['bericht','kader'], minus:['training','kader'], stab:['stab','training']};
+const MELDUNG_AUFGABE = ['post','gebot']; // stehen im Büro schon als Aufgabe
+
+function meldungZeile(n, alt){
+  const [sym, ziel] = MELDUNG[n.typ] || ['bericht'], text = `${symbol(sym)}<span>${n.tag!==undefined?`<b>${WTAGE[n.tag]}</b> `:''}${esc(n.text)}</span>`;
+  return ziel ? `<button class="mzeile ${alt?'alt':''}" data-nav="${ziel}">${text}<i class="pfeil"></i></button>` : `<div class="mzeile ${alt?'alt':''}">${text}</div>`;
+}
+// Alle Meldungen eines Spieltags, für den Spielbericht
+function nachrichtenKarte(t){
+  const ns = S.nachrichten.filter(n=>n.t===t);
+  return ns.length ? `<div class="karte"><h3>Nachrichten vom ${t}. Spieltag</h3>${ns.map(n=>meldungZeile(n)).join('')}</div>` : '';
+}
+function meldungenKarte(){
+  const alle = S.nachrichten.filter(n=>!MELDUNG_AUFGABE.includes(n.typ)).reverse(), neu = alle.filter(n=>meldungNeu(S,n)), alt = alle.filter(n=>!meldungNeu(S,n));
+  const tage = [...new Set(alt.map(n=>n.t))].sort((a,b)=>b-a);
+  return `<div class="karte b-post"><div class="mkopf"><h3>Neue Meldungen${neu.length?` <span class="mzahl">${neu.length}</span>`:''}</h3>${neu.length?'<button class="knopf" data-akt="gelesen">Gelesen</button>':''}</div>
+    ${neu.length ? neu.map(n=>meldungZeile(n)).join('') : '<p class="leise">Nichts Neues.</p>'}
+    ${alt.length ? `<details class="post-alt"><summary>Ältere Meldungen (${alt.length})</summary>${tage.map(t=>`<h4>${t>0?`${t}. Spieltag`:'Vor der Saison'}</h4>${alt.filter(n=>n.t===t).map(n=>meldungZeile(n,true)).join('')}`).join('')}</details>` : ''}</div>`;
+}
+
+// Offene Entscheidungen: [zeigen, Symbol, Text, Ziel]
+function aufgaben(){
+  const v = vereinVon(S,S.eigen), m = spielerMap(S), b = S.bericht, saison = S.spieltag<=SPIELTAGE, pr = elfPruefen(S,S.eigen);
+  const vertr = spielerVon(S,S.eigen).filter(p=>laeuftAus(S,p)).length, gebote = (S.angebote||[]).length;
+  const fehlen = v.elf.map(id=>m[id]).filter(p=>p && fehltHeute(p));
+  return [
+    [saison && !pr.ok, 'elf', `Aufstellung unvollständig (${pr.anzahl} von 11${pr.torwart?'':', kein Torwart'}). Sonst spielt die beste Elf.`, 'data-nav="elf"'],
+    [saison && fehlen.length, 'verletzt', `In deiner Elf ${fehlen.length===1?'fehlt':'fehlen'} ${fehlen.map(p=>`${pname(p)} (${p.sperre>0?'gesperrt':'verletzt'})`).join(', ')}. Sonst rückt der beste Ersatz nach.`, 'data-nav="elf"'],
+    [b && b.neu, 'bericht', b && esc(b.titel), 'data-nav="bericht"'],
+    [!S.sponsor && S.sponsorWahl, 'vertrag', 'Hauptsponsor wählen', 'data-nav="geld"'],
+    [dauerkartenOffen(S,v), 'fans', 'Preis der Dauerkarten festlegen', 'data-nav="fans"'],
+    [fanpostKarte(), 'post', 'Fanpost beantworten', 'data-fanpostauf="1"'],
+    [gebote, 'markt', `${gebote===1?'Ein Gebot':gebote+' Gebote'} für deine Spieler`, 'data-mtabauf="1"'],
+    ...leihAufgaben(),
+    [S.spieltag>=17 && vertr, 'vertrag', `${vertr===1?'Ein Vertrag läuft':vertr+' Verträge laufen'} zum Saisonende aus`, 'data-akt="vertraege"']].filter(x=>x[0]);
+}
+function spielTafel(tab, platz){
+  if(S.spieltag>SPIELTAGE) return `<div class="tafel b-spiel"><h2>Saison beendet</h2><p class="zahl">Platz ${platz}</p><p>${tab[platz-1].pkt} Punkte. Meister: ${vname(tab[0].id)}.</p>
+    ${mehrere(S) ? zugKnoepfe() : `<button class="gross" data-akt="neueSaison">Saison ${saisonText(S.saison+1)} starten</button>`}</div>`;
+  const sp = naechstesSpiel(), heim = sp.h===S.eigen, H = vereinVon(S,sp.h), G = vereinVon(S,sp.g), pr = elfPruefen(S,S.eigen), schiri = schiriVon(S,sp);
+  const gt = tab.findIndex(r=>r.id===(heim?sp.g:sp.h))+1;
+  return `<div class="tafel b-spiel">${stadionbild(H, zuschauerSchaetzung(H)/H.plaetze, monatVon(S.spieltag))}<p class="leise mitte">${S.spieltag}. Spieltag · ${heim?'Heimspiel':'Auswärtsspiel'}${S.spieltag>1?` · Gegner auf Platz ${gt}`:''}${istDerby(H,G)?' · <b class="U">Derby</b>':''}</p>
+    <div class="paar"><div>${wp(sp.h,'gross-w')}<b>${vname(sp.h)}</b>${mensch(sp.h)}</div><div class="zahl vs">gegen</div><div>${wp(sp.g,'gross-w')}<b>${vname(sp.g)}</b>${mensch(sp.g)}</div></div>
+    <p class="leise mitte">${pr.formation}, ${AUSRICHTUNG[taktikVon(vereinVon(S,S.eigen)).ausrichtung]} · Schiedsrichter ${esc(schiri.name)}, ${STRENGE[schiri.strenge]}</p>
+    <div class="reihe" style="justify-content:center"><button class="knopf" data-nav="gegner">${stabVon(S).scout?'Scoutbericht':'Gegner'}</button><button class="knopf" data-nav="elf">Aufstellung</button><button class="knopf" data-nav="taktik">Taktik</button></div>
+    ${spielKnoepfe()}</div>`;
+}
+// Vier Werte auf einen Blick, Einzelheiten stehen auf der Seite dahinter
+function lageTeil(v){
+  const elf = teamWerte(S,S.eigen).elf, fr = elf.length ? Math.round(elf.reduce((a,p)=>a+p.frische,0)/elf.length) : 0, laune = fanStimmung(fansVon(S,v));
+  const sp = S.letzterSpieltag && S.spiele.find(s=>s.t===S.letzterSpieltag && (s.h===S.eigen || s.g===S.eigen));
+  const wert = (ziel, titel, zahl, farbe) => `<button data-nav="${ziel}"><span class="leise">${titel}</span><span class="zahl ${farbe||''}">${zahl}</span></button>`;
+  return `<div class="lage b-lage">
+    ${sp ? wert('spieltag', `Zuletzt gegen ${esc(vereinVon(S, sp.h===S.eigen?sp.g:sp.h).kurz)}`, `${sp.th}:${sp.tg}`, ausgang(sp)) : wert('tabelle', 'Kaderstärke', `Rang ${kaderRang(S)}`)}
+    ${wert('geld', 'Kontostand', mio(v.konto), v.konto<0?'minus':'')}
+    ${wert('elf', 'Frische der Elf', fr, fr<65?'N':fr<80?'U':'S')}
+    ${wert('fans', 'Stimmung der Fans', FANLAUNE(laune), launeFarbe(laune))}</div>`;
+}
+function buero(){
+  const tab = tabelle(S), platz = tab.findIndex(r=>r.id===S.eigen)+1, me = tab[platz-1], v = vereinVon(S,S.eigen), b = S.bericht, pult = aufgaben();
+  return `<div class="band kopf">${wappen(v)}<div><h1>${esc(v.name)}</h1><p>${mehrere(S)?esc(managerName(S,S.aktiv))+' · ':''}Saison ${saisonText(S.saison)}${S.spieltag>SPIELTAGE?' · beendet':''}</p></div>${me.sp?`<div class="rang"><b>${platz}.</b>${me.pkt} Punkte</div>`:''}</div>
+  ${S.hinweis?`<div class="karte warn"><p style="margin-top:0">${esc(S.hinweis)}</p><div class="reihe"><button class="knopf voll" data-akt="hinweisElf">Zur Aufstellung</button><button class="knopf" data-akt="hinweisWeg">Verstanden</button></div></div>`:''}
+  <div class="buero"><div>${spielTafel(tab, platz)}
+    <div class="kacheln b-kacheln">${BUERO_KACHELN.map(([k,t])=>`<button class="kachel" data-nav="${k}">${symbol(k)}${t}</button>`).join('')}</div></div>
+  <div>${pult.length?`<div class="pult b-pult"><h3>Zu erledigen</h3>${pult.map(([,s,t,ziel])=>`<button ${ziel}>${symbol(s)}<span>${t}</span><i class="pfeil"></i></button>`).join('')}</div>`:''}
+    ${meldungenKarte()}${lageTeil(v)}</div></div>
+  ${mitspielerKarte(tab)}
+  ${S.historie.length?`<details class="karte" style="padding:4px 16px"><summary>Frühere Saisons</summary>${S.historie.map(h=>`<p>${saisonText(h.saison)}: Platz ${h.platz}, ${h.punkte} Punkte. Meister ${vname(h.meister)}</p>`).join('')}</details>`:''}
+  <div class="reihe">${b&&!b.neu?`<button class="knopf" data-nav="bericht">${esc(b.titel)}</button>`:''}<button class="knopf" data-nav="optionen">${symbol('optionen')}Optionen: Sichern, Import, neues Spiel</button><button class="knopf" data-akt="thema">${istDunkel()?symbol('sonne')+'Heller Modus':symbol('mond')+'Dunkler Modus'}</button></div>`;
+}
