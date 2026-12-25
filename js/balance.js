@@ -90,6 +90,14 @@ const BALANCE = {
   konkurrenzChance: 0.25, // Chance, dass ein anderer Verein mitbietet
   transferFenster: [[1,4],[17,20]], // Spieltage, vor denen Transfers möglich sind (dazu die Sommerpause)
   kaderMin: 18, kaderMax: 28,
+  leihe: {gebuehr: 0.12,  // Leihgebühr für eine ganze Saison als Anteil am Marktwert
+    marktGroesse: 16, maxHolen: 3, geduld: 3, alterMax: 32, // Leihliste der Liga, Leihspieler je Verein, Verhandlungsrunden, Höchstalter
+    optionAufschlag: 0.3, optionPreis: 1.2,  // Kaufoption beim Holen: +30 % Gebühr, Kaufpreis 120 % des Marktwerts
+    chance: {Stamm:0.7, Rotation:0.45, 'Ergänzung':0.25},      // Chance je Verein, dass er einen Spieler leihen will
+    anteil: {Stamm:[1,1,0.75], Rotation:[0.75,0.5], 'Ergänzung':[0.5,0.25]}, // Gehaltsanteil, den er übernimmt
+    gebuehrFaktor: {Stamm:1, Rotation:0.6, 'Ergänzung':0},     // und wie viel Gebühr er zahlt
+    optionChance: 0.35, optionZieht: 0.6,    // Chance auf eine Kaufoption und darauf, dass sie gezogen wird (ab 8 Einsätzen)
+    entwicklung: 0.8, entwicklungAlter: 23, entwicklungSpiele: 8}, // Zusatzschub bei der Aufwertung für junge Leihspieler mit Spielpraxis
   gebotChance: 0.35,      // Chance je Spieltag auf ein Gebot für einen eigenen Listenspieler (bei Preis = Marktwert)
   tvGeld: 300000,         // € je Spieltag (v11b: von 200.000 erhöht, kleine Vereine hatten kaum Spielraum)
   kreditBasis: 2000000,   // Kreditrahmen der Bank: Basis plus Ansehen mal kreditJeAnsehen

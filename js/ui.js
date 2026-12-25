@@ -90,8 +90,10 @@ const naechsterKnopf = '<div style="grid-column:1/-1"><button class="knopf" data
 function zeileWeiter(){
   const auf = () => document.querySelector('#inhalt .zeile[aria-expanded="true"]'), alt = auf(); if(!alt) return;
   const knopfY = () => document.querySelector('[data-akt="zeileWeiter"]').getBoundingClientRect().top;
-  const attr = alt.dataset.profil ? 'profil' : 'markt', els = [...document.querySelectorAll(`#inhalt .zeile[data-${attr}][aria-expanded]`)], y = knopfY();
-  offen = els[(els.indexOf(alt)+1) % els.length].dataset[attr]; vh = null; renderHalten();
+  const attr = ['profil','markt','lholen','lgeben'].find(a=>alt.dataset[a]), els = [...document.querySelectorAll(`#inhalt .zeile[data-${attr}][aria-expanded]`)], y = knopfY();
+  const id = els[(els.indexOf(alt)+1) % els.length].dataset[attr]; vh = null;
+  if(attr[0]==='l') leihAufklappen(id); else offen = id;
+  renderHalten();
   window.scrollBy(0, knopfY() - y);
 }
 function profilZeigen(pid, reihe){
@@ -104,7 +106,7 @@ function profilZeigen(pid, reihe){
     <div class="pleiste"><button class="knopf" data-akt="profilZu">‹ Zurück</button>${profilListe.length>1?'<button class="knopf voll" data-akt="profilWeiter">Nächster Spieler ›</button>':''}</div>
     <div class="pkopf tafel">${portraet(p, 'gross-p')}<div><h2 style="margin:0">${esc(p.vorname)} ${esc(p.name)}</h2><span class="leise">${wappen(v)} ${esc(v.name)}<br>${posText(p)}<br>${p.alter} Jahre · ${sterne(p.talent)}${p.verein!==S.eigen?` · Marktwert ${mio(marktwert(p))}`:''}</span></div><span class="zahl">${sk(p.staerke)}</span></div>
     ${profilDetail(p, false)}
-    <p class="leise">${eigen?'Verkaufen und Verträge regelst du im Kader und im Training.':'Kaufen kannst du ihn, wenn er im Markt steht.'}</p></div>`;
+    <p class="leise">${p.leihe&&p.leihe.von===S.eigen?'Er ist verliehen und kommt nach dem Ende der Leihe zurück.':eigen?'Verkaufen und Verträge regelst du im Kader und im Training.':'Kaufen oder leihen kannst du ihn, wenn er im Markt steht.'}</p></div>`;
   $('profil').hidden = false; document.body.classList.add('gesperrt');
   if(!profilAuf) history.pushState({profil:1}, '');
   profilAuf = pid;
@@ -615,14 +617,15 @@ function profilDetail(p, eigen){ const entw = entwText;
         <div><b>Talent</b>${sterne(p.talent)}, ${entw(p)}</div>
         <div><b>Fähigkeiten</b>${sfText(p)||'keine'}${Object.entries(p.sfp||{}).filter(([k,v])=>v>0).map(([k,v])=>` · ${SF[k][0]} im Training ${Math.round(v/(BALANCE.spezial.schwelle*(sfStufe(p,k)+1))*100)} %`).join('')}</div><div><b>Form, Moral, Frische</b>${vz(p.form)}, ${MORAL[p.moral]}, ${Math.round(p.frische)}</div>
         <div><b>Marktwert</b>${mio(marktwert(p))}${p.vk?`, auf der Transferliste für ${mio(p.vk)}`:''}</div>
-        ${eigen?`<div><b>Verkaufen</b><span class="reihe" style="margin-top:4px">${p.vk?`<button class="knopf" data-liste="${p.id}|0">Von der Liste nehmen</button>`:`<button class="knopf" data-liste="${p.id}|1">Anbieten zum Marktwert</button><button class="knopf" data-liste="${p.id}|1.3">Für 130 %</button>`}</span></div>`:''}
+        ${leihProfil(p)}
+        ${eigen&&!p.leihe?`<div><b>Verkaufen</b><span class="reihe" style="margin-top:4px">${p.vk?`<button class="knopf" data-liste="${p.id}|0">Von der Liste nehmen</button>`:`<button class="knopf" data-liste="${p.id}|1">Anbieten zum Marktwert</button><button class="knopf" data-liste="${p.id}|1.3">Für 130 %</button>`}</span></div>`:''}
         <div><b>Einsätze</b>${p.einsaetze} gesamt, ${p.einsaetzeHalb} in dieser Halbserie${p.bank?`, zuletzt ${p.bank} Spiele auf der Bank`:''}</div><div><b>Vertrag</b>bis ${p.vertragBis}, ${euro(p.gehalt)} pro Jahr${p.ende?'. <span class="minus">Hört nach dieser Saison auf</span>':''}</div>${p.eigen?'<div><b>Herkunft</b>aus der eigenen Jugend</div>':''}
       </div>`;
 }
 function kaderSeite(){
   const kader = spielerVon(S,S.eigen), v = vereinVon(S,S.eigen);
   kader.sort((a,b)=>ORD[a.pos]-ORD[b.pos] || b.staerke-a.staerke);
-  const summe = kader.reduce((a,p)=>a+p.gehalt,0), schnitt = kader.reduce((a,p)=>a+p.staerke,0)/kader.length;
+  const summe = gehaltKader(S,S.eigen)+gehaltVerliehen(S,S.eigen), schnitt = kader.reduce((a,p)=>a+p.staerke,0)/kader.length;
   const entw = p => { const r = p.potenzial-p.staerke; return p.alter>=30 ? 'hat den Zenit überschritten' : r>=10 ? 'kann sich noch deutlich steigern' : r>=4 ? 'hat noch Luft nach oben' : 'ist weitgehend ausgereizt'; };
   return `<h2>Kader</h2>
   <div class="raster wert"><div class="karte"><p class="leise">Durchschnittsstärke</p><p class="zahl">${sk1(schnitt)}</p><p class="leise">Rang ${kaderRang(S)} der Liga</p></div>
@@ -632,10 +635,11 @@ function kaderSeite(){
   <div class="karte liste">${kader.map(p=>{
     const auf = offen===p.id;
     return `<button class="zeile mitbild ${auf?'an':''}" data-profil="${p.id}" aria-expanded="${auf}">${bildPos(p)}
-      <span>${spielerName(p)}${v.elf.includes(p.id)?' <span class="leise">(Elf)</span>':''}${p.vk?' <span class="leise">(Liste)</span>':''}<br><span class="info">${auchText(p)}${p.alter} J · ${p.nat} · ${esc(p.charakter)} · ${sterne(p.talent)}${sfText(p)?` · ${sfText(p)}`:''}</span><br><span class="info">${statText(p)}${statusText(p)}</span></span>
+      <span>${spielerName(p)}${v.elf.includes(p.id)?' <span class="leise">(Elf)</span>':''}${p.vk?' <span class="leise">(Liste)</span>':''}${leihKurz(p)}<br><span class="info">${auchText(p)}${p.alter} J · ${p.nat} · ${esc(p.charakter)} · ${sterne(p.talent)}${sfText(p)?` · ${sfText(p)}`:''}</span><br><span class="info">${statText(p)}${statusText(p)}</span></span>
       <span class="st">${sk(p.staerke)}<small>heute ${sk(heute(p))}</small></span><span>${auf?'▴':'▾'}</span></button>
       ${auf?profilDetail(p, true):''}`; }).join('')}</div>
-  <p class="leise">Spieler kaufen und Gebote für deine Spieler findest du im Markt. Verträge verlängerst du unter Training im Spielergespräch.</p>`;
+  ${verliehenListe()}
+  <p class="leise">Spieler kaufen, leihen und verleihen sowie Gebote für deine Spieler findest du im Markt. Verträge verlängerst du unter Training im Spielergespräch.</p>`;
 }
 
 function trainingSeite(){
@@ -657,7 +661,7 @@ function trainingSeite(){
     <select id="gGehalt" style="flex:1 1 180px">${opts.map((x,i)=>`<option value="${x}" ${i===2?'selected':''}>${euro(x)} im Jahr</option>`).join('')}</select>
     <button class="knopf voll" data-gespr="vertrag">Anbieten</button></div>
     <p class="leise">Lob hilft bei gedrückter Stimmung, Kritik weckt Ehrgeizige, kann andere aber kränken. Ein versprochener Einsatz hebt die Moral stark, bleibt er aus, folgt Ärger.</p></div>`; }
-  const sorgen = kader.filter(p=>p.moral<0 || (p.vertragBis<=S.saison && !p.ende) || p.bank>=3).sort((a,c)=>a.moral-c.moral);
+  const sorgen = kader.filter(p=>p.moral<0 || laeuftAus(S,p) || p.bank>=3).sort((a,c)=>a.moral-c.moral);
   const stT = stabVon(S).training, vs = stT ? planVorschlag(S) : null;
   const assi = stT ? `<div class="karte"><h3 style="margin-top:0">Vorschlag von ${STAB.training.namen[stT-1]}</h3><p>${vs.plan.map((e,i)=>`${WTAGE[i]} ${EINHEIT[e]}`).join(' · ')}${vs.plan.includes('spezial')?`, Spezial ${SF[vs.sf][0]}`:''}</p><p class="leise">${vs.gruende.join(' ')}</p>
     <div class="reihe"><button class="knopf voll" data-akt="planUebernehmen">Vorschlag übernehmen</button><button class="knopf ${S.stab.auto?'voll':''}" data-akt="planAuto">${S.stab.auto?'✓ Plant jede Woche selbst':'Jede Woche selbst planen lassen'}</button></div></div>`
@@ -672,9 +676,9 @@ function trainingSeite(){
   <div class="karte"><h3 style="margin-top:0">Fähigkeiten im Kader</h3>${Object.entries(SF).map(([k,[n]])=>{ const ps = kader.filter(p=>sfStufe(p,k)).sort((a,c)=>sfStufe(c,k)-sfStufe(a,k));
     return `<p style="margin:4px 0"><b>${n}:</b> ${ps.length ? ps.map(p=>`${pname(p)} ${'★'.repeat(sfStufe(p,k))}`).join(', ') : '<span class="leise">niemand</span>'}</p>`; }).join('')}
     <p class="leise">Jede Stufe macht den Spieler in seinem Bereich 2 % stärker. Tempo stärkt Konter, Passspiel Kurzpassspiel, Kopfball Flügelspiel, Zweikampf das Pressing. Der beste Freistoßschütze bringt 3 % Torgefahr je Stufe, Reflexe helfen dem Torwart auch beim Elfmeter.</p></div>
-  ${(a=>a.length?`<div class="karte"><h3 style="margin-top:0">Verträge laufen zum Saisonende aus</h3><div class="liste">${a.map(p=>`<button class="zeile ${p.id===gWahl?'an':''}" data-gwahl="${p.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${p.alter} J · Stärke ${sk(p.staerke)} · ${euro(p.gehalt)} im Jahr · Moral ${MORAL[p.moral]}</span></span><span class="knopf" style="display:grid;place-items:center">Gespräch</span></button>`).join('')}</div><p class="leise">Ohne Verlängerung gehen sie am 30. Juni ablösefrei.</p></div>`:'')(kader.filter(p=>p.vertragBis<=S.saison && !p.ende).sort((a,c)=>c.staerke-a.staerke))}
+  ${(a=>a.length?`<div class="karte"><h3 style="margin-top:0">Verträge laufen zum Saisonende aus</h3><div class="liste">${a.map(p=>`<button class="zeile ${p.id===gWahl?'an':''}" data-gwahl="${p.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${p.alter} J · Stärke ${sk(p.staerke)} · ${euro(p.gehalt)} im Jahr · Moral ${MORAL[p.moral]}</span></span><span class="knopf" style="display:grid;place-items:center">Gespräch</span></button>`).join('')}</div><p class="leise">Ohne Verlängerung gehen sie am 30. Juni ablösefrei.</p></div>`:'')(kader.filter(p=>laeuftAus(S,p)).sort((a,c)=>c.staerke-a.staerke))}
   <h3 id="gespraeche">Spielergespräche <span class="leise">${g} von ${BALANCE.gespraeche} diese Woche</span></h3>
-  ${sorgen.length?`<p class="leise">Gesprächsbedarf: ${sorgen.slice(0,6).map(p=>`${pname(p)} (${p.moral<0?MORAL[p.moral]:p.vertragBis<=S.saison?'Vertrag läuft aus':p.bank+' Sp. Bank'})`).join(', ')}</p>`:''}
+  ${sorgen.length?`<p class="leise">Gesprächsbedarf: ${sorgen.slice(0,6).map(p=>`${pname(p)} (${p.moral<0?MORAL[p.moral]:laeuftAus(S,p)?'Vertrag läuft aus':p.bank+' Sp. Bank'})`).join(', ')}</p>`:''}
   <select id="gWahl" style="width:100%;margin-bottom:8px"><option value="">Spieler fürs Gespräch wählen …</option>${kader.slice().sort((a,c)=>a.moral-c.moral || a.vertragBis-c.vertragBis).map(p=>`<option value="${p.id}" ${p.id===gWahl?'selected':''}>${pname(p)} · ${p.pos} · Moral ${MORAL[p.moral]} · Vertrag bis ${p.vertragBis}</option>`).join('')}</select>
   ${gTeil}`;
 }
@@ -703,8 +707,8 @@ function marktSeite(){
   <div class="raster wert"><div class="karte"><p class="leise">Kontostand</p><p class="zahl ${v.konto<0?'minus':''}">${mio(v.konto)}</p></div>
   <div class="karte"><p class="leise">Kader</p><p class="zahl">${kader.length}</p><p class="leise">erlaubt ${BALANCE.kaderMin} bis ${BALANCE.kaderMax}, ${kader.filter(p=>p.vk).length} auf der Verkaufsliste</p></div>
   <div class="karte breit"><p class="leise">Transferfenster</p><p class="zahl" style="font-size:26px">${offen_?'offen':'zu'}</p>${offen_?'':`<p><b>Öffnet wieder ${fensterWieder(S)}.</b> Verhandeln geht trotzdem, der Wechsel folgt dann.</p>`}<p class="leise">${fenster} sowie in der Sommerpause</p></div></div>
-  <div class="reiter"><button class="knopf ${marktTab==='kaufen'?'voll':''}" data-mtab="kaufen" style="flex:1">Kaufen</button><button class="knopf ${marktTab==='verkaufen'?'voll':''}" data-mtab="verkaufen" style="flex:1">Verkaufen${(S.angebote||[]).length?` (${S.angebote.length} Gebote)`:''}</button></div>`;
-  return kopf + (marktTab==='verkaufen' ? verkaufTeil(v, m, kader) : kaufTeil(v, m, kader, offen_));
+  <div class="reiter"><button class="knopf ${marktTab==='kaufen'?'voll':''}" data-mtab="kaufen" style="flex:1">Kaufen</button><button class="knopf ${marktTab==='verkaufen'?'voll':''}" data-mtab="verkaufen" style="flex:1">Verkaufen${(S.angebote||[]).length?` (${S.angebote.length})`:''}</button><button class="knopf ${marktTab==='leihen'?'voll':''}" data-mtab="leihen" style="flex:1">Leihen</button></div>`;
+  return kopf + (marktTab==='leihen' ? leihTeil(kader) : marktTab==='verkaufen' ? verkaufTeil(v, m, kader) : kaufTeil(v, m, kader, offen_));
 }
 function vorvertragKarte(){
   const vv = (S.vorvertraege||[]); if(!vv.length) return '';
@@ -768,7 +772,7 @@ function verkaufTeil(v, m, kader){
       <div class="reihe"><button class="knopf voll" data-annehmen="${i}">Annehmen</button>${a.nach?'':`<button class="knopf" data-nachverh="${i}">Nachverhandeln</button>`}<button class="knopf" data-ablehnen="${i}">Ablehnen</button></div></div>`; }).join('');
   return `${angebote?`<h3>Gebote</h3>${angebote}<p class="leise">Nachverhandeln: Der Verein legt manchmal 6 bis 15 % drauf, manchmal zieht er zurück.</p>`:''}
   <h3>Verkaufsliste</h3><p class="leise">Für jeden Spieler einen Preis wählen. Gebote kommen nach den Spieltagen, solange das Fenster offen ist. Je näher am Marktwert, desto öfter.</p>
-  <div class="karte liste">${kader.slice().sort((a,b)=>ORD[a.pos]-ORD[b.pos] || b.staerke-a.staerke).map(p=>{ const mw = marktwert(p);
+  <div class="karte liste">${kader.filter(p=>!p.leihe).sort((a,b)=>ORD[a.pos]-ORD[b.pos] || b.staerke-a.staerke).map(p=>{ const mw = marktwert(p);
     const opts = [['0','nicht verkaufen']]; [0.8,0.9,1,1.15,1.3,1.5].forEach(f=>opts.push([String(Math.round(mw*f/50000)*50000), `${mio(Math.round(mw*f/50000)*50000)} (${Math.round(f*100)} %)`]));
     if(p.vk && !opts.some(o=>+o[0]===p.vk)) opts.push([String(p.vk), mio(p.vk)]);
     return `<div class="zeile ${p.vk?'an':''}" style="grid-template-columns:40px minmax(0,1fr) minmax(130px,auto)">${posTafel(p.pos)}
@@ -810,6 +814,7 @@ function termine(){
   BALANCE.transferFenster.forEach(([a,c])=>{ add(plusTage(datumVon(S,a),-6), 'fenster', 'Transferfenster öffnet'); add(datumVon(S,c), 'fenster', 'Transferfenster schließt nach diesem Spieltag'); });
   (S.vorvertraege||[]).forEach(x=>{ const p = S.spieler.find(q=>q.id===x.pid), n = BALANCE.transferFenster.find(([a])=>a>S.spieltag), z = n ? n[0]-1 : SPIELTAGE;
     if(p) add(plusTage(datumVon(S,z),1), 'termin', `Wechsel ${p.vorname} ${p.name}, Ablöse ${mio(x.abl)} fällig`); });
+  [...geliehenVon(S,S.eigen), ...verliehenVon(S,S.eigen)].filter(p=>p.leihe.bis.saison===S.saison).forEach(p=> add(plusTage(datumVon(S,p.leihe.bis.t),1), 'termin', `Leihe von ${p.vorname} ${p.name} endet`));
   add(plusTage(datumVon(S,17),1), 'termin', 'Auf- und Abwertungen zur Winterpause, danach Winterpause');
   add(plusTage(datumVon(S,34),1), 'termin', 'Auf- und Abwertungen zum Saisonende, Sommerpause und Transferfenster');
   add(new Date(Date.UTC(S.saison+1,5,30)), 'termin', `Verträge bis ${S.saison} laufen aus. 18-Jährige aus der Jugend brauchen einen Profivertrag, danach kommt der neue Jahrgang`);
@@ -933,10 +938,11 @@ document.addEventListener('click', async e=>{
   if(d.km){ kMonat += +d.km; kTag = null; renderHalten(); return; }
   if(d.kw!==undefined){ kWoche = +d.kw===0 ? 0 : kWoche + +d.kw; renderHalten(); return; }
   if(d.ktag){ kTag = kTag===d.ktag ? null : d.ktag; renderHalten(); return; }
-  if(d.akt==='vertraege'){ const p = spielerVon(S,S.eigen).filter(x=>x.vertragBis<=S.saison && !x.ende).sort((a,c)=>c.staerke-a.staerke)[0]; gWahl = p ? p.id : null; zeige('training'); const z = $('gespraeche'); if(z) z.scrollIntoView(); return; }
+  if(d.akt==='vertraege'){ const p = spielerVon(S,S.eigen).filter(x=>laeuftAus(S,x)).sort((a,c)=>c.staerke-a.staerke)[0]; gWahl = p ? p.id : null; zeige('training'); const z = $('gespraeche'); if(z) z.scrollIntoView(); return; }
   if(d.wgespr){ gWahl = d.wgespr; zeige('training'); const z = $('gespraeche'); if(z) z.scrollIntoView(); return; }
   if(d.gwahl){ gWahl = d.gwahl; renderHalten(); const z = $('gespraeche'); if(z) z.scrollIntoView(); return; }
-  if(d.mtab){ marktTab = d.mtab; offen = null; renderHalten(); return; }
+  if(leihKlick(d)) return;
+  if(d.mtab){ leihOffen = null; marktTab = d.mtab; offen = null; renderHalten(); return; }
   if(d.nachverh!==undefined){ const r = nachverhandeln(S, +d.nachverh); speichern(); renderHalten(); melde(r); return; }
   if(d.akt==='vVerein'){ const r = verhandelnVerein(S, d.pid, +$('vAbl').value); speichern(); renderHalten(); melde(r); return; }
   if(d.akt==='vSpieler'){ const r = verhandelnSpieler(S, d.pid, +$('vGeh').value, +$('vJahre').value, +$('vHand').value); speichern(); if(r.includes('unterschreibt') || r.startsWith('Einigung')) offen = null; renderHalten(); melde(r); return; }
@@ -1025,6 +1031,7 @@ document.addEventListener('change', e=>{
     speichern(); renderHalten(); return;
   }
   if(t.dataset && t.dataset.vh){ const pid = offen; vh = vh && vh.pid===pid ? vh : {pid, abl:$('vAbl')?$('vAbl').value:0, geh:$('vGeh').value, jahre:$('vJahre').value}; vh[t.dataset.vh] = t.value; renderHalten(); return; }
+  if(t.dataset && leihAuswahl(t)) return;
   if(t.dataset && t.dataset.vk){ const p = S.spieler.find(x=>x.id===t.dataset.vk); p.vk = +t.value || null; speichern(); renderHalten(); melde(p.vk ? `${p.name} steht für ${mio(p.vk)} auf der Liste.` : `${p.name} ist nicht mehr auf der Liste.`); return; }
   if(t.dataset && t.dataset.tag!==undefined){ S.training.plan[+t.dataset.tag] = t.value; speichern(); renderHalten(); return; }
   if(t.id==='neuStufe'){ neuStufe = t.value; return; }

@@ -11,6 +11,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/balance.js` | Alle Stellschrauben (BALANCE) und feste Tabellen wie Taktiken, Spezialfähigkeiten, Assistenten |
 | `js/daten.js` | Vereine, Nationen, Namenspools, Charaktere, Reportertexte |
 | `js/engine.js` | Spiellogik ohne Oberfläche: Spielerzeugung, Spielberechnung, Training, Transfers, Finanzen |
+| `js/leihe.js` | Leihen ohne Oberfläche: Leihliste, Holen, Verleihen, Kaufoption, Rückkehr |
+| `js/ui-leihe.js` | Reiter „Leihen“ im Markt, dazu Hinweise in Kader und Profil |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
 | `js/pokal.js` | Pokal ohne Oberfläche: Klubs aus den unteren Ligen, Auslosung, Runden, Elfmeterschießen, Prämien |
 | `js/stadion.js` | Stadionausbau ohne Oberfläche: Tribünen, Einrichtungen, Baustellen, Nachfrage |
@@ -76,6 +78,12 @@ Formationen, Verwandtschaft der Positionen und Abzüge stehen in `js/balance.js`
 
 Computergegner weichen manchmal von ihrer üblichen Spielweise ab (`matchplan`), Werte in `BALANCE.gegnerPlan`. Der Plan kommt aus festem Zufall je Verein und Spieltag und steht deshalb nicht im Spielstand.
 `gegnerBericht` rechnet nur mit der Vermutung des Scouts (`vermuteterPlan`), wie oft sie stimmt, steht in `BALANCE.stab`. Beim Anpfiff liegt sie in `L.vermutet`, `vermutungPruefen` vergleicht sie mit der Wirklichkeit.
+
+## Leihen
+
+Ein Leihspieler trägt `p.leihe` (Stammverein `von`, Ende `bis`, Gehaltsanteil, Kaufoption, Werte bei Beginn). `p.verein` ist immer der Verein, bei dem er gerade spielt.
+Zurück geht es in `leihenBeenden` nach dem 17. oder 34. Spieltag (steht das Pokalfinale noch aus, erst danach), also vor `neueSaison`. In der Sommerpause vereinbarte Leihen laufen über `neueSaison` hinweg, dort Spieler mit `p.leihe` nicht entlassen oder verschieben.
+Spieler, deren Vertrag vorher endet oder die älter als `alterMax` sind, lassen sich nicht leihen. Alle Werte stehen in `BALANCE.leihe`. Leihen zwischen zwei Mitspielern gibt es noch nicht.
 
 ## Zweikämpfe im Liveticker-Spiel
 

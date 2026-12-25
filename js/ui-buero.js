@@ -27,7 +27,7 @@ function meldungenKarte(){
 // Offene Entscheidungen: [zeigen, Symbol, Text, Ziel]
 function aufgaben(){
   const v = vereinVon(S,S.eigen), m = spielerMap(S), b = S.bericht, saison = S.spieltag<=SPIELTAGE || pokalDran(S), pr = elfPruefen(S,S.eigen);
-  const vertr = spielerVon(S,S.eigen).filter(p=>p.vertragBis<=S.saison && !p.ende).length, gebote = (S.angebote||[]).length;
+  const vertr = spielerVon(S,S.eigen).filter(p=>laeuftAus(S,p)).length, gebote = (S.angebote||[]).length;
   const fehlen = v.elf.map(id=>m[id]).filter(p=>p && fehltHeute(p));
   const jug = jugendHier(), lockt = jug.angebot && jug.spieler.find(p=>p.id===jug.angebot.pid), alt18 = jugendAbschluss(S,v).filter(p=>jugendUrteil(S,v,p)[0]>0).length;
   return [
@@ -41,6 +41,7 @@ function aufgaben(){
     [alt18, 'jugend', `${alt18===1?'Ein Jugendspieler wird':alt18+' Jugendspieler werden'} zu alt: Profivertrag oder Abschied`, 'data-nav="jugend"'],
     [fanpostKarte(), 'post', 'Fanpost beantworten', 'data-fanpostauf="1"'],
     [gebote, 'markt', `${gebote===1?'Ein Gebot':gebote+' Gebote'} für deine Spieler`, 'data-mtabauf="1"'],
+    ...leihAufgaben(),
     [S.spieltag>=17 && vertr, 'vertrag', `${vertr===1?'Ein Vertrag läuft':vertr+' Verträge laufen'} zum Saisonende aus`, 'data-akt="vertraege"']].filter(x=>x[0]);
 }
 function spielTafel(tab, platz){
