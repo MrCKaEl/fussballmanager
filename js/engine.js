@@ -580,7 +580,7 @@ function spielEnde(S, sp, L){
   const platz = tabelle(S).findIndex(r=>r.id===sp.h)+1;
   const preis = feldVon(S, sp.h, 'ticketpreis') || BALANCE.ticketpreis, duell_ = istMensch(S,sp.h) && istMensch(S,sp.g);
   const ausl = (0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>=15?-0.08:0) + zufall(-0.05,0.05))*Math.pow(BALANCE.ticketpreis/preis, BALANCE.preisElastizitaet)*fanAndrang(S,sp);
-  sp.z = Math.max(dauerkartenVon(S,vH), Math.round(vH.plaetze*begrenzt(ausl,0.3,1)/10)*10);
+  sp.z = Math.max(dauerkartenVon(S,vH), stadionBesuch(S, vH, ausl, sp));
   if(L.ticker) sp.ticker = L.ticker.filter(e=>e[1]!=='chance' && e[1]!=='szene');
   if(L.st){ sp.stat = [Math.round(L.st.bb[0]/90*100), L.st.sch[0], L.st.sch[1], Math.round((L.st.xg||[0,0])[0]*100), Math.round((L.st.xg||[0,0])[1]*100)];
     if(L.st.hm) sp.hm = L.st.hm.map(r=>r.map(x=>Math.round(x*10))); }
@@ -892,6 +892,7 @@ function tagAbschliessen(S){
   if(t===17) karriereEnden(S);
   // KI-Vereine: grobe Kasse, damit sie Gebote bezahlen können
   S.vereine.forEach(v=>{ if(!istMensch(S,v.id)) v.konto += Math.round(BALANCE.tvGeld*0.25 + (v.niveau-60)*8000); });
+  S.vereine.forEach(v=>stadionTag(S, v));
   S.letzterSpieltag = t;
   S.spieltag++;
   jederManager(S, ()=>{ vorvertraegeVollziehen(S); gebote(S); });
@@ -906,7 +907,8 @@ function kasseAbrechnen(S, t){
   const buch = (text,betrag,k)=>{ S.buchungen.push({t, text, betrag, k}); eigen.konto += betrag; };
   const preis = S.ticketpreis||BALANCE.ticketpreis;
   const dk = dauerkartenVon(S,eigen), kasse = meins.z-dk; // Dauerkarten sind schon bezahlt
-  if(meins.h===S.eigen) buch(`Zuschauer gegen ${vereinVon(S,meins.g).kurz} (${kasse.toLocaleString('de-DE')} zu ${preis} €${dk?`, dazu ${dk.toLocaleString('de-DE')} Dauerkarten`:''})`, kasse*preis, 'Zuschauer');
+  if(meins.h===S.eigen) buch(`Zuschauer gegen ${vereinVon(S,meins.g).kurz} (${kasse.toLocaleString('de-DE')} zu ${preis} €${dk?`, dazu ${dk.toLocaleString('de-DE')} Dauerkarten`:''})`, Math.round(kasse*preis*eintrittFaktor(eigen)), 'Zuschauer');
+  stadionAbrechnung(S, eigen, meins, buch);
   fansAbrechnung(S, eigen, meins, buch);
   buch('Fernsehgeld', BALANCE.tvGeld, 'Fernsehen');
   if(S.sponsor){ buch(`Sponsor ${S.sponsor.name}`, S.sponsor.fix, 'Sponsor');
@@ -916,7 +918,7 @@ function kasseAbrechnen(S, t){
   buch('Betriebskosten', -BALANCE.betriebskosten, 'Betrieb');
   jugendAbrechnung(S, eigen, buch);
   ['training','scout','fanartikel','jugend'].forEach(r=>{ const st = stabVon(S)[r]; if(st) buch(`${STAB[r].titel} ${STAB[r].namen[st-1]}`, -BALANCE.stab[r][st], 'Personal'); });
-  (S.kredite||[]).forEach(k=>{ const r = Math.min(k.rate, k.rest); k.rest -= r; buch('Kreditrate', -r, 'Kredit'); });
+  (S.kredite||[]).forEach(k=>{ const r = Math.min(k.rate, k.rest); k.rest -= r; buch(k.bau?'Rate Baukredit':'Kreditrate', -r, 'Kredit'); });
   S.kredite = (S.kredite||[]).filter(k=>k.rest>0);
 }
 function spieltagSpielen(S){ // ohne Eingriffe, für Tests und „Sofort spielen“
@@ -1018,6 +1020,7 @@ function neueSaison(S){
     S.buchungen = []; S.nachrichten = []; S.angebote = []; sponsorAngebote(S);
     S.bericht = {titel:'Saisonwechsel: Abgänge und Jugend', liste:[], neu:true, gezeigt:0, jugend:1,
       teile:[['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
+  stadionSommer(S, tab);
   marktAuffrischen(S);
 }
 // ----- Transfers -----
@@ -1087,7 +1090,7 @@ function angebotMachen(S, pid, betrag, gehalt, jahre){
 }
 // ----- Kredit: sofort Geld, Rückzahlung mit Zinsen in Raten je Spieltag -----
 const kreditRahmen = S => Math.round((BALANCE.kreditBasis + vereinVon(S,S.eigen).ansehen*BALANCE.kreditJeAnsehen)/500000)*500000;
-const kreditOffen = S => (S.kredite||[]).reduce((a,k)=>a+k.rest,0);
+const kreditOffen = S => (S.kredite||[]).filter(k=>!k.bau).reduce((a,k)=>a+k.rest,0); // Baukredite zählen extra
 function kreditAufnehmen(S, summe){
   const frei = kreditRahmen(S) - kreditOffen(S);
   if(summe>frei) return `Die Bank gibt höchstens noch ${mioT(Math.max(0,frei))}.`;

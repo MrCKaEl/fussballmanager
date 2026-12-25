@@ -296,3 +296,14 @@ p.gelb{color:var(--gelb);font-weight:600}
 .vogelfeld{position:relative;aspect-ratio:111/74;border-radius:8px;overflow:hidden}
 .vogelfeld>*{position:absolute;inset:0;width:100%;height:100%;display:block}
 @media(min-width:900px){.mitvogel{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0 12px;align-items:start}.vogel{margin:0}}
+/* ----- Stadionausbau ----- */
+.stadionplan{display:block;width:100%;max-width:560px;margin:0 auto;-webkit-tap-highlight-color:transparent}
+.stadionplan g{cursor:pointer;outline:0}
+.stadionplan g>rect:first-child{fill:var(--hell);stroke:var(--gruen);stroke-width:1.5}
+.stadionplan g.an>rect:first-child{fill:var(--knopf)}
+.stadionplan g:focus-visible>rect:first-child{stroke:var(--ink);stroke-width:3}
+.stadionplan .zaun{opacity:.55}
+.stadionplan text{font-size:12px;font-weight:600;text-anchor:middle;fill:var(--ink);paint-order:stroke;stroke:var(--hell);stroke-width:3px}
+.stadionplan g.an text{fill:#fff;stroke:var(--knopf)}
+.vertrag-bau{padding:4px 12px 12px;background:var(--hell);border-bottom:1px solid var(--linie)}
+.bauzeile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px;margin:10px 0 0}
