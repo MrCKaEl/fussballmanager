@@ -13,6 +13,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/engine.js` | Spiellogik ohne Oberfläche: Spielerzeugung, Spielberechnung, Training, Transfers, Finanzen |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
 | `js/optik.js` | Wappen, Trikots und Symbole als SVG, Farben je Verein (`VEREINSFARBEN`) |
+| `js/bilder.js` | Spielerporträts, Stadionbild und die kurzen Szenen bei Toren und Karten |
 | `js/ui-fans.js` | Seite „Fans“ und die Fankarten im Büro |
 | `js/ui-woche.js` | Ablauf der Trainingswoche Tag für Tag |
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
@@ -66,6 +67,8 @@ Die Stimmung besteht aus drei Gruppen: Kurve (Heimvorteil), Stammpublikum (Zusch
 
 Farben stehen als Variablen oben in `css/style.css`, je ein Block für hell und dunkel (der dunkle steht zweimal: feste Wahl und Geräteeinstellung).
 Wappen und Trikots entstehen aus `VEREINSFARBEN` in `js/optik.js`. Vereine ohne Eintrag bekommen feste Farben aus ihrem Kürzel, ein importierter Datensatz sieht deshalb sofort ordentlich aus.
+Porträts (`portraet` in `js/bilder.js`) entstehen aus Kennung und Name des Spielers und stehen nicht im Spielstand. Moral, Frische, Alter, Verletzung und Sperre verändern das Gesicht.
+Das Stadion (`stadionbild`) richtet sich nach Plätzen, Vereinsfarben, Auslastung und Monat. Szenen (`szeneZeigen`) laufen einmal ab, die Texte stehen in `SZENENTEXT` und `KULISSE` in `js/daten.js`, abschalten lassen sie sich in den Optionen.
 Ab 1000 Pixel Breite wandert die Navigation an den linken Rand.
 
 ## Datensätze

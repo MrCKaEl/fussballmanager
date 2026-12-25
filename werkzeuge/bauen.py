@@ -3,7 +3,7 @@
 Aufruf:  python3 werkzeuge/bauen.py [ziel.html]   (Standard: ../index.html neben dem app-Ordner)"""
 import sys, re, base64, pathlib
 APP = pathlib.Path(__file__).resolve().parent.parent
-SKRIPTE = ['js/balance.js', 'js/daten.js', 'js/fans.js', 'js/engine.js', 'js/optik.js', 'js/ui-fans.js', 'js/ui-woche.js', 'js/ui-taktik.js', 'js/spielfeld.js', 'js/ui.js']
+SKRIPTE = ['js/balance.js', 'js/daten.js', 'js/fans.js', 'js/engine.js', 'js/optik.js', 'js/bilder.js', 'js/ui-fans.js', 'js/ui-woche.js', 'js/ui-taktik.js', 'js/spielfeld.js', 'js/ui.js']
 
 def bauen():
     html = (APP/'index.html').read_text(encoding='utf-8')
