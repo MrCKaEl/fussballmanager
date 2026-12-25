@@ -152,7 +152,7 @@ function render(){
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = NAV.map(([k,t])=>`<button data-nav="${k}" class="${(NAV_SEITE[ansicht]||'buero')===k?'an':''}">${symbol(k)}${t}</button>`).join('');
   const seiten = {buero, elf:elfSeite, taktik:taktikSeite, kader:kaderSeite, tabelle:tabellenSeite, plan:planSeite, geld:geldSeite, spieltag:spieltagSeite,
-    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, woche:wochenSeite};
+    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, woche:wochenSeite};
   main.innerHTML = wochenRueckweg() + (seiten[ansicht]||buero)();
 }
 
@@ -326,11 +326,13 @@ function berichtSeite(){
       <p class="zahl ${d>0?'plus':d<0?'minus':''}">${sk1(a)} → ${sk1(neu)}</p><p><b>${d>0?`Aufwertung +${(skW(neu)-skW(a)).toLocaleString('de-DE',{maximumFractionDigits:1})}`:d<0?`Abwertung −${(skW(a)-skW(neu)).toLocaleString('de-DE',{maximumFractionDigits:1})}`:'Keine Veränderung'}</b></p></div>`;
   } else if(liste.length) karte = `<div class="karte aufdeck"><p>${liste.length} Spieler warten auf ihre Bewertung.</p></div>`;
   return `<h2>${esc(b.titel)}</h2>
+  ${b.teile?b.teile.map(([t,xs])=>`<div class="karte"><h3>${esc(t)}</h3>${xs.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`).join(''):''}
+  ${b.jugend?'<button class="knopf" data-nav="jugend" style="width:100%">Zur Jugend</button>':''}
   ${b.texte?b.texte.map(t=>`<div class="karte">${esc(t)}</div>`).join(''):''}
   ${karte}
   ${liste.length && !fertig?`<button class="gross" data-akt="aufdecken">${n?'Nächster Spieler':'Ersten Spieler aufdecken'}</button><button class="knopf" data-akt="alleAufdecken" style="width:100%">Alle aufdecken</button>`:''}
-  ${n>1||fertig?`<div class="karte" style="padding:6px 10px;margin-top:12px"><table><thead><tr><th>Pos</th><th>Name</th><th class="r">Alter</th><th class="r">vorher</th><th class="r">jetzt</th></tr></thead><tbody>${liste.slice(0,n).reverse().map(zeileT).join('')}</tbody></table></div>`:''}
-  <p class="leise">Junge Spieler mit Talent und Spielpraxis legen zu, ab etwa 30 Jahren geht es bergab. Ehrgeizige Spieler entwickeln sich schneller.</p>
+  ${liste.length && (n>1||fertig)?`<div class="karte" style="padding:6px 10px;margin-top:12px"><table><thead><tr><th>Pos</th><th>Name</th><th class="r">Alter</th><th class="r">vorher</th><th class="r">jetzt</th></tr></thead><tbody>${liste.slice(0,n).reverse().map(zeileT).join('')}</tbody></table></div>`:''}
+  ${b.jugend?'':`<p class="leise">Junge Spieler mit Talent und Spielpraxis legen zu, ab etwa 30 Jahren geht es bergab. Ehrgeizige Spieler entwickeln sich schneller.</p>`}
   ${fertig||!liste.length?`<button class="gross" data-nav="buero">Zurück ins Büro</button>`:''}`;
 }
 
@@ -607,7 +609,7 @@ function profilDetail(p, eigen){ const entw = entwText;
         <div><b>Fähigkeiten</b>${sfText(p)||'keine'}${Object.entries(p.sfp||{}).filter(([k,v])=>v>0).map(([k,v])=>` · ${SF[k][0]} im Training ${Math.round(v/(BALANCE.spezial.schwelle*(sfStufe(p,k)+1))*100)} %`).join('')}</div><div><b>Form, Moral, Frische</b>${vz(p.form)}, ${MORAL[p.moral]}, ${Math.round(p.frische)}</div>
         <div><b>Marktwert</b>${mio(marktwert(p))}${p.vk?`, auf der Transferliste für ${mio(p.vk)}`:''}</div>
         ${eigen?`<div><b>Verkaufen</b><span class="reihe" style="margin-top:4px">${p.vk?`<button class="knopf" data-liste="${p.id}|0">Von der Liste nehmen</button>`:`<button class="knopf" data-liste="${p.id}|1">Anbieten zum Marktwert</button><button class="knopf" data-liste="${p.id}|1.3">Für 130 %</button>`}</span></div>`:''}
-        <div><b>Einsätze</b>${p.einsaetze} gesamt, ${p.einsaetzeHalb} in dieser Halbserie${p.bank?`, zuletzt ${p.bank} Spiele auf der Bank`:''}</div><div><b>Vertrag</b>bis ${p.vertragBis}, ${euro(p.gehalt)} pro Jahr</div>
+        <div><b>Einsätze</b>${p.einsaetze} gesamt, ${p.einsaetzeHalb} in dieser Halbserie${p.bank?`, zuletzt ${p.bank} Spiele auf der Bank`:''}</div><div><b>Vertrag</b>bis ${p.vertragBis}, ${euro(p.gehalt)} pro Jahr${p.ende?'. <span class="minus">Hört nach dieser Saison auf</span>':''}</div>${p.eigen?'<div><b>Herkunft</b>aus der eigenen Jugend</div>':''}
       </div>`;
 }
 function kaderSeite(){
@@ -648,7 +650,7 @@ function trainingSeite(){
     <select id="gGehalt" style="flex:1 1 180px">${opts.map((x,i)=>`<option value="${x}" ${i===2?'selected':''}>${euro(x)} im Jahr</option>`).join('')}</select>
     <button class="knopf voll" data-gespr="vertrag">Anbieten</button></div>
     <p class="leise">Lob hilft bei gedrückter Stimmung, Kritik weckt Ehrgeizige, kann andere aber kränken. Ein versprochener Einsatz hebt die Moral stark, bleibt er aus, folgt Ärger.</p></div>`; }
-  const sorgen = kader.filter(p=>p.moral<0 || p.vertragBis<=S.saison || p.bank>=3).sort((a,c)=>a.moral-c.moral);
+  const sorgen = kader.filter(p=>p.moral<0 || (p.vertragBis<=S.saison && !p.ende) || p.bank>=3).sort((a,c)=>a.moral-c.moral);
   const stT = stabVon(S).training, vs = stT ? planVorschlag(S) : null;
   const assi = stT ? `<div class="karte"><h3 style="margin-top:0">Vorschlag von ${STAB.training.namen[stT-1]}</h3><p>${vs.plan.map((e,i)=>`${WTAGE[i]} ${EINHEIT[e]}`).join(' · ')}${vs.plan.includes('spezial')?`, Spezial ${SF[vs.sf][0]}`:''}</p><p class="leise">${vs.gruende.join(' ')}</p>
     <div class="reihe"><button class="knopf voll" data-akt="planUebernehmen">Vorschlag übernehmen</button><button class="knopf ${S.stab.auto?'voll':''}" data-akt="planAuto">${S.stab.auto?'✓ Plant jede Woche selbst':'Jede Woche selbst planen lassen'}</button></div></div>`
@@ -663,7 +665,7 @@ function trainingSeite(){
   <div class="karte"><h3 style="margin-top:0">Fähigkeiten im Kader</h3>${Object.entries(SF).map(([k,[n]])=>{ const ps = kader.filter(p=>sfStufe(p,k)).sort((a,c)=>sfStufe(c,k)-sfStufe(a,k));
     return `<p style="margin:4px 0"><b>${n}:</b> ${ps.length ? ps.map(p=>`${pname(p)} ${'★'.repeat(sfStufe(p,k))}`).join(', ') : '<span class="leise">niemand</span>'}</p>`; }).join('')}
     <p class="leise">Jede Stufe macht den Spieler in seinem Bereich 2 % stärker. Tempo stärkt Konter, Passspiel Kurzpassspiel, Kopfball Flügelspiel, Zweikampf das Pressing. Der beste Freistoßschütze bringt 3 % Torgefahr je Stufe, Reflexe helfen dem Torwart auch beim Elfmeter.</p></div>
-  ${(a=>a.length?`<div class="karte"><h3 style="margin-top:0">Verträge laufen zum Saisonende aus</h3><div class="liste">${a.map(p=>`<button class="zeile ${p.id===gWahl?'an':''}" data-gwahl="${p.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${p.alter} J · Stärke ${sk(p.staerke)} · ${euro(p.gehalt)} im Jahr · Moral ${MORAL[p.moral]}</span></span><span class="knopf" style="display:grid;place-items:center">Gespräch</span></button>`).join('')}</div><p class="leise">Ohne Verlängerung gehen sie am 30. Juni ablösefrei.</p></div>`:'')(kader.filter(p=>p.vertragBis<=S.saison).sort((a,c)=>c.staerke-a.staerke))}
+  ${(a=>a.length?`<div class="karte"><h3 style="margin-top:0">Verträge laufen zum Saisonende aus</h3><div class="liste">${a.map(p=>`<button class="zeile ${p.id===gWahl?'an':''}" data-gwahl="${p.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${p.alter} J · Stärke ${sk(p.staerke)} · ${euro(p.gehalt)} im Jahr · Moral ${MORAL[p.moral]}</span></span><span class="knopf" style="display:grid;place-items:center">Gespräch</span></button>`).join('')}</div><p class="leise">Ohne Verlängerung gehen sie am 30. Juni ablösefrei.</p></div>`:'')(kader.filter(p=>p.vertragBis<=S.saison && !p.ende).sort((a,c)=>c.staerke-a.staerke))}
   <h3 id="gespraeche">Spielergespräche <span class="leise">${g} von ${BALANCE.gespraeche} diese Woche</span></h3>
   ${sorgen.length?`<p class="leise">Gesprächsbedarf: ${sorgen.slice(0,6).map(p=>`${pname(p)} (${p.moral<0?MORAL[p.moral]:p.vertragBis<=S.saison?'Vertrag läuft aus':p.bank+' Sp. Bank'})`).join(', ')}</p>`:''}
   <select id="gWahl" style="width:100%;margin-bottom:8px"><option value="">Spieler fürs Gespräch wählen …</option>${kader.slice().sort((a,c)=>a.moral-c.moral || a.vertragBis-c.vertragBis).map(p=>`<option value="${p.id}" ${p.id===gWahl?'selected':''}>${pname(p)} · ${p.pos} · Moral ${MORAL[p.moral]} · Vertrag bis ${p.vertragBis}</option>`).join('')}</select>
@@ -674,8 +676,9 @@ function stabSeite(){
   const s = stabVon(S), kosten = r => BALANCE.stab[r];
   const was = {training:['schlägt einen Wochenplan nach Frische vor', 'achtet zusätzlich auf Eingespieltheit und wählt das passende Spezialtraining', 'denkt auch an die Stimmung im Kader'],
     scout:['zeigt die voraussichtliche Aufstellung des Gegners und gibt Transfertipps', 'empfiehlt dazu Spielweise, Pressing und Ausrichtung gegen den nächsten Gegner', 'prüft auch Abseitsfalle, Einsatz und Manndeckung und erkennt Talente'],
-    fanartikel:['schlägt Bestellungen für den Fanshop vor und bestellt auf Wunsch jede Woche selbst', 'plant mit Jahreszeit und Spielplan und schlägt Preise vor', `kauft ${Math.round(BALANCE.fans.assistentEinkauf*100)} % günstiger ein`]};
-  const wirkung = {training: st => `Trainingsfortschritt +${Math.round(BALANCE.stab.trainerBonus*st*100)} %, Verletzungsrisiko im Athletiktraining −${Math.round(BALANCE.stab.trainerSchutz*st*100)} %.`, scout: st => `Vermutet den Matchplan des Gegners in etwa ${scoutQuote(st)} % der Spiele richtig. ${st+1} Transfertipps.`, fanartikel: st => `Verkäufe +${Math.round(BALANCE.fans.assistentVerkauf*st*100)} %.`};
+    fanartikel:['schlägt Bestellungen für den Fanshop vor und bestellt auf Wunsch jede Woche selbst', 'plant mit Jahreszeit und Spielplan und schlägt Preise vor', `kauft ${Math.round(BALANCE.fans.assistentEinkauf*100)} % günstiger ein`],
+    jugend:['betreut die U19 und schätzt ein, wie weit es ein Talent bringt', 'liegt mit seinen Prognosen seltener daneben', 'macht aus Talenten Profis']};
+  const wirkung = {training: st => `Trainingsfortschritt +${Math.round(BALANCE.stab.trainerBonus*st*100)} %, Verletzungsrisiko im Athletiktraining −${Math.round(BALANCE.stab.trainerSchutz*st*100)} %.`, scout: st => `Vermutet den Matchplan des Gegners in etwa ${scoutQuote(st)} % der Spiele richtig. ${st+1} Transfertipps.`, jugend: st => `Jugendspieler wachsen ${Math.round(BALANCE.jugend.trainerWachstum*st*100)} % schneller, Prognosen auf etwa ± ${(BALANCE.jugend.unschaerfe[st]/BALANCE.skalaSchritt).toLocaleString('de-DE',{maximumFractionDigits:1})} Stärkestufen genau.`, fanartikel: st => `Verkäufe +${Math.round(BALANCE.fans.assistentVerkauf*st*100)} %.`};
   const karte = r => { const st = s[r];
     return `<div class="karte"><h3 style="margin-top:0">${STAB[r].titel}</h3>
     <p>${st ? `<b>${STAB[r].namen[st-1]}</b>, ${STAB[r].stufen[st-1]}, ${euro(kosten(r)[st])} je Spieltag.` : '<span class="leise">Niemand verpflichtet.</span>'}</p>
@@ -683,7 +686,7 @@ function stabSeite(){
     ${st?`<div class="reihe" style="margin-top:8px"><button class="knopf" data-stab="${r}|0">Entlassen</button></div>`:''}</div>`; };
   return `<h2>Mitarbeiter</h2>
   <p class="leise">Assistenten nehmen dir Arbeit ab und geben Empfehlungen. Entscheiden musst du weiterhin selbst. Das Gehalt wird jeden Spieltag fällig, Wechsel und Entlassung sind jederzeit möglich.</p>
-  ${karte('training')}${karte('scout')}${karte('fanartikel')}
+  ${karte('training')}${karte('scout')}${karte('jugend')}${karte('fanartikel')}
   <button class="knopf" data-fanakt="shop">Zum Fanshop</button>`;
 }
 function marktSeite(){
@@ -800,7 +803,7 @@ function termine(){
     if(p) add(plusTage(datumVon(S,z),1), 'termin', `Wechsel ${p.vorname} ${p.name}, Ablöse ${mio(x.abl)} fällig`); });
   add(plusTage(datumVon(S,17),1), 'termin', 'Auf- und Abwertungen zur Winterpause, danach Winterpause');
   add(plusTage(datumVon(S,34),1), 'termin', 'Auf- und Abwertungen zum Saisonende, Sommerpause und Transferfenster');
-  add(new Date(Date.UTC(S.saison+1,5,30)), 'termin', `Verträge bis ${S.saison} laufen aus`);
+  add(new Date(Date.UTC(S.saison+1,5,30)), 'termin', `Verträge bis ${S.saison} laufen aus. 18-Jährige aus der Jugend brauchen einen Profivertrag, danach kommt der neue Jahrgang`);
   return T;
 }
 const fensterAm = d => { const k = tagKey(d); return BALANCE.transferFenster.some(([a,c])=> k>=tagKey(plusTage(datumVon(S,a),-6)) && k<=tagKey(datumVon(S,c))) || k<tagKey(plusTage(datumVon(S,1),-6)) || k>tagKey(datumVon(S,SPIELTAGE)); };
@@ -920,7 +923,7 @@ document.addEventListener('click', async e=>{
   if(d.km){ kMonat += +d.km; kTag = null; renderHalten(); return; }
   if(d.kw!==undefined){ kWoche = +d.kw===0 ? 0 : kWoche + +d.kw; renderHalten(); return; }
   if(d.ktag){ kTag = kTag===d.ktag ? null : d.ktag; renderHalten(); return; }
-  if(d.akt==='vertraege'){ const p = spielerVon(S,S.eigen).filter(x=>x.vertragBis<=S.saison).sort((a,c)=>c.staerke-a.staerke)[0]; gWahl = p ? p.id : null; zeige('training'); const z = $('gespraeche'); if(z) z.scrollIntoView(); return; }
+  if(d.akt==='vertraege'){ const p = spielerVon(S,S.eigen).filter(x=>x.vertragBis<=S.saison && !x.ende).sort((a,c)=>c.staerke-a.staerke)[0]; gWahl = p ? p.id : null; zeige('training'); const z = $('gespraeche'); if(z) z.scrollIntoView(); return; }
   if(d.wgespr){ gWahl = d.wgespr; zeige('training'); const z = $('gespraeche'); if(z) z.scrollIntoView(); return; }
   if(d.gwahl){ gWahl = d.gwahl; renderHalten(); const z = $('gespraeche'); if(z) z.scrollIntoView(); return; }
   if(d.mtab){ marktTab = d.mtab; offen = null; renderHalten(); return; }
