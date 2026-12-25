@@ -37,8 +37,7 @@ function wochenSeite(){
     <div class="karte">${ausfallTeil()}</div><div style="margin-bottom:12px">${spielKnoepfe()}</div>${wochenLog()}`;
   return `<div class="leiste"><div class="tafel"><div id="wKopf">${wochenKopf()}</div>
     <div class="reihe" style="margin-top:10px"><button class="knopf voll" data-akt="${wochenUhr?'wochePause':'woche'}" style="flex:1 1 110px">${wochenUhr?'Pause':'Weiter'}</button>
-      ${wochenUhr?'':'<button class="knopf" data-akt="wocheRest" style="flex:1 1 110px">Bis Samstag</button>'}
-      <select id="wTempoWahl" aria-label="Tempo">${Object.keys(TEMPO_NAME).map(k=>`<option value="${k}" ${k===wTempo?'selected':''}>${TEMPO_NAME[k]}</option>`).join('')}</select></div></div></div>
+      ${!wochenUhr?'<button class="knopf" data-akt="wocheRest" style="flex:1 1 110px">Bis Samstag</button>':`<select id="wTempoWahl" aria-label="Tempo">${Object.keys(TEMPO_NAME).map(k=>`<option value="${k}" ${k===wTempo?'selected':''}>${TEMPO_NAME[k]}</option>`).join('')}</select>`}</div></div></div>
   ${wochenUhr?'':`<div class="karte"><p>Die Woche ist angehalten. Was noch kommt, kannst du umplanen.</p><div class="reihe"><button class="knopf" data-nav="training">Training und Gespräche</button><button class="knopf" data-nav="elf">Aufstellung</button><button class="knopf" data-nav="fans">Fanarbeit</button></div></div>`}
   <div id="wLog">${wochenLog()}</div>`;
 }

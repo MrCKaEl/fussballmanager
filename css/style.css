@@ -183,7 +183,7 @@ td .wappen{margin:-3px 7px -3px 0}
 .pkopf{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;margin:12px 0}
 .pkopf .trikot{width:64px;height:57px}.pkopf .zahl{font-size:46px;color:#fff}
 body.gesperrt{overflow:hidden}
-[data-sid],[data-profil],[data-elf],[data-tausch],[data-feld],[data-markt],[data-gwahl],[data-raus],[data-rein],[data-platz]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+[data-sid],[data-mdeck],[data-profil],[data-elf],[data-tausch],[data-feld],[data-markt],[data-gwahl],[data-raus],[data-rein],[data-platz]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 p.gelb{color:var(--gelb);font-weight:600}
 .woche{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0 12px;text-align:center;font-size:13px;line-height:1.2}
 .woche span{background:var(--bg);border-radius:8px;padding:7px 2px;overflow-wrap:anywhere}.woche b{display:block;color:var(--leise);font-size:12px;margin-bottom:3px}.woche .sp{background:var(--dunkel);color:#fff}.woche .sp b{color:#bcd8c8}
@@ -228,3 +228,16 @@ p.gelb{color:var(--gelb);font-weight:600}
 .post{border-left:5px solid var(--gruen)}
 .post .liste{display:grid;gap:8px;overflow:visible}.post .knopf{width:100%;padding:8px 14px;text-align:left}
 .artikel select{flex:1 1 120px}.artikel .knopf{flex:1 1 100%}
+/* Taktik: beide Mannschaften auf einem Feld, der Gegner oben mit hellen Schildern */
+.taktikraster{display:grid;gap:0 12px;align-items:start}
+@media(min-width:760px){.taktikraster{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.taktikwahl .reihe+.reihe{margin-top:8px}
+.duellkopf{display:flex;align-items:center;gap:8px;margin:8px 0}.duellkopf .leise{margin-left:auto;text-align:right}
+.duellfeld{aspect-ratio:68/125;margin-bottom:0}
+.duellfeld .mk{width:72px;padding:0}.duellfeld .trikot{width:36px;height:32px}
+.duellfeld .schild{max-width:72px;font-size:11px;padding:1px 4px;margin-top:-3px}
+.duellfeld .geg .schild{background:#fff;color:#11201a}.duellfeld .geg.an .schild{background:#ffd75e}
+@media(max-width:360px){.duellfeld .mk{width:58px}.duellfeld .trikot{width:32px;height:28px}.duellfeld .schild{max-width:58px;font-size:10px;padding:1px 3px}}
+.gegenueber{table-layout:fixed}.gegenueber td,.gegenueber thead th{width:36%}.gegenueber td:last-child,.gegenueber thead th:last-child{text-align:right}
+.gegenueber tbody th{text-align:center;border-bottom:1px solid var(--linie)}.gegenueber tbody tr:last-child th{border-bottom:0}.gegenueber td{font-weight:600}
+.gegenueber thead th{color:var(--ink);font-size:15px}

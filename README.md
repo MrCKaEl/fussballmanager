@@ -15,6 +15,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/optik.js` | Wappen, Trikots und Symbole als SVG, Farben je Verein (`VEREINSFARBEN`) |
 | `js/ui-fans.js` | Seite „Fans“ und die Fankarten im Büro |
 | `js/ui-woche.js` | Ablauf der Trainingswoche Tag für Tag |
+| `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
 | `js/ui.js` | Speichern, alle Seiten, Bedienung |
 | `fonts/` | Schriften Barlow und Barlow Condensed (SIL Open Font License) |
 | `werkzeuge/bauen.py` | Baut daraus eine einzelne HTML-Datei (für das Claude-Artefakt) |
