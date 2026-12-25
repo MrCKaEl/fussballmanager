@@ -1,0 +1,160 @@
+// ================= Versuch: das laufende Spiel aus der Vogelperspektive =================
+// Reine Anzeige: 22 Punkte und ein Ball bebildern, was die Spielberechnung in den Ticker schreibt. Hier wird nichts entschieden und nichts gespeichert.
+// Wieder ausbauen: diese Datei, den Block „Spielfeld“ in css/style.css, die Einträge in index.html, werkzeuge/bauen.py und README.md
+// und in js/ui.js alle Zeilen mit „vogel“ (Knopf, Feld neben dem Ticker, uhrTick, uhrStart, Klick).
+let vogelAn = (()=>{ try{ const x = localStorage.getItem('fm_spielfeld'); return x ? x==='1' : !matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return true; } })();
+function vogelSetzen(an){ vogelAn = an; try{ localStorage.setItem('fm_spielfeld', an?'1':'0'); }catch(e){} }
+
+const VOGEL = {bilder:30, pass:{1000:900, 500:650, 200:430}, szene:{1000:2800, 500:2000, 200:1100}}; // Bilder je Sekunde; Dauer in ms je Tempo
+const vogelDauer = art => VOGEL[art][tempo] || VOGEL[art][500];
+let vogel = null; // {spiel, leute:{id:{s,x,y,…}}, ball, team, skript, lauf, …}, nur im Arbeitsspeicher
+
+// ----- Farben: Der eigene Verein behält sein Trikot, der Gegner weicht bei ähnlichen Farben aus -----
+function vogelFarben(h, g){
+  const rgb = c => { const x = c.length===4 ? [...c.slice(1)].map(z=>z+z) : c.slice(1).match(/../g); return x.map(z=>parseInt(z,16)); };
+  const abstand = (a,b) => { const p = rgb(a), q = rgb(b); return Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]); };
+  const gastEigen = g.id===S.eigen, a = vereinsfarben(gastEigen ? g : h).t, b = vereinsfarben(gastEigen ? h : g).t;
+  const gegner = [[b[0],b[1]],[b[1],b[0]],['#17181a','#fff'],['#f7d117','#17181a']].find(([f])=>abstand(f,a[0])>=130 && abstand(f,'#23884f')>=70);
+  return gastEigen ? [gegner, [a[0],a[1]]] : [[a[0],a[1]], gegner];
+}
+function vogelHtml(){
+  const sp = liveSpiel(S), v = [vereinVon(S,sp.h), vereinVon(S,sp.g)], f = vogelFarben(v[0], v[1]);
+  const punkt = s => `<i style="background:${f[s][0]};border-color:${f[s][1]}"></i>`;
+  return `<div class="vogel"><div class="vogelkopf"><span>${punkt(0)}${esc(v[0].kurz)} ▸</span><span>◂ ${esc(v[1].kurz)}${punkt(1)}</span></div>
+    <div class="vogelfeld"><svg viewBox="-3 -3 111 74" aria-hidden="true"><rect x="-3" y="-3" width="111" height="74" fill="#1d7f49"/>${[0,1,2,3,4,5].map(i=>`<rect x="${i*17.5}" y="-3" width="8.75" height="74" fill="#23884f"/>`).join('')}
+    <g fill="none" stroke="#ffffffb0" stroke-width=".4"><path d="M0 0H105V68H0ZM52.5 0V68M0 13.8H16.5V54.2H0M105 13.8H88.5V54.2H105M0 24.8H5.5V43.2H0M105 24.8H99.5V43.2H105"/><circle cx="52.5" cy="34" r="9.15"/><path d="M16.5 26.7A9.15 9.15 0 0 1 16.5 41.3M88.5 26.7A9.15 9.15 0 0 0 88.5 41.3"/><path d="M0 30.3H-2V37.7H0M105 30.3H107V37.7H105" stroke="#fff" stroke-width=".6"/></g></svg><canvas id="vogelBild" role="img" aria-label="Spielfeld von oben"></canvas></div></div>`;
+}
+
+// ----- Orte: Tiefe 0 (eigenes Tor) bis 100 (gegnerisches Tor), q 0 (links) bis 1 (rechts). Heim spielt nach rechts -----
+const vogelOrt = (s, tiefe, q) => s ? {x:105-tiefe*1.05, y:(1-q)*68} : {x:tiefe*1.05, y:q*68};
+const vogelTiefe = (s, x) => (s ? 105-x : x)/1.05;
+
+// Grundstellung aus Formation, Ausrichtung und Pressing; Ausgewechselte und Vom-Platz-Gestellte laufen zur Bank
+function vogelMannschaften(){
+  const L = S.live.L, m = spielerMap(S), da = {};
+  for(let s=0;s<2;s++){
+    const gruppen = {}, schub = 2.5*begrenzt(L.aus[s] + (L.tk ? +L.tk[s].pr : 0), -2, 2);
+    L.elf[s].forEach(id=>{ const r = L.rolle[s][id] || m[id].pos; (gruppen[r] = gruppen[r]||[]).push(id); });
+    for(const r in gruppen) gruppen[r].forEach((id,i,a)=>{
+      const q = r[0]==='L' ? 0.12 : r[0]==='R' ? 0.88 : 0.5 + (i-(a.length-1)/2)*(a.length===2 ? 0.26 : 0.22);
+      const tiefe = r==='TW' ? 3 : 24 + schub + (FELD_Y.IV-FELD_Y[r])/(FELD_Y.IV-FELD_Y.ST)*38;
+      const p = vogel.leute[id] || (vogel.leute[id] = Object.assign({id, s, ph:Math.random()*6.3}, vogel.neu ? vogelOrt(s, Math.min(tiefe,47), q) : {x:52.5, y:70}));
+      Object.assign(p, {rolle:r, q, tiefe, name:m[id].name, ab:false}); da[id] = 1;
+    });
+  }
+  Object.values(vogel.leute).forEach(p=>{ if(!da[p.id]) p.ab = true; });
+  vogel.neu = false;
+}
+const vogelTeam = s => Object.values(vogel.leute).filter(p=>p.s===s && !p.ab);
+const vogelTorwart = s => vogelTeam(s).find(p=>p.rolle==='TW');
+const vogelNaechster = (liste, x, y) => liste.reduce((a,p)=>{ const d = Math.hypot(p.x-x,p.y-y); return !a || d<a[1] ? [p,d] : a; }, null);
+
+// Ball auf den Weg bringen: zu einem Spieler (id) oder an einen festen Ort
+function vogelPass(ziel, ms, bogen){ const b = vogel.ball; Object.assign(b, {vx:b.x, vy:b.y, ziel, t:0, ms, bogen:bogen||0}); if(ziel.id) vogel.team = ziel.s; }
+function vogelSpielzug(){ // ruhiges Hin und Her nach Ballbesitz
+  const L = S.live.L, b = vogel.ball, bb = L.st ? L.st.bb : [1,1], p0 = (bb[0]+3)/(bb[0]+bb[1]+6);
+  const seite = Math.random()<0.3 ? (Math.random()<p0 ? 0 : 1) : vogel.team, eigen = vogelTeam(seite).filter(p=>p!==b.ziel);
+  if(!eigen.length) return;
+  if(seite!==vogel.team){ vogelPass(vogelNaechster(eigen, b.x, b.y)[0], vogelDauer('pass')*0.5); return; } // Ballverlust: der Nächste nimmt ihn mit
+  vogelPass(gewichtet(eigen.map(p=>{ const d = Math.hypot(p.x-b.x, p.y-b.y), vor = vogelTiefe(seite,p.x)-vogelTiefe(seite,b.x); return [p, (p.rolle==='TW'?0.15:1)*(vor>0?1.4:1)/(8+Math.abs(d-16))]; })), vogelDauer('pass')*0.6);
+}
+
+// ----- Szenen aus dem Ticker -----
+// Ausgang je Torchance, passend zur Reihenfolge von TEXTE.chance in js/daten.js
+const VOGEL_CHANCE = ['drueber','gehalten','pfosten','vorbei','geblockt','vorbei','vorbei','gehalten'];
+function vogelAngriff(e, T){ // liefert Schritte [Zeitpunkt, Handlung]
+  const s = e[2], sch = vogel.leute[e[3]], elfer = e[1]==='elfer', tor = e[1]==='tor' || e[1]==='aberkannt' || (elfer && e[4]);
+  if(!sch || sch.ab) return [];
+  const ausgang = tor ? 'tor' : elfer ? 'gehalten' : VOGEL_CHANCE[e[4]] || 'vorbei', eck = Math.random()<0.5 ? -1 : 1;
+  const fern = e[1]==='chance' && (e[4]===0 || e[4]===6), punkt = vogelOrt(s, elfer ? 89.5 : fern ? 81 : zufall(89,93), elfer ? 0.5 : zufall(0.42,0.58));
+  const schuss = () => { const tw = vogelTorwart(1-s), ziel = ausgang==='tor' ? vogelOrt(s, 101.4, 0.5+eck*0.035) : ausgang==='gehalten' ? vogelOrt(s, 98.5, 0.5+eck*0.03) : ausgang==='geblockt' ? vogelOrt(s, 95, 0.5+eck*0.05)
+      : ausgang==='pfosten' ? vogelOrt(s, 100, 0.5+eck*0.055) : vogelOrt(s, 102.4, 0.5+eck*(ausgang==='drueber' ? 0.03 : 0.085));
+    vogelPass(ziel, T*0.14, ausgang==='drueber' ? 2 : 0);
+    if(tw) vogel.lauf[tw.id] = ausgang==='gehalten' ? ziel : vogelOrt(s, 98.5, 0.5-(tor?eck:-eck)*0.02); };
+  const schluss = () => { if(tor){ vogel.jubel = sch; return; } if(ausgang==='pfosten') vogelPass(vogelOrt(s, 88, 0.5+eck*0.2), T*0.2); };
+  vogel.name = sch;
+  if(elfer) return [[0, ()=>{ vogel.lauf[sch.id] = vogelOrt(s, 86, 0.5); vogel.elfer = s; vogelPass(punkt, T*0.2); }], [T*0.6, ()=>{ vogel.lauf[sch.id] = punkt; }], [T*0.72, schuss], [T*0.88, schluss]];
+  // Aufbau: Mittelfeld, Vorlage (bei Flanke von außen), Abschluss
+  const andere = vogelTeam(s).filter(p=>p!==sch && p.rolle!=='TW'), mf = andere.filter(p=>GRUPPE[p.rolle]==='MF'), auf = mf.length ? wahl(mf) : andere[0];
+  const kopf = e[1]==='tor' ? e[4]===3 : e[4]===3, rest = andere.filter(p=>p!==auf), seitlich = rest.filter(p=>p.q<0.3 || p.q>0.7), vor = (kopf || Math.random()<0.6) && seitlich.length ? wahl(seitlich) : rest.length ? wahl(rest) : auf;
+  if(!auf) return [[0, ()=>{ vogel.lauf[sch.id] = punkt; vogelPass(sch, T*0.3); }], [T*0.7, schuss], [T*0.88, schluss]];
+  return [[0, ()=>{ vogel.lauf[sch.id] = vogelOrt(s, 80, sch.q*0.5+0.25); vogel.lauf[vor.id] = vogelOrt(s, kopf ? 93 : 80, vor.q<0.3 ? 0.1 : vor.q>0.7 ? 0.9 : vor.q); vogelPass(auf, T*0.2); }],
+    [T*0.27, ()=> vogelPass(vor, T*0.2)], [T*0.42, ()=>{ vogel.lauf[sch.id] = punkt; }], [T*0.54, ()=> vogelPass(sch, T*0.16, kopf?1.5:0)], [T*0.74, schuss], [T*0.88, schluss]];
+}
+// Neue Tickermeldungen einer Minute zeigen. Liefert die Millisekunden, die Anzeigetafel und Ticker noch warten, damit das Feld nichts verspätet zeigt
+function vogelSzene(neu){
+  if(!vogelAn || !vogel || !$('vogelBild') || document.hidden) return 0;
+  const anstoss = vogel.jubel; vogelRuhe(); vogelMannschaften();
+  if(anstoss){ // nach einem Tor stehen alle wieder in der eigenen Hälfte, der Gegner stößt an
+    vogel.anstoss = performance.now()+vogelDauer('pass'); Object.assign(vogel.ball, {x:52.5, y:34, t:1});
+    const st = vogelTeam(1-anstoss.s).sort((a,b)=>b.tiefe-a.tiefe)[0]; if(st) vogelPass(st, 200); }
+  let warten = 0; const T = vogelDauer('szene'), skript = [];
+  neu.forEach(e=>{
+    if(['tor','chance','elfer','aberkannt'].includes(e[1])){ const start = warten; vogelAngriff(e, T).forEach(([t,f])=> skript.push([start+t, f])); if(skript.length) warten = start+T; }
+    else if(e[1]==='szene'){ const p = vogel.leute[e[3]]; if(p && !p.ab) skript.push([warten, ()=>{
+      if(e[4]===2){ vogelPass(vogelOrt(p.s, 100, Math.random()<0.5?0.01:0.99), T*0.3); return; } // Ecke
+      if(e[4]===5 || e[4]===10) vogel.lauf[p.id] = vogelOrt(p.s, 88, e[4]===5 ? 0.5 : p.q<0.5 ? 0.08 : 0.92);
+      vogelPass(p, T*0.25); }]); }
+    else if(e[1]==='karte'){ const p = vogel.leute[e[3]]; if(p) skript.push([warten, ()=>{ vogel.karte = {p, f:e[4]==='g'?'#f2c21a':'#d62f22'}; }]); }
+  });
+  if(skript.length) vogel.skript = {start:performance.now(), schritte:skript, ende:Math.max(warten, T*0.5)};
+  return warten;
+}
+function vogelRuhe(){ Object.assign(vogel, {skript:null, lauf:{}, jubel:null, name:null, karte:null, elfer:null, anstoss:0}); }
+
+// ----- Bewegung und Zeichnen -----
+function vogelBewegen(jetzt, dt){
+  const V = vogel, b = V.ball, k = V.skript;
+  if(k){ const t = jetzt-k.start; while(k.schritte.length && k.schritte[0][0]<=t) k.schritte.shift()[1]();
+    if(t>k.ende && !k.schritte.length && !V.jubel){ V.skript = null; V.lauf = {}; V.name = null; V.elfer = null; b.t = 1; b.ruhe = 0; } }
+  if(b.t<1){ b.t = Math.min(1, b.t+dt/b.ms); const w = 1-(1-b.t)*(1-b.t); b.x = b.vx+(b.ziel.x-b.vx)*w; b.y = b.vy+(b.ziel.y-b.vy)*w; b.ruhe = 0; }
+  else { if(b.ziel && b.ziel.id){ const r = b.ziel.s ? -1.3 : 1.3; b.x += (b.ziel.x+r-b.x)*Math.min(1,dt/60); b.y += (b.ziel.y+0.6-b.y)*Math.min(1,dt/60); }
+    if(!V.skript && !V.jubel && (b.ruhe += dt) > vogelDauer('pass')*0.4){ vogelSpielzug(); b.ruhe = 0; } }
+  const jagd = [0,1].map(s=>{ if(s===V.team || V.elfer!==null || V.jubel) return null; const n = vogelNaechster(vogelTeam(s).filter(p=>p.rolle!=='TW'), b.x, b.y); return n && n[0]; });
+  const zug = 1-Math.exp(-dt/(V.skript||V.jubel ? 260 : 520));
+  for(const id in V.leute){ const p = V.leute[id];
+    if(p.ab){ const d = 70-p.y; p.x += (52.5-p.x)*zug*0.5; p.y += d*zug*0.5; if(d<1) delete V.leute[id]; continue; }
+    const bt = vogelTiefe(p.s, b.x); let z;
+    if(p.rolle==='TW') z = {x:vogelOrt(p.s, 3+Math.max(0,bt-50)*0.12, 0).x, y:34+(b.y-34)*0.15};
+    else { z = vogelOrt(p.s, jetzt<V.anstoss ? Math.min(p.tiefe,48) : begrenzt(p.tiefe+(bt-50)*0.42, 6, 93), p.q); z.y += (b.y-z.y)*0.18; }
+    if(V.elfer!==null && p.rolle!=='TW') z.x = V.elfer ? Math.max(z.x, 19) : Math.min(z.x, 86);
+    if(jagd[p.s]===p){ z.x += (b.x-z.x)*0.6; z.y += (b.y-z.y)*0.6; }
+    if(V.jubel && V.jubel.s===p.s && p.rolle!=='TW'){ const w = p.ph, e = vogelOrt(p.s, 93, 0.14); z = p===V.jubel ? e : {x:e.x+Math.cos(w)*6, y:e.y+Math.sin(w)*5}; }
+    else if(V.lauf[id]) z = V.lauf[id];
+    p.x += (z.x+Math.sin(jetzt/900+p.ph)*0.9-p.x)*zug; p.y += (z.y+Math.cos(jetzt/1100+p.ph)*0.9-p.y)*zug;
+  }
+}
+function vogelZeichnen(c, B){
+  const e = B.breite/111, X = x => (x+3)*e, Y = y => (y+3)*e, b = vogel.ball, r = B.r;
+  c.clearRect(0, 0, B.breite, B.breite*74/111);
+  for(const id in vogel.leute){ const p = vogel.leute[id]; c.drawImage(B.punkt[p.s], X(p.x)-r-2, Y(p.y)-r-2, 2*r+4, 2*r+4); }
+  const k = vogel.karte; if(k){ c.fillStyle = k.f; c.fillRect(X(k.p.x)+r*0.6, Y(k.p.y)-r*2.4, r*1.1, r*1.6); }
+  const n = vogel.name; if(n){ c.font = `600 ${B.schrift}px Barlow,sans-serif`; c.textAlign = 'center'; const w = c.measureText(n.name).width/2+4, x = begrenzt(X(n.x), w, B.breite-w), y = Y(n.y)+r+3;
+    c.fillStyle = '#082316'; c.fillRect(x-w, y, 2*w, B.schrift+5); c.fillStyle = '#fff'; c.fillText(n.name, x, y+B.schrift); }
+  const h = b.t<1 ? Math.sin(Math.PI*b.t)*b.bogen : 0, br = Math.max(3.6, r*0.56)*(1+h*0.4);
+  c.beginPath(); c.arc(X(b.x), Y(b.y-h), br, 0, 6.3); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 1.4; c.strokeStyle = '#0b2417'; c.stroke();
+}
+// Nach dem Zeichnen der Seite aufrufen. Die Schleife endet von selbst, sobald die Uhr steht oder das Bild nicht mehr auf der Seite ist
+function vogelStart(){
+  const cv = $('vogelBild'); if(!cv || !uhr || !S.live) return;
+  const sp = liveSpiel(S), spiel = `${S.saison}-${S.live.i}`, f = vogelFarben(vereinVon(S,sp.h), vereinVon(S,sp.g));
+  if(!vogel || vogel.spiel!==spiel || S.live.L.min===0) vogel = {spiel, neu:true, leute:{}, team:0, ball:{x:52.5, y:34, vx:52.5, vy:34, t:1, ms:1, bogen:0, ruhe:0, ziel:null}};
+  if(vogel.jubel) Object.assign(vogel.ball, {x:52.5, y:34, t:1, ziel:null});
+  vogelRuhe(); vogelMannschaften();
+  const dpr = Math.min(window.devicePixelRatio||1, 2), c = cv.getContext('2d'), B = {};
+  const messen = () => { B.breite = cv.clientWidth; cv.width = Math.round(B.breite*dpr); cv.height = Math.round(B.breite*74/111*dpr); c.setTransform(dpr,0,0,dpr,0,0);
+    B.r = Math.max(5, B.breite*0.0125); B.schrift = B.breite<500 ? 12 : 14;
+    B.punkt = f.map(([innen,rand])=>{ const o = document.createElement('canvas'), g = o.getContext('2d'), m = B.r+2; o.width = o.height = Math.ceil(2*m*dpr); g.scale(dpr,dpr);
+      [[B.r+1,'#0b2417'],[B.r,rand],[B.r*0.72,innen]].forEach(([q,x])=>{ g.beginPath(); g.arc(m,m,q,0,6.3); g.fillStyle = x; g.fill(); }); return o; }); };
+  messen();
+  let zuletzt = performance.now(), breit = window.innerWidth;
+  const bild = jetzt => {
+    if(!uhr || !cv.isConnected) return;
+    requestAnimationFrame(bild);
+    const dt = jetzt-zuletzt; if(dt < 1000/VOGEL.bilder-4) return;
+    zuletzt = jetzt;
+    if(window.innerWidth!==breit){ breit = window.innerWidth; messen(); }
+    vogelBewegen(jetzt, Math.min(dt,120)); vogelZeichnen(c, B);
+  };
+  requestAnimationFrame(bild);
+}

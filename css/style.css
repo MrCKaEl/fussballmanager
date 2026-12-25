@@ -273,3 +273,10 @@ p.gelb{color:var(--gelb);font-weight:600}
 .s-braue{animation:s-braue .3s ease-out 1.7s both}@keyframes s-braue{to{transform:translateY(-3px)}}
 @media(max-width:480px){.s-bild{width:96px;height:80px}#szene{height:92px;gap:8px;padding-right:8px}#szene .portraet{width:48px;height:48px}#szene b{font-size:19px}#szene span{font-size:13px}}
 @media(prefers-reduced-motion:reduce){#szene,#szene *{animation:none}}
+/* Spielfeld aus der Vogelperspektive (Versuch, gehört zu js/spielfeld.js) */
+.vogel{max-width:700px;margin:0 auto 10px}
+.vogelkopf{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:4px}
+.vogelkopf i{display:inline-block;width:14px;height:14px;border-radius:50%;border:3px solid;outline:1px solid #0b2417;vertical-align:-2px;margin:0 6px 0 1px}.vogelkopf span:last-child i{margin:0 1px 0 6px}
+.vogelfeld{position:relative;aspect-ratio:111/74;border-radius:8px;overflow:hidden}
+.vogelfeld>*{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media(min-width:900px){.mitvogel{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0 12px;align-items:start}.vogel{margin:0}}
