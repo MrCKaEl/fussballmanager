@@ -23,11 +23,11 @@ function duellFeld(r, T, aus, meine){
 
 function taktikSeite(){
   const v = vereinVon(S,S.eigen), pr = elfPruefen(S,S.eigen), T = tkVon(taktikVon(v)), aus = taktikVon(v).ausrichtung;
-  const r = S.live ? null : gegnerBericht(S);
+  const r = gegnerBericht(S);
   const ausrichtung = `<select id="ausrWahl" aria-label="Ausrichtung" style="flex:1 1 220px">${Object.keys(AUSRICHTUNG).sort((x,y)=>x-y).map(k=>`<option value="${k}" ${+k===aus?'selected':''}>Ausrichtung: ${AUSRICHTUNG[k]}</option>`).join('')}</select>`;
   const wahl = `<div class="karte taktikwahl"><h3>Deine Taktik</h3><div class="reihe">${formationWahl(pr.formation)}${ausrichtung}</div>${taktikWahl(T, r ? r.G.elf : [])}</div>`;
   const hilfe = `<div class="karte leise"><p><b>Ausrichtung:</b> Offensiv bringt mehr eigene Chancen und mehr Gegentore, defensiv weniger von beidem. Eine andere Formation behält deine Elf und verteilt sie neu.</p>${TAKTIK_HILFE}</div>`;
-  if(!r) return `${elfReiter('taktik')}${wahl}<p class="leise">${S.live?'Das Spiel läuft. Änderungen hier gelten erst ab dem nächsten Spieltag.':'Es ist kein Spiel angesetzt, deshalb gibt es keine Gegenüberstellung.'}</p>${hilfe}`;
+  if(!r) return `${elfReiter('taktik')}${wahl}<p class="leise">Es ist kein Spiel angesetzt, deshalb gibt es keine Gegenüberstellung.</p>${hilfe}`;
   const geheim = r.mensch, name = esc(kurzname(r.g, S.vereine)), tipps = geheim ? [] : gegnerTipps(r);
   const zeile = (titel, a, b) => `<tr><td>${a}</td><th scope="row">${titel}</th><td>${b}</td></tr>`;
   const tk = k => zeile(TAKTIK_NAME[k], TAKTIK[k][T[k]], geheim ? 'unbekannt' : TAKTIK[k][r.tk[k]]);

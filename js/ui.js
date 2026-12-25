@@ -117,8 +117,9 @@ const NAV_SEITE = {elf:'elf', taktik:'elf', training:'training', kader:'kader', 
 function render(){
   const main = $('inhalt'); document.body.classList.remove('mitnav');
   if(!S){ $('nav').hidden = true; main.innerHTML = startSeite(); return; }
-  // Im Mehrspieler führen Übergabe, Spielbericht und direktes Duell durch den Spieltag, dort gibt es keine Navigation
-  const gefuehrt = S.uebergabe ? uebergabeSeite : S.nachspiel ? spieltagSeite : duellLive(S) ? liveSeite : null;
+  // Während eines laufenden Spiels, bei der Übergabe und beim Spielbericht im Mehrspieler gibt es keine Navigation
+  const gefuehrt = S.uebergabe ? uebergabeSeite : S.nachspiel ? spieltagSeite : S.live ? liveSeite : null;
+  if(gefuehrt===liveSeite) ansicht = 'live'; // auch nach dem Laden eines Stands mitten im Spiel
   if(S.uebergabe) $('meldung').style.display = 'none'; // Meldungen gehören dem Vorgänger
   if(gefuehrt){ $('nav').hidden = true; main.innerHTML = gefuehrt(); return; }
   $('nav').hidden = false; document.body.classList.add('mitnav');
@@ -223,11 +224,7 @@ function buero(){
   const tab = tabelle(S), platz = tab.findIndex(r=>r.id===S.eigen)+1, me = tab[platz-1];
   const v = vereinVon(S,S.eigen), pr = elfPruefen(S,S.eigen);
   let oben;
-  if(S.live){
-    const sp = liveSpiel(S);
-    oben = `<div class="tafel"><p class="leise mitte">${S.spieltag}. Spieltag läuft, ${S.live.L.min}. Minute</p><div class="paar"><div>${wp(sp.h,'gross-w')}<b>${vname(sp.h)}</b></div><div class="zahl">${sp.th}:${sp.tg}</div><div>${wp(sp.g,'gross-w')}<b>${vname(sp.g)}</b></div></div>
-      <button class="gross" data-nav="live">Zurück zum Spiel</button></div>`;
-  } else if(S.spieltag>SPIELTAGE){
+  if(S.spieltag>SPIELTAGE){
     oben = `<div class="tafel"><h2>Saison beendet</h2><p class="zahl">Platz ${platz}</p><p>${me.pkt} Punkte. Meister: ${vname(tab[0].id)}.</p>
     ${mehrere(S) ? zugKnoepfe() : `<button class="gross" data-akt="neueSaison">Saison ${saisonText(S.saison+1)} starten</button>`}</div>`;
   } else {
@@ -593,7 +590,6 @@ function elfSeite(){
       <div class="karte liste">${kand.map(p=>spielerZeile(p,false,`data-tausch="${p.id}"`,platz)).join('')}</div>`; }
     return `<div class="karte">${feldAufstellung(elf, pr.rolle, p=>`data-feld="${p.id}"`, feldWahl, frei)}<p class="leise" style="text-align:center;margin:0">Spieler antippen, um ihn zu tauschen oder umzustellen. Die Zahl ist die Stärke heute auf diesem Platz, der Balken darunter die Frische. Ein oranges Kürzel heißt fremde Position, ein Strich auf dem Trikot heißt verletzt oder gesperrt.</p>
     ${pr.fremd.length?`<div class="reihe" style="justify-content:center;margin-top:8px"><button class="knopf" data-akt="ordnen">Elf auf die besten Plätze ordnen</button></div>`:''}${panel}</div>`; })()}
-  ${S.live?'<div class="karte warn">Das Spiel läuft. Änderungen hier gelten erst ab dem nächsten Spieltag, Wechsel machst du im Liveticker.</div>':''}
   ${gruppe('TW','Torwart',null)}${gruppe('AB','Abwehr','abwehr')}${gruppe('MF','Mittelfeld','mittelfeld')}${gruppe('ST','Sturm','angriff')}
   <div class="karte leise"><p><b>So wirkt es:</b> Die große Zahl ist die Grundstärke, darunter die Stärke heute nach Form, Moral und Frische. Wer spielt, verliert im Spiel Frische und erholt sich pro Woche nur teilweise, also rotieren. Eingespieltheit wächst mit gemeinsamen Einsätzen im selben Mannschaftsteil und sinkt bei Wechseln. Führungsspieler und Teamplayer heben sie, Egoisten senken sie, ebenso fehlende gemeinsame Sprache. Der Torwart zählt zur Abwehr. Gute Spieler werden nach drei Spielen auf der Bank unzufrieden. „Beste Elf“ schaut nur auf die Stärke heute, nicht auf die Eingespieltheit.</p>
   <p><b>Positionen:</b> ${MALUS_HILFE} Beidfüßige wechseln die Seite wie auf einer Nebenposition. „Formation“ behält deine Elf und verteilt sie neu, „Beste Elf“ wählt auch die Spieler neu aus.</p></div>`;
