@@ -14,6 +14,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/leihe.js` | Leihen ohne Oberfläche: Leihliste, Holen, Verleihen, Kaufoption, Rückkehr |
 | `js/ui-leihe.js` | Reiter „Leihen“ im Markt, dazu Hinweise in Kader und Profil |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
+| `js/pokal.js` | Pokal ohne Oberfläche: Klubs aus den unteren Ligen, Auslosung, Runden, Elfmeterschießen, Prämien |
 | `js/stadion.js` | Stadionausbau ohne Oberfläche: Tribünen, Einrichtungen, Baustellen, Nachfrage |
 | `js/jugend.js` | Jugend ohne Oberfläche: U19, Prognosen, Profiverträge, Karriereende, neuer Jahrgang |
 | `js/ui-jugend.js` | Seite „Jugend“ |
@@ -21,6 +22,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/bilder.js` | Spielerporträts, Stadionbild und die kurzen Szenen bei Toren und Karten |
 | `js/ui-buero.js` | Startseite „Büro“: Aufgaben, nächstes Spiel, Meldungen, Überblick |
 | `js/ui-fans.js` | Seite „Fans“ mit Fanpost und Fanshop |
+| `js/ui-pokal.js` | Seite „Pokal“, Kalendereinträge, Reihenfolge der Elfmeterschützen |
 | `js/ui-stadion.js` | Seite „Stadion“ mit Grundriss, Bauverträgen und Bautagebuch |
 | `js/ui-woche.js` | Ablauf der Trainingswoche Tag für Tag |
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
@@ -60,6 +62,13 @@ Meldungen schreibt `nachrichtAn(S, vereinsId, text, typ)`. `typ` bestimmt Symbol
 `wochenTag` rechnet genau einen Tag (Training, Ereignisse) und hängt ihn an `S.woche.tage`, `wocheSpielen` rechnet den Rest ohne Halt. Nach jedem Tag wird gespeichert, die Woche lässt sich also jederzeit unterbrechen und die restlichen Tage lassen sich umplanen.
 Neue Ereignisse gehören in `wochenTag` (`melden(typ, text, spieler)`), Symbol und Knopf je `typ` in `EREIGNIS` in `js/ui-woche.js`. Das Tempo steht in `BALANCE.wochenTempo`.
 
+## Pokal
+
+32 Klubs: die 18 der Liga und 14 aus unteren Ligen (`POKALKLUBS` in `js/daten.js`, jede Saison neu gezogen). Alles liegt in `S.pokal` (ab Format 11), auch die Spieler der kleinen Klubs. `vereinVon`, `spielerVon` und `spielerMap` finden sie, `S.vereine` und `S.spieler` enthalten nur die Liga.
+Ein Pokalspiel erkennt man an `sp.pk` (Runde ab 0, `istPokal`). `S.live` und `S.schlange` tragen dann `pk:1`, das Spiel dazu liefert `spielZu` oder `liveSpiel`, nie `S.spiele[i]`.
+Gespielt wird am Mittwoch vor den Spieltagen in `BALANCE.pokal.termine`, das Finale nach dem letzten Spieltag. Steht eine Runde mit eigenem Spiel an, ist `pokalDran(S)` wahr: Die Trainingswoche hält nach Dienstag, `spielVon` liefert das Pokalspiel, `spieltagStarten` startet die Pokalrunde, und nur Manager im Pokal sind an der Reihe. Danach läuft die Woche weiter. `S.spieltag` bleibt dabei gleich.
+Ob angepfiffen werden kann, sagt `wocheBereit`, wer gewonnen hat, `heimDiff` (mit Elfmeterschießen).
+
 ## Positionen
 
 Gelernte Positionen: TW, LV, IV, RV, DM, LM, RM, OM, ST, dazu bis zu zwei Nebenpositionen (`np`). LA und RA gibt es nur als Plätze in Formationen, dort spielen LM und RM ohne Verlust.
@@ -73,7 +82,7 @@ Computergegner weichen manchmal von ihrer üblichen Spielweise ab (`matchplan`),
 ## Leihen
 
 Ein Leihspieler trägt `p.leihe` (Stammverein `von`, Ende `bis`, Gehaltsanteil, Kaufoption, Werte bei Beginn). `p.verein` ist immer der Verein, bei dem er gerade spielt.
-Zurück geht es in `leihenBeenden` nach dem 17. oder 34. Spieltag, also vor `neueSaison`. In der Sommerpause vereinbarte Leihen laufen über `neueSaison` hinweg, dort Spieler mit `p.leihe` nicht entlassen oder verschieben.
+Zurück geht es in `leihenBeenden` nach dem 17. oder 34. Spieltag (steht das Pokalfinale noch aus, erst danach), also vor `neueSaison`. In der Sommerpause vereinbarte Leihen laufen über `neueSaison` hinweg, dort Spieler mit `p.leihe` nicht entlassen oder verschieben.
 Spieler, deren Vertrag vorher endet oder die älter als `alterMax` sind, lassen sich nicht leihen. Alle Werte stehen in `BALANCE.leihe`. Leihen zwischen zwei Mitspielern gibt es noch nicht.
 
 ## Fanarbeit

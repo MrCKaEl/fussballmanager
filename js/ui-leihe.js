@@ -26,7 +26,7 @@ function geliehenListe(){
 }
 // Aufgaben im Büro: Kaufoptionen, die bald verfallen
 const leihAufgaben = () => geliehenVon(S,S.eigen).filter(p=>p.leihe.kauf && p.leihe.bis.saison===S.saison && p.leihe.bis.t-S.spieltag<=1)
-  .map(p=>[true, 'markt', `Kaufoption für ${esc(p.name)} endet ${p.leihe.bis.t===S.spieltag?'mit diesem':'nach dem nächsten'} Spieltag`, 'data-leihauf="1"']);
+  .map(p=>[true, 'markt', `Kaufoption für ${esc(p.name)} endet ${p.leihe.bis.t<S.spieltag?'mit dem Pokalfinale':p.leihe.bis.t===S.spieltag?'mit diesem Spieltag':'nach dem nächsten Spieltag'}`, 'data-leihauf="1"']);
 function leihAufklappen(id){ leihOffen = id; leihForm = {gebuehr:0, anteil:1, kauf:false, text:''}; }
 const endeAuswahl = () => { const l = leihEnden(S), k = leihEnde(S,leihEndeWahl).k; return `<select data-lende="1" aria-label="Dauer der Leihe" style="flex:1 1 200px">${l.map(x=>`<option value="${x.k}" ${x.k===k?'selected':''}>${x.text} (${x.spiele} Spieltage)</option>`).join('')}</select>`; };
 

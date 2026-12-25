@@ -1,7 +1,7 @@
 // ================= Leihen ohne Oberfläche =================
 // Ein Leihspieler trägt p.leihe = {von: Stammverein, bis: {saison, t}, anteil: Gehaltsanteil des Leihvereins, gebuehr, kauf: Preis der
 // Kaufoption oder 0, start: Werte bei Beginn}. p.verein ist immer der Verein, bei dem er gerade spielt, deshalb rechnen Aufstellung,
-// Training und Spiel ohne Sonderfall. Zurück geht es in tagAbschliessen nach dem 17. oder 34. Spieltag, also immer vor neueSaison.
+// Training und Spiel ohne Sonderfall. Zurück geht es in tagAbschliessen nach dem 17. oder 34. Spieltag (steht das Pokalfinale noch aus, erst danach), also immer vor neueSaison.
 const verliehenVon = (S, vid) => S.spieler.filter(p=>p.leihe && p.leihe.von===vid);
 const geliehenVon = (S, vid) => S.spieler.filter(p=>p.leihe && p.verein===vid);
 const laeuftAus = (S, p) => p.vertragBis<=S.saison && !p.leihe && !p.ende; // Verträge von Leihspielern sind Sache des Stammvereins
