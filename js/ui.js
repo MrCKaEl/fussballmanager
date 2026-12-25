@@ -67,7 +67,7 @@ function melde(t){ const m=$('meldung'); m.textContent=t; m.style.display='block
 
 const NAV = [['buero','Büro'],['elf','Elf'],['training','Training'],['kader','Kader'],['markt','Markt'],['tabelle','Tabelle'],['geld','Geld']];
 // ----- Spielerprofil per langem Druck, überall: legt sich über die Seite, Zurück führt an dieselbe Stelle -----
-const PID_ATTR = ['sid','profil','elf','tausch','feld','markt','gwahl','raus','rein','pid'];
+const PID_ATTR = ['sid','mdeck','profil','elf','tausch','feld','markt','gwahl','raus','rein','pid'];
 let profilAuf = null, profilUhr = false;
 function profilZeigen(pid){
   const p = S && S.spieler.find(x=>x.id===pid); if(!p) return;
@@ -113,7 +113,7 @@ function zeige(a){ if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = null;
 function renderHalten(){ const y = window.scrollY; render(); window.scrollTo(0,y); }
 
 // Seiten ohne eigenen Platz in der Navigation gehören zum Büro
-const NAV_SEITE = {elf:'elf', training:'training', kader:'kader', markt:'markt', tabelle:'tabelle', geld:'geld'};
+const NAV_SEITE = {elf:'elf', taktik:'elf', training:'training', kader:'kader', markt:'markt', tabelle:'tabelle', geld:'geld'};
 function render(){
   const main = $('inhalt'); document.body.classList.remove('mitnav');
   if(!S){ $('nav').hidden = true; main.innerHTML = startSeite(); return; }
@@ -124,7 +124,7 @@ function render(){
   if(gefuehrt){ $('nav').hidden = true; main.innerHTML = gefuehrt(); return; }
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = NAV.map(([k,t])=>`<button data-nav="${k}" class="${(NAV_SEITE[ansicht]||'buero')===k?'an':''}">${symbol(k)}${t}</button>`).join('');
-  const seiten = {buero, elf:elfSeite, kader:kaderSeite, tabelle:tabellenSeite, plan:planSeite, geld:geldSeite, spieltag:spieltagSeite,
+  const seiten = {buero, elf:elfSeite, taktik:taktikSeite, kader:kaderSeite, tabelle:tabellenSeite, plan:planSeite, geld:geldSeite, spieltag:spieltagSeite,
     optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite};
   main.innerHTML = (seiten[ansicht]||buero)();
 }
@@ -233,7 +233,7 @@ function buero(){
       <div class="paar"><div>${wp(sp.h,'gross-w')}<b>${vname(sp.h)}</b>${mensch(sp.h)}</div><div class="zahl vs">gegen</div><div>${wp(sp.g,'gross-w')}<b>${vname(sp.g)}</b>${mensch(sp.g)}</div></div>
       ${pr.ok?`<p style="text-align:center">${pr.formation}, ${AUSRICHTUNG[taktikVon(v).ausrichtung]}</p>`:`<div class="karte warn">Aufstellung unvollständig (${pr.anzahl}/11${pr.torwart?'':', im Tor fehlt ein Torwart'}). Sonst spielt die beste Elf im ${pr.formation}.</div>`}
       <p class="leise" style="text-align:center">Schiedsrichter ${esc(schiriVon(S,sp).name)} · ${STRENGE[schiriVon(S,sp).strenge]}${(n=>n?` · ${n} Spieler fehlen`:'')(spielerVon(S,S.eigen).filter(fehltHeute).length)}</p>
-      <div class="reihe" style="justify-content:center"><button class="knopf" data-nav="gegner">Gegner ansehen</button><button class="knopf" data-nav="elf">Aufstellung</button></div>
+      <div class="reihe" style="justify-content:center"><button class="knopf" data-nav="gegner">Gegner ansehen</button><button class="knopf" data-nav="elf">Aufstellung</button><button class="knopf" data-nav="taktik">Taktik</button></div>
       ${mehrere(S) ? zugKnoepfe() : S.woche && S.woche.t===S.spieltag ? `<button class="gross" data-akt="anpfiff">Anpfiff</button>
       <button class="knopf" data-akt="sofort" style="width:100%">Ohne Liveticker sofort spielen</button>` : `<button class="gross" data-akt="woche">Trainingswoche starten</button>
       <button class="knopf" data-akt="sofort" style="width:100%">Woche und Spiel ohne Halt durchspielen</button>`}</div>`;
@@ -285,14 +285,7 @@ function scoutKarte(r){
     ${feldAufstellung(r.G.elf, r.G.rolle, p=>`data-sid="${p.id}"`, null)}
     <p>Schwächster Mannschaftsteil: <b>${reihen[schwach]}</b> (im Schnitt ${sk1(schnitt(schwach))}).</p>${empf}</div>`;
 }
-function gegnerSeite(){
-  const r = gegnerBericht(S); if(!r) return '<p>Kein Spiel angesetzt.</p>';
-  const tab = tabelle(S), gp = tab.findIndex(x=>x.id===r.gid)+1, gt = tab[gp-1];
-  const hinweis = [];
-  if(r.W.A > r.G.D*1.05) hinweis.push('Unser Angriff ist ihrer Abwehr überlegen.'); else if(r.W.A < r.G.D*0.95) hinweis.push('Ihre Abwehr ist stärker als unser Angriff.');
-  if(r.G.A > r.W.D*1.05) hinweis.push('Ihr Angriff ist gefährlicher als unsere Abwehr stabil ist. Eine defensivere Ausrichtung kann helfen.');
-  else if(r.G.A < r.W.D*0.95) hinweis.push('Unsere Abwehr sollte ihren Angriff im Griff haben.');
-  const teil = t => ({abwehr:'Abwehr', mittelfeld:'Mittelfeld', angriff:'Angriff'})[t];
+function gegnerTipps(r){
   const tipps = [], ab = +r.formation[0];
   if(r.tk.sw==='kurzpass') tipps.push('Gegen ihr Kurzpassspiel hilft hohes Pressing.');
   if(r.tk.sw==='konter') tipps.push('Sie lauern auf Konter: kein hohes Pressing, eine eingespielte Abwehr mit Abseitsfalle hilft.');
@@ -305,6 +298,17 @@ function gegnerSeite(){
   if(r.ausG>0) tipps.push('Sie spielen offensiv, das öffnet Räume für Konter.');
   const star = r.G.elf.filter(p=>p.pos!=='TW').sort((a,c)=>((c.sn||[0,0])[1]-(a.sn||[0,0])[1]) || heute(c)-heute(a))[0];
   if(star) tipps.push(`Kandidat für Manndeckung: ${esc(star.vorname)} ${esc(star.name)} (${star.pos}, ${(star.sn||[0,0])[1]} Tore).`);
+  return tipps;
+}
+function gegnerSeite(){
+  const r = gegnerBericht(S); if(!r) return '<p>Kein Spiel angesetzt.</p>';
+  const tab = tabelle(S), gp = tab.findIndex(x=>x.id===r.gid)+1, gt = tab[gp-1];
+  const hinweis = [];
+  if(r.W.A > r.G.D*1.05) hinweis.push('Unser Angriff ist ihrer Abwehr überlegen.'); else if(r.W.A < r.G.D*0.95) hinweis.push('Ihre Abwehr ist stärker als unser Angriff.');
+  if(r.G.A > r.W.D*1.05) hinweis.push('Ihr Angriff ist gefährlicher als unsere Abwehr stabil ist. Eine defensivere Ausrichtung kann helfen.');
+  else if(r.G.A < r.W.D*0.95) hinweis.push('Unsere Abwehr sollte ihren Angriff im Griff haben.');
+  const teil = t => ({abwehr:'Abwehr', mittelfeld:'Mittelfeld', angriff:'Angriff'})[t];
+  const tipps = gegnerTipps(r);
   return `<div class="band kopf">${wappen(r.g)}<div><p>${S.spieltag}. Spieltag · ${r.heim?'Heimspiel':'Auswärtsspiel'}</p><h1>${esc(r.g.name)}</h1></div><div class="rang"><b>${gp}.</b>${gt.pkt} Punkte</div></div>
   ${r.mensch?`<div class="karte warn">Direktes Duell mit ${esc(managerName(S,managerIdx(S,r.gid)))}. Die Taktik kennt hier niemand: Der Bericht zeigt die beste Elf in der zuletzt gewählten Formation und rechnet mit neutraler Taktik.</div>`:''}
   <div class="raster">
@@ -329,7 +333,7 @@ function gegnerSeite(){
   <div class="karte"><p class="leise">Schiedsrichter</p><p>${schiriText(schiriVon(S, r.sp))}</p><p class="leise">Ein strenger Schiedsrichter verteilt mehr Karten, hoher Einsatz und hohes Pressing erhöhen das Risiko zusätzlich. Ein unsicherer Schiedsrichter nimmt eher Tore zurück oder gibt strittige Elfmeter.</p></div>
   ${(a=>a.length?`<div class="karte"><p class="leise">Beim Gegner fehlen</p><p>${a.map(p=>`${esc(p.vorname)} ${esc(p.name)} (${p.pos}, ${sk(p.staerke)}, ${p.sperre>0?'gesperrt':'verletzt'})`).join(', ')}</p></div>`:'')(spielerVon(S,r.gid).filter(fehltHeute))}
   <h3>Schlüsselspieler</h3><div class="karte liste">${r.schluessel.map(p=>`<div class="zeile" data-sid="${p.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${p.alter} J · ${esc(p.charakter)} · Form ${vz(p.form)}</span><br><span class="info">${statText(p)}</span></span><span class="st">${sk(heute(p))}<small>heute</small></span></div>`).join('')}</div>
-  <div class="reihe"><button class="knopf voll" data-nav="elf">Aufstellung anpassen</button><button class="knopf" data-nav="buero">Zurück ins Büro</button></div>`;
+  <div class="reihe"><button class="knopf voll" data-nav="taktik">Taktik anpassen</button><button class="knopf" data-nav="elf">Aufstellung anpassen</button><button class="knopf" data-nav="buero">Zurück ins Büro</button></div>`;
 }
 
 function berichtSeite(){
@@ -569,13 +573,12 @@ function elfSeite(){
     return `<div class="teil"><h3>${titel} <span class="leise">${pr.z[pos]} aufgestellt</span></h3>${e?`<span class="leise">eingespielt <b>${e.wert}</b> · Verständigung ${Math.round(e.sprache*100)} %</span>`:''}</div>
     <div class="karte liste">${ps.map(p=>spielerZeile(p, v.elf.includes(p.id), `data-elf="${p.id}"`, pr.rolle[p.id])).join('')}</div>`;
   };
-  return `<div class="leiste"><div class="karte">
+  return `${elfReiter('elf')}<div class="leiste"><div class="karte">
     <div class="reihe" style="justify-content:space-between"><b class="zahl" style="font-size:26px">${pr.anzahl}/11 · ${pr.formation}</b>
     <span>Teamstärke <b>${teamSumme(w.elf)}</b> · Angriff <b>${sk1(w.A*fA)}</b> · Abwehr <b>${sk1(w.D*fD)}</b></span></div>
     ${pr.ok?'':`<p class="leise" style="margin:2px 0">${pr.torwart?'':'Im Tor fehlt ein gelernter Torwart. '}${pr.anzahl!==11?'Freie Plätze auf dem Feld antippen und besetzen.':''}</p>`}
     <div class="reihe" style="margin-top:6px">
-      <select id="ausrWahl" aria-label="Ausrichtung" style="flex:1.4 1 150px">${Object.keys(AUSRICHTUNG).sort((x,y)=>x-y).map(k=>`<option value="${k}" ${+k===a?'selected':''}>Spiel ${AUSRICHTUNG[k]}</option>`).join('')}</select>
-      <select id="formWahl" aria-label="Formation" style="flex:1 1 100px">${Object.keys(FORMATIONEN).map(f=>`<option value="${f}" ${f===pr.formation?'selected':''}>${f}</option>`).join('')}</select>
+      ${formationWahl(pr.formation)}
       <select id="besteWahl" aria-label="Beste Elf"><option value="">Beste Elf aufstellen …</option>${Object.keys(FORMATIONEN).map(f=>`<option value="${f}">Beste Elf im ${f}</option>`).join('')}</select>
     </div></div></div>
   ${(()=>{ const m = spielerMap(S), elf = v.elf.map(id=>m[id]).filter(Boolean), wahl = v.elf.includes(feldWahl) ? m[feldWahl] : null, frei = freiePlaetze(S,v);
@@ -587,11 +590,9 @@ function elfSeite(){
       <div class="karte liste">${kand.map(p=>spielerZeile(p,false,`data-tausch="${p.id}"`,platz)).join('')}</div>`; }
     return `<div class="karte">${feldAufstellung(elf, pr.rolle, p=>`data-feld="${p.id}"`, feldWahl, frei)}<p class="leise" style="text-align:center;margin:0">Spieler antippen, um ihn zu tauschen oder umzustellen. Die Zahl ist die Stärke heute auf diesem Platz, der Balken darunter die Frische. Ein oranges Kürzel heißt fremde Position, ein Strich auf dem Trikot heißt verletzt oder gesperrt.</p>
     ${pr.fremd.length?`<div class="reihe" style="justify-content:center;margin-top:8px"><button class="knopf" data-akt="ordnen">Elf auf die besten Plätze ordnen</button></div>`:''}${panel}</div>`; })()}
-  <div class="karte"><p class="leise">Taktik für das nächste Spiel${(g=>g?` gegen ${esc(g.g.kurz)}`:'')(gegnerBericht(S))}</p>${taktikWahl(tkVon(taktikVon(v)), (g=>g?g.G.elf:[])(gegnerBericht(S)))}</div>
   ${gruppe('TW','Torwart',null)}${gruppe('AB','Abwehr','abwehr')}${gruppe('MF','Mittelfeld','mittelfeld')}${gruppe('ST','Sturm','angriff')}
   <div class="karte leise"><p><b>So wirkt es:</b> Die große Zahl ist die Grundstärke, darunter die Stärke heute nach Form, Moral und Frische. Wer spielt, verliert im Spiel Frische und erholt sich pro Woche nur teilweise, also rotieren. Eingespieltheit wächst mit gemeinsamen Einsätzen im selben Mannschaftsteil und sinkt bei Wechseln. Führungsspieler und Teamplayer heben sie, Egoisten senken sie, ebenso fehlende gemeinsame Sprache. Der Torwart zählt zur Abwehr. Gute Spieler werden nach drei Spielen auf der Bank unzufrieden. „Beste Elf“ schaut nur auf die Stärke heute, nicht auf die Eingespieltheit.</p>
-  <p><b>Positionen:</b> ${MALUS_HILFE} Beidfüßige wechseln die Seite wie auf einer Nebenposition. „Formation“ behält deine Elf und verteilt sie neu, „Beste Elf“ wählt auch die Spieler neu aus.</p>
-  <p>Ausrichtung: offensiv bringt mehr eigene Chancen und mehr Gegentore, defensiv weniger von beidem.</p>${TAKTIK_HILFE}</div>`;
+  <p><b>Positionen:</b> ${MALUS_HILFE} Beidfüßige wechseln die Seite wie auf einer Nebenposition. „Formation“ behält deine Elf und verteilt sie neu, „Beste Elf“ wählt auch die Spieler neu aus.</p></div>`;
 }
 
 const entwText = p => { const r = p.potenzial-p.staerke; return p.alter>=30 ? 'hat den Zenit überschritten' : r>=10 ? 'kann sich noch deutlich steigern' : r>=4 ? 'hat noch Luft nach oben' : 'ist weitgehend ausgereizt'; };
@@ -930,13 +931,14 @@ document.addEventListener('click', async e=>{
   if(d.stab){ const [r, st] = d.stab.split('|'); stabVon(S)[r] = +st; if(r==='training' && !+st) S.stab.auto = false; speichern(); renderHalten(); melde(+st ? `${STAB[r].namen[st-1]} ist verpflichtet.` : `${STAB[r].titel} entlassen.`); return; }
   if(d.akt==='planUebernehmen'){ const v = planVorschlag(S); S.training.plan = v.plan; S.training.sf = v.sf; speichern(); renderHalten(); melde('Plan übernommen.'); return; }
   if(d.akt==='planAuto'){ S.stab.auto = !S.stab.auto; if(S.stab.auto){ const v = planVorschlag(S); S.training.plan = v.plan; S.training.sf = v.sf; } speichern(); renderHalten(); melde(S.stab.auto ? 'Der Assistent plant ab jetzt jede Woche.' : 'Du planst wieder selbst.'); return; }
-  if(d.akt==='tkUebernehmen'){ const e = scoutEmpfehlung(S); if(e){ Object.assign(taktikVon(vereinVon(S,S.eigen)), e.tk); speichern(); renderHalten(); melde('Taktik übernommen. Ändern kannst du sie in der Aufstellung.'); } return; }
+  if(d.akt==='tkUebernehmen'){ const e = scoutEmpfehlung(S); if(e){ Object.assign(taktikVon(vereinVon(S,S.eigen)), e.tk); speichern(); renderHalten(); melde('Taktik übernommen. Ändern kannst du sie im Bereich Taktik.'); } return; }
   if(d.akt==='profilZu'){ profilSchliessen(false); return; }
   if(d.akt==='thema'){ themaSetzen(istDunkel() ? 'hell' : 'dunkel'); renderHalten(); return; }
   if(d.kredit){ const r = kreditAufnehmen(S, +d.kredit); speichern(); renderHalten(); melde(r); return; }
   if(d.sponsor!==undefined){ S.sponsor = S.sponsorWahl[+d.sponsor]; speichern(); renderHalten(); melde(`Vertrag mit ${S.sponsor.name} unterschrieben.`); return; }
   if(d.feld && platzTauschAn && feldWahl && d.feld!==feldWahl){ const v = vereinVon(S,S.eigen); platzTausch(rollenVon(S,v), feldWahl, d.feld); platzTauschAn = false; feldWahl = null; speichern(); renderHalten(); melde('Plätze getauscht.'); return; }
   if(d.feld){ platzTauschAn = false; feldWahl = feldWahl===d.feld ? null : d.feld; renderHalten(); return; }
+  if(d.mdeck){ const t = taktikVon(vereinVon(S,S.eigen)); t.md = t.md===d.mdeck ? null : d.mdeck; speichern(); renderHalten(); return; }
   if(d.platz){ platzTauschAn = false; feldWahl = feldWahl==='platz:'+d.platz ? null : 'platz:'+d.platz; renderHalten(); return; }
   if(d.tausch){ const v = vereinVon(S,S.eigen), i = v.elf.indexOf(feldWahl), rolle = rollenVon(S,v);
     if(i>=0){ v.elf[i] = d.tausch; rolle[d.tausch] = rolle[feldWahl]; } else if(feldWahl && feldWahl.startsWith('platz:') && v.elf.length<11){ v.elf.push(d.tausch); rolle[d.tausch] = feldWahl.slice(6); }
