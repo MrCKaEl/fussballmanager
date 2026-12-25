@@ -86,13 +86,13 @@ function jugendEntwickeln(S, v){
   j.spieler.forEach(p=>{ p.staerke = Math.min(p.potenzial, Math.round((p.staerke + Math.max(0,p.potenzial-p.staerke)*b.wachstum/SPIELTAGE*f*(p.mit?b.mitWachstum:1)*zufall(0.3,1.7))*100)/100); });
   const kand = j.spieler.filter(p=>p.potenzial-p.staerke>8);
   if(kand.length && Math.random()<b.sprungChance){ const p = wahl(kand); p.staerke = Math.round((p.staerke+b.sprung)*100)/100;
-    nachrichtAn(S, v.id, wahl([`U19: ${jname(p)} (${p.alter}, ${p.pos}) macht gerade einen großen Sprung.`, `U19: ${jname(p)} (${p.alter}, ${p.pos}) ist seinen Mitspielern plötzlich weit voraus.`, `U19: ${jname(p)} (${p.alter}, ${p.pos}) ist über Nacht gewachsen, spielerisch und um vier Zentimeter.`])); }
+    nachrichtAn(S, v.id, wahl([`U19: ${jname(p)} (${p.alter}, ${p.pos}) macht gerade einen großen Sprung.`, `U19: ${jname(p)} (${p.alter}, ${p.pos}) ist seinen Mitspielern plötzlich weit voraus.`, `U19: ${jname(p)} (${p.alter}, ${p.pos}) ist über Nacht gewachsen, spielerisch und um vier Zentimeter.`]), 'jugend'); }
 }
 function jugendAngebot(S, v){
   const b = BALANCE.jugend, j = v.jugend, a = j.angebot;
   if(a){ const p = j.spieler.find(x=>x.id===a.pid);
     if(p && --a.frist>0) return;
-    j.angebot = null; if(p) nachrichtAn(S, v.id, `${jname(p)} hat vergeblich auf eine Antwort gewartet. ${jugendWechsel(S, v, p, a.vid, Math.round(a.betrag/2))}`);
+    j.angebot = null; if(p) nachrichtAn(S, v.id, `${jname(p)} hat vergeblich auf eine Antwort gewartet. ${jugendWechsel(S, v, p, a.vid, Math.round(a.betrag/2))}`, 'jugend');
     return; }
   if(S.spieltag>=SPIELTAGE || Math.random()>=b.angebotChance) return;
   const kand = j.spieler.filter(p=>p.alter>=16 && p.fest!==S.saison && p.potenzial>=b.angebotAb); if(!kand.length) return;
@@ -100,7 +100,7 @@ function jugendAngebot(S, v){
   if(!ziel) return;
   const betrag = Math.max(50000, Math.round(marktwert(p)*zufall(0.5,0.9)/25000)*25000);
   j.angebot = {pid:p.id, vid:ziel.id, betrag, halten:Math.max(20000, Math.round(betrag*b.halteAnteil/5000)*5000), frist:2};
-  nachrichtAn(S, v.id, `${ziel.name} lockt ${jname(p)} (${p.alter}, ${p.pos}) aus deiner Jugend. Er wartet zwei Spieltage auf deine Antwort.`);
+  nachrichtAn(S, v.id, `${ziel.name} lockt ${jname(p)} (${p.alter}, ${p.pos}) aus deiner Jugend. Er wartet zwei Spieltage auf deine Antwort.`, 'jugendgebot');
 }
 // Ein Jugendspieler geht; wer alt genug und gut genug ist, spielt künftig für den neuen Verein
 function jugendWechsel(S, v, p, vid, betrag){
@@ -129,7 +129,7 @@ function karriereEnden(S){
   S.spieler.forEach(p=>{ const a = p.alter-(p.pos==='TW' ? b.torwart : 0), c = a>=36 ? 1 : b.chance[a]||0;
     if(p.leihe || bald.has(p.id) || Math.random()>=c) return; // Leihspieler laufen über den Saisonwechsel weiter
     p.ende = S.saison; p.vk = null;
-    nachrichtAn(S, p.verein, `${jname(p)} (${p.alter}) kündigt an: Nach dieser Saison ist Schluss.`); });
+    nachrichtAn(S, p.verein, `${jname(p)} (${p.alter}) kündigt an: Nach dieser Saison ist Schluss.`, 'abschied'); });
 }
 // ----- Saisonwechsel, nach dem Hochzählen der Saison -----
 // Fehlen Spieler, rückt zuerst die eigene Jugend nach, erst danach kommt ein Vertragsamateur

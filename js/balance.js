@@ -139,7 +139,7 @@ const BALANCE = {
     etat: [0,15000,35000,70000],  // € je Spieltag für die vier Etatstufen
     jahrgang: [3,4,4,5],          // neue Spieler je Saison nach Etatstufe
     potenzial: 62, jeNiveau: 0.4, // mittlere Endstärke (intern) eines Talents bei Vereinsniveau 60, dazu je Niveaupunkt
-    potenzialJeStufe: 1.7, streuung: 8, // Zuschlag je Etatstufe, Zufall
+    potenzialJeStufe: 2, streuung: 8, // Zuschlag je Etatstufe, Zufall
     start: 42,                    // mittlere Stärke mit 15 Jahren
     wachstum: 0.22,               // Anteil der Lücke zur Endstärke, der sich je Saison schließt
     trainerWachstum: 0.12, etatWachstum: 0.04, mitWachstum: 1.6, mitPlaetze: 2, // Jugendtrainer und Etat je Stufe, Training bei den Profis
