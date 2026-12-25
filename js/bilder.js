@@ -74,7 +74,8 @@ function stadionbild(v, auslastung, monat){
   const sitze = Array.from({length:40},(_,i)=>[i,r()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]), voll = Math.round(40*auslastung), kopf = ['#f0cda8','#8a5a3a','#e3b48c'];
   const muster = `<pattern id="${id}" width="40" height="20" patternUnits="userSpaceOnUse" patternTransform="scale(.8)"><rect width="40" height="20" fill="${nacht?'#2c3731':'#6b7a72'}"/>${sitze.map((s,i)=>{ const x = s%10*4, y = Math.floor(s/10)*5;
     return i<voll ? `<rect x="${x+.5}" y="${y+2}" width="3" height="3" fill="${i%7===3?'#2f3a46':i%4===1?f2:f1}"/><circle cx="${x+2}" cy="${y+1.4}" r="1.1" fill="${kopf[i%3]}"/>` : `<rect x="${x+.7}" y="${y+2.4}" width="2.6" height="2" fill="${nacht?'#435049':'#87958d'}"/>`; }).join('')}</pattern>`;
-  const hoch = [86,70,48,34][gr], dach = nacht?'#1b2a22':'#4c5d54', licht = nacht?'#fff3c0':'#e9f1ec', b = `url(#${id})`;
+  // Innerhalb einer Bauweise wächst die Tribüne mit jedem Ausbau ein Stück in die Höhe
+  const [ab, bis] = [[12000,25000],[25000,40000],[40000,65000],[65000,90000]][gr], hoch = [86,70,48,34][gr] - Math.round([10,12,8,3][gr]*begrenzt((v.plaetze-ab)/(bis-ab),0,1)), dach = nacht?'#1b2a22':'#4c5d54', licht = nacht?'#fff3c0':'#e9f1ec', b = `url(#${id})`;
   const rang = gr>=2 ? `<path d="M52 ${hoch}H348L338 ${hoch+24}H62Z" fill="${b}"/><path d="M60 ${hoch+24}H340V${hoch+30}H60Z" fill="${f1}"/><path d="M62 ${hoch+30}H338L322 112H78Z" fill="${b}"/>` : `<path d="M${gr?56:92} ${hoch}H${gr?344:308}L${gr?324:300} 112H${gr?76:100}Z" fill="${b}"/>`;
   // Das Bild reicht links und rechts über den Ausschnitt hinaus und füllt so auch breite Bildschirme
   const beide = d => `<path d="${d}" /><path d="${d}" transform="matrix(-1 0 0 1 400 0)"/>`, wiese = nacht?'#1d4a30':'#4f8f5f', wand = nacht?'#121d17':'#35443c';
@@ -85,10 +86,14 @@ function stadionbild(v, auslastung, monat){
   const bogen = gr===3 ? `<path d="M40 20Q200 -22 360 20" fill="none" stroke="${f1}" stroke-width="4"/><path d="M80 11V20M130 3V20M200 -1V20M270 3V20M320 11V20" stroke="${dach}" stroke-width="1.5"/>` : '';
   // Kleine Plätze: Baum neben der Tribüne, darin jemand, der sich das Eintrittsgeld spart
   const baum = gr===0 ? `<path d="M40 104V74" stroke="#5d4127" stroke-width="5"/><circle cx="40" cy="62" r="19" fill="${nacht?'#1f5a36':'#3f8a50'}"/><circle cx="27" cy="70" r="11" fill="${nacht?'#1f5a36':'#3f8a50'}"/><circle cx="55" cy="66" r="5" fill="#f0cda8"/><path d="M50 71H60V82H50Z" fill="${f1}"/><path d="M50 65Q55 57 60 65Z" fill="${f2}" stroke="#0003" stroke-width=".6"/><path d="M56 66H63" stroke="#222" stroke-width="2.4"/>` : '';
+  // Ausbau: Fensterband der Logen, Lichterkette am Dach, Kran über der Baustelle
+  const st = v.stadion, logen = st && st.stufe.logen ? `<path d="M${gr>=2?64:gr?74:100} ${hoch+(gr>=2?27:5)}H${gr>=2?336:gr?326:300}" stroke="#101c24" stroke-width="6"/><path d="M${gr>=2?66:gr?76:102} ${hoch+(gr>=2?27:5)}H${gr>=2?334:gr?324:298}" stroke="#ffe39a" stroke-width="3.6" stroke-dasharray="${[0,5,8,11][st.stufe.logen]} 4"/>` : '';
+  const lichter = st && st.stufe.dach ? `<path d="M${gr?54:90} ${hoch-(gr?1:3)}H${gr?346:310}" stroke="${licht}" stroke-width="${1+st.stufe.dach*.5}" stroke-dasharray="3 5"/>` : '';
+  const kran = st && st.bau.length ? `<g stroke="#e0a21c" fill="none"><path d="M284 112V6" stroke-width="4"/><path d="M212 8H318M284 -4L226 8M284 -4L314 8M284 6V-4" stroke-width="2"/><path d="M232 8V${hoch-20}" stroke="#444" stroke-width="1"/></g><rect x="306" y="8" width="12" height="8" fill="#6b7a72"/><rect x="224" y="${hoch-20}" width="16" height="6" fill="#b9b4a8"/><rect x="278" y="10" width="12" height="9" fill="#e0a21c"/>` : '';
   const maulwurf = r()<0.5 ? 118+r()*40 : 240+r()*50;
   return `<svg class="stadion" viewBox="0 0 400 150" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Stadion von ${esc(v.name)}, ${v.plaetze.toLocaleString('de-DE')} Plätze"><defs>${muster}</defs>
     <rect x="-240" y="-60" width="880" height="210" fill="${nacht?'#0d2230':schnee?'#c3d3da':'#a9d3e6'}"/>${nacht?'<g fill="#fff" opacity=".7"><circle cx="118" cy="9" r="1"/><circle cx="180" cy="17" r="1"/><circle cx="246" cy="7" r="1"/><circle cx="290" cy="18" r="1"/></g>':'<g fill="#fff" opacity=".75"><ellipse cx="120" cy="14" rx="22" ry="5"/><ellipse cx="134" cy="10" rx="14" ry="6"/><ellipse cx="270" cy="19" rx="20" ry="4.5"/></g>'}
-    ${bogen}${masten}${seiten}${rang}${dachform}${baum}
+    ${bogen}${masten}${seiten}${rang}${dachform}${logen}${lichter}${kran}${baum}
     <path d="M78 112H322L465 150H-65Z" fill="#23884f"/><path d="M127 112H175L150 150H70ZM224 112H273L330 150H250Z" fill="#1d7f49"/><path d="M78 109H322V113H78Z" fill="${f2}"/><path d="M78 109H322V113H78Z" fill="none" stroke="#0003" stroke-width=".6"/>
     <path d="M60 124H340M200 116V150M172 124Q172 141 200 141Q228 141 228 124" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.5"/>${schnee?'<path d="M-40 143Q20 129 58 144L64 150H-65ZM440 143Q380 129 342 144L336 150H465Z" fill="#fff"/>':''}
     <path d="M${maulwurf-9} 143Q${maulwurf} 131 ${maulwurf+9} 143Z" fill="#5a3c22"/><path d="M${maulwurf-3.6} 136Q${maulwurf} 127 ${maulwurf+3.6} 136Z" fill="#2b2523"/><circle cx="${maulwurf}" cy="131.6" r="1.1" fill="#f0a0a0"/>
@@ -96,7 +101,7 @@ function stadionbild(v, auslastung, monat){
 }
 // Ein Satz zur Kulisse, gleiches Spiel gibt immer den gleichen Satz
 function kulisseText(sp){
-  const v = vereinVon(S, sp.h), a = sp.z/v.plaetze, k = a>=0.99 ? 0 : a>=0.8 ? 1 : a>=0.55 ? 2 : 3;
+  const v = vereinVon(S, sp.h), a = sp.z/platzBeim(sp, v), k = a>=0.99 ? 0 : a>=0.8 ? 1 : a>=0.55 ? 2 : 3;
   return KULISSE[k][(sp.t*7+v.plaetze/1000|0)%KULISSE[k].length];
 }
 
