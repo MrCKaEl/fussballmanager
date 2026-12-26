@@ -107,6 +107,11 @@ const BALANCE = {
     gebuehrFaktor: {Stamm:1, Rotation:0.6, 'Ergänzung':0},     // und wie viel Gebühr er zahlt
     optionChance: 0.35, optionZieht: 0.6,    // Chance auf eine Kaufoption und darauf, dass sie gezogen wird (ab 8 Einsätzen)
     entwicklung: 0.8, entwicklungAlter: 23, entwicklungSpiele: 8}, // Zusatzschub bei der Aufwertung für junge Leihspieler mit Spielpraxis
+  anfrage: {stars: 3,     // Kaufanfragen für Spieler, die nicht auf dem Markt stehen; die besten 3 eines Vereins sind Leistungsträger
+    faktor: {'Leistungsträger':1.9, Stammspieler:1.5, Rotation:1.2, 'Ergänzung':1}, // Preis im Verhältnis zum Marktwert
+    vertragEnde: 0.8, streuung: 0.08, // Nachlass bei auslaufendem Vertrag, Zufall auf den Preis
+    gleichzeitig: 3, dauer: 6, sperre: 6}, // laufende Anfragen je Manager, wie viele Spieltage eine gilt und ab wann man wieder fragen darf
+  statistik: {jahre: 5, zeilen: 30}, // so viele Saisons bleiben je Spieler gespeichert, Zeilen je Seite in der Spielersuche
   gebotChance: 0.35,      // Chance je Spieltag auf ein Gebot für einen eigenen Listenspieler (bei Preis = Marktwert)
   tvGeld: 300000,         // € je Spieltag (v11b: von 200.000 erhöht, kleine Vereine hatten kaum Spielraum)
   kreditBasis: 2000000,   // Kreditrahmen der Bank: Basis plus Ansehen mal kreditJeAnsehen
