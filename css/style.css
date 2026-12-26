@@ -411,3 +411,6 @@ body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung
 .anwmarke{position:absolute;top:-3px;right:8px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:#ffd75e;color:#1d1500;font-size:12px;font-weight:700;line-height:20px;text-align:center;letter-spacing:1px}
 .anwwahl.drei{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:480px){.anwwahl .knopf{padding:4px 3px;font-size:14px}}
+/* Individualtraining */
+.itkopf{border-bottom:0;padding:0 0 8px}.itstand{margin:8px 0 0}
+.itbalken{display:block;height:8px;margin-bottom:4px;border-radius:4px;background:var(--linie);overflow:hidden}.itbalken i{display:block;height:100%;background:var(--knopf)}

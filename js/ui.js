@@ -156,7 +156,7 @@ function seiteBauen(){
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = leisteTeil();
   const seiten = {buero, gespraeche:gespraecheSeite, medizin:medizinSeite, vertraege:vertraegeSeite, verkaufen:marktSeite, leihen:marktSeite, suche:sucheTeil, spiele:spieleSeite, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, anweisung:anweisungSeite, kader:kaderSeite, tabelle:tabellenSeite, geld:geldSeite, spieltag:spieltagSeite,
-    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, pokalspiel:pokalspielSeite};
+    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, einzeln:einzelnSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, pokalspiel:pokalspielSeite};
   main.innerHTML = probeBand() + reiterTeil() + planungsRueckweg() + wochenRueckweg() + (seiten[ansicht]||buero)();
 }
 
@@ -325,9 +325,9 @@ function berichtSeite(){
   const zeileT = ([id,a,neu]) => { const p=m[id]; return `<tr><td>${p.pos}</td><td>${esc(p.vorname)} ${esc(p.name)}</td><td class="r">${p.alter}</td><td class="r">${sk1(a)}</td><td class="r ${neu>a?'plus':neu<a?'minus':''}"><b>${sk1(neu)}${neu!==a?` (${neu>a?'+':'−'}${(Math.abs(skW(neu)-skW(a))).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})})`:''}</b></td></tr>`; };
   let karte = '';
   if(aktuell){
-    const [id,a,neu] = aktuell, p = m[id], d = neu-a;
+    const [id,a,neu,schichten] = aktuell, p = m[id], d = neu-a;
     karte = `<div class="karte aufdeck ${d>0?'auf':d<0?'ab':''}"><p class="leise">${n} von ${liste.length}</p><p><span class="pos ${GRUPPE[p.pos]}" style="display:inline-block;width:40px">${p.pos}</span> <b>${esc(p.vorname)} ${esc(p.name)}</b>, ${p.alter} Jahre, Talent ${sterne(p)}</p>
-      <p class="zahl ${d>0?'plus':d<0?'minus':''}">${sk1(a)} → ${sk1(neu)}</p><p><b>${d>0?`Aufwertung +${(skW(neu)-skW(a)).toLocaleString('de-DE',{maximumFractionDigits:1})}`:d<0?`Abwertung −${(skW(a)-skW(neu)).toLocaleString('de-DE',{maximumFractionDigits:1})}`:'Keine Veränderung'}</b></p></div>`;
+      <p class="zahl ${d>0?'plus':d<0?'minus':''}">${sk1(a)} → ${sk1(neu)}</p><p><b>${d>0?`Aufwertung +${(skW(neu)-skW(a)).toLocaleString('de-DE',{maximumFractionDigits:1})}`:d<0?`Abwertung −${(skW(a)-skW(neu)).toLocaleString('de-DE',{maximumFractionDigits:1})}`:'Keine Veränderung'}</b></p>${schichten?`<p class="leise">Mit ${schichten} ${schichten===1?'Extraschicht':'Extraschichten'} im Individualtraining</p>`:''}</div>`;
   } else if(liste.length) karte = `<div class="karte aufdeck"><p>${liste.length} Spieler warten auf ihre Bewertung.</p></div>`;
   return `<h2>${esc(b.titel)}</h2>
   ${b.teile?b.teile.map(([t,xs])=>`<div class="karte"><h3>${esc(t)}</h3>${xs.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`).join(''):''}
@@ -609,7 +609,7 @@ function elfSeite(){
 
 const entwText = p => { const r = p.potenzial-p.staerke; return p.alter>=30 ? 'hat den Zenit überschritten' : r>=10 ? 'kann sich noch deutlich steigern' : r>=4 ? 'hat noch Luft nach oben' : 'ist weitgehend ausgereizt'; };
 function profilDetail(p, eigen){ const entw = entwText;
-  return `<div class="detail">${eigen?naechsterKnopf:''}${terminTeil(p)}
+  return `<div class="detail">${eigen?naechsterKnopf:''}${terminTeil(p)}${itProfil(p)}
         <div><b>Position</b>${posText(p)}</div><div><b>Nationalität</b>${esc(NATIONEN[p.nat][0])}</div><div><b>Sprachen</b>${spricht(p).map(s=>SPRACHE[s]).join(', ')}</div>
         <div><b>Charakter</b>${esc(p.charakter)}: ${esc(CHARAKTER[p.charakter][2])}</div><div><b>Starker Fuß</b>${p.fuss}</div>
         <div><b>Stärke</b>${sk1(p.staerke)} genau, heute ${sk1(heute(p))}. Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}.</div>
@@ -679,7 +679,7 @@ function stabSeite(){
     fanartikel:['schlägt Bestellungen für den Fanshop vor und bestellt auf Wunsch jede Woche selbst', 'plant mit Jahreszeit und Spielplan und schlägt Preise vor', `kauft ${Math.round(BALANCE.fans.assistentEinkauf*100)} % günstiger ein`],
     jugend:['betreut die U19 und schätzt ein, wie weit es ein Talent bringt', 'liegt mit seinen Prognosen seltener daneben', 'macht aus Talenten Profis'],
     medizin:['beugt vor und betreut einen Spieler einzeln', 'beugt vor und betreut zwei Spieler einzeln', 'beugt vor und betreut vier Spieler einzeln']};
-  const wirkung = {training: st => `Trainingsfortschritt +${Math.round(BALANCE.stab.trainerBonus*st*100)} %, Verletzungsrisiko im Athletiktraining −${Math.round(BALANCE.stab.trainerSchutz*st*100)} %.`, scout: st => `Vermutet den Matchplan des Gegners in etwa ${scoutQuote(st)} % der Spiele richtig. ${st+1} Transfertipps.`, jugend: st => `Jugendspieler wachsen ${Math.round(BALANCE.jugend.trainerWachstum*st*100)} % schneller, Prognosen auf etwa ± ${(BALANCE.jugend.unschaerfe[st]/BALANCE.skalaSchritt).toLocaleString('de-DE',{maximumFractionDigits:1})} Stärkestufen genau.`, medizin: st => `Verletzungen −${Math.round(BALANCE.medizin.schutz*st*100)} %, Rückfälle −${Math.round(BALANCE.medizin.rueckfallSchutz*st*100)} %.`, fanartikel: st => `Verkäufe +${Math.round(BALANCE.fans.assistentVerkauf*st*100)} %.`};
+  const wirkung = {training: st => `${BALANCE.einzeln.plaetze[st]} Plätze im Individualtraining. Trainingsfortschritt +${Math.round(BALANCE.stab.trainerBonus*st*100)} %, Verletzungsrisiko im Athletiktraining −${Math.round(BALANCE.stab.trainerSchutz*st*100)} %.`, scout: st => `Vermutet den Matchplan des Gegners in etwa ${scoutQuote(st)} % der Spiele richtig. ${st+1} Transfertipps.`, jugend: st => `Jugendspieler wachsen ${Math.round(BALANCE.jugend.trainerWachstum*st*100)} % schneller, Prognosen auf etwa ± ${(BALANCE.jugend.unschaerfe[st]/BALANCE.skalaSchritt).toLocaleString('de-DE',{maximumFractionDigits:1})} Stärkestufen genau.`, medizin: st => `Verletzungen −${Math.round(BALANCE.medizin.schutz*st*100)} %, Rückfälle −${Math.round(BALANCE.medizin.rueckfallSchutz*st*100)} %.`, fanartikel: st => `Verkäufe +${Math.round(BALANCE.fans.assistentVerkauf*st*100)} %.`};
   const karte = r => { const st = s[r];
     return `<div class="karte"><h3 style="margin-top:0">${STAB[r].titel}</h3>
     <p>${st ? `<b>${STAB[r].namen[st-1]}</b>, ${STAB[r].stufen[st-1]}, ${euro(kosten(r)[st])} je Spieltag.` : '<span class="leise">Niemand verpflichtet.</span>'}</p>
@@ -899,7 +899,7 @@ document.addEventListener('click', async e=>{
   if(probeSperre(d)) return;
   if(d.nav){ zeige(d.nav); return; }
   if(saisonKlick(d)) return;
-  if(raumKlick(d) || anwKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || medizinKlick(d)) return;
+  if(raumKlick(d) || anwKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || medizinKlick(d) || einzelnKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
   if(d.mraus!==undefined){ neuListe.splice(+d.mraus,1); renderHalten(); return; }
@@ -1017,7 +1017,7 @@ document.addEventListener('change', e=>{
   }
   if(t.dataset && t.dataset.vh){ const pid = offen; vh = vh && vh.pid===pid ? vh : {pid, abl:$('vAbl')?$('vAbl').value:0, geh:$('vGeh').value, jahre:$('vJahre').value}; vh[t.dataset.vh] = t.value; renderHalten(); return; }
   if(t.dataset && t.dataset.mannwahl){ ordnungSichern(mannSetzen(eigeneOrdnung(S), t.dataset.mannwahl, t.value)); return; }
-  if(t.dataset && (leihAuswahl(t) || statAuswahl(t))) return;
+  if(t.dataset && (leihAuswahl(t) || statAuswahl(t) || einzelnWahl(t))) return;
   if(t.dataset && t.dataset.vk){ const p = S.spieler.find(x=>x.id===t.dataset.vk); p.vk = +t.value || null; speichern(); renderHalten(); melde(p.vk ? `${p.name} steht für ${mio(p.vk)} auf der Liste.` : `${p.name} ist nicht mehr auf der Liste.`); return; }
   if(t.dataset && t.dataset.tag!==undefined){ S.training.plan[+t.dataset.tag] = t.value; speichern(); renderHalten(); return; }
   if(t.id==='neuStufe'){ neuStufe = t.value; return; }

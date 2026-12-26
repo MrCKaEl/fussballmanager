@@ -4,7 +4,7 @@
 const BEREICHE = [
   {name:'Büro', bild:'buero', reiter:[['buero','Übersicht'],['plan','Kalender']], ohne:{optionen:'optionen', bericht:'', planung:''}},
   {name:'Elf', bild:'elf', reiter:[['elf','Aufstellung'],['taktik','Taktik'],['deckung','Deckung'],['gegner','Gegner']], ohne:{anweisung:'taktik'}},
-  {name:'Training', bild:'training', reiter:[['training','Wochenplan'],['gespraeche','Gespräche'],['medizin','Medizin']]},
+  {name:'Training', bild:'training', reiter:[['training','Wochenplan'],['einzeln','Individuell'],['gespraeche','Gespräche'],['medizin','Medizin']]},
   {name:'Kader', bild:'kader', reiter:[['kader','Spieler'],['vertraege','Verträge'],['jugend','Jugend']]},
   {name:'Markt', bild:'markt', reiter:[['markt','Kaufen'],['verkaufen','Verkaufen'],['leihen','Leihen'],['suche','Suche']]},
   {name:'Liga', bild:'tabelle', reiter:[['tabelle','Tabelle'],['spiele','Spieltag'],['pokal','Pokal'],['statistik','Statistik']], ohne:{spieltag:'spiele', pokalspiel:'pokal'}},

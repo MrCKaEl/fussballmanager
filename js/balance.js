@@ -24,6 +24,15 @@ const BALANCE = {
     kondition: 0.08,      // −8 % Frischeverbrauch im nächsten Spiel je Athletik-Einheit
     entwicklung: 0.3,     // Entwicklungsbonus bei der Auf- und Abwertung je Trainingspunkt
     verletzung: 0.004},   // Verletzungsrisiko je Spieler und Athletik-Einheit
+  einzeln: {              // Individualtraining (js/einzeln.js), je Extraschicht an Tagen mit Spielform, Athletik oder Spezialtraining
+    plaetze: [2,3,4,6],   // so viele Spieler zugleich, je Stufe des Trainingsassistenten
+    frische: [1,1,0],     // Frischeverlust der ersten, zweiten, dritten … Extraschicht der Woche
+    pauseUnter: 50,       // müdere Spieler setzen aus
+    staerke: [0.05,0.03], // Trainingspunkte für die Auf- und Abwertung: fester Teil und je Talentstufe (Athletik der Mannschaft: 0,15 und 0,05)
+    faehigkeit: 0.4,      // Fortschritt im Verhältnis zu einer Einheit Spezialtraining
+    position: 1, nah: 45, mittel: 90, jeWeitere: 0.25, // Umschulung: Punkte je Schicht, Bedarf bei nah und entfernt verwandten Positionen, je vorhandener Nebenposition 25 % mehr
+    verletzung: 0.0015,   // Verletzungsrisiko je Extraschicht
+    laune: 0.03},         // Chance je Extraschicht, dass Ehrgeizige Moral gewinnen oder Launische und Egoisten welche verlieren
   trainer: {              // Vorschlag des Trainingsassistenten: Nutzen je Einheit in Punkten, die höchsten kommen in den Plan
     grund: {erholung:1.6, spielform:1.5, athletik:1.5, spezial:1.4, frei:1.5},
     nochmal: {erholung:0.9, spielform:0.7, athletik:1, spezial:0.9, frei:2}, // so viel weniger bringt die gleiche Einheit noch einmal

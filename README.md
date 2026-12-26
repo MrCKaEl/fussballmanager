@@ -30,6 +30,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/gelaende.js` | Stadiongelände ohne Oberfläche: Bauplätze, Gebäude, Rasen, Angestellte, Veranstaltungen |
 | `js/jugend.js` | Jugend ohne Oberfläche: U19, Prognosen, Profiverträge, Karriereende, neuer Jahrgang |
 | `js/medizin.js` | Medizinische Abteilung ohne Oberfläche: Verletzungen, Reha, Rückfälle, Einzelbetreuung |
+| `js/einzeln.js` | Individualtraining ohne Oberfläche: Programme, Fortschritt, Vorschlag des Assistenten |
+| `js/ui-einzeln.js` | Reiter „Individuell“ im Bereich Training, Auswahl im Spielerprofil |
 | `js/ui-medizin.js` | Reiter „Medizin“ im Bereich Training |
 | `js/ui-jugend.js` | Seite „Jugend“ |
 | `js/optik.js` | Wappen, Trikots und Symbole als SVG, Farben je Verein (`VEREINSFARBEN`) |
@@ -101,6 +103,11 @@ Jede Verletzung läuft durch `verletzen(S, p, spiele)`: Es setzt `p.verl` (Spiel
 Nach der Rückkehr (`genesen`) trägt der Spieler für zwei Spiele der Mannschaft ein Rückfallrisiko (`p.rf`), das `phase` anteilig nach Einsatzzeit würfelt. Müde Spieler (`verlRisiko`) verletzen sich öfter.
 Die Plätze der Einzelbetreuung (`S.betreut`) gehören dem Manager, ihre Zahl hängt an der Personalstufe (`S.stab.medizin`). `medWoche` räumt montags auf oder entscheidet auf Wunsch selbst (`S.stab.medAuto`). Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.medizin`.
 
+## Individualtraining
+
+`p.it` ist das Programm eines Spielers: Stärke, eine Fähigkeit (`sf:tempo`) oder eine neue Nebenposition (`pos:LM`). `einzelnTag` rechnet es am Ende von `trainingstag`, nur an Tagen mit Spielform, Athletik oder Spezialtraining. Verletzte, müde Spieler und Spieler in der Einzelbetreuung setzen aus.
+Fähigkeiten zählen auf denselben Fortschritt (`p.sfp`) wie das Spezialtraining der Mannschaft, Stärke auf dieselben Trainingspunkte (`p.tp`) wie Athletik, Umschulungen auf `p.npp`. Computervereine trainieren nicht individuell. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.einzeln`.
+
 ## Pokal
 
 32 Klubs: die 18 der Liga und 14 aus unteren Ligen (`POKALKLUBS` in `js/daten.js`, jede Saison neu gezogen). Alles liegt in `S.pokal` (ab Format 11), auch die Spieler der kleinen Klubs. `vereinVon`, `spielerVon` und `spielerMap` finden sie, `S.vereine` und `S.spieler` enthalten nur die Liga.
@@ -110,7 +117,7 @@ Ob angepfiffen werden kann, sagt `wocheBereit`, wer gewonnen hat, `heimDiff` (mi
 
 ## Positionen
 
-Gelernte Positionen: TW, LV, IV, RV, DM, LM, RM, OM, ST, dazu bis zu zwei Nebenpositionen (`np`). LA und RA gibt es nur als Plätze in Formationen, dort spielen LM und RM ohne Verlust.
+Gelernte Positionen: TW, LV, IV, RV, DM, LM, RM, OM, ST, dazu bis zu zwei Nebenpositionen (`np`), weitere über Umschulungen im Individualtraining. LA und RA gibt es nur als Plätze in Formationen, dort spielen LM und RM ohne Verlust.
 Formationen, Verwandtschaft der Positionen und Abzüge stehen in `js/balance.js`. Jeder Verein speichert `formation`, `elf` und `rolle` (Spieler-ID → Platz), ein laufendes Spiel `L.rolle` je Seite.
 
 ## Freie Positionen und Deckung
