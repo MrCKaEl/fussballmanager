@@ -330,7 +330,7 @@ p.gelb{color:var(--gelb);font-weight:600}
 .zuginfo .plus{color:#8be0ac}.zuginfo .minus{color:#ff9d8f}
 .raumbild{pointer-events:none}
 .pfeile{display:flex;gap:4px}.pfeile .knopf{min-width:46px;padding:0}
-.deckfeld{aspect-ratio:68/108;max-width:440px}
+.deckfeld{aspect-ratio:68/122;max-width:440px}
 .deckfeld .mk{width:64px;padding:0}.deckfeld .trikot{width:32px;height:28px}.deckfeld .schild{max-width:64px;font-size:11px;padding:1px 4px;margin-top:-3px}
 .deckfeld .geg .trikot{width:26px;height:23px}.deckfeld .geg .schild{background:#fff;color:#11201a}.deckfeld .geg.an .schild{background:#ff9d3c}
 /* Ersatzbank im Spiel */
