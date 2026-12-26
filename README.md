@@ -18,6 +18,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-frei.js` | Verhandlung über ablösefreie Wechsel im Spielerprofil, Karte im Markt |
 | `js/statistik.js` | Statistik ohne Oberfläche: Vereinszahlen, Rückblick auf Saisons, Merkliste, Kaufanfragen |
 | `js/ui-statistik.js` | Seite „Statistik“ mit Vereinsprofilen und Bestenlisten, Spielersuche im Markt |
+| `js/saison.js` | Saisonplanung ohne Oberfläche: Preise je Gegnerart, Sponsoren, Stadionname, Haushaltsplan, Trainingslager, Testspiele |
+| `js/ui-saison.js` | Geführte Saisonplanung, Preise und Sponsor in den Finanzen, Probelauf |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
 | `js/pokal.js` | Pokal ohne Oberfläche: Klubs aus den unteren Ligen, Auslosung, Runden, Elfmeterschießen, Prämien |
 | `js/stadion.js` | Stadionausbau ohne Oberfläche: Tribünen, Einrichtungen, Baustellen, Nachfrage |
@@ -141,6 +143,14 @@ Die Stimmung besteht aus drei Gruppen: Kurve (Heimvorteil), Stammpublikum (Zusch
 
 Alle Baudaten hängen am Verein (`v.stadion`) und werden bei Bedarf angelegt, ohne neue Formatnummer. `v.plaetze` bleibt die Gesamtzahl, `platzAngebot` zieht gesperrte Plätze ab. Computergegner bauen nicht, eine begonnene Baustelle läuft aber weiter, wenn der Computer einen Verein übernimmt.
 Zuschauer eines Heimspiels liefert `stadionBesuch` aus der Auslastung. Neue Plätze füllen sich bis zum Einzugsgebiet (`einzugsgebiet`) gut, darüber kaum. Bei Umbauten steht die Platzzahl des Tages in `sp.pl`, deshalb Auslastungen immer mit `platzBeim` rechnen. Werte in `BALANCE.stadion`.
+
+## Saisonplanung
+
+Vor dem ersten Spieltag führt die Seite „planung“ durch sieben Schritte. Der Stand liegt in `S.vorb` und gehört dem Manager, ebenso `S.zuschlag` (Auf- und Abschlag je Gegnerart) und `S.plan` (Haushaltsplan für den Vergleich in den Finanzen). Der verkaufte Stadionname hängt am Verein (`v.arena`). Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
+`gegnerArt` teilt die Gegner vor der Saison nach Derby und Ansehen ein, `preisGegen` liefert den Eintritt für ein Spiel. Preise in Liga und Kasse immer darüber holen, der Pokal nimmt den normalen Preis.
+`vorbereiten` rechnet Trainingslager, Testspiele und Fanfeste auf einmal und schreibt das Protokoll `S.vorb.log`. Wer nicht plant, bekommt am ersten Montag eine einfache Vorbereitung (`planungNachholen`). Verletzungen laufen nur über `vorbVerletzung`.
+Der Probelauf (Optionen) rechnet auf einer Kopie bis in den nächsten Sommer. Solange `probe` gesetzt ist, speichert `speichern` nichts.
+Werte in `BALANCE.preise` und `BALANCE.saison`.
 
 ## Fernsehgeld und Ansehen
 

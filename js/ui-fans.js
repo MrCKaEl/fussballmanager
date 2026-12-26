@@ -16,12 +16,12 @@ function dauerkartenKarte(){
     const n = {guenstig:'Günstig', fair:'Üblich', teuer:'Teuer'}, info = {guenstig:'30 % Nachlass, die Fans freuen sich', fair:'15 % Nachlass', teuer:'kein Nachlass, die Fans murren'};
     return `<div class="karte"><h3 style="margin-top:0">Dauerkarten für die Saison ${saisonText(S.saison)}</h3><p>Lege den Preis vor dem ersten Spieltag fest. Die eine Hälfte des Geldes kommt sofort, die andere zur Winterpause. Dafür zahlen diese Zuschauer bei den Heimspielen keinen Eintritt mehr.</p>
       <div class="liste">${Object.keys(n).map(k=>{ const a = dauerkartenAngebot(S,v,k); return `<button class="zeile" data-dauerkarte="${k}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${n[k]}: ${a.preis} €</b><br><span class="info">${info[k]}. Etwa ${stk(a.n)} Käufer</span></span><span class="st">${mio(a.summe)}<small>für die Saison</small></span></button>`; }).join('')}</div>
-      <p class="leise">Ohne deine Entscheidung gilt beim ersten Anpfiff der übliche Preis. Grundlage ist dein Eintrittspreis von ${S.ticketpreis} €.</p></div>`;
+      <p class="leise">Ohne deine Entscheidung gilt beim ersten Anpfiff der übliche Preis. Grundlage ist dein durchschnittlicher Eintrittspreis von ${Math.round(preisMittel(S,v))} €.</p></div>`;
   }
   return `<div class="karte"><h3 style="margin-top:0">Eintritt und Dauerkarten</h3>
     <p>${f.dk.saison===S.saison ? `${stk(f.dk.n)} Dauerkarten zu ${f.dk.preis} € verkauft.${f.dk.rest?` Die zweite Rate von ${mio(f.dk.rest)} kommt nach dem 17. Spieltag.`:''}` : 'Dauerkarten gibt es wieder vor der nächsten Saison.'}</p>
-    <p>Einzelkarte: <b>${S.ticketpreis} €</b>. Fair fänden die Fans etwa <b>${fairerPreis(v)} €</b>.${S.ticketpreis>fairerPreis(v)+1?' <span class="minus">Das kostet bei jedem Heimspiel Stimmung.</span>':''}</p>
-    <button class="knopf" data-nav="geld">Eintrittspreis ändern</button></div>`;
+    <p>Einzelkarte: <b>${S.ticketpreis} €</b>, je nach Gegner mit Auf- oder Abschlag. Fair fänden die Fans etwa <b>${fairerPreis(v)} €</b>.${S.ticketpreis>fairerPreis(v)+1?' <span class="minus">Das kostet bei jedem Heimspiel Stimmung.</span>':''}</p>
+    <button class="knopf" data-nav="geld">Eintrittspreise ändern</button></div>`;
 }
 function aktionenKarte(){
   const v = vereinVon(S,S.eigen), f = fansVon(S,v);

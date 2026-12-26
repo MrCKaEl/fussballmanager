@@ -29,7 +29,7 @@ async function cloudSchreiben(){
   if(cloudWartet){ cloudWartet = false; cloudSchreiben(); }
 }
 function speichern(){
-  if(!S) return;
+  if(!S || probe) return; // Im Probelauf bleibt der echte Spielstand unberührt
   S.gespeichert = Date.now();
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
   cloudSchreiben();
@@ -146,18 +146,18 @@ function renderHalten(){ const y = window.scrollY; render(); window.scrollTo(0,y
 
 function render(){ seiteBauen(); raumBinden(); }
 function seiteBauen(){
-  const main = $('inhalt'); document.body.classList.remove('mitnav');
+  const main = $('inhalt'); document.body.classList.remove('mitnav'); document.body.classList.toggle('plant', ansicht==='planung');
   if(!S){ $('nav').hidden = true; main.innerHTML = startSeite(); return; }
   // Während eines laufenden Spiels, bei der Übergabe und beim Spielbericht im Mehrspieler gibt es keine Navigation
   const gefuehrt = S.uebergabe ? uebergabeSeite : S.nachspiel ? (berichtNach()==='pokalspiel' ? pokalspielSeite : spieltagSeite) : S.live ? liveSeite : null;
   if(gefuehrt===liveSeite) ansicht = 'live'; // auch nach dem Laden eines Stands mitten im Spiel
   if(S.uebergabe) $('meldung').style.display = 'none'; // Meldungen gehören dem Vorgänger
-  if(gefuehrt){ $('nav').hidden = true; main.innerHTML = gefuehrt(); return; }
+  if(gefuehrt){ $('nav').hidden = true; main.innerHTML = probeBand() + gefuehrt(); return; }
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = leisteTeil();
   const seiten = {buero, gespraeche:gespraecheSeite, vertraege:vertraegeSeite, verkaufen:marktSeite, leihen:marktSeite, suche:sucheTeil, spiele:spieleSeite, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, kader:kaderSeite, tabelle:tabellenSeite, geld:geldSeite, spieltag:spieltagSeite,
-    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, pokalspiel:pokalspielSeite};
-  main.innerHTML = reiterTeil() + wochenRueckweg() + (seiten[ansicht]||buero)();
+    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, pokalspiel:pokalspielSeite};
+  main.innerHTML = probeBand() + reiterTeil() + planungsRueckweg() + wochenRueckweg() + (seiten[ansicht]||buero)();
 }
 
 function startSeite(){
@@ -848,9 +848,6 @@ function geldSeite(){
   const tage = Object.keys(nachT).map(Number).sort((a,c)=>c-a);
   const posten = {}; b.forEach(x=>{ const k = x.k || (/^Zuschauer/.test(x.text) ? 'Zuschauer' : /^Fernseh/.test(x.text) ? 'Fernsehen' : /^Gehält/.test(x.text) ? 'Gehälter' : /^Betrieb/.test(x.text) ? 'Betrieb' : 'Sonstiges'); posten[k] = (posten[k]||0) + x.betrag; });
   const heim = S.spiele.filter(s=>s.h===S.eigen && s.z && s.th!==null && !(S.live && s.t===S.spieltag)).slice(-1)[0];
-  const preis = S.ticketpreis||BALANCE.ticketpreis;
-  const sponsorTeil = S.sponsor ? `<p><b>${esc(S.sponsor.name)}</b>: ${euro(S.sponsor.fix)} je Spieltag${S.sponsor.sieg?`, dazu ${euro(S.sponsor.sieg)} je Sieg`:''}. Vertrag bis Saisonende.</p>`
-    : `<p>Wähle einen Hauptsponsor für diese Saison. Mehr Festgeld ist sicher, mehr Siegprämie lohnt sich, wenn du oft gewinnst.</p><div class="karte liste">${(S.sponsorWahl||[]).map((o,i)=>`<button class="zeile" data-sponsor="${i}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(o.name)}</b><br><span class="info">${euro(o.fix)} je Spieltag${o.sieg?` + ${euro(o.sieg)} je Sieg`:''}</span></span><span class="st">${mio(o.fix*SPIELTAGE + o.sieg*12)}<small>bei 12 Siegen</small></span></button>`).join('')}</div>`;
   const rahmen = kreditRahmen(S), offenK = kreditOffen(S), frei = rahmen - offenK, rate = (S.kredite||[]).filter(k=>!k.bau).reduce((a,k)=>a+Math.min(k.rate,k.rest),0);
   const kreditTeil = `<div class="karte"><h3 style="margin-top:0">Kredit</h3><p>${offenK?`Offen: <b>${mio(offenK)}</b>, Rate <b>${euro(rate)}</b> je Spieltag. `:''}Kreditrahmen ${mio(rahmen)}, frei ${mio(frei)}. Zinsen ${Math.round(BALANCE.kreditZins*100)} %, getilgt über ${SPIELTAGE} Spieltage.</p>
     <div class="reihe">${[500000,1000000,2000000].map(x=>`<button class="knopf" data-kredit="${x}" ${x>frei?'disabled':''}>${mio(x)} leihen</button>`).join('')}</div>
@@ -860,13 +857,14 @@ function geldSeite(){
   <div class="karte"><p class="leise">Ausgaben diese Saison</p><p class="zahl minus">${mio(aus)}</p></div></div>
   ${vorvertragKarte()}
   ${ansehenKarte(v)}
-  <div class="karte"><h3 style="margin-top:0">Hauptsponsor</h3>${sponsorTeil}</div>
-  <div class="karte">${heim ? stadionbild(v, Math.min(1, heim.z/platzBeim(heim, v)), monatVon(heim.t)) : ''}<h3 style="margin-top:0">Eintrittspreis</h3><select id="preisWahl" aria-label="Eintrittspreis">${[...new Set([10,12,14,16,18,20,22,25,28,32,36,40,fairerPreis(v),preis])].sort((a,c)=>a-c).map(x=>`<option value="${x}" ${x===preis?'selected':''}>${x} € je Zuschauer</option>`).join('')}</select>
-    <p class="leise">${heim?`Letztes Heimspiel: ${heim.z.toLocaleString('de-DE')} von ${platzBeim(heim, v).toLocaleString('de-DE')} Plätzen. `:''}Höhere Preise bringen mehr je Ticket, kosten aber Zuschauer. Fair fänden die Fans etwa ${fairerPreis(v)} €, alles darüber drückt bei jedem Heimspiel die Stimmung.</p><button class="knopf" data-nav="stadion">Stadion ausbauen</button></div>
+  ${planVergleich()}
+  ${sponsorKarte()}
+  <div class="karte">${heim ? stadionbild(v, Math.min(1, heim.z/platzBeim(heim, v)), monatVon(heim.t)) : ''}<h3 style="margin-top:0">Eintrittspreise</h3>${preisTeil(v)}
+    ${heim?`<p class="leise">Letztes Heimspiel: ${heim.z.toLocaleString('de-DE')} von ${platzBeim(heim, v).toLocaleString('de-DE')} Plätzen.</p>`:''}<button class="knopf" data-nav="stadion">Stadion ausbauen</button></div>
   ${kreditTeil}
   ${Object.keys(posten).length?`<div class="karte"><h3 style="margin-top:0">Bilanz der Saison nach Posten</h3><table class="posten">${Object.entries(posten).sort((a,c)=>c[1]-a[1]).map(([k,x])=>`<tr><td>${esc(k)}</td><td><div class="balken ${x<0?'N':''}"><i style="width:${Math.round(Math.abs(x)/Math.max(...Object.values(posten).map(Math.abs))*100)}%"></i></div></td><td class="r ${x<0?'minus':'plus'}">${euro(x)}</td></tr>`).join('')}</table></div>`:''}
   <div>${tage.length?tage.map(t=>{ const s = nachT[t].reduce((a,x)=>a+x.betrag,0);
-    return `<div class="karte"><div class="reihe" style="justify-content:space-between"><b>${t>SPIELTAGE ? 'Nach dem letzten Spieltag' : `${t}. Spieltag`}</b><b class="${s<0?'minus':'plus'}">${euro(s)}</b></div><table>${nachT[t].map(x=>`<tr><td>${esc(x.text)}</td><td class="r ${x.betrag<0?'minus':'plus'}">${euro(x.betrag)}</td></tr>`).join('')}</table></div>`; }).join('')
+    return `<div class="karte"><div class="reihe" style="justify-content:space-between"><b>${t>SPIELTAGE ? 'Nach dem letzten Spieltag' : t ? `${t}. Spieltag` : 'Vorbereitung'}</b><b class="${s<0?'minus':'plus'}">${euro(s)}</b></div><table>${nachT[t].map(x=>`<tr><td>${esc(x.text)}</td><td class="r ${x.betrag<0?'minus':'plus'}">${euro(x.betrag)}</td></tr>`).join('')}</table></div>`; }).join('')
   :'<p class="leise">Buchungen erscheinen nach dem ersten Spieltag.</p>'}</div>`;
 }
 
@@ -887,12 +885,14 @@ function optionenSeite(){
   <button class="knopf ${szenenAn?'voll':''}" data-akt="szenen">${szenenAn?'✓ Szenen bei Toren und Karten':'Szenen bei Toren und Karten einschalten'}</button></div>
   <div class="karte"><h3>Schwierigkeit</h3><select id="stufeWahl" aria-label="Schwierigkeit">${Object.keys(STUFE).map(k=>`<option value="${k}" ${k===(S.stufe||'mittel')?'selected':''}>${STUFE[k]}</option>`).join('')}</select>
   <p class="leise">${mehrere(S)?`Gilt nur für ${esc(managerName(S,S.aktiv))}. `:''}Leicht: eigene Mannschaft 7 % stärker. Mittel: alle gleich. Schwer: 7 % schwächer.</p></div>
+  ${probeKarte()}
   ${mitspielerOptionen()}
   <div class="karte"><h3>Importieren</h3>${importTeil()}</div>
   <div class="karte"><h3>Neues Spiel</h3><p class="leise">Beendet den aktuellen Spielstand. Vorher exportieren, falls du ihn behalten willst.</p><button class="knopf" data-akt="neuFrage">Neues Spiel beginnen</button><div id="neuBest"></div></div>`;
 }
 
 function laden(x, quelle){
+  if(probe){ melde('Erst den Probelauf beenden.'); return; }
   if(!gueltig(x)){ melde('Das ist kein gültiger Spielstand.'); return; }
   S = migrieren(x); ansicht = 'buero'; speichern(); render(); melde(`Spielstand geladen (${quelle}).`);
 }
@@ -900,7 +900,9 @@ function laden(x, quelle){
 document.addEventListener('click', async e=>{
   const b = e.target.closest('button'); if(!b) return;
   const d = b.dataset;
+  if(probeSperre(d)) return;
   if(d.nav){ zeige(d.nav); return; }
+  if(saisonKlick(d)) return;
   if(raumKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
@@ -909,7 +911,7 @@ document.addEventListener('click', async e=>{
   if(d.coach!==undefined){ aktivieren(S, +d.coach); wechselRaus = null; platzTauschAn = false; speichern(); renderHalten(); return; }
   if(d.mweg!==undefined){ $('mwegBest'+d.mweg).innerHTML = `<p><b>Wirklich? Der Computer übernimmt den Verein.</b></p><div class="reihe" style="margin-bottom:8px"><button class="knopf voll" data-mwegja="${d.mweg}">Ja, steigt aus</button><button class="knopf" data-nav="optionen">Abbrechen</button></div>`; return; }
   if(d.mwegja!==undefined){ const n = managerName(S,+d.mwegja), r = managerWeg(S, +d.mwegja); speichern(); renderHalten(); melde(r || `${n} ist ausgestiegen.`); return; }
-  if(d.neu!==undefined){ S = neuesSpiel(+d.neu); S.stufe = stufeStart; ansicht='buero'; speichern(); render(); melde('Neues Spiel gestartet. Viel Erfolg!'); return; }
+  if(d.neu!==undefined){ S = neuesSpiel(+d.neu); S.stufe = stufeStart; ansicht='planung'; speichern(); render(); window.scrollTo(0,0); melde('Neues Spiel gestartet. Viel Erfolg!'); return; }
   if(d.profil){ offen = offen===d.profil ? null : d.profil; renderHalten(); return; }
   if(d.elf){
     const v = vereinVon(S,S.eigen), i = v.elf.indexOf(d.elf);
@@ -950,7 +952,6 @@ document.addEventListener('click', async e=>{
   if(d.akt==='szenen'){ szenenSetzen(!szenenAn); renderHalten(); return; }
   if(d.akt==='thema'){ themaSetzen(istDunkel() ? 'hell' : 'dunkel'); renderHalten(); return; }
   if(d.kredit){ const r = kreditAufnehmen(S, +d.kredit); speichern(); renderHalten(); melde(r); return; }
-  if(d.sponsor!==undefined){ S.sponsor = S.sponsorWahl[+d.sponsor]; speichern(); renderHalten(); melde(`Vertrag mit ${S.sponsor.name} unterschrieben.`); return; }
   if(d.feld && platzTauschAn && feldWahl && d.feld!==feldWahl){ plaetzeTauschenUndSagen(feldWahl, d.feld); return; }
   if(d.feld){ platzTauschAn = false; feldWahl = feldWahl===d.feld ? null : d.feld; renderHalten(); return; }
   if(d.platz){ platzTauschAn = false; feldWahl = feldWahl==='platz:'+d.platz ? null : 'platz:'+d.platz; renderHalten(); return; }
@@ -973,9 +974,9 @@ document.addEventListener('click', async e=>{
   if(akt==='mehrStart'){ S = neuesSpiel(neuListe); S.uebergabe = true; mehrModus = false; neuListe = []; ansicht = 'buero'; speichern(); render(); window.scrollTo(0,0); return; }
   if(akt==='mHinzu'){ const name = $('mName').value.trim(); if(!S.manager[S.aktiv].name || !name){ melde('Bitte erst beide Namen eintragen.'); return; }
     const r = managerHinzu(S, $('mVerein').value, name, $('mStufe').value); speichern(); renderHalten(); melde(r || `${name} ist dabei und kommt dran, sobald du im Büro fertig bist.`); return; }
-  if(akt==='uebernehmen'){ S.uebergabe = false; gWahl = null; vh = null; speichern(); zeige(S.live ? 'live' : 'buero'); return; }
-  if(akt==='zugFertig' || akt==='zugOhne'){ if(terminHalt()) return; zugBeenden(S, akt==='zugOhne'); speichern(); zeige(S.live ? 'live' : 'buero'); return; }
-  if(akt==='weitergeben'){ weitergeben(S); speichern(); zeige(S.live ? 'live' : 'buero'); return; }
+  if(akt==='uebernehmen'){ S.uebergabe = false; gWahl = null; vh = null; speichern(); zeige(S.live ? 'live' : startOrt()); return; }
+  if(akt==='zugFertig' || akt==='zugOhne'){ if(terminHalt()) return; zugBeenden(S, akt==='zugOhne'); speichern(); zeige(S.live ? 'live' : startOrt()); return; }
+  if(akt==='weitergeben'){ weitergeben(S); speichern(); zeige(S.live ? 'live' : startOrt()); return; }
   if(akt==='woche'){ zeige('woche'); wochenUhrStart(); return; }
   if(akt==='wochePause'){ wochenPause(); window.scrollTo(0,0); return; }
   if(akt==='wocheRest'){ wochenUhrStop(); wocheSpielen(S, true); speichern(); render(); window.scrollTo(0,0); return; }
@@ -994,7 +995,7 @@ document.addEventListener('click', async e=>{
   }
   if(akt==='aufdecken'){ S.bericht.gezeigt = (S.bericht.gezeigt||0)+1; if(S.bericht.gezeigt>=S.bericht.liste.length) S.bericht.neu = false; speichern(); render(); window.scrollTo(0,0); return; }
   if(akt==='alleAufdecken'){ S.bericht.gezeigt = S.bericht.liste.length; S.bericht.neu = false; speichern(); render(); window.scrollTo(0,0); return; }
-  if(akt==='neueSaison'){ neueSaison(S); speichern(); zeige('buero'); melde('Neue Saison, neuer Spielplan.'); return; }
+  if(akt==='neueSaison'){ neueSaison(S); speichern(); zeige(startOrt()); melde('Neue Saison, neuer Spielplan.'); return; }
   if(akt==='export'){
     const name = `fussballmanager-${S.saison}-st${S.spieltag}.json`, data = JSON.stringify(S);
     try{
@@ -1031,6 +1032,8 @@ document.addEventListener('change', e=>{
   if(t.id==='mSort'){ marktSort = t.value; renderHalten(); return; }
   if(t.id==='mMax'){ marktMax = t.value; renderHalten(); return; }
   if(t.id==='mAlter'){ marktAlter = t.value; renderHalten(); return; }
+  if(t.dataset && t.dataset.zuschlag){ S.zuschlag = {...S.zuschlag, [t.dataset.zuschlag]:+t.value}; speichern(); renderHalten(); return; }
+  if(t.dataset && t.dataset.test){ planungVon(S).tests[+t.dataset.test] = t.value; speichern(); renderHalten(); return; }
   if(t.id==='preisWahl'){ S.ticketpreis = +t.value; speichern(); renderHalten(); melde(`Eintritt jetzt ${t.value} €.`); return; }
   if(t.id==='stufeStart'){ stufeStart = t.value; return; }
   if(t.id==='stufeWahl'){ S.stufe = t.value; speichern(); melde(`Schwierigkeit: ${STUFE[t.value]}.`); return; }
