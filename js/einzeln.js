@@ -74,14 +74,16 @@ function itVorschlag(S){
   if(!stabVon(S).training || frei<=0) return [];
   const kann = r => kader.filter(p=>p.pos===r || (p.np||[]).includes(r)).length, gelernt = r => kader.filter(p=>p.pos===r).length;
   const zurTaktik = {tempo:tk.sw==='konter', passspiel:tk.sw==='kurzpass', kopfball:tk.sw==='fluegel', zweikampf:tk.pr==1};
+  // Beim Freistoß zählt nur der beste Schütze der Elf, einer in Arbeit genügt
+  const besterFs = Math.max(0, ...kader.filter(p=>v.elf.includes(p.id)).map(p=>sfStufe(p,'freistoss'))), fsLaeuft = itListe(S).some(p=>p.it.a==='sf:freistoss');
   kader.filter(p=>!(p.it && p.it.v===S.eigen) && !p.verl && !p.ende && !p.frei && !p.leihe && p.frische>=BALANCE.einzeln.pauseUnter+5).forEach(p=>{
     const luft = p.potenzial-p.staerke, elf = v.elf.includes(p.id);
     if(p.alter<=25 && luft>=4) kand.push({p, a:'staerke', w:1 + Math.min(luft,14)*0.12 + (p.alter<=21?0.4:0), grund:`${p.alter} Jahre und noch viel Luft nach oben`});
     itProgramme(p).forEach(a=>{ const [art, k] = itTeil(a), z = itZiel(p, a);
-      if(art==='sf' && elf) kand.push({p, a, w:0.7 + (zurTaktik[k]?0.7:0) + z.ist/z.soll*0.6 - sfStufe(p,k)*0.3, grund:zurTaktik[k] ? 'passt zu deiner Taktik' : 'macht die Elf stärker'});
+      if(art==='sf' && elf && p.alter<=31 && !(k==='freistoss' && (sfStufe(p,k)<besterFs || fsLaeuft))) kand.push({p, a, w:0.7 + (zurTaktik[k]?0.7:0) + z.ist/z.soll*0.6 - sfStufe(p,k)*0.3, grund:zurTaktik[k] ? 'passt zu deiner Taktik' : 'macht die Elf stärker'});
       if(art==='pos' && p.alter<=30 && itPaar('nah',p.pos,k) && BEDARF[k] && kann(k)<=BEDARF[k] && gelernt(p.pos)>BEDARF[p.pos]) kand.push({p, a, w:2.2 + z.ist/z.soll*0.6, grund:`auf ${k} fehlt uns Ersatz`}); });
   });
   const aus = [], hoechstens = Math.ceil(itPlaetze(S)/2); let kraft = itListe(S).filter(p=>p.it.a==='staerke').length; // nicht alle Plätze für Stärke
-  kand.sort((x,y)=>y.w-x.w).forEach(x=>{ if(aus.length<frei && !(x.a==='staerke' && kraft>=hoechstens) && !aus.some(y=>y.p===x.p || (x.a.startsWith('pos') && y.a===x.a))){ aus.push(x); if(x.a==='staerke') kraft++; } });
+  kand.sort((x,y)=>y.w-x.w).forEach(x=>{ if(aus.length<frei && !(x.a==='staerke' && kraft>=hoechstens) && !aus.some(y=>y.p===x.p || ((x.a.startsWith('pos') || x.a==='sf:freistoss') && y.a===x.a))){ aus.push(x); if(x.a==='staerke') kraft++; } });
   return aus;
 }
