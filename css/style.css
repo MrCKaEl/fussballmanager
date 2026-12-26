@@ -414,3 +414,6 @@ body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung
 /* Individualtraining */
 .itkopf{border-bottom:0;padding:0 0 8px}.itstand{margin:8px 0 0}
 .itbalken{display:block;height:8px;margin-bottom:4px;border-radius:4px;background:var(--linie);overflow:hidden}.itbalken i{display:block;height:100%;background:var(--knopf)}
+
+/* Langer Druck heißt Zurück: auf Touchgeräten keine Textauswahl, außer in Eingabefeldern */
+@media(pointer:coarse){body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-select:text;user-select:text}}

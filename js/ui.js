@@ -110,18 +110,17 @@ function profilZeigen(pid, reihe){
     ${fremdTeil(p)}
     ${p.leihe&&p.leihe.von===S.eigen?'<p class="leise">Er ist verliehen und kommt nach dem Ende der Leihe zurück.</p>':eigen?'<p class="leise">Verkaufen und Verträge regelst du im Kader.</p>':''}</div>`;
   $('profil').hidden = false; document.body.classList.add('gesperrt');
-  if(!profilAuf) history.pushState({profil:1}, '');
-  profilAuf = pid;
+  profilAuf = pid; wegAngleichen();
 }
-function profilSchliessen(ausHistory){
+function profilSchliessen(){
   if(!profilAuf) return;
+  ausProfil = {pid:profilAuf, reihe:profilListe}; setTimeout(()=>{ ausProfil = null; }, 0); // führt der Knopf im Profil woandershin, kommt man per Zurück wieder ins Profil
   profilAuf = null; $('profil').hidden = true; $('profil').innerHTML = ''; document.body.classList.remove('gesperrt');
-  if(!ausHistory) history.back();
+  wegAngleichen();
   if(profilUhr){ profilUhr = false; uhrStart(); }
 }
-window.addEventListener('popstate', ()=>{ if(profilAuf) profilSchliessen(true); });
-document.addEventListener('click', e=>{ if(profilAuf && e.target.id==='profil') profilSchliessen(false); });
-document.addEventListener('keydown', e=>{ if(profilAuf && e.key==='Escape') profilSchliessen(false); });
+document.addEventListener('click', e=>{ if(profilAuf && e.target.id==='profil') profilSchliessen(); });
+document.addEventListener('keydown', e=>{ if(profilAuf && e.key==='Escape') profilSchliessen(); });
 (()=>{ let tm = null, x0 = 0, y0 = 0, unterdruecken = false;
   const pidVon = el => { for(let n = el; n && n!==document.body; n = n.parentElement){ if(!n.dataset) continue; for(const a of PID_ATTR){ const w = n.dataset[a]; if(w && /^p\d+$/.test(w)) return {el:n, attr:a, pid:w}; } } return null; };
   document.addEventListener('pointerdown', e=>{ const z = pidVon(e.target); if(!z || profilAuf || e.target.closest('[data-zieh]')) return; // verschiebbare Spieler: js/ui-raum.js
@@ -141,10 +140,11 @@ function themaSetzen(x){ thema = x; try{ localStorage.setItem('fm_thema', x); }c
   const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = x==='dunkel' ? '#0a2a1a' : '#0c3d24'; }
 themaSetzen(thema);
 const istDunkel = () => thema==='dunkel' || (thema==='auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-function zeige(a){ szeneWeg(); wochenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = null; spieleTag = bilanzTag = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; anwWahl = null; anwModus = false; render(); window.scrollTo(0,0); }
+function ansichtSetzen(a){ szeneWeg(); wochenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = null; spieleTag = bilanzTag = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; anwWahl = null; anwModus = false; }
+function zeige(a){ ansichtSetzen(a); render(); window.scrollTo(0,0); }
 function renderHalten(){ const y = window.scrollY; render(); window.scrollTo(0,y); }
 
-function render(){ seiteBauen(); raumBinden(); }
+function render(){ ortMerken(); seiteBauen(); raumBinden(); }
 function seiteBauen(){
   const main = $('inhalt'); document.body.classList.remove('mitnav'); document.body.classList.toggle('plant', ansicht==='planung');
   if(!S){ $('nav').hidden = true; main.innerHTML = startSeite(); return; }
@@ -157,7 +157,7 @@ function seiteBauen(){
   $('nav').innerHTML = leisteTeil();
   const seiten = {buero, gespraeche:gespraecheSeite, medizin:medizinSeite, vertraege:vertraegeSeite, verkaufen:marktSeite, leihen:marktSeite, suche:sucheTeil, spiele:spieleSeite, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, anweisung:anweisungSeite, kader:kaderSeite, tabelle:tabellenSeite, geld:geldSeite, spieltag:spieltagSeite,
     optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, einzeln:einzelnSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, pokalspiel:pokalspielSeite};
-  main.innerHTML = probeBand() + reiterTeil() + planungsRueckweg() + wochenRueckweg() + (seiten[ansicht]||buero)();
+  main.innerHTML = probeBand() + reiterTeil() + planungsRueckweg() + wochenRueckweg() + zurueckTipp() + (seiten[ansicht]||buero)();
 }
 
 function startSeite(){
@@ -879,6 +879,7 @@ function optionenSeite(){
   <div class="karte"><h3>Darstellung</h3><select id="themaWahl" aria-label="Darstellung">${Object.keys(THEMEN).map(k=>`<option value="${k}" ${k===thema?'selected':''}>Farben: ${THEMEN[k]}</option>`).join('')}</select>
   <p class="leise">Dunkel schont den Akku und die Augen am Abend. Diese Wahl gilt für dieses Gerät.</p>
   <button class="knopf ${szenenAn?'voll':''}" data-akt="szenen">${szenenAn?'✓ Szenen bei Toren und Karten':'Szenen bei Toren und Karten einschalten'}</button></div>
+  <div class="karte"><h3>Bedienung</h3><p><b>Zurück:</b> eine freie Stelle der Seite kurz gedrückt halten. Die Zurück-Geste des Geräts macht dasselbe.</p><p><b>Spielerprofil:</b> einen Spieler gedrückt halten.</p></div>
   <div class="karte"><h3>Schwierigkeit</h3><select id="stufeWahl" aria-label="Schwierigkeit">${Object.keys(STUFE).map(k=>`<option value="${k}" ${k===(S.stufe||'mittel')?'selected':''}>${STUFE[k]}</option>`).join('')}</select>
   <p class="leise">${mehrere(S)?`Gilt nur für ${esc(managerName(S,S.aktiv))}. `:''}Leicht: eigene Mannschaft 7 % stärker. Mittel: alle gleich. Schwer: 7 % schwächer.</p></div>
   ${probeKarte()}
@@ -942,7 +943,8 @@ document.addEventListener('click', async e=>{
   if(d.akt==='planUebernehmen'){ const v = planVorschlag(S); S.training.plan = v.plan; S.training.sf = v.sf; speichern(); renderHalten(); melde('Plan übernommen.'); return; }
   if(d.akt==='planAuto'){ S.stab.auto = !S.stab.auto; if(S.stab.auto){ const v = planVorschlag(S); S.training.plan = v.plan; S.training.sf = v.sf; } speichern(); renderHalten(); melde(S.stab.auto ? 'Der Assistent plant ab jetzt jede Woche.' : 'Du planst wieder selbst.'); return; }
   if(d.akt==='tkUebernehmen'){ const e = scoutEmpfehlung(S); if(e){ Object.assign(taktikVon(vereinVon(S,S.eigen)), e.tk); mdAufloesen(eigeneOrdnung(S)); speichern(); renderHalten(); melde('Taktik übernommen. Ändern kannst du sie im Bereich Taktik.'); } return; }
-  if(d.akt==='profilZu'){ profilSchliessen(false); return; }
+  if(d.akt==='tippWeg'){ hinweisGelernt(); return; }
+  if(d.akt==='profilZu'){ profilSchliessen(); return; }
   if(d.akt==='profilWeiter'){ profilNaechster(); return; }
   if(d.akt==='zeileWeiter'){ zeileWeiter(); return; }
   if(d.akt==='szenen'){ szenenSetzen(!szenenAn); renderHalten(); return; }
