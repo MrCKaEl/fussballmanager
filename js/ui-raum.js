@@ -24,7 +24,7 @@ function standortText(k, id, ort){
 }
 // Knöpfe unter dem Feld, wenn ein Spieler gewählt ist
 function ordnungKnoepfe(k, id, mehr){
-  return `<p>${standortText(k, id)}</p><div class="reihe"><button class="knopf ${platzTauschAn?'voll':''}" data-akt="platzTausch">${platzTauschAn?'Mitspieler antippen':'Platz tauschen'}</button>${imTor(k,id) ? '' : pfeile('ort', id)}${k.ort[id]?`<button class="knopf" data-grund="${id}">Auf den Stammplatz</button>`:''}${mehr||''}</div>`;
+  return `<p>${standortText(k, id)}</p><div class="reihe"><button class="knopf ${platzTauschAn?'voll':''}" data-akt="platzTausch">${platzTauschAn?'Mitspieler antippen':'Platz tauschen'}</button>${imTor(k,id) ? '' : pfeile('ort', id)}${k.ort[id]?`<button class="knopf" data-grund="${id}">Auf den Stammplatz</button>`:''}${imTor(k,id) ? '' : `<button class="knopf" data-anwzu="${id}">Anweisung: ${anwZeile(k.T, k.m[id], anwRolle(k,id))} ›</button>`}${mehr||''}</div>`;
 }
 const ordnungHilfe = k => `<div class="reihe" style="justify-content:center;margin:8px 0">${raumKnopf(k)}${Object.keys(k.ort).length?'<button class="knopf" data-grund="">Alle auf ihre Stammplätze</button>':''}</div>
   <p class="leise mitte">Spieler gedrückt halten und ziehen, auch in die Zwischenräume. Auf einen Mitspieler gezogen, tauschen beide den Platz. Antippen zeigt alle Möglichkeiten.</p>`;
@@ -107,7 +107,7 @@ function raumKlick(d){
     const r = mannSetzen(k, neu, wer ? null : d.mdeck); ordnungSichern(r || (wer ? 'Manndeckung aufgelöst.' : `${k.m[neu].name} deckt ${k.m[d.mdeck].name}. Unter „Deckung“ kannst du das ändern.`)); return true; }
   if(d.akt==='deckWeg'){ const k = eigeneOrdnung(S, null); umbauMerken(k); k.T.md = null; k.T.mann = {}; k.T.zone = {}; ordnungSichern(); return true; }
   if(d.akt==='raumZeigen'){ raumZeigen = !raumZeigen; renderHalten(); return true; }
-  if(d.livesicht){ deckModus = d.livesicht==='deckung'; deckWahl = null; wechselRaus = null; platzTauschAn = false; renderHalten(); return true; }
+  if(d.livesicht){ deckModus = d.livesicht==='deckung'; anwModus = d.livesicht==='anweisung'; anwWahl = null; deckWahl = null; wechselRaus = null; platzTauschAn = false; renderHalten(); return true; }
   return false;
 }
 function plaetzeTauschenUndSagen(a, b){ const k = eigeneOrdnung(S, null); plaetzeTauschen(k, a, b); platzTauschAn = false; feldWahl = null; wechselRaus = null;
@@ -183,7 +183,7 @@ function bankTeil(k, laeuft){
 }
 function bankKlick(d){
   if(d.bank){ const lief = !!uhr; if(lief) uhrStop(); if(S.live.L.wechsel[liveSeite_(S)]>=wechselMax(S.live.L)){ if(lief) uhrStart(); melde('Keine Wechsel mehr möglich.'); return true; }
-    bankWahl = !lief && bankWahl===d.bank ? null : d.bank; wechselRaus = null; deckModus = false; speichern(); renderHalten(); const b = $('bank'); if(b && bankWahl) b.scrollIntoView({block:'start'}); return true; }
+    bankWahl = !lief && bankWahl===d.bank ? null : d.bank; wechselRaus = null; deckModus = anwModus = false; speichern(); renderHalten(); const b = $('bank'); if(b && bankWahl) b.scrollIntoView({block:'start'}); return true; }
   if(d.bankraus){ const m = spielerMap(S), rein = bankWahl; bankWahl = null;
     if(liveWechsel(S, d.bankraus, rein)) ordnungSichern(`${m[rein].name} kommt für ${m[d.bankraus].name}.`); else ordnungSichern(`Keine Wechsel mehr möglich (höchstens ${wechselMax(S.live.L)}).`); return true; }
   return false;

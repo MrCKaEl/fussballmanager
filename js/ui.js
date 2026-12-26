@@ -69,7 +69,7 @@ let kTab = 'woche', kMonat = 0, kWoche = 0, kTag = null, gWahl = null, meldTimer
 function melde(t){ const m=$('meldung'); m.textContent=t; m.style.display='block'; clearTimeout(meldTimer); meldTimer=setTimeout(()=>m.style.display='none',3200); }
 
 // ----- Spielerprofil per langem Druck, überall: legt sich über die Seite, Zurück führt an dieselbe Stelle -----
-const PID_ATTR = ['sid','mdeck','deck','bank','bankraus','profil','elf','tausch','feld','sspieler','markt','gwahl','raus','rein','elfer','pid','freiauf'];
+const PID_ATTR = ['sid','anwspieler','mdeck','deck','bank','bankraus','profil','elf','tausch','feld','sspieler','markt','gwahl','raus','rein','elfer','pid','freiauf'];
 let profilAuf = null, profilUhr = false, profilListe = [];
 // Reihenfolge für „Nächster Spieler“: ab der gedrückten Zeile durch dieselbe Liste und am Ende wieder von vorn, auf dem Spielfeld nur die eigene Mannschaft des Spielers
 function profilReihe(el, attr, pid){
@@ -141,7 +141,7 @@ function themaSetzen(x){ thema = x; try{ localStorage.setItem('fm_thema', x); }c
   const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = x==='dunkel' ? '#0a2a1a' : '#0c3d24'; }
 themaSetzen(thema);
 const istDunkel = () => thema==='dunkel' || (thema==='auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-function zeige(a){ szeneWeg(); wochenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = null; spieleTag = bilanzTag = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; render(); window.scrollTo(0,0); }
+function zeige(a){ szeneWeg(); wochenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = null; spieleTag = bilanzTag = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; anwWahl = null; anwModus = false; render(); window.scrollTo(0,0); }
 function renderHalten(){ const y = window.scrollY; render(); window.scrollTo(0,y); }
 
 function render(){ seiteBauen(); raumBinden(); }
@@ -155,7 +155,7 @@ function seiteBauen(){
   if(gefuehrt){ $('nav').hidden = true; main.innerHTML = probeBand() + gefuehrt(); return; }
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = leisteTeil();
-  const seiten = {buero, gespraeche:gespraecheSeite, medizin:medizinSeite, vertraege:vertraegeSeite, verkaufen:marktSeite, leihen:marktSeite, suche:sucheTeil, spiele:spieleSeite, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, kader:kaderSeite, tabelle:tabellenSeite, geld:geldSeite, spieltag:spieltagSeite,
+  const seiten = {buero, gespraeche:gespraecheSeite, medizin:medizinSeite, vertraege:vertraegeSeite, verkaufen:marktSeite, leihen:marktSeite, suche:sucheTeil, spiele:spieleSeite, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, anweisung:anweisungSeite, kader:kaderSeite, tabelle:tabellenSeite, geld:geldSeite, spieltag:spieltagSeite,
     optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, einzeln:einzelnSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, pokalspiel:pokalspielSeite};
   main.innerHTML = probeBand() + reiterTeil() + planungsRueckweg() + wochenRueckweg() + (seiten[ansicht]||buero)();
 }
@@ -368,9 +368,9 @@ function tickerText(e, sp, m){
 
 function taktikWahl(T){
   const sel = (key, werte) => `<select data-tk="${key}" aria-label="${TAKTIK_NAME[key]}" style="flex:1 1 220px">${Object.keys(werte).map(w=>`<option value="${w}" ${String(T[key])===w?'selected':''}>${TAKTIK_NAME[key]}: ${werte[w]}</option>`).join('')}</select>`;
-  return `<div class="reihe">${sel('sw',TAKTIK.sw)}${sel('pr',TAKTIK.pr)}${sel('af',TAKTIK.af)}${sel('ei',TAKTIK.ei)}<button class="knopf" style="flex:1 1 220px" ${S.live ? 'data-livesicht="deckung"' : 'data-nav="deckung"'}>${deckAnzahl(T)} ›</button></div>`;
+  return `<div class="reihe">${sel('sw',TAKTIK.sw)}${sel('pr',TAKTIK.pr)}${sel('af',TAKTIK.af)}${sel('ei',TAKTIK.ei)}<button class="knopf" style="flex:1 1 220px" ${S.live ? 'data-livesicht="deckung"' : 'data-nav="deckung"'}>${deckAnzahl(T)} ›</button>${anwKnopf(T)}</div>`;
 }
-const TAKTIK_HILFE = `<p><b>Taktik:</b> Konter lohnt gegen offensive und hoch pressende Gegner. Kurzpassspiel ist stark, leidet aber unter Pressing. Flügelspiel hilft gegen Dreierketten und tief stehende Teams, gegen eine Fünferkette kaum. Es lebt davon, dass deine Außen (LM, RM, LA, RA) stärker sind als die gegnerischen Außenverteidiger. Kurzpassspiel braucht ein starkes Zentrum (DM, OM). Hohes Pressing stört Kurzpassspiel, wird aber ausgekontert und kostet Frische. Die Abseitsfalle braucht eine eingespielte Abwehr (ab 70), dann ist sie stark gegen Konter, sonst ein Risiko. Hoher Einsatz bringt in Angriff und Abwehr etwas mehr, die Spieler ermüden aber schneller. Raum- und Manndeckung stellst du unter „Deckung“ je Spieler ein.</p>`;
+const TAKTIK_HILFE = `<p><b>Taktik:</b> Konter lohnt gegen offensive und hoch pressende Gegner. Kurzpassspiel ist stark, leidet aber unter Pressing. Flügelspiel hilft gegen Dreierketten und tief stehende Teams, gegen eine Fünferkette kaum. Es lebt davon, dass deine Außen (LM, RM, LA, RA) stärker sind als die gegnerischen Außenverteidiger. Kurzpassspiel braucht ein starkes Zentrum (DM, OM). Hohes Pressing stört Kurzpassspiel, wird aber ausgekontert und kostet Frische. Die Abseitsfalle braucht eine eingespielte Abwehr (ab 70), dann ist sie stark gegen Konter, sonst ein Risiko. Hoher Einsatz bringt in Angriff und Abwehr etwas mehr, die Spieler ermüden aber schneller. Raum- und Manndeckung stellst du unter „Deckung“ je Spieler ein, Laufwege, Einsatz und Spiel am Ball unter „Anweisungen“.</p>`;
 
 const MALUS_HILFE = `Eine Nebenposition kostet ${Math.round(BALANCE.malusNeben*100)} % Stärke, eine verwandte Position ${Math.round(BALANCE.malusNah*100)} %, eine entfernt verwandte ${Math.round(BALANCE.malusMittel*100)} %, eine fremde ${Math.round(BALANCE.malusFremd*100)} %. Linkes und rechtes Mittelfeld spielen Linksaußen und Rechtsaußen ohne Verlust.`;
 const xgText = x => x.toLocaleString('de-DE',{minimumFractionDigits:2, maximumFractionDigits:2});
@@ -387,7 +387,7 @@ function feldAufstellung(elf, rolle, attr, gewaehlt, frei, k, ort){
   const orte = {...grundOrte([...elf.map(p=>[p.id, stammplatz(rolle, ort, p)]), ...(frei||[]).map((r,i)=>['platz:'+i, r])])}; elf.forEach(p=>{ if(ort[p.id]) orte[p.id] = ort[p.id]; });
   const leer = (frei||[]).map((r,i)=>`<button class="mk leer ${gewaehlt==='platz:'+r?'an':''}" ${ortStil(orte['platz:'+i])} data-platz="${r}" aria-label="Freier Platz: ${POSITION[r]}"><b>+</b><span class="schild"><i>${r}</i></span></button>`).join('');
   const mk = elf.map(p=>{ const mix = mischungVon(p, rolle, ort), r = platzName(mix), e = eignungFeld(p, rolle, ort), fr = fehltHeute(p) ? 'l' : p.frische>=70 ? '' : p.frische>=50 ? 'm' : 'l';
-    return `<button class="mk ${p.id===gewaehlt?'an':''}" ${ortStil(orte[p.id])} ${attr(p)} ${k && !imTor(k,p.id) ? `data-zieh="${p.id}"` : ''} aria-label="${esc(p.vorname)} ${esc(p.name)}, ${mix[0][0]===r ? POSITION[r] : r}${e<1?`, gelernt ${POSITION[p.pos]}`:''}">${trikot(vereinVon(S,p.verein), fehltHeute(p)?'–':sk(heute(p)*e))}<span class="schild"><i class="${e<1-BALANCE.malusNeben-0.001?'fremd':''}">${r}</i><span>${esc(p.name)}</span></span><span class="fr ${fr}"><i style="width:${fehltHeute(p)?100:Math.round(p.frische)}%"></i></span></button>`; }).join('');
+    return `<button class="mk ${p.id===gewaehlt?'an':''}" ${ortStil(orte[p.id])} ${attr(p)} ${k && !imTor(k,p.id) ? `data-zieh="${p.id}"` : ''} aria-label="${esc(p.vorname)} ${esc(p.name)}, ${mix[0][0]===r ? POSITION[r] : r}${e<1?`, gelernt ${POSITION[p.pos]}`:''}">${trikot(vereinVon(S,p.verein), fehltHeute(p)?'–':sk(heute(p)*e))}<span class="schild"><i class="${e<1-BALANCE.malusNeben-0.001?'fremd':''}">${r}</i><span>${esc(p.name)}</span></span><span class="fr ${fr}"><i style="width:${fehltHeute(p)?100:Math.round(p.frische)}%"></i></span>${k ? anwMarke(k, p) : ''}</button>`; }).join('');
   return `<div class="feld">${feldSVG()}${k && raumZeigen ? raumBild(k) : ''}${leer}${mk}</div>`;
 }
 const malusText = (p, r) => { const e = eignung(p,r); return e===1 ? '' : `<span class="${e<1-BALANCE.malusNeben-0.001?'U':''}">als ${r} −${Math.round((1-e)*100)} %</span> · `; };
@@ -490,17 +490,17 @@ function liveSeite(){
     }
     const duell = duellLive(S) ? `<div class="reihe" style="margin-top:10px">${managerImSpiel(S,sp).map(i=>`<button class="knopf ${i===S.aktiv?'voll':''}" data-coach="${i}" style="flex:1 1 130px">${esc(managerName(S,i))} coacht</button>`).join('')}</div>` : '';
     const sw = schwachstelle(S, L, s);
-    coaching = `${duell}${vermutungKarte()}${sw?`<div class="karte warn">${schwachText(sw)}</div>`:''}<div class="teil"><h3>Eingreifen</h3><span class="leise">${form} · eingespielt ${W.eing.abwehr.wert} / ${W.eing.mittelfeld.wert} / ${W.eing.angriff.wert}</span></div>
-    <div class="reiter">${[['elf','Aufstellung'],['deckung','Deckung']].map(([x,n])=>`<button class="knopf ${(x==='deckung')===deckModus?'voll':''}" data-livesicht="${x}" aria-pressed="${(x==='deckung')===deckModus}">${n}</button>`).join('')}</div>
+    coaching = `${duell}${vermutungKarte()}${sw?`<div class="karte warn">${schwachText(sw)}<div class="reihe" style="margin-top:8px"><button class="knopf" data-anwzu="${sw.p.id}">Anweisung geben</button></div></div>`:''}<div class="teil"><h3>Eingreifen</h3><span class="leise">${form} · eingespielt ${W.eing.abwehr.wert} / ${W.eing.mittelfeld.wert} / ${W.eing.angriff.wert}</span></div>
+    <div class="reiter">${[['elf','Aufstellung'],['deckung','Deckung'],['anweisung','Anweisungen']].map(([x,n])=>{ const an = x===(anwModus ? 'anweisung' : deckModus ? 'deckung' : 'elf'); return `<button class="knopf ${an?'voll':''}" data-livesicht="${x}" aria-pressed="${an}">${n}</button>`; }).join('')}</div>
     <div class="reihe" style="margin-bottom:12px"><select id="liveAusr" aria-label="Ausrichtung" style="flex:1 1 160px">${Object.keys(AUSRICHTUNG).sort((x,y)=>x-y).map(a=>`<option value="${a}" ${+a===L.aus[s]?'selected':''}>Ausrichtung: ${AUSRICHTUNG[a]}</option>`).join('')}</select>
     <select id="liveForm" aria-label="Formation" style="flex:1 1 160px"><option value="">Umstellen auf …</option>${Object.keys(FORMATIONEN).filter(f=>f!==form).map(f=>`<option value="${f}">Umstellen auf ${f}</option>`).join('')}</select></div>
-    ${deckModus ? deckTeil(k) : `${feldAufstellung(k.elf, L.rolle[s], p=>`data-raus="${p.id}"`, wechselRaus, null, k)}${wechselRaus===null ? ordnungHilfe(k) : wechselTeil}`}
+    ${anwModus ? `<div class="karte">${anwTeil(k)}</div>` : deckModus ? deckTeil(k) : `${feldAufstellung(k.elf, L.rolle[s], p=>`data-raus="${p.id}"`, wechselRaus, null, k)}${wechselRaus===null ? ordnungHilfe(k) : wechselTeil}`}
     ${wechselRaus===null ? bankTeil(k) : ''}
     ${taktikWahl(T)}
     <p class="leise">Noten erscheinen ab der 15. Minute und verraten, wer einen guten oder schlechten Tag hat. Beim Umstellen schlägt das Spiel eine Verteilung vor, danach kannst du jeden verschieben oder tauschen. Der Balken unter dem Trikot zeigt die Frische, gelb unter 70, rot unter 50. Ein oranges Kürzel heißt fremde Position. ${MALUS_HILFE}</p>
-    ${deckModus || wechselRaus!==null ? '' : wechselTeil}
+    ${deckModus || anwModus || wechselRaus!==null ? '' : wechselTeil}
     ${L.st && L.st.hm && L.min>=15 ? heatKarte(s ? [L.st.hm[1],L.st.hm[0]] : L.st.hm, 'Wir', esc(vereinVon(S, s ? sp.h : sp.g).kurz), `bis zur ${L.min}. Minute`) : ''}
-    ${deckModus ? DECK_HILFE() : ''}<div class="karte leise">${TAKTIK_HILFE}</div>`;
+    ${deckModus ? DECK_HILFE() : anwModus ? ANW_HILFE() : ''}<div class="karte leise">${TAKTIK_HILFE}</div>`;
   }
   return `<div class="leiste"><div class="tafel"><div id="liveKopf">${liveKopf()}</div>
     <div class="reihe" style="margin-top:8px">
@@ -619,7 +619,7 @@ function profilDetail(p, eigen){ const entw = entwText;
         <div><b>Marktwert</b>${mio(marktwert(p))}${p.vk?`, auf der Transferliste für ${mio(p.vk)}`:''}</div>
         ${leihProfil(p)}
         ${eigen&&!p.leihe?`<div><b>Verkaufen</b><span class="reihe" style="margin-top:4px">${p.vk?`<button class="knopf" data-liste="${p.id}|0">Von der Liste nehmen</button>`:`<button class="knopf" data-liste="${p.id}|1">Anbieten zum Marktwert</button><button class="knopf" data-liste="${p.id}|1.3">Für 130 %</button>`}</span></div>`:''}
-        <div><b>Einsätze</b>${p.einsaetze} gesamt, ${p.einsaetzeHalb} in dieser Halbserie${p.bank?`, zuletzt ${p.bank} Spiele auf der Bank`:''}</div><div><b>Vertrag</b>bis ${p.vertragBis}, ${euro(p.gehalt)} pro Jahr${p.ende?'. <span class="minus">Hört nach dieser Saison auf</span>':p.frei?`. <span class="minus">Wechselt im Sommer ablösefrei zu ${esc(vereinVon(S,p.frei.nach).name)}</span>`:''}</div>${p.eigen?'<div><b>Herkunft</b>aus der eigenen Jugend</div>':''}${laufbahnTeil(p)}
+        <div><b>Einsätze</b>${p.einsaetze} gesamt, ${p.einsaetzeHalb} in dieser Halbserie${p.bank?`, zuletzt ${p.bank} Spiele auf der Bank`:''}</div><div><b>Vertrag</b>bis ${p.vertragBis}, ${euro(p.gehalt)} pro Jahr${p.ende?'. <span class="minus">Hört nach dieser Saison auf</span>':p.frei?`. <span class="minus">Wechselt im Sommer ablösefrei zu ${esc(vereinVon(S,p.frei.nach).name)}</span>`:''}</div>${p.eigen?'<div><b>Herkunft</b>aus der eigenen Jugend</div>':''}${p.verein===S.eigen && anwText(anwVon(taktikVon(vereinVon(S,S.eigen)), p.id)) ? `<div><b>Anweisung</b>${anwText(anwVon(taktikVon(vereinVon(S,S.eigen)), p.id))}</div>` : ''}${laufbahnTeil(p)}
       </div>`;
 }
 function kaderSeite(){
@@ -899,7 +899,7 @@ document.addEventListener('click', async e=>{
   if(probeSperre(d)) return;
   if(d.nav){ zeige(d.nav); return; }
   if(saisonKlick(d)) return;
-  if(raumKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || medizinKlick(d) || einzelnKlick(d)) return;
+  if(raumKlick(d) || anwKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || medizinKlick(d) || einzelnKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
   if(d.mraus!==undefined){ neuListe.splice(+d.mraus,1); renderHalten(); return; }
@@ -1035,7 +1035,7 @@ document.addEventListener('change', e=>{
   if(t.id==='stufeWahl'){ S.stufe = t.value; speichern(); melde(`Schwierigkeit: ${STUFE[t.value]}.`); return; }
   if(t.id==='ausrWahl'){ taktikVon(vereinVon(S,S.eigen)).ausrichtung = +t.value; speichern(); renderHalten(); return; }
   if(t.id==='liveAusr'){ liveTaktik(S, +t.value); speichern(); renderHalten(); return; }
-  if(t.id==='liveForm' && t.value){ const f = t.value; liveFormation(S, f); deckModus = false; wechselRaus = null; speichern(); renderHalten(); melde(`${f} steht. Die Verteilung ist ein Vorschlag, zieh die Spieler dorthin, wo du sie haben willst.`); const x = document.querySelector('#inhalt .feld'); if(x) x.scrollIntoView({block:'center'}); return; }
+  if(t.id==='liveForm' && t.value){ const f = t.value; liveFormation(S, f); deckModus = anwModus = false; wechselRaus = null; speichern(); renderHalten(); melde(`${f} steht. Die Verteilung ist ein Vorschlag, zieh die Spieler dorthin, wo du sie haben willst.`); const x = document.querySelector('#inhalt .feld'); if(x) x.scrollIntoView({block:'center'}); return; }
   if(t.id==='themaWahl'){ themaSetzen(t.value); renderHalten(); return; }
   if(t.id==='wTempoWahl'){ wTempo = t.value; try{ localStorage.setItem('fm_wochentempo', wTempo); }catch(err){} return; }
   if(t.id==='tempoWahl'){ tempo = +t.value; try{ localStorage.setItem('fm_tempo', String(tempo)); }catch(err){} if(uhr){ uhrStop(); uhrStart(); } return; }
