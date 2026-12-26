@@ -24,7 +24,7 @@ function itZiel(p, a){
 }
 // Punkte einer Extraschicht. Talentierte, ehrgeizige und jüngere Spieler lernen schneller, wie im Spezialtraining der Mannschaft
 function itSchritt(S, p, a){
-  const [art] = itTeil(a), b = BALANCE.einzeln, tf = 1 + BALANCE.stab.trainerBonus*(stabVon(S).training||0);
+  const [art] = itTeil(a), b = BALANCE.einzeln, tf = 1 + BALANCE.stab.trainerBonus*(stabVon(S).training||0) + hausWirkung(vereinVon(S,S.eigen),'training');
   if(art==='staerke') return (b.staerke[0] + p.talent*b.staerke[1])*tf;
   const lernen = (0.5 + p.talent*0.25)*(p.charakter==='Ehrgeizig'?1.3:1)*(p.alter>=31?0.6:1)*tf;
   return lernen*(art==='sf' ? b.faehigkeit : b.position);

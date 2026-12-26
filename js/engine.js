@@ -555,6 +555,7 @@ function phase(S, sp, L, bis){
   const tH = taktikWirkung(L.tk[0], L.tk[1], H.eing.abwehr.wert, abwehrZahl(G.elf,L.rolle[1]), L.aus[1], H.sf, G.sf);
   const tG = taktikWirkung(L.tk[1], L.tk[0], G.eing.abwehr.wert, abwehrZahl(H.elf,L.rolle[0]), L.aus[0], G.sf, H.sf);
   tH.a *= 1 + b.spezial.freistoss*H.sf.freistoss; tG.a *= 1 + b.spezial.freistoss*G.sf.freistoss;
+  if(!sp.neutral){ const r = rasenKurzpass(vs[0]); [tH,tG].forEach((x,s)=>{ if(L.tk[s].sw==='kurzpass') x.a *= r; }); }
   const mensch = ids.map(id=>istMensch(S,id)), tw = ids.map((id,s)=>(mensch[s] && feldVon(S,id,'tw')) || {sp:0, at:0});
   const [kH, kG] = ids.map((id,s)=> mensch[s] ? (b.schwierigkeit[feldVon(S,id,'stufe')||'mittel']||1)*(1 + spielformBonus(tw[s].sp))*lagerSchub(S, id, von) : 1);
   const heim = heimFaktor(S, sp), kP = [pokalFaktor(S,sp,0), pokalFaktor(S,sp,1)], kAlleH = kH*kP[0], kAlleG = kG*kP[1];
@@ -598,7 +599,7 @@ function phase(S, sp, L, bis){
     const wv = W.elf.map(p=>[p, verlRisiko(p)]), risiko = wv.reduce((a,x)=>a+x[1],0)/11*vorbeugung(S, ids[s]);
     for(let i=poisson(b.gelbRate*anteil*fk); i>0; i--) ev.push([minute(), 'karte', s, gewichtet(wk).id, 'g']);
     for(let i=poisson(b.rotRate*anteil*fk); i>0; i--) ev.push([minute(), 'karte', s, gewichtet(wk).id, 'r']);
-    for(let i=poisson(b.verletzungRate*anteil*fv*risiko); i>0; i--) ev.push([minute(), 'verl', s, gewichtet(wv).id, gewichtet(b.verletzungDauer)]);
+    for(let i=poisson(b.verletzungRate*anteil*fv*risiko*(sp.neutral ? 1 : rasenVerletzung(vs[0]))); i>0; i--) ev.push([minute(), 'verl', s, gewichtet(wv).id, gewichtet(b.verletzungDauer)]);
     W.elf.forEach(p=>{ if(p.rf && Math.random() < p.rf.r*anteil) ev.push([minute(), 'verl', s, p.id, rueckfallDauer(p), 1]); }); // 1: Rückfall
   });
   if(Math.random() < b.schiriElfer*(5-sr.kompetenz)*len){ const s = Math.random()<0.6 ? 0 : 1; const sch = torschuetze((s?G:H).elf, L.rolle[s]), rf = (s?H:G).sf.reflexe; ev.push([minute(), 'elfer', s, sch.id, Math.random() < 0.76 + b.spezial.elfer*sfStufe(sch,'freistoss') - b.spezial.reflexe*rf ? 1 : 0]); }
@@ -759,7 +760,7 @@ const nteWirkung = (liste, n) => liste ? liste[Math.min(n, liste.length-1)] : 0;
 const wirkungBis = (liste, n) => { let x = 0; for(let i=0;i<n;i++) x += nteWirkung(liste, i); return x; };
 const spielformBonus = n => wirkungBis(BALANCE.training.spielformBonus, n);
 function trainingstag(S, e, melden){
-  const T = S.training, b = BALANCE.training, st = stabVon(S).training, tf = 1 + BALANCE.stab.trainerBonus*st;
+  const T = S.training, b = BALANCE.training, st = stabVon(S).training, tf = 1 + BALANCE.stab.trainerBonus*st + hausWirkung(vereinVon(S,S.eigen),'training');
   const kader = spielerVon(S,S.eigen), elf = vereinVon(S,S.eigen).elf, nm = p => `${p.vorname} ${p.name}`;
   const nr = ((S.woche && S.woche.tage)||[]).filter(x=>x.e===e).length, fr = nteWirkung(b.frische[e], nr), einzel = new Set(betreute(S, S.eigen).map(p=>p.id)), schutz = (1-BALANCE.stab.trainerSchutz*st)*vorbeugung(S, S.eigen); let froh = 0;
   if(e==='spielform') S.tw.sp++;
@@ -1133,7 +1134,7 @@ function kasseAbrechnen(S, t){
   if(gehaltVerliehen(S,S.eigen)) buch('Gehaltsanteil für Verliehene', -Math.round(gehaltVerliehen(S,S.eigen)/SPIELTAGE), 'Gehälter');
   buch('Betriebskosten', -BALANCE.betriebskosten, 'Betrieb');
   jugendAbrechnung(S, eigen, buch);
-  ['training','scout','fanartikel','jugend','medizin'].forEach(r=>{ const st = stabVon(S)[r]; if(st) buch(`${STAB[r].titel} ${STAB[r].namen[st-1]}`, -BALANCE.stab[r][st], 'Personal'); });
+  Object.keys(STAB).forEach(r=>{ const st = stabVon(S)[r]; if(st) buch(`${STAB[r].titel} ${STAB[r].namen[st-1]}`, -BALANCE.stab[r][st], 'Personal'); });
   (S.kredite||[]).forEach(k=>{ const r = Math.min(k.rate, k.rest); k.rest -= r; buch(k.bau?'Rate Baukredit':'Kreditrate', -r, 'Kredit'); });
   S.kredite = (S.kredite||[]).filter(k=>k.rest>0);
 }
@@ -1191,6 +1192,7 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
   const ga = mensch ? 0 : kiAusrichtung(G, W, 0, 0, plan), [gA,gD] = b.ausrichtung[ga];
   const wI = taktikWirkung(tI, tGg, W.eing.abwehr.wert, abwehrZahl(G.elf, auf.rolle), ga, W.sf, G.sf), wG = taktikWirkung(tGg, tI, G.eing.abwehr.wert, abwehrZahl(W.elf, meine), taktikVon(ich).ausrichtung, G.sf, W.sf);
   wI.a *= 1 + b.spezial.freistoss*W.sf.freistoss; wG.a *= 1 + b.spezial.freistoss*G.sf.freistoss;
+  if(!sp.neutral){ const r = rasenKurzpass(heim ? ich : g); if(tI.sw==='kurzpass') wI.a *= r; if(tGg.sw==='kurzpass') wG.a *= r; }
   const k = (b.schwierigkeit[S.stufe||'mittel']||1)*lagerSchub(S, S.eigen), kG = (mensch ? (b.schwierigkeit[feldVon(S,gid,'stufe')||'mittel']||1)*lagerSchub(S, gid) : 1)*pokalFaktor(S, sp, heim ? 1 : 0);
   iA *= wI.a*k; iD *= wI.d*k; const gA2 = gA*wG.a*kG, gD2 = gD*wG.d*kG;
   const hv0 = heimFaktor(S,sp), hv = heim ? hv0 : 1/hv0, aus = sp.neutral ? 1 : 0.98;

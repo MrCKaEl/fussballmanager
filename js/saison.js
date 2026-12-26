@@ -109,7 +109,7 @@ function haushaltsplan(S, v, platz){
   const alt = S.historie.length && S.historie[S.historie.length-1].posten, z = zahl/17;
   plus('Fanartikel', alt && alt.Fanartikel ? alt.Fanartikel : Object.keys(ARTIKEL).reduce((s,k)=>{ const q = shopVon(S,v).preis[k]; let m = 0; for(let t=1;t<=n;t++) m += shopNachfrage(S,v,k,{t, zuschauer:t%2 ? z : 0, preis:q}); return s + m*(q-BALANCE.fans.artikel[k].einkauf); },0)*BALANCE.saison.shopVorsicht);
   plus('Pokal', BALANCE.pokal.praemie[0]);
-  if(v.stadion){ plus('Stadion', 17*(logenErloes(v,einrichtung(v,'logen')) + z*BALANCE.stadion.gastro[einrichtung(v,'gastro')]) - n*ausbauUnterhalt(v)); }
+  if(v.stadion){ plus('Stadion', 17*(logenErloes(S,v,einrichtung(v,'logen')) + z*BALANCE.stadion.gastro[einrichtung(v,'gastro')]) - n*ausbauUnterhalt(v) + n*gelaendeErloes(S,v)); }
   plus('Gehälter', -(gehaltKader(S,v.id) + gehaltVerliehen(S,v.id))); plus('Betrieb', -BALANCE.betriebskosten*n);
   plus('Personal', -Object.keys(STAB).reduce((s,r)=>s+(BALANCE.stab[r][stabVon(S)[r]]||0),0)*n);
   plus('Jugend', -BALANCE.jugend.etat[jugendVon(S,v).etat]*n);

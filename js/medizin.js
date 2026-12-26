@@ -19,14 +19,14 @@ function verlRisiko(p){
   const b = BALANCE.medizin;
   return (p.frische<b.muedeAb[1] ? b.muede[1] : p.frische<b.muedeAb[0] ? b.muede[0] : 1)*(p.alter>=31 ? b.alt : 1);
 }
-const vorbeugung = (S, vid) => 1 - BALANCE.medizin.schutz*medStufe(S, vid);
+const vorbeugung = (S, vid) => (1 - BALANCE.medizin.schutz*medStufe(S, vid))*(1 - hausWirkung(vereinVon(S,vid),'reha'));
 
 // ----- Reha: wie viele Spiele der Plan gegenüber dem normalen spart (−) oder kostet (+) -----
 function rehaDauer(n, plan){
   const b = BALANCE.medizin;
   return plan==='schnell' ? -Math.max(1, Math.round(n*b.schnellSpart)) : plan==='vorsichtig' ? (n>=b.langAb ? 2 : 1) : 0;
 }
-const rueckfallRisiko = (S, vid, plan) => BALANCE.medizin.rueckfall[plan]*(1 - BALANCE.medizin.rueckfallSchutz*medStufe(S, vid));
+const rueckfallRisiko = (S, vid, plan) => BALANCE.medizin.rueckfall[plan]*(1 - BALANCE.medizin.rueckfallSchutz*medStufe(S, vid))*(1 - hausWirkung(vereinVon(S,vid),'reha'));
 const rehaPlan = p => (p.vl && p.vl.r) || 'normal';
 // So viele Spiele fehlt er noch, wenn er ab jetzt nach diesem Plan arbeitet
 const rehaRest = (p, plan) => { const n = p.vl ? p.vl.n : p.verl; return Math.max(0, p.verl + rehaDauer(n, plan) - (p.vl && p.vl.r ? rehaDauer(n, p.vl.r) : 0)); };

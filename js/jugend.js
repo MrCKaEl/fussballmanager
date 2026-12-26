@@ -81,7 +81,7 @@ function jugendSpieltag(S, t){
   S.manager.forEach(m=>{ const v = vereinVon(S,m.verein); jugendEntwickeln(S, v); jugendAngebot(S, v); });
 }
 function jugendEntwickeln(S, v){
-  const b = BALANCE.jugend, j = jugendVon(S,v), f = (1 + b.trainerWachstum*jugendTrainer(S,v))*(1 + b.etatWachstum*j.etat);
+  const b = BALANCE.jugend, j = jugendVon(S,v), f = (1 + b.trainerWachstum*jugendTrainer(S,v))*(1 + b.etatWachstum*j.etat)*(1 + hausWirkung(v,'internat'));
   j.summe += j.etat; j.tage++;
   j.spieler.forEach(p=>{ p.staerke = Math.min(p.potenzial, Math.round((p.staerke + Math.max(0,p.potenzial-p.staerke)*b.wachstum/SPIELTAGE*f*(p.mit?b.mitWachstum:1)*zufall(0.3,1.7))*100)/100); });
   const kand = j.spieler.filter(p=>p.potenzial-p.staerke>8);
