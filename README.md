@@ -156,7 +156,7 @@ Zuschauer eines Heimspiels liefert `stadionBesuch` aus der Auslastung. Neue Plä
 
 Vor dem ersten Spieltag führt die Seite „planung“ durch sieben Schritte. Der Stand liegt in `S.vorb` und gehört dem Manager, ebenso `S.zuschlag` (Auf- und Abschlag je Gegnerart) und `S.plan` (Haushaltsplan für den Vergleich in den Finanzen). Der verkaufte Stadionname hängt am Verein (`v.arena`). Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 `gegnerArt` teilt die Gegner vor der Saison nach Derby und Ansehen ein, `preisGegen` liefert den Eintritt für ein Spiel. Preise in Liga und Kasse immer darüber holen, der Pokal nimmt den normalen Preis.
-`vorbereiten` rechnet Trainingslager, Testspiele und Fanfeste auf einmal und schreibt das Protokoll `S.vorb.log`. Wer nicht plant, bekommt am ersten Montag eine einfache Vorbereitung (`planungNachholen`). Verletzungen laufen nur über `vorbVerletzung`.
+`vorbereiten` rechnet Trainingslager, Testspiele und Fanfeste auf einmal und schreibt das Protokoll `S.vorb.log`. Wer nicht plant, bekommt am ersten Montag eine einfache Vorbereitung (`planungNachholen`). Verletzungen laufen nur über `vorbVerletzung`. Das Trainingslager wirkt danach über `lagerSchub` und `kondFaktor` in den ersten Spieltagen nach.
 Der Probelauf (Optionen) rechnet auf einer Kopie bis in den nächsten Sommer. Solange `probe` gesetzt ist, speichert `speichern` nichts.
 Werte in `BALANCE.preise` und `BALANCE.saison`.
 
