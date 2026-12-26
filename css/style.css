@@ -312,14 +312,19 @@ p.gelb{color:var(--gelb);font-weight:600}
 .elferreihe{display:flex;justify-content:center;gap:36px;margin:4px 0 8px}.elferreihe span{display:flex;gap:6px}
 .elferreihe i{width:13px;height:13px;border-radius:50%;border:2px solid #ffffff90}.elferreihe .drin{background:#35c77c;border-color:#35c77c}.elferreihe .weg{background:#e2483c;border-color:#e2483c}
 /* ----- Stadionausbau ----- */
-.stadionplan{display:block;width:100%;max-width:560px;margin:0 auto;-webkit-tap-highlight-color:transparent}
-.stadionplan g{cursor:pointer;outline:0}
-.stadionplan g>rect:first-child{fill:var(--hell);stroke:var(--gruen);stroke-width:1.5}
-.stadionplan g.an>rect:first-child{fill:var(--knopf)}
-.stadionplan g:focus-visible>rect:first-child{stroke:var(--ink);stroke-width:3}
-.stadionplan .zaun{opacity:.55}
-.stadionplan text{font-size:12px;font-weight:600;text-anchor:middle;fill:var(--ink);paint-order:stroke;stroke:var(--hell);stroke-width:3px}
-.stadionplan g.an text{fill:#fff;stroke:var(--knopf)}
+.blick3d{position:relative;padding:0;overflow:hidden;background:linear-gradient(#cfe6ee,#eef4ef 60%)}
+:root[data-theme=dark] .blick3d{background:linear-gradient(#0d2230,#14231a 60%)}
+@media(prefers-color-scheme:dark){:root:not([data-theme]) .blick3d{background:linear-gradient(#0d2230,#14231a 60%)}}
+.stadion3d{display:block;width:100%;-webkit-tap-highlight-color:transparent}
+.stadion3d .tipp{cursor:pointer;outline:0}.stadion3d .tipp:focus-visible>:first-child{stroke:var(--ink);stroke-width:3}
+.dreh{position:absolute;top:8px;min-width:48px;padding:0;font-size:24px}.dreh.l{left:8px}.dreh.r{right:8px}
+.karte>.hinweis3d{margin:0;padding:7px 12px;font-size:14px;background:var(--karte);border-top:1px solid var(--linie);text-align:center}
+.hinweis3d i{display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;background:#f0b42999;border:1.5px dashed #b97700;border-radius:3px}
+@media(min-height:560px){.blick3d{position:sticky;top:6px;z-index:4;box-shadow:0 4px 12px #0002}}
+@media(min-width:900px){.planer{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}}
+.viererwahl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.viererwahl .knopf small{display:block;font-weight:400;font-size:13px;opacity:.8}
+.lage+.karte{margin-top:12px}
 .vertrag-bau{padding:4px 12px 12px;background:var(--hell);border-bottom:1px solid var(--linie)}
 .bauzeile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px;margin:10px 0 0}
 /* Freie Positionen und Deckung */

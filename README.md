@@ -25,6 +25,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
 | `js/pokal.js` | Pokal ohne Oberfläche: Klubs aus den unteren Ligen, Auslosung, Runden, Elfmeterschießen, Prämien |
 | `js/stadion.js` | Stadionausbau ohne Oberfläche: Tribünen, Einrichtungen, Baustellen, Nachfrage |
+| `js/gelaende.js` | Stadiongelände ohne Oberfläche: Bauplätze, Gebäude, Rasen, Angestellte, Veranstaltungen |
 | `js/jugend.js` | Jugend ohne Oberfläche: U19, Prognosen, Profiverträge, Karriereende, neuer Jahrgang |
 | `js/medizin.js` | Medizinische Abteilung ohne Oberfläche: Verletzungen, Reha, Rückfälle, Einzelbetreuung |
 | `js/ui-medizin.js` | Reiter „Medizin“ im Bereich Training |
@@ -35,7 +36,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-buero.js` | Startseite „Büro“: Aufgaben, nächstes Spiel, Meldungen, Überblick |
 | `js/ui-fans.js` | Seite „Fans“ mit Fanpost und Fanshop |
 | `js/ui-pokal.js` | Seite „Pokal“, Kalendereinträge, Reihenfolge der Elfmeterschützen |
-| `js/ui-stadion.js` | Seite „Stadion“ mit Grundriss, Bauverträgen und Bautagebuch |
+| `js/stadion3d.js` | Räumliche, drehbare Ansicht von Stadion und Gelände als stehendes SVG, mit Vorschau geplanter Bauten |
+| `js/ui-stadion.js` | Seite „Stadion“ mit Überblick, Ausbau, Gelände und Team |
 | `js/ui-woche.js` | Ablauf der Trainingswoche Tag für Tag |
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
 | `js/ui-raum.js` | Spieler auf dem Feld ziehen, Ansicht „Deckung“, Ersatzbank im laufenden Spiel |
@@ -153,6 +155,9 @@ Die Stimmung besteht aus drei Gruppen: Kurve (Heimvorteil), Stammpublikum (Zusch
 
 Alle Baudaten hängen am Verein (`v.stadion`) und werden bei Bedarf angelegt, ohne neue Formatnummer. `v.plaetze` bleibt die Gesamtzahl, `platzAngebot` zieht gesperrte Plätze ab. Computergegner bauen nicht, eine begonnene Baustelle läuft aber weiter, wenn der Computer einen Verein übernimmt.
 Zuschauer eines Heimspiels liefert `stadionBesuch` aus der Auslastung. Neue Plätze füllen sich bis zum Einzugsgebiet (`einzugsgebiet`) gut, darüber kaum. Bei Umbauten steht die Platzzahl des Tages in `sp.pl`, deshalb Auslastungen immer mit `platzBeim` rechnen. Werte in `BALANCE.stadion`.
+
+Gelände, Rasen und Veranstaltungen liegen ebenfalls in `v.stadion` (`haus`, `land`, `rasen`, `maehen`, `heizung`, `event`) und werden in `gelaendeErgaenzen` angelegt. Greenkeeper, Bauleiter, Ordnungsdienst und Vertrieb stehen wie das übrige Personal in `S.stab` und gehören dem Manager. Wirkungen auf andere Teile laufen über `hausWirkung(v, gebäude)` und `stelle(S, v, posten)`. Der Rasen verändert das Kurzpassspiel beider Mannschaften und das Verletzungsrisiko, nur auf Plätzen mit `v.stadion`. Werte in `BALANCE.gelaende`.
+Die Ansicht (`stadion3d`) rechnet jede Fläche einmal in ein SVG um, ohne Animation und ohne WebGL, damit das ältere Tablet nicht laufend zeichnet. Gedreht wird in acht Schritten (`BLICK.drehung`).
 
 ## Saisonplanung
 
