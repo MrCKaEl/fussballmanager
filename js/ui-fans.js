@@ -66,8 +66,7 @@ function shopTeil(){
 }
 function fansSeite(){
   const tabs = {fans:'Stimmung', shop:'Fanshop'};
-  return `<h2>Fanarbeit</h2>
-  <div class="reiter">${Object.keys(tabs).map(k=>`<button class="knopf ${fanTab===k?'voll':''}" data-fantab="${k}" style="flex:1 1 0">${tabs[k]}</button>`).join('')}</div>
+  return `<div class="reiter">${Object.keys(tabs).map(k=>`<button class="knopf ${fanTab===k?'voll':''}" data-fantab="${k}" style="flex:1 1 0">${tabs[k]}</button>`).join('')}</div>
   ${fanTab==='shop' ? shopTeil() : `${fanpostKarte()}${stimmungKarte()}${aktionenKarte()}${dauerkartenKarte()}`}`;
 }
 // Eigene Bedienung, damit ui.js schlank bleibt

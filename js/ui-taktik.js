@@ -1,5 +1,4 @@
 // ================= Seite „Taktik“: Einstellungen und Gegenüberstellung mit dem nächsten Gegner =================
-const elfReiter = an => `<div class="reiter">${[['elf','Aufstellung'],['taktik','Taktik'],['deckung','Deckung']].map(([k,t])=>`<button class="knopf ${k===an?'voll':''}" data-nav="${k}" aria-pressed="${k===an}">${t}</button>`).join('')}</div>`;
 const formationWahl = f0 => `<select id="formWahl" aria-label="Formation" style="flex:1 1 100px">${Object.keys(FORMATIONEN).map(f=>`<option value="${f}" ${f===f0?'selected':''}>${f}</option>`).join('')}</select>`;
 
 // Tiefe auf dem gemeinsamen Feld in Prozent ab der eigenen Torlinie. Der ganze Block rückt mit Ausrichtung und Pressing vor oder zurück.
@@ -26,13 +25,12 @@ function taktikSeite(){
   const ausrichtung = `<select id="ausrWahl" aria-label="Ausrichtung" style="flex:1 1 220px">${Object.keys(AUSRICHTUNG).sort((x,y)=>x-y).map(k=>`<option value="${k}" ${+k===aus?'selected':''}>Ausrichtung: ${AUSRICHTUNG[k]}</option>`).join('')}</select>`;
   const wahl = `<div class="karte taktikwahl"><h3>Deine Taktik</h3><div class="reihe">${formationWahl(pr.formation)}${ausrichtung}</div>${taktikWahl(T)}</div>`;
   const hilfe = `<div class="karte leise"><p><b>Ausrichtung:</b> Offensiv bringt mehr eigene Chancen und mehr Gegentore, defensiv weniger von beidem. Eine andere Formation behält deine Elf und verteilt sie neu.</p>${TAKTIK_HILFE}</div>`;
-  if(!r) return `${elfReiter('taktik')}${wahl}<p class="leise">Es ist kein Spiel angesetzt, deshalb gibt es keine Gegenüberstellung.</p>${hilfe}`;
+  if(!r) return `${wahl}<p class="leise">Es ist kein Spiel angesetzt, deshalb gibt es keine Gegenüberstellung.</p>${hilfe}`;
   const geheim = r.mensch, name = esc(kurzname(r.g, S.vereine)), tipps = geheim ? [] : gegnerTipps(r);
   const zeile = (titel, a, b) => `<tr><td>${a}</td><th scope="row">${titel}</th><td>${b}</td></tr>`;
   const tk = k => zeile(TAKTIK_NAME[k], TAKTIK[k][T[k]], geheim ? 'unbekannt' : TAKTIK[k][r.tk[k]]);
   const [s,u,n] = r.prognose;
-  return `${elfReiter('taktik')}
-  ${pr.ok?'':`<div class="karte warn"><p>Deine Aufstellung ist unvollständig (${pr.anzahl}/11${pr.torwart?'':', im Tor fehlt ein Torwart'}). Der Vergleich rechnet nur mit den aufgestellten Spielern.</p><button class="knopf voll" data-nav="elf">Zur Aufstellung</button></div>`}
+  return `${pr.ok?'':`<div class="karte warn"><p>Deine Aufstellung ist unvollständig (${pr.anzahl}/11${pr.torwart?'':', im Tor fehlt ein Torwart'}). Der Vergleich rechnet nur mit den aufgestellten Spielern.</p><button class="knopf voll" data-nav="elf">Zur Aufstellung</button></div>`}
   ${geheim?`<div class="karte warn">Direktes Duell mit ${esc(managerName(S,managerIdx(S,r.gid)))}. Die Taktik bleibt geheim: Zu sehen ist die beste Elf in der zuletzt gewählten Formation, gerechnet wird mit neutraler Taktik.</div>`:''}
   <div class="taktikraster"><div class="karte">
     ${geheim?'':`<p class="leise">Voraussichtliche Aufstellung und Taktik von ${name}, ${stabVon(S).scout?'vermutet vom Scout':'nach der üblichen Spielweise'}. Beim Anpfiff siehst du, ob es stimmt.</p>`}

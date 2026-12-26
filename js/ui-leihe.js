@@ -1,4 +1,4 @@
-// ================= Leihen: dritter Reiter im Markt, dazu Hinweise in Kader, Profil und Büro =================
+// ================= Leihen: Reiter „Leihen“ im Markt, dazu Hinweise in Kader, Profil und Büro =================
 let leihTab = 'holen', leihEndeWahl = 'saison', leihForm = null, leihOffen = null, leihKaufFrage = null; // leihForm: Angebot für den aufgeklappten Spieler
 const zehntel = x => x.toLocaleString('de-DE',{minimumFractionDigits:1, maximumFractionDigits:1});
 const leihBis = p => p.leihe.bis.t===SPIELTAGE ? `bis Saisonende ${saisonText(p.leihe.bis.saison)}` : `bis zur Winterpause ${saisonText(p.leihe.bis.saison)}`;
@@ -84,7 +84,7 @@ function leihKlick(d){
   const fertig = t => { speichern(); renderHalten(); if(t) melde(t); return true; };
   if(!d.lkauf) leihKaufFrage = null;
   if(d.ltab){ leihTab = d.ltab; leihOffen = null; renderHalten(); return true; }
-  if(d.leihauf){ marktTab = 'leihen'; zeige('markt'); return true; }
+  if(d.leihauf){ leihOffen = null; zeige('leihen'); return true; }
   if(d.lholen || d.lgeben){ const id = d.lholen||d.lgeben; leihAufklappen(leihOffen===id ? null : id); renderHalten(); return true; }
   if(d.lfragen) return fertig(vereineAnfragen(S, d.lfragen));
   if(d.lgib){ const [pid, i] = d.lgib.split('|'); return fertig(verleihen(S, pid, +i, leihEndeWahl)); }

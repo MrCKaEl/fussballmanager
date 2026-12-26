@@ -30,7 +30,7 @@ function freiKlick(d, b){
   const neu = text => { speichern(); renderHalten(); if(profilAuf){ const y = $('profil').scrollTop; profilZeigen(profilAuf, profilListe); $('profil').scrollTop = y; }
     document.querySelectorAll('.fremd .vlog').forEach(l=>{ l.scrollTop = l.scrollHeight; }); if(text) melde(text); };
   if(d.freiauf){ profilZeigen(d.freiauf); return true; }
-  if(d.freisuche){ statTab = 'spieler'; statSuche = {...SUCHE_LEER, vor:'vertrag'}; statZahl = BALANCE.statistik.zeilen; zeige('statistik'); return true; }
+  if(d.freisuche){ statSuche = {...SUCHE_LEER, vor:'vertrag'}; statZahl = BALANCE.statistik.zeilen; zeige('suche'); return true; }
   if(d.freistart){ neu(freiBeginnen(S, d.freistart)); return true; }
   if(d.freibieten){ const w = k => +b.closest('.fremd').querySelector(`[data-f="${k}"]`).value; neu(freiBieten(S, d.freibieten, w('gehalt'), w('jahre'), w('hand'))); return true; }
   return false;

@@ -70,7 +70,7 @@ const DECK_HILFE = () => `<div class="karte leise"><p><b>Raumdeckung:</b> Jeder 
 // Seite „Deckung“ vor dem Spiel
 function deckungSeite(){
   const r = gegnerBericht(S), k = eigeneOrdnung(S, r);
-  return `${elfReiter('deckung')}<div class="karte">${r ? `<p class="leise">${r.mensch ? `Direktes Duell: Zu sehen ist die beste Elf von ${esc(k.geg.v.name)}, nicht die wirkliche.` : `Gegen ${esc(k.geg.v.name)}, voraussichtlich im ${r.formation}. Zonen gelten auch für die nächsten Spiele, Manndeckungen nur für diesen Gegner.`}</p>` : '<p class="leise">Es ist kein Spiel angesetzt. Zonen kannst du trotzdem einstellen.</p>'}${deckTeil(k)}</div>${DECK_HILFE()}`;
+  return `<div class="karte">${r ? `<p class="leise">${r.mensch ? `Direktes Duell: Zu sehen ist die beste Elf von ${esc(k.geg.v.name)}, nicht die wirkliche.` : `Gegen ${esc(k.geg.v.name)}, voraussichtlich im ${r.formation}. Zonen gelten auch für die nächsten Spiele, Manndeckungen nur für diesen Gegner.`}</p>` : '<p class="leise">Es ist kein Spiel angesetzt. Zonen kannst du trotzdem einstellen.</p>'}${deckTeil(k)}</div>${DECK_HILFE()}`;
 }
 
 // ----- Antippen -----

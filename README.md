@@ -17,7 +17,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/frei.js` | Ablösefreie Wechsel zum Vertragsende ohne Oberfläche |
 | `js/ui-frei.js` | Verhandlung über ablösefreie Wechsel im Spielerprofil, Karte im Markt |
 | `js/statistik.js` | Statistik ohne Oberfläche: Vereinszahlen, Rückblick auf Saisons, Merkliste, Kaufanfragen |
-| `js/ui-statistik.js` | Seite „Statistik“ mit Spielersuche, Vereinsprofilen und Bestenlisten |
+| `js/ui-statistik.js` | Seite „Statistik“ mit Vereinsprofilen und Bestenlisten, Spielersuche im Markt |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
 | `js/pokal.js` | Pokal ohne Oberfläche: Klubs aus den unteren Ligen, Auslosung, Runden, Elfmeterschießen, Prämien |
 | `js/stadion.js` | Stadionausbau ohne Oberfläche: Tribünen, Einrichtungen, Baustellen, Nachfrage |
@@ -25,6 +25,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-jugend.js` | Seite „Jugend“ |
 | `js/optik.js` | Wappen, Trikots und Symbole als SVG, Farben je Verein (`VEREINSFARBEN`) |
 | `js/bilder.js` | Spielerporträts, Stadionbild und die kurzen Szenen bei Toren und Karten |
+| `js/ui-aufbau.js` | Aufbau der App: Bereiche der Leiste und ihre Reiter (`BEREICHE`), dazu die Seiten „Verträge“, „Gespräche“ und „Spieltag“ |
 | `js/ui-buero.js` | Startseite „Büro“: Aufgaben, nächstes Spiel, Meldungen, Überblick |
 | `js/ui-fans.js` | Seite „Fans“ mit Fanpost und Fanshop |
 | `js/ui-pokal.js` | Seite „Pokal“, Kalendereinträge, Reihenfolge der Elfmeterschützen |
@@ -63,9 +64,14 @@ Was einem Manager gehört (`MANAGER_FELDER` in `js/engine.js`), liegt für den a
 Im Spiel und bei der Abrechnung kann ein anderer Manager aktiv sein als der des betroffenen Vereins. Dort `istMensch`, `feldVon` und `nachrichtAn` mit der Vereins-ID verwenden, nicht `S.eigen`.
 Ablauf je Spieltag: alle Büros (`zugBeenden`), dann die eigenen Spiele nacheinander aus `S.schlange` (`weitergeben`), nach dem letzten `tagAbschliessen`. `S.uebergabe` und `S.nachspiel` steuern die geführten Seiten dazwischen.
 
+## Aufbau der Seiten
+
+Sieben Bereiche stehen in der Leiste, jeder hat oben seine Reiter. Beides steht in `BEREICHE` in `js/ui-aufbau.js`. Jede Seite gehört zu genau einem Bereich, Verweise von anderswo laufen über `data-nav`. Mehr als vier Reiter passen auf dem Handy nicht nebeneinander.
+Eine Zahl am Reiter (`REITER_ZAHL`) heißt, dass dort eine Entscheidung wartet. Vorgesehen sind Vorstand und Presse im Büro und eine Ligaauswahl über der Tabelle.
+
 ## Büro und Meldungen
 
-Das Büro hat feste Plätze: Was eine Entscheidung braucht, ist eine Zeile in `aufgaben()`, was nur passiert ist, eine Meldung, eine neue Seite bekommt eine Kachel in `BUERO_KACHELN` (alles in `js/ui-buero.js`). Eigene Karten im Büro bitte vermeiden.
+Das Büro hat feste Plätze: Was eine Entscheidung braucht, ist eine Zeile in `aufgaben()`, was nur passiert ist, eine Meldung, beides in `js/ui-buero.js`. Neue Seiten bekommen einen Reiter (siehe Aufbau der Seiten). Eigene Karten im Büro bitte vermeiden.
 Meldungen schreibt `nachrichtAn(S, vereinsId, text, typ)`. `typ` bestimmt Symbol und Ziel beim Antippen (`MELDUNG`). Neu bleiben sie, bis die nächste Woche oder das nächste Spiel beginnt (`meldungenAblegen`), danach stehen sie eingeklappt unter „Ältere Meldungen“.
 
 ## Trainingswoche

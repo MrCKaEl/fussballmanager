@@ -1,9 +1,8 @@
 // ================= Büro: Aufgaben, nächstes Spiel, Meldungen, Überblick =================
-// Feste Plätze: Entscheidungen in aufgaben(), Ereignisse als Meldung (nachrichtAn), neue Seiten als Kachel.
-const BUERO_KACHELN = [['plan','Kalender'],['stab','Mitarbeiter'],['fans','Fanarbeit'],['jugend','Jugend'],['pokal','Pokal'],['stadion','Stadion'],['statistik','Statistik']]; // [Seite, Name], das Symbol heißt wie die Seite
+// Feste Plätze: Entscheidungen in aufgaben(), Ereignisse als Meldung (nachrichtAn), neue Seiten als Reiter in BEREICHE (js/ui-aufbau.js).
 // Art der Meldung → Symbol und Seite beim Antippen
-const MELDUNG = {verletzt:['verletzt','elf'], krank:['verletzt','elf'], gesperrt:['wechsel','elf'], elf:['elf','elf'], markt:['markt','markt'], gebot:['markt','markt'],
-  fans:['fans','fans'], post:['post','fans'], gespraech:['leute','training'], plus:['bericht','kader'], minus:['training','kader'], stab:['stab','training'],
+const MELDUNG = {verletzt:['verletzt','elf'], krank:['verletzt','elf'], gesperrt:['wechsel','elf'], elf:['elf','elf'], markt:['markt','markt'], gebot:['markt','verkaufen'],
+  fans:['fans','fans'], post:['post','fans'], gespraech:['leute','gespraeche'], plus:['bericht','kader'], minus:['training','kader'], stab:['stab','training'],
   jugend:['jugend','jugend'], jugendgebot:['jugend','jugend'], abschied:['vertrag','kader'], pokal:['pokal','pokal'], stadion:['stadion','stadion']};
 const MELDUNG_AUFGABE = ['post','gebot','jugendgebot']; // stehen im Büro schon als Aufgabe
 
@@ -41,7 +40,7 @@ function aufgaben(){
     [lockt, 'jugend', lockt && `${esc(vereinVon(S,jug.angebot.vid).name)} lockt ${pname(lockt)} aus deiner Jugend`, 'data-nav="jugend"'],
     [alt18, 'jugend', `${alt18===1?'Ein Jugendspieler wird':alt18+' Jugendspieler werden'} zu alt: Profivertrag oder Abschied`, 'data-nav="jugend"'],
     [fanpostKarte(), 'post', 'Fanpost beantworten', 'data-fanpostauf="1"'],
-    [gebote, 'markt', `${gebote===1?'Ein Gebot':gebote+' Gebote'} für deine Spieler`, 'data-mtabauf="1"'],
+    [gebote, 'markt', `${gebote===1?'Ein Gebot':gebote+' Gebote'} für deine Spieler`, 'data-nav="verkaufen"'],
     ...leihAufgaben(),
     [S.spieltag>=17 && vertr, 'vertrag', `${vertr===1?'Ein Vertrag läuft':vertr+' Verträge laufen'} zum Saisonende aus`, 'data-akt="vertraege"']].filter(x=>x[0]);
 }
@@ -71,11 +70,10 @@ function buero(){
   const tab = tabelle(S), platz = tab.findIndex(r=>r.id===S.eigen)+1, me = tab[platz-1], v = vereinVon(S,S.eigen), b = S.bericht, pult = aufgaben();
   return `<div class="band kopf">${wappen(v)}<div><h1>${esc(v.name)}</h1><p>${mehrere(S)?esc(managerName(S,S.aktiv))+' · ':''}Saison ${saisonText(S.saison)}${S.spieltag>SPIELTAGE && !pokalDran(S)?' · beendet':''}</p></div>${me.sp?`<div class="rang"><b>${platz}.</b>${me.pkt} Punkte</div>`:''}</div>
   ${S.hinweis?`<div class="karte warn"><p style="margin-top:0">${esc(S.hinweis)}</p><div class="reihe"><button class="knopf voll" data-akt="hinweisElf">Zur Aufstellung</button><button class="knopf" data-akt="hinweisWeg">Verstanden</button></div></div>`:''}
-  <div class="buero"><div>${spielTafel(tab, platz)}
-    <div class="kacheln b-kacheln">${BUERO_KACHELN.map(([k,t])=>`<button class="kachel" data-nav="${k}">${symbol(k)}${t}</button>`).join('')}</div></div>
+  <div class="buero"><div>${spielTafel(tab, platz)}</div>
   <div>${pult.length?`<div class="pult b-pult"><h3>Zu erledigen</h3>${pult.map(([,s,t,ziel])=>`<button ${ziel}>${symbol(s)}<span>${t}</span><i class="pfeil"></i></button>`).join('')}</div>`:''}
     ${meldungenKarte()}${lageTeil(v)}</div></div>
   ${mitspielerKarte(tab)}
   ${S.historie.length?`<details class="karte" style="padding:4px 16px"><summary>Frühere Saisons</summary>${S.historie.map(h=>`<p>${saisonText(h.saison)}: Platz ${h.platz}, ${h.punkte} Punkte. Meister ${vname(h.meister)}${h.pokal?`. Pokal: ${h.pokal}`:''}</p>`).join('')}</details>`:''}
-  <div class="reihe">${b&&!b.neu?`<button class="knopf" data-nav="bericht">${esc(b.titel)}</button>`:''}<button class="knopf" data-nav="optionen">${symbol('optionen')}Optionen: Sichern, Import, neues Spiel</button><button class="knopf" data-akt="thema">${istDunkel()?symbol('sonne')+'Heller Modus':symbol('mond')+'Dunkler Modus'}</button></div>`;
+  <div class="reihe">${b&&!b.neu?`<button class="knopf" data-nav="bericht">${esc(b.titel)}</button>`:''}<button class="knopf" data-akt="thema">${istDunkel()?symbol('sonne')+'Heller Modus':symbol('mond')+'Dunkler Modus'}</button></div>`;
 }
