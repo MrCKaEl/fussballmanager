@@ -192,6 +192,11 @@ const BALANCE = {
     faktor: {'Leistungsträger':1.9, Stammspieler:1.5, Rotation:1.2, 'Ergänzung':1}, // Preis im Verhältnis zum Marktwert
     vertragEnde: 0.8, streuung: 0.08, // Nachlass bei auslaufendem Vertrag, Zufall auf den Preis
     gleichzeitig: 3, dauer: 6, sperre: 6}, // laufende Anfragen je Manager, wie viele Spieltage eine gilt und ab wann man wieder fragen darf
+  vertrag: {              // Laufzeiten nach Alter (Jahre: Gewicht). wunsch: was Spieler verlangen, computer: Jahre bei Computervereinen von bis
+    alter: [{bis:22, wunsch:{2:35, 3:45, 4:20}, computer:[2,4]}, {bis:28, wunsch:{2:15, 3:50, 4:35}, computer:[2,4]}, {bis:30, wunsch:{2:55, 3:45}, computer:[2,3]},
+      {bis:32, wunsch:{1:35, 2:55, 3:10}, computer:[1,2]}, {bis:99, wunsch:{1:75, 2:25}, computer:[1,2]}],
+    torwart: 2,           // Torwarte gelten hier als so viele Jahre jünger
+    kurz: 0.04, lang: 0.04, sicherheitAb: 29}, // Abzug je Jahr zu wenig oder zu viel (Anteil am Gehaltswunsch); ab diesem Alter stört ein längerer Vertrag nicht mehr
   frei: {ab: 18,          // Ablösefreie Wechsel: ab der Woche vor diesem Spieltag darf man mit Spielern reden, deren Vertrag im Sommer endet
     winter: {'Leistungsträger':0.6, Stammspieler:0.5, Rotation:0.4, 'Ergänzung':0.25},     // Anteil, der zur Winterpause noch schnell verlängert
     woche: {'Leistungsträger':0.035, Stammspieler:0.03, Rotation:0.025, 'Ergänzung':0.015}, // danach je Spieltag

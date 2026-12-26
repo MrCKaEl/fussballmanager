@@ -34,10 +34,34 @@ function nebenWuerfeln(p){
   p.np.push(kand.splice(Math.floor(Math.random()*kand.length),1)[0]);
   if(Math.random() < c2/c1) p.np.push(wahl(kand));
 }
+// ----- Vertragslaufzeiten nach Alter -----
+// p.vertragBis ist die letzte Saison des Vertrags (2026 = 2026/27), er endet also am 30. Juni des Jahres darauf (vertragJahr)
+const vertragJahr = saison => saison+1;
+const jahreText = n => `${n} ${n===1?'Jahr':'Jahre'}`;
+const laufzeitStufe = p => { const a = p.alter - (p.pos==='TW' ? BALANCE.vertrag.torwart : 0); return BALANCE.vertrag.alter.find(x=>a<=x.bis); };
+// Wunsch des Spielers in Jahren: fest aus Spieler und Alter, damit er bei jedem Nachfragen gleich bleibt
+function laufzeitWunsch(p){
+  const w = Object.entries(laufzeitStufe(p).wunsch), summe = w.reduce((a,x)=>a+x[1],0);
+  let h = Math.imul(+p.id.slice(1)+1, 2654435761) ^ Math.imul(p.alter, 668265263); h = Math.imul(h ^ (h>>>15), 2246822519);
+  let r = ((h ^ (h>>>13))>>>0)/4294967296*summe;
+  for(const [j,g] of w){ r -= g; if(r<0) return +j; }
+  return +w[w.length-1][0];
+}
+// Beim Verlängern will niemand weniger, als er schon hat
+const verlaengerungWunsch = (S, p) => Math.max(laufzeitWunsch(p), Math.min(5, p.vertragBis-S.saison));
+// Abzug, wenn die Laufzeit nicht passt. Ältere nehmen einen längeren Vertrag gern
+function laufzeitAbzug(p, jahre, wunsch){
+  const b = BALANCE.vertrag;
+  return jahre<wunsch ? (wunsch-jahre)*b.kurz : p.alter>=b.sicherheitAb ? 0 : (jahre-wunsch)*b.lang;
+}
+// Letzte Saison eines neuen Vertrags: Bis zum Ende des Sommerfensters zählt die laufende Saison als erstes Jahr, danach erst die nächste
+const vertragEnde = (S, jahre) => S.saison + jahre - (S.spieltag<=BALANCE.transferFenster[0][1] ? 1 : 0);
+const computerJahre = p => ganz(...laufzeitStufe(p).computer);
 function neuerSpieler(S, pos, niv, alter, verein){
   const st = Math.round(begrenzt(niv + gauss()*BALANCE.spielerStreuung - (alter<21?4:0), 30, 95));
   S.naechsteId = S.naechsteId||1;
-  const p = {id:'p'+(S.naechsteId++), alter, pos, staerke:st, verein, gehalt:gehaltFuer(st), vertragBis:S.saison+ganz(0,3)};
+  const p = {id:'p'+(S.naechsteId++), alter, pos, staerke:st, verein, gehalt:gehaltFuer(st), vertragBis:S.saison};
+  p.vertragBis += ganz(0, laufzeitStufe(p).computer[1]-1); // die Verträge sind unterschiedlich weit
   if(pos[0]==='L') p.fuss = gewichtet([['links',75],['rechts',15],['beidfüßig',10]]);
   if(pos[0]==='R') p.fuss = gewichtet([['rechts',88],['links',4],['beidfüßig',8]]);
   return profilErgaenzen(p, true);
@@ -984,9 +1008,9 @@ function gespraechFuehren(S, pid, art, jahre, gehalt){
   if(art==='vertrag' && p.frei){ S.gespraeche--; return `${nm} hat schon bei ${vereinVon(S,p.frei.nach).name} unterschrieben.`; }
   if(art==='vertrag'){
     if(p.leihe){ S.gespraeche--; return `${nm} ist nur geliehen, über seinen Vertrag entscheidet ${vereinVon(S,p.leihe.von).name}.`; }
-    const forderung = vertragForderung(S,p), wille = begrenzt(0.6 + p.moral*0.08 - (p.bank>=3?0.15:0) + (gehalt/forderung-1)*1.8 + (p.alter>=29 ? (jahre-2)*0.06 : p.alter<=23 ? -Math.max(0,jahre-3)*0.05 : 0), 0.03, 0.97);
-    if(Math.random() < wille){ p.vertragBis = S.saison + jahre; p.gehalt = gehalt; return `${nm} verlängert bis ${p.vertragBis} für ${(gehalt/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.`; }
-    return `${nm} lehnt ab. ${gehalt<forderung ? `Er möchte etwa ${(forderung/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.` : 'Er will sich noch nicht festlegen, vielleicht hilft eine andere Laufzeit oder bessere Stimmung.'}`;
+    const forderung = vertragForderung(S,p), wunsch = verlaengerungWunsch(S,p), wille = begrenzt(0.6 + p.moral*0.08 - (p.bank>=3?0.15:0) + (gehalt/forderung-1)*1.8 - laufzeitAbzug(p, jahre, wunsch)*1.5, 0.03, 0.97);
+    if(Math.random() < wille){ p.vertragBis = S.saison + jahre; p.gehalt = gehalt; return `${nm} verlängert bis ${vertragJahr(p.vertragBis)} für ${(gehalt/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.`; }
+    return `${nm} lehnt ab. ${gehalt<forderung ? `Er möchte etwa ${(forderung/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.` : laufzeitAbzug(p, jahre, wunsch) ? `Bei der Laufzeit denkt er an ${jahreText(wunsch)}.` : 'Er will sich noch nicht festlegen, vielleicht hilft bessere Stimmung.'}`;
   }
   return '';
 }
@@ -1243,7 +1267,7 @@ function neueSaison(S){
     if(p.vertragBis<S.saison && abgang[p.verein] && spielerVon(S,p.verein).filter(q=>!q.ende).length>BALANCE.kaderMin){
       const ziel = wahl(S.vereine.filter(v=>!istMensch(S,v.id))), von = vereinVon(S,p.verein); abgang[p.verein].weg.push(`${p.vorname} ${p.name} verlässt den Verein ablösefrei und wechselt zu ${ziel.name}.${fansAbgang(S,von,p,ziel)}`);
       von.elf = von.elf.filter(id=>id!==p.id); p.verein = ziel.id; p.vk = null; }
-    if(p.vertragBis<S.saison){ p.vertragBis = S.saison+ganz(1,3); p.gehalt = gehaltFuer(p.staerke); }
+    if(p.vertragBis<S.saison){ p.vertragBis = S.saison+computerJahre(p)-1; p.gehalt = gehaltFuer(p.staerke); }
     medSommer(p);
     p.frische = 100; p.form = 0; p.bank = 0; p.einsaetzeHalb = 0; p.sn = [0,0,0]; p.gelb = 0;
   });
@@ -1290,10 +1314,9 @@ function interesse(S, p){
   return begrenzt(i, 0.05, 0.95);
 }
 const wunschGehalt = (S, p) => Math.round(gehaltFuer(p.staerke)*(1.05+0.4*(1-interesse(S,p)))/5000)*5000;
-// Zusage des Spielers: Interesse, Gehalt gegenüber Wunsch, Laufzeit (Ältere wollen lange, Junge kurze Verträge)
+// Zusage des Spielers: Interesse, Gehalt gegenüber Wunsch, Laufzeit
 function zusageChance(S, p, gehalt, jahre){
-  const lz = p.alter>=29 ? (jahre-2)*0.06 : p.alter<=23 ? -(Math.max(0,jahre-3))*0.05 : 0;
-  return begrenzt(interesse(S,p) + (gehalt/wunschGehalt(S,p)-1)*1.6 + lz, 0.02, 0.97);
+  return begrenzt(interesse(S,p) + (gehalt/wunschGehalt(S,p)-1)*1.6 - laufzeitAbzug(p, jahre, laufzeitWunsch(p))*1.5, 0.02, 0.97);
 }
 // Angebot: Ablöse an den Verein, Gehalt und Laufzeit an den Spieler. Der Verein kann ein Gegenangebot machen.
 function angebotMachen(S, pid, betrag, gehalt, jahre){
@@ -1301,7 +1324,7 @@ function angebotMachen(S, pid, betrag, gehalt, jahre){
   if(!e || !p) return {ok:false, text:'Der Spieler steht nicht mehr auf der Liste.'};
   if(!fensterOffen(S)) return {ok:false, text:'Das Transferfenster ist geschlossen.'};
   if(spielerVon(S,S.eigen).length>=BALANCE.kaderMax) return {ok:false, text:`Der Kader ist voll (${BALANCE.kaderMax} Spieler).`};
-  gehalt = gehalt || wunschGehalt(S,p); jahre = jahre || 3;
+  gehalt = gehalt || wunschGehalt(S,p); jahre = jahre || laufzeitWunsch(p);
   if(e.vereinOk) betrag = e.vereinOk;
   if(ich.konto<betrag) return {ok:false, text:'Dafür reicht das Geld nicht.'};
   if(e.versuche>=BALANCE.verhandlungen) return {ok:false, text:`${vereinVon(S,p.verein).kurz} und ${p.name} verhandeln nicht mehr mit dir.`};
@@ -1315,7 +1338,7 @@ function angebotMachen(S, pid, betrag, gehalt, jahre){
   }
   if(Math.random() > zusageChance(S,p,gehalt,jahre)){
     const mind = Math.round(wunschGehalt(S,p)*zufall(0.95,1.1)/5000)*5000;
-    const tipp = gehalt < mind ? `Unter etwa ${(mind/1e3).toLocaleString('de-DE')} Tsd. € im Jahr will er nicht.` : p.alter>=29 && jahre<4 ? 'Er hätte gern mehr Sicherheit durch einen längeren Vertrag.' : p.alter<=23 && jahre>3 ? 'So lange will er sich nicht binden.' : 'Er zögert noch, mehr Gehalt könnte ihn überzeugen.';
+    const tipp = gehalt < mind ? `Unter etwa ${(mind/1e3).toLocaleString('de-DE')} Tsd. € im Jahr will er nicht.` : laufzeitAbzug(p, jahre, laufzeitWunsch(p)) ? `Bei der Laufzeit denkt er an ${jahreText(laufzeitWunsch(p))}.` : 'Er zögert noch, mehr Gehalt könnte ihn überzeugen.';
     return {ok:false, text:`${alt.kurz} ist für ${(betrag/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})} Mio. € einverstanden, aber ${p.vorname} ${p.name} sagt ab. ${tipp}`};
   }
   // Wechsel
@@ -1323,11 +1346,11 @@ function angebotMachen(S, pid, betrag, gehalt, jahre){
   S.buchungen.push({t:S.spieltag, text:`Kauf ${p.vorname} ${p.name} von ${alt.kurz}`, betrag:-betrag, k:'Transfers'});
   alt.konto += betrag; alt.elf = alt.elf.filter(id=>id!==p.id);
   const ersatz = neuerSpieler(S, p.pos, alt.niveau-5, ganz(18,20), alt.id); ersatz.vertragBis = S.saison+3; S.spieler.push(ersatz);
-  Object.assign(p, {verein:S.eigen, gehalt, vertragBis:S.saison+jahre, stamm:0, bank:0, vk:null});
+  Object.assign(p, {verein:S.eigen, gehalt, vertragBis:vertragEnde(S, jahre), stamm:0, bank:0, vk:null});
   S.markt = S.markt.filter(x=>x.id!==pid);
   S.nachrichten.push({t:S.spieltag-1, text:`Neuzugang: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt für ${(betrag/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})} Mio. € von ${alt.name}.`, typ:'markt'});
   fansZugang(S, ich, p);
-  return {ok:true, text:`${p.vorname} ${p.name} unterschreibt bis ${p.vertragBis} für ${(gehalt/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.`};
+  return {ok:true, text:`${p.vorname} ${p.name} unterschreibt bis ${vertragJahr(p.vertragBis)} für ${(gehalt/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.`};
 }
 // ----- Kredit: sofort Geld, Rückzahlung mit Zinsen in Raten je Spieltag -----
 const kreditRahmen = S => Math.round((BALANCE.kreditBasis + vereinVon(S,S.eigen).ansehen*BALANCE.kreditJeAnsehen)/500000)*500000;
@@ -1350,7 +1373,7 @@ function transferVollziehen(S, p, abl, gehalt, jahre){
   S.buchungen.push({t:S.spieltag, text:`Kauf ${p.vorname} ${p.name} von ${alt.kurz}`, betrag:-abl, k:'Transfers'});
   alt.konto += abl; alt.elf = alt.elf.filter(id=>id!==p.id);
   const ersatz = neuerSpieler(S, p.pos, alt.niveau-5, ganz(18,20), alt.id); ersatz.vertragBis = S.saison+3; S.spieler.push(ersatz);
-  Object.assign(p, {verein:S.eigen, gehalt, vertragBis:S.saison+jahre+(S.spieltag>SPIELTAGE?1:0), stamm:0, bank:0, vk:null, moral:Math.min(3,p.moral+1)});
+  Object.assign(p, {verein:S.eigen, gehalt, vertragBis:vertragEnde(S, jahre), stamm:0, bank:0, vk:null, moral:Math.min(3,p.moral+1)});
   S.nachrichten.push({t:S.spieltag-1, text:`Neuzugang: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt für ${mioT(abl)} von ${alt.name}.`, typ:'markt'});
   fansZugang(S, ich, p);
 }
@@ -1393,17 +1416,16 @@ function verhandelnVerein(S, pid, betrag){
 function beraterStart(S, e, p){
   const v = e.vh, i = interesse(S,p);
   v.forderung = Math.round(gehaltFuer(p.staerke)*(1.05+0.45*(1-i))*zufall(0.95,1.1)/5000)*5000;
-  v.jahreWunsch = p.alter>=30 ? 4 : p.alter<=22 ? 2 : 3;
   v.bGeduld = BALANCE.beraterGeduld + (i>0.6 ? 1 : 0);
-  v.log.push(['b', `Berater: „Mein Mandant will ${tsdT(v.forderung)} im Jahr und ${v.jahreWunsch} Jahre Vertrag.${i<0.4?' Ehrlich gesagt zögert er noch.':''}“`]);
+  v.log.push(['b', `Berater: „Mein Mandant will ${tsdT(v.forderung)} im Jahr und einen Vertrag über ${jahreText(laufzeitWunsch(p))}.${i<0.4?' Ehrlich gesagt zögert er noch.':''}“`]);
 }
 function verhandelnSpieler(S, pid, gehalt, jahre, handgeld){
   const e = (S.markt||[]).find(x=>x.id===pid), p = S.spieler.find(x=>x.id===pid), ich = vereinVon(S,S.eigen);
   if(!e || !p || !e.vh || e.vh.phase!=='spieler') return '';
   const v = e.vh, alt = vereinVon(S,p.verein);
   if(v.abl+handgeld>freiesGeld(S)) return 'Ablöse und Handgeld übersteigen das freie Geld.';
-  v.log.push(['i', `Du bietest ${tsdT(gehalt)} im Jahr, ${jahre} ${jahre===1?'Jahr':'Jahre'}${handgeld?`, dazu ${tsdT(handgeld)} Handgeld`:''}.`]);
-  const lz = -Math.abs(jahre-v.jahreWunsch)*0.04, wert = gehalt/v.forderung + handgeld/v.forderung*0.6 + lz;
+  v.log.push(['i', `Du bietest ${tsdT(gehalt)} im Jahr, ${jahreText(jahre)}${handgeld?`, dazu ${tsdT(handgeld)} Handgeld`:''}.`]);
+  const abzug = laufzeitAbzug(p, jahre, laufzeitWunsch(p)), wert = gehalt/v.forderung + handgeld/v.forderung*0.6 - abzug;
   if(wert >= 1 - zufall(0,0.03)){
     S.manager.forEach((x,i)=>{ const o = i!==S.aktiv && x.daten.vhs[pid]; // Mitspieler, die auch verhandelt haben
       if(o && o.phase!=='aus') nachrichtAn(S, x.verein, `${p.vorname} ${p.name} hat sich für ${ich.name} entschieden. Deine Verhandlung ist beendet.`, 'markt'); });
@@ -1415,12 +1437,12 @@ function verhandelnSpieler(S, pid, gehalt, jahre, handgeld){
       return `Einigung! ${p.vorname} ${p.name} wechselt ${fensterWieder(S)}.`;
     }
     transferVollziehen(S, p, v.abl, gehalt, jahre);
-    return `${p.vorname} ${p.name} unterschreibt bis ${p.vertragBis}!`;
+    return `${p.vorname} ${p.name} unterschreibt bis ${vertragJahr(p.vertragBis)}!`;
   }
   v.bGeduld -= wert<0.85 ? 2 : 1;
   if(v.bGeduld<=0){ v.phase = 'aus'; v.log.push(['b', 'Berater: „Wir sehen keine Basis. Mein Mandant bleibt, wo er ist.“']); return 'Der Berater bricht ab.'; }
   v.forderung = Math.round((v.forderung - Math.max(0, v.forderung-gehalt)*zufall(0.15,0.35))/5000)*5000;
-  const tipp = Math.abs(jahre-v.jahreWunsch)>=2 ? ` Und die Laufzeit passt ihm nicht, er denkt an ${v.jahreWunsch} Jahre.` : handgeld===0 && wert>0.9 ? ' Mit einem Handgeld wären wir schnell einig.' : '';
+  const tipp = abzug ? ` Und die Laufzeit passt ihm nicht, er denkt an ${jahreText(laufzeitWunsch(p))}.` : handgeld===0 && wert>0.9 ? ' Mit einem Handgeld wären wir schnell einig.' : '';
   v.log.push(['b', `Berater: „${wert<0.85?'Da liegen wir weit auseinander.':'Wir nähern uns.'} ${tsdT(v.forderung)} im Jahr.${tipp}${v.bGeduld===1?' Letzte Chance.':''}“`]);
   return 'Der Berater fordert nach.';
 }
@@ -1458,7 +1480,7 @@ function angebotAnnehmen(S, i){
   ich.konto += a.betrag; v.konto -= a.betrag;
   S.buchungen.push({t:S.spieltag, text:`Verkauf ${p.vorname} ${p.name} an ${v.kurz}`, betrag:a.betrag, k:'Transfers'});
   ich.elf = ich.elf.filter(id=>id!==p.id);
-  Object.assign(p, {verein:v.id, vk:null, gehalt:gehaltFuer(p.staerke), stamm:0, bank:0});
+  Object.assign(p, {verein:v.id, vk:null, gehalt:gehaltFuer(p.staerke), vertragBis:vertragEnde(S, computerJahre(p)), stamm:0, bank:0});
   S.angebote = S.angebote.filter(x=>x.pid!==p.id);
   return `${p.vorname} ${p.name} wechselt zu ${v.name}.${echo}`;
 }

@@ -40,7 +40,7 @@ const jugendAbschluss = (S, v) => S.spieltag>=BALANCE.jugend.abschlussAb ? jugen
 function profiWerden(S, v, p){ // ohne Prüfung, auch für den Saisonwechsel
   const j = v.jugend; j.spieler = j.spieler.filter(q=>q!==p);
   if(j.angebot && j.angebot.pid===p.id) j.angebot = null;
-  p.staerke = Math.round(p.staerke); p.gehalt = jugendGehalt(p); p.vertragBis = S.saison+BALANCE.jugend.vertragsjahre+(S.spieltag>SPIELTAGE?1:0); p.eigen = 1; p.frische = 100; p.moral = 2;
+  p.staerke = Math.round(p.staerke); p.gehalt = jugendGehalt(p); p.vertragBis = vertragEnde(S, BALANCE.jugend.vertragsjahre); p.eigen = 1; p.frische = 100; p.moral = 2;
   ['irr','jt','mit','fest'].forEach(k=>delete p[k]);
   S.spieler.push(p);
 }
@@ -52,7 +52,7 @@ function profivertrag(S, v, pid){
   if(spielerVon(S,v.id).length+(feldVon(S,v.id,'vorvertraege')||[]).length>=BALANCE.kaderMax) return `Der Kader ist voll (${BALANCE.kaderMax} Spieler, vereinbarte Zugänge mitgezählt).`;
   profiWerden(S, v, p);
   if(j.fanSaison!==S.saison){ j.fanSaison = S.saison; fanGefuehl(fansVon(S,v), {kurve:2, stamm:2, familie:2}); } // einmal je Saison
-  return `${jname(p)} unterschreibt bis ${p.vertragBis} und gehört jetzt zum Kader.`;
+  return `${jname(p)} unterschreibt bis ${vertragJahr(p.vertragBis)} und gehört jetzt zum Kader.`;
 }
 function mittrainieren(S, v, pid){
   const j = jugendVon(S,v), p = j.spieler.find(x=>x.id===pid), n = BALANCE.jugend.mitPlaetze; if(!p) return '';
