@@ -1078,7 +1078,8 @@ function tagAbschliessen(S){
   jederManager(S, ()=> kasseAbrechnen(S, t));
   if(t===17) karriereEnden(S);
   // KI-Vereine: grobe Kasse, damit sie Gebote bezahlen können
-  S.vereine.forEach(v=>{ if(!istMensch(S,v.id)) v.konto += Math.round(BALANCE.tvGeld*0.25 + (v.niveau-60)*8000); });
+  const tab = tabelle(S);
+  S.vereine.forEach(v=>{ if(!istMensch(S,v.id)) v.konto += Math.round(tvGeldFuer(S, platzVon(tab, v.id))*0.25 + (v.niveau-60)*8000); });
   S.vereine.forEach(v=>stadionTag(S, v));
   S.letzterSpieltag = t;
   S.spieltag++;
@@ -1092,6 +1093,9 @@ function tagAbschliessen(S){
   if(!(t===SPIELTAGE && pokalDran(S))) leihenBeenden(S, t); // Steht das Finale noch aus, spielen Leihspieler es mit
 }
 // Einnahmen und Ausgaben des aktiven Managers nach dem Spieltag
+// Fernsehgeld je Spieltag nach Tabellenplatz (1 bis 18), im Mittel aller Vereine BALANCE.tvGeld
+const tvGeldFuer = (S, platz) => { const n = S.vereine.length; return Math.round((BALANCE.tvGeld + BALANCE.tvPlatz*(1 - 2*(platz-1)/(n-1)))/1000)*1000; };
+const platzVon = (tab, vid) => tab.findIndex(r=>r.id===vid)+1;
 function kasseAbrechnen(S, t){
   const eigen = vereinVon(S,S.eigen), meins = S.spiele.find(sp=>sp.t===t && (sp.h===S.eigen || sp.g===S.eigen));
   spielerVon(S,S.eigen).filter(p=>p.bank===0 && p.frische<50).forEach(p=> S.nachrichten.push({t, text:`${p.vorname} ${p.name} wirkt ausgelaugt (Frische ${p.frische}). Eine Pause hilft.`, typ:'elf'}));
@@ -1101,7 +1105,8 @@ function kasseAbrechnen(S, t){
   if(meins.h===S.eigen) buch(`Zuschauer gegen ${vereinVon(S,meins.g).kurz} (${kasse.toLocaleString('de-DE')} zu ${preis} €${dk?`, dazu ${dk.toLocaleString('de-DE')} Dauerkarten`:''})`, Math.round(kasse*preis*eintrittFaktor(eigen)), 'Zuschauer');
   stadionAbrechnung(S, eigen, meins, buch);
   fansAbrechnung(S, eigen, meins, buch);
-  buch('Fernsehgeld', BALANCE.tvGeld, 'Fernsehen');
+  const platz = platzVon(tabelle(S), S.eigen);
+  buch(`Fernsehgeld (Platz ${platz})`, tvGeldFuer(S, platz), 'Fernsehen');
   if(S.sponsor){ buch(`Sponsor ${S.sponsor.name}`, S.sponsor.fix, 'Sponsor');
     const sieg = (meins.h===S.eigen ? meins.th-meins.tg : meins.tg-meins.th) > 0;
     if(sieg && S.sponsor.sieg) buch(`Siegprämie ${S.sponsor.name}`, S.sponsor.sieg, 'Sponsor'); }
@@ -1182,11 +1187,23 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
     ausG:ga, formation:formationVon(G.elf, auf.rolle), prognose:[s,u,nn], xIch, xGeg, letzte, schluessel};
 }
 
+// Ansehen nach der Saison: nähert sich dem Wert, der zum Tabellenplatz passt. Liefert je Verein [vorher, nachher]
+function ansehenSaison(S, tab){
+  const b = BALANCE.ansehen, wandel = {};
+  S.vereine.forEach(v=>{ const platz = platzVon(tab, v.id), ziel = b.oben - (b.oben-b.unten)*(platz-1)/(tab.length-1), alt = v.ansehen;
+    v.ansehen = Math.round(begrenzt(alt + begrenzt((ziel-alt)*b.tempo, -b.sprung, b.sprung) + (platz===1 ? b.meister : 0), b.min, b.max));
+    wandel[v.id] = [alt, v.ansehen, platz]; });
+  return wandel;
+}
+const ansehenText = ([alt, neu, platz]) => neu===alt ? `Platz ${platz} bestätigt euren Ruf, das Ansehen bleibt bei ${neu}.`
+  : neu>alt ? `Platz ${platz} spricht sich herum: Das Ansehen steigt von ${alt} auf ${neu}. Sponsoren, Fans und neue Spieler merken das.`
+  : `Platz ${platz} kratzt am Ruf: Das Ansehen sinkt von ${alt} auf ${neu}. Sponsoren bieten etwas weniger.`;
 function neueSaison(S){
   const tab = tabelle(S);
   saisonFesthalten(S); // nur für Spielstände, die beim Update schon in der Sommerpause waren
   jederManager(S, ()=> S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt, pokal:pokalWeg(S, S.eigen)}));
   fansSaisonende(S, tab);
+  const ruf = ansehenSaison(S, tab);
   karriereEnden(S); // nur falls es in der Winterpause noch nicht lief (ältere Spielstände)
   S.saison++;
   const abgang = {}, schluss = new Set(); S.manager.forEach(m=> abgang[m.verein] = {ende:[], weg:[]});
@@ -1214,7 +1231,7 @@ function neueSaison(S){
   jederManager(S, m=>{ const a = abgang[m.verein], j = jugend[m.verein];
     S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; sponsorAngebote(S);
     S.bericht = {titel:'Saisonwechsel: Abgänge und Jugend', liste:[], neu:true, gezeigt:0, jugend:1,
-      teile:[['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
+      teile:[['Ansehen',[ansehenText(ruf[m.verein])]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
   stadionSommer(S, tab);
   marktAuffrischen(S);
 }
@@ -1420,10 +1437,10 @@ function angebotAnnehmen(S, i){
 }
 // ----- Sponsor -----
 function sponsorAngebote(S){
-  const v = vereinVon(S,S.eigen), basis = BALANCE.sponsorBasis*(0.6+v.ansehen/125);
+  const v = vereinVon(S,S.eigen), basis = BALANCE.sponsorBasis*(BALANCE.sponsorSockel+v.ansehen/BALANCE.sponsorJeAnsehen);
   const namen = ['Weserwerft','Hanse Logistik','Nordkap Versicherung','Deichbrauerei','Küstenstrom','Möwe Mobilfunk','Leuchtturm Bausparen','Elbtal Energie'];
   const n = namen.slice().sort(()=>Math.random()-0.5);
-  const r = x => Math.round(x/5000)*5000;
+  const r = x => Math.round(x/1000)*1000;
   S.sponsorWahl = [{name:n[0], fix:r(basis*1.1), sieg:0}, {name:n[1], fix:r(basis*0.75), sieg:r(basis*0.9)}, {name:n[2], fix:r(basis*0.45), sieg:r(basis*1.7)}];
   S.sponsor = null;
 }

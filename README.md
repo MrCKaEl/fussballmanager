@@ -125,12 +125,22 @@ Die Stimmung besteht aus drei Gruppen: Kurve (Heimvorteil), Stammpublikum (Zusch
 Alle Baudaten hängen am Verein (`v.stadion`) und werden bei Bedarf angelegt, ohne neue Formatnummer. `v.plaetze` bleibt die Gesamtzahl, `platzAngebot` zieht gesperrte Plätze ab. Computergegner bauen nicht, eine begonnene Baustelle läuft aber weiter, wenn der Computer einen Verein übernimmt.
 Zuschauer eines Heimspiels liefert `stadionBesuch` aus der Auslastung. Neue Plätze füllen sich bis zum Einzugsgebiet (`einzugsgebiet`) gut, darüber kaum. Bei Umbauten steht die Platzzahl des Tages in `sp.pl`, deshalb Auslastungen immer mit `platzBeim` rechnen. Werte in `BALANCE.stadion`.
 
+## Fernsehgeld und Ansehen
+
+Das Fernsehgeld hängt nach jedem Spieltag vom Tabellenplatz ab (`tvGeldFuer`, Werte `tvGeld` und `tvPlatz`), im Mittel aller Vereine bleibt es bei `tvGeld`.
+Das Ansehen (`v.ansehen`) nähert sich in `neueSaison` dem Wert, der zum Tabellenplatz passt (`ansehenSaison`, Werte in `BALANCE.ansehen`), auch bei Computervereinen. Sponsorenangebote, Zuschauer, Kreditrahmen und Wechselinteresse rechnen damit.
+
 ## Jugend und Saisonwechsel
 
 Die Jugend hängt am Verein (`v.jugend`) und wird bei Bedarf angelegt, nur für Vereine mit menschlichem Manager. Jugendspieler stehen nicht in `S.spieler`, erst `profiWerden` bringt sie dorthin. Kennung und Gesicht bleiben dabei gleich.
 `jugendSpieltag` rechnet je Spieltag das U19-Spiel, die Entwicklung und Abwerbeversuche. Die Prognose (`prognose`) ist eine Spanne, die den wahren Wert immer enthält und mit besserem Jugendtrainer enger wird.
 Karriereenden fallen nach dem 17. Spieltag (`karriereEnden`, `p.ende` = Saison) und werden in `neueSaison` vollzogen. Beim Menschen rückt nur jemand nach, wenn der Kader zu klein ist (`kaderNachruecken`), Computervereine bekommen sofort Ersatz und werden auf `BALANCE.kaderMax` gestutzt.
 Alle Werte stehen in `BALANCE.jugend` und `BALANCE.karriereende`.
+
+## Talentsterne
+
+Die Sterne zeigen überall die erreichbare Endstärke (`sterne` in `js/ui.js`, Schwellen in `BALANCE.sterneAb`) und stehen nicht im Spielstand. `p.talent` ist das Entwicklungstempo für Training und Auf- und Abwertung und wird nirgends angezeigt.
+In der U19 gibt es keine Sterne, dort steht die unsichere Prognose des Jugendtrainers.
 
 ## Optik
 

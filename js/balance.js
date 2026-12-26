@@ -10,6 +10,7 @@ const BALANCE = {
   moralWert: 0.5,         // je Moralstufe; Form und Moral zusammen höchstens etwa ±1 auf der Anzeigeskala
   beidfuessig: 0.5,       // Bonus für beidfüßige Spieler
   skalaNull: 40, skalaSchritt: 3.6, // Anzeige: (intern − 40) / 3,6 ergibt die Skala 1 bis 15
+  sterneAb: [6, 8, 10, 12], // Talentsterne: ab dieser erreichbaren Endstärke (Anzeige 1 bis 15) gibt es 2, 3, 4 und 5 Sterne
   spezial: {stufe: 0.02,  // +2 % auf den Beitrag des Spielers je Stufe einer passenden Fähigkeit
     taktik: 0.008,        // je Fähigkeitsstufe im Team: Tempo stärkt Konter, Passspiel Kurzpass, Kopfball Flügelspiel, Zweikampf Pressing
     freistoss: 0.03,      // +3 % Torerwartung je Stufe des besten Freistoßschützen
@@ -100,7 +101,8 @@ const BALANCE = {
   gehaltExponent: 3,
   ticketpreis: 18,        // € je Zuschauer (Standard, selbst einstellbar)
   preisElastizitaet: 0.7, // wie stark ein höherer Ticketpreis Zuschauer kostet
-  sponsorBasis: 80000,    // € je Spieltag bei mittlerem Ansehen (Festbetrag-Angebot)
+  sponsorBasis: 80000,    // € je Spieltag bei Ansehen 55 (Festbetrag-Angebot)
+  sponsorSockel: 0.13, sponsorJeAnsehen: 63, // Faktor darauf: Sockel plus Ansehen geteilt durch 63
   marktwertBasis: 400000, // € Marktwert bei Stärke 60, 25 Jahre
   marktwertSteigung: 1.13,// Faktor je Stärkepunkt
   marktGroesse: 45,       // Spieler auf der Transferliste der Liga
@@ -123,7 +125,11 @@ const BALANCE = {
     gleichzeitig: 3, dauer: 6, sperre: 6}, // laufende Anfragen je Manager, wie viele Spieltage eine gilt und ab wann man wieder fragen darf
   statistik: {jahre: 5, zeilen: 30}, // so viele Saisons bleiben je Spieler gespeichert, Zeilen je Seite in der Spielersuche
   gebotChance: 0.35,      // Chance je Spieltag auf ein Gebot für einen eigenen Listenspieler (bei Preis = Marktwert)
-  tvGeld: 300000,         // € je Spieltag (v11b: von 200.000 erhöht, kleine Vereine hatten kaum Spielraum)
+  tvGeld: 300000,         // € je Spieltag im Mittel aller Plätze (v11b: von 200.000 erhöht, kleine Vereine hatten kaum Spielraum)
+  tvPlatz: 60000,         // Platz 1 bekommt so viel mehr, Platz 18 so viel weniger, dazwischen gleichmäßig
+  ansehen: {oben: 90, unten: 40, // Ansehen, das zu Platz 1 und Platz 18 passt
+    tempo: 0.15, sprung: 5,      // Anteil der Lücke, der sich je Saison schließt, höchstens so viele Punkte
+    meister: 2, min: 25, max: 100},
   kreditBasis: 2000000,   // Kreditrahmen der Bank: Basis plus Ansehen mal kreditJeAnsehen
   kreditJeAnsehen: 40000,
   kreditZins: 0.08,       // Zinsen einmalig auf die Summe, getilgt in Raten über 34 Spieltage

@@ -59,7 +59,9 @@ const statText = p => { const s = p.sn||[0,0,0]; return s[0] ? `${s[0]} Sp · ${
 const posText = p => `${POSITION[p.pos]}${(p.np||[]).length ? `, auch ${p.np.join(' und ')}` : ''}`;
 const auchText = p => (p.np||[]).length ? `auch ${p.np.join(', ')} · ` : '';
 const gruppenText = gs => gs.map(g=>GRUPPENNAME[g]).join(', ');
-const sterne = n => '★'.repeat(n)+'☆'.repeat(5-n);
+// Talentsterne zeigen die erreichbare Endstärke, passend zu „Talent erlaubt bis etwa …“. p.talent ist nur das Entwicklungstempo und bleibt verborgen.
+const endstaerke = p => Math.max(p.staerke, p.potenzial);
+const sterne = p => { const n = 1 + BALANCE.sterneAb.filter(x=>sk(endstaerke(p))>=x).length; return '★'.repeat(n)+'☆'.repeat(5-n); };
 const MORAL = {'-3':'sauer','-2':'unzufrieden','-1':'gedämpft','0':'normal','1':'gut','2':'sehr gut','3':'euphorisch'};
 const saisonText = s => `${s}/${String(s+1).slice(2)}`;
 const pname = p => p ? `${esc(p.vorname[0])}. ${esc(p.name)}` : '?';
@@ -104,7 +106,7 @@ function profilZeigen(pid, reihe){
   const v = vereinVon(S,p.verein), eigen = p.verein===S.eigen;
   $('profil').innerHTML = `<div class="pkarte" role="dialog" aria-modal="true" aria-label="Profil ${esc(p.vorname)} ${esc(p.name)}">
     <div class="pleiste"><button class="knopf" data-akt="profilZu">‹ Zurück</button>${profilListe.length>1?'<button class="knopf voll" data-akt="profilWeiter">Nächster Spieler ›</button>':''}</div>
-    <div class="pkopf tafel">${portraet(p, 'gross-p')}<div><h2 style="margin:0">${esc(p.vorname)} ${esc(p.name)}</h2><span class="leise">${wappen(v)} ${esc(v.name)}<br>${posText(p)}<br>${p.alter} Jahre · ${sterne(p.talent)}${p.verein!==S.eigen?` · Marktwert ${mio(marktwert(p))}`:''}</span></div><span class="zahl">${sk(p.staerke)}</span></div>
+    <div class="pkopf tafel">${portraet(p, 'gross-p')}<div><h2 style="margin:0">${esc(p.vorname)} ${esc(p.name)}</h2><span class="leise">${wappen(v)} ${esc(v.name)}<br>${posText(p)}<br>${p.alter} Jahre · ${sterne(p)}${p.verein!==S.eigen?` · Marktwert ${mio(marktwert(p))}`:''}</span></div><span class="zahl">${sk(p.staerke)}</span></div>
     ${profilDetail(p, false)}
     ${fremdTeil(p)}
     ${p.leihe&&p.leihe.von===S.eigen?'<p class="leise">Er ist verliehen und kommt nach dem Ende der Leihe zurück.</p>':eigen?'<p class="leise">Verkaufen und Verträge regelst du im Kader und im Training.</p>':''}</div>`;
@@ -327,7 +329,7 @@ function berichtSeite(){
   let karte = '';
   if(aktuell){
     const [id,a,neu] = aktuell, p = m[id], d = neu-a;
-    karte = `<div class="karte aufdeck ${d>0?'auf':d<0?'ab':''}"><p class="leise">${n} von ${liste.length}</p><p><span class="pos ${GRUPPE[p.pos]}" style="display:inline-block;width:40px">${p.pos}</span> <b>${esc(p.vorname)} ${esc(p.name)}</b>, ${p.alter} Jahre, Talent ${sterne(p.talent)}</p>
+    karte = `<div class="karte aufdeck ${d>0?'auf':d<0?'ab':''}"><p class="leise">${n} von ${liste.length}</p><p><span class="pos ${GRUPPE[p.pos]}" style="display:inline-block;width:40px">${p.pos}</span> <b>${esc(p.vorname)} ${esc(p.name)}</b>, ${p.alter} Jahre, Talent ${sterne(p)}</p>
       <p class="zahl ${d>0?'plus':d<0?'minus':''}">${sk1(a)} → ${sk1(neu)}</p><p><b>${d>0?`Aufwertung +${(skW(neu)-skW(a)).toLocaleString('de-DE',{maximumFractionDigits:1})}`:d<0?`Abwertung −${(skW(a)-skW(neu)).toLocaleString('de-DE',{maximumFractionDigits:1})}`:'Keine Veränderung'}</b></p></div>`;
   } else if(liste.length) karte = `<div class="karte aufdeck"><p>${liste.length} Spieler warten auf ihre Bewertung.</p></div>`;
   return `<h2>${esc(b.titel)}</h2>
@@ -337,7 +339,7 @@ function berichtSeite(){
   ${karte}
   ${liste.length && !fertig?`<button class="gross" data-akt="aufdecken">${n?'Nächster Spieler':'Ersten Spieler aufdecken'}</button><button class="knopf" data-akt="alleAufdecken" style="width:100%">Alle aufdecken</button>`:''}
   ${liste.length && (n>1||fertig)?`<div class="karte" style="padding:6px 10px;margin-top:12px"><table><thead><tr><th>Pos</th><th>Name</th><th class="r">Alter</th><th class="r">vorher</th><th class="r">jetzt</th></tr></thead><tbody>${liste.slice(0,n).reverse().map(zeileT).join('')}</tbody></table></div>`:''}
-  ${b.jugend?'':`<p class="leise">Junge Spieler mit Talent und Spielpraxis legen zu, ab etwa 30 Jahren geht es bergab. Ehrgeizige Spieler entwickeln sich schneller.</p>`}
+  ${b.jugend?'':`<p class="leise">Junge Spieler mit Talent und Spielpraxis legen zu, ab etwa 30 Jahren geht es bergab. Ehrgeizige Spieler entwickeln sich schneller. Die Sterne zeigen, wie stark ein Spieler werden kann.</p>`}
   ${fertig||!liste.length?`<button class="gross" data-nav="buero">Zurück ins Büro</button>`:''}`;
 }
 
@@ -614,7 +616,7 @@ function profilDetail(p, eigen){ const entw = entwText;
         <div><b>Position</b>${posText(p)}</div><div><b>Nationalität</b>${esc(NATIONEN[p.nat][0])}</div><div><b>Sprachen</b>${spricht(p).map(s=>SPRACHE[s]).join(', ')}</div>
         <div><b>Charakter</b>${esc(p.charakter)}: ${esc(CHARAKTER[p.charakter][2])}</div><div><b>Starker Fuß</b>${p.fuss}</div>
         <div><b>Stärke</b>${sk1(p.staerke)} genau, heute ${sk1(heute(p))}. Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}.</div>
-        <div><b>Talent</b>${sterne(p.talent)}, ${entw(p)}</div>
+        <div><b>Talent</b>${sterne(p)}, ${entw(p)}</div>
         <div><b>Fähigkeiten</b>${sfText(p)||'keine'}${Object.entries(p.sfp||{}).filter(([k,v])=>v>0).map(([k,v])=>` · ${SF[k][0]} im Training ${Math.round(v/(BALANCE.spezial.schwelle*(sfStufe(p,k)+1))*100)} %`).join('')}</div><div><b>Form, Moral, Frische</b>${vz(p.form)}, ${MORAL[p.moral]}, ${Math.round(p.frische)}</div>
         <div><b>Marktwert</b>${mio(marktwert(p))}${p.vk?`, auf der Transferliste für ${mio(p.vk)}`:''}</div>
         ${leihProfil(p)}
@@ -635,7 +637,7 @@ function kaderSeite(){
   <div class="karte liste">${kader.map(p=>{
     const auf = offen===p.id;
     return `<button class="zeile mitbild ${auf?'an':''}" data-profil="${p.id}" aria-expanded="${auf}">${bildPos(p)}
-      <span>${spielerName(p)}${v.elf.includes(p.id)?' <span class="leise">(Elf)</span>':''}${p.vk?' <span class="leise">(Liste)</span>':''}${leihKurz(p)}<br><span class="info">${auchText(p)}${p.alter} J · ${p.nat} · ${esc(p.charakter)} · ${sterne(p.talent)}${sfText(p)?` · ${sfText(p)}`:''}</span><br><span class="info">${statText(p)}${statusText(p)}</span></span>
+      <span>${spielerName(p)}${v.elf.includes(p.id)?' <span class="leise">(Elf)</span>':''}${p.vk?' <span class="leise">(Liste)</span>':''}${leihKurz(p)}<br><span class="info">${auchText(p)}${p.alter} J · ${p.nat} · ${esc(p.charakter)} · ${sterne(p)}${sfText(p)?` · ${sfText(p)}`:''}</span><br><span class="info">${statText(p)}${statusText(p)}</span></span>
       <span class="st">${sk(p.staerke)}<small>heute ${sk(heute(p))}</small></span><span>${auf?'▴':'▾'}</span></button>
       ${auf?profilDetail(p, true):''}`; }).join('')}</div>
   ${verliehenListe()}
@@ -720,7 +722,7 @@ function vorvertragKarte(){
     <p>Fällig ${fensterWieder(S)}: <b>${mio(gebunden(S))}</b>. Freies Geld: <b class="${freiesGeld(S)<0?'minus':''}">${mio(freiesGeld(S))}</b>.</p>${freiesGeld(S)<0?'<p class="minus">Das Konto deckt die Ablösen nicht. Ohne Einnahmen, Kredit oder Verkäufe platzen Transfers.</p>':''}</div>`;
 }
 function kaufTeil(v_, m, kader, offen_){ const v = v_;
-  const sortier = {staerke:(a,b)=>b.p.staerke-a.p.staerke, preis:(a,b)=>a.e.preis-b.e.preis, alter:(a,b)=>a.p.alter-b.p.alter, talent:(a,b)=>b.p.potenzial-a.p.potenzial || b.p.staerke-a.p.staerke};
+  const sortier = {staerke:(a,b)=>b.p.staerke-a.p.staerke, preis:(a,b)=>a.e.preis-b.e.preis, alter:(a,b)=>a.p.alter-b.p.alter, talent:(a,b)=>endstaerke(b.p)-endstaerke(a.p) || b.p.staerke-a.p.staerke};
   const maxP = marktMax==='konto' ? v.konto : +marktMax || Infinity, maxA = +marktAlter || 99;
   const liste = (S.markt||[]).map(e=>({e, p:m[e.id]})).filter(x=>x.p && !istMensch(S,x.p.verein) && (!marktFilter || x.p.pos===marktFilter || GRUPPE[x.p.pos]===marktFilter || (POSITION[marktFilter] && marktFilter!=='ST' && (x.p.np||[]).includes(marktFilter))) && x.e.preis<=maxP && x.p.alter<=maxA).sort(sortier[marktSort]||sortier.staerke);
   const vergleich = p => { const ps = kader.filter(q=>q.pos===p.pos || (q.np||[]).includes(p.pos)); const rang = ps.filter(q=>q.staerke*eignung(q,p.pos)>p.staerke).length+1; return `wäre bei uns Nr. ${rang} von ${ps.length+1} auf ${p.pos}`; };
@@ -752,7 +754,7 @@ function kaufTeil(v_, m, kader, offen_){ const v = v_;
         <p class="leise">Geduld des Beraters: ${'●'.repeat(Math.max(0,v.bGeduld))}. Handgeld zählt einmalig, das Gehalt jedes Jahr.</p>`; }
     else ctrl = `<p class="leise">Die Verhandlung ist beendet.</p>`;
     return `<div class="detail">${naechsterKnopf}
-      <div><b>Profil</b>${posText(p)}. ${esc(NATIONEN[p.nat][0])}, ${esc(p.charakter)}, Fuß ${p.fuss}, Talent ${sterne(p.talent)}, Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}${sfText(p)?`, ${sfText(p)}`:''}</div>
+      <div><b>Profil</b>${posText(p)}. ${esc(NATIONEN[p.nat][0])}, ${esc(p.charakter)}, Fuß ${p.fuss}, Talent ${sterne(p)}, Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}${sfText(p)?`, ${sfText(p)}`:''}</div>
       <div><b>Saison</b>${statText(p)}${statusText(p)}</div>
       <div><b>Einordnung</b>${vergleich(p)}</div>
       <div><b>Spieler</b>bisher ${euro(p.gehalt)} im Jahr, Vertrag bis ${p.vertragBis}. Wechselwille ${prozent(interesse(S,p))}.</div>
@@ -765,7 +767,7 @@ function kaufTeil(v_, m, kader, offen_){ const v = v_;
   <p class="leise">${liste.length} Spieler. Antippen für Details und Verhandlung. Erst einigst du dich mit dem Verein auf die Ablöse, dann mit dem Berater auf Gehalt, Laufzeit und Handgeld. Beide verlieren die Geduld, wenn du zu lange feilschst.</p>
   <div class="karte liste">${liste.map(({e,p})=>{ const auf = offen===p.id;
     return `<button class="zeile ${auf?'an':''}" data-markt="${p.id}" aria-expanded="${auf}">${posTafel(p.pos)}
-      <span>${spielerName(p)}${e.vh&&e.vh.phase!=='aus'?' <span class="leise">(in Verhandlung)</span>':e.vh?' <span class="leise">(gescheitert)</span>':''}<br><span class="info">${auchText(p)}${p.alter} J · ${esc(kurzname(vereinVon(S,p.verein), S.vereine))} · ${sterne(p.talent)} · ${mio(e.preis)}</span></span>
+      <span>${spielerName(p)}${e.vh&&e.vh.phase!=='aus'?' <span class="leise">(in Verhandlung)</span>':e.vh?' <span class="leise">(gescheitert)</span>':''}<br><span class="info">${auchText(p)}${p.alter} J · ${esc(kurzname(vereinVon(S,p.verein), S.vereine))} · ${sterne(p)} · ${mio(e.preis)}</span></span>
       <span class="st">${sk(p.staerke)}<small>MW ${mio(marktwert(p))}</small></span><span>${auf?'▴':'▾'}</span></button>${auf?detail(e,p):''}`; }).join('') || '<p class="leise" style="padding:10px">Niemand passt zu diesen Filtern.</p>'}</div>
   <p class="leise">Die Liste ändert sich nach jedem Spieltag.</p>`;
 }
@@ -883,6 +885,7 @@ function geldSeite(){
   <div class="karte"><p class="leise">Einnahmen diese Saison</p><p class="zahl plus">${mio(ein)}</p></div>
   <div class="karte"><p class="leise">Ausgaben diese Saison</p><p class="zahl minus">${mio(aus)}</p></div></div>
   ${vorvertragKarte()}
+  ${ansehenKarte(v)}
   <div class="karte"><h3 style="margin-top:0">Hauptsponsor</h3>${sponsorTeil}</div>
   <div class="karte">${heim ? stadionbild(v, Math.min(1, heim.z/platzBeim(heim, v)), monatVon(heim.t)) : ''}<h3 style="margin-top:0">Eintrittspreis</h3><select id="preisWahl" aria-label="Eintrittspreis">${[...new Set([10,12,14,16,18,20,22,25,28,32,36,40,fairerPreis(v),preis])].sort((a,c)=>a-c).map(x=>`<option value="${x}" ${x===preis?'selected':''}>${x} € je Zuschauer</option>`).join('')}</select>
     <p class="leise">${heim?`Letztes Heimspiel: ${heim.z.toLocaleString('de-DE')} von ${platzBeim(heim, v).toLocaleString('de-DE')} Plätzen. `:''}Höhere Preise bringen mehr je Ticket, kosten aber Zuschauer. Fair fänden die Fans etwa ${fairerPreis(v)} €, alles darüber drückt bei jedem Heimspiel die Stimmung.</p><button class="knopf" data-nav="stadion">Stadion ausbauen</button></div>
@@ -891,6 +894,14 @@ function geldSeite(){
   <div>${tage.length?tage.map(t=>{ const s = nachT[t].reduce((a,x)=>a+x.betrag,0);
     return `<div class="karte"><div class="reihe" style="justify-content:space-between"><b>${t>SPIELTAGE ? 'Nach dem letzten Spieltag' : `${t}. Spieltag`}</b><b class="${s<0?'minus':'plus'}">${euro(s)}</b></div><table>${nachT[t].map(x=>`<tr><td>${esc(x.text)}</td><td class="r ${x.betrag<0?'minus':'plus'}">${euro(x.betrag)}</td></tr>`).join('')}</table></div>`; }).join('')
   :'<p class="leise">Buchungen erscheinen nach dem ersten Spieltag.</p>'}</div>`;
+}
+
+function ansehenKarte(v){
+  const n = S.vereine.length, platz = platzVon(tabelle(S), v.id), los = S.spieltag>1;
+  return `<div class="karte"><h3 style="margin-top:0">Fernsehgeld und Ansehen</h3>
+    <p>${los?`Platz ${platz} bringt <b>${euro(tvGeldFuer(S, platz))}</b> Fernsehgeld je Spieltag. `:''}Der Erste bekommt ${euro(tvGeldFuer(S, 1))}, der Letzte ${euro(tvGeldFuer(S, n))}.</p>
+    <p>Ansehen: <b>${v.ansehen}</b> von ${BALANCE.ansehen.max}</p>
+    <p class="leise">Nach jeder Saison steigt oder fällt das Ansehen mit dem Tabellenplatz. Es bestimmt, was Sponsoren bieten, wie viele Zuschauer kommen und ob gute Spieler zu dir wollen.</p></div>`;
 }
 
 function optionenSeite(){
