@@ -40,7 +40,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-buero.js` | Startseite „Büro“: Aufgaben, nächstes Spiel, Meldungen, Überblick |
 | `js/ui-fans.js` | Seite „Fans“ mit Fanpost und Fanshop |
 | `js/ui-pokal.js` | Seite „Pokal“, Kalendereinträge, Reihenfolge der Elfmeterschützen |
-| `js/stadion3d.js` | Räumliche, drehbare Ansicht von Stadion und Gelände als stehendes SVG, mit Vorschau geplanter Bauten |
+| `js/stadion3d.js` | Räumliche, drehbare Ansicht von Stadion und Gelände als SVG, mit Vorschau geplanter Bauten |
 | `js/ui-stadion.js` | Seite „Stadion“ mit Überblick, Ausbau, Gelände und Team |
 | `js/ui-woche.js` | Ablauf der Trainingswoche Tag für Tag |
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
@@ -179,7 +179,8 @@ Alle Baudaten hängen am Verein (`v.stadion`) und werden bei Bedarf angelegt, oh
 Zuschauer eines Heimspiels liefert `stadionBesuch` aus der Auslastung. Neue Plätze füllen sich bis zum Einzugsgebiet (`einzugsgebiet`) gut, darüber kaum. Bei Umbauten steht die Platzzahl des Tages in `sp.pl`, deshalb Auslastungen immer mit `platzBeim` rechnen. Werte in `BALANCE.stadion`.
 
 Gelände, Rasen und Veranstaltungen liegen ebenfalls in `v.stadion` (`haus`, `land`, `rasen`, `maehen`, `heizung`, `event`) und werden in `gelaendeErgaenzen` angelegt. Greenkeeper, Bauleiter, Ordnungsdienst und Vertrieb stehen wie das übrige Personal in `S.stab` und gehören dem Manager. Wirkungen auf andere Teile laufen über `hausWirkung(v, gebäude)` und `stelle(S, v, posten)`. Der Rasen verändert das Kurzpassspiel beider Mannschaften und das Verletzungsrisiko, nur auf Plätzen mit `v.stadion`. Werte in `BALANCE.gelaende`.
-Die Ansicht (`stadion3d`) rechnet jede Fläche einmal in ein SVG um, ohne Animation und ohne WebGL, damit das ältere Tablet nicht laufend zeichnet. Gedreht wird in acht Schritten (`BLICK.drehung`).
+Einrichtungen (`EINRICHTUNG`) haben je nach Art ein bis vier Stufen in `st.stufe`, dazu bei Dach, Flutlicht, Fassade und Vorplatz eine Bauart (`FORM`) in `st.form`. Ein Angebot mit `umbau:true` wechselt nur die Bauart. Gebäude tragen ihren Baustil in `h.s`, er ist reine Optik. Preise und Wirkungen der Bauarten stehen in `BALANCE.stadion.form`.
+Die Ansicht (`stadion3d`) rechnet jede Fläche in ein SVG um, ohne WebGL. Alles Geplante und alles im Bau erscheint gelb. Neu gezeichnet wird nur beim Tippen und während des Drehens (`blickDrehen`, Wischen), danach steht das Bild. `BLICK.drehung` zählt in Achteln, Zwischenwerte sind erlaubt.
 
 ## Saisonplanung
 

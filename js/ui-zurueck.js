@@ -3,7 +3,7 @@
 // Hat eine Seite eigene Unterseiten, bekommt sie hier einen Eintrag: [lesen, wieder einstellen].
 const ORT_TEIL = {
   statistik:[()=>[statTab,statVerein,statBest], w=>{ [statTab,statVerein,statBest] = w; }],
-  stadion:[()=>[stadionTab], w=>{ [stadionTab] = w; bauWahl = platzWahl = null; abrissFrage = false; }],
+  stadion:[()=>[stadionTab], w=>{ [stadionTab] = w; bauWahl = platzWahl = bauForm = null; abrissFrage = bauUmbau = false; }],
   fans:[()=>[fanTab], w=>{ [fanTab] = w; }],
   leihen:[()=>[leihTab], w=>{ [leihTab] = w; }],
   geld:[()=>[bilanzSicht], w=>{ [bilanzSicht] = w; }],
