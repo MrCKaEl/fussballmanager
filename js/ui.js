@@ -141,7 +141,7 @@ function themaSetzen(x){ thema = x; try{ localStorage.setItem('fm_thema', x); }c
   const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = x==='dunkel' ? '#0a2a1a' : '#0c3d24'; }
 themaSetzen(thema);
 const istDunkel = () => thema==='dunkel' || (thema==='auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-function zeige(a){ szeneWeg(); wochenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = null; spieleTag = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; render(); window.scrollTo(0,0); }
+function zeige(a){ szeneWeg(); wochenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = null; spieleTag = bilanzTag = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; render(); window.scrollTo(0,0); }
 function renderHalten(){ const y = window.scrollY; render(); window.scrollTo(0,y); }
 
 function render(){ seiteBauen(); raumBinden(); }
@@ -846,9 +846,6 @@ function planSeite(){
 function geldSeite(){
   const v = vereinVon(S,S.eigen), b = S.buchungen;
   const ein = b.filter(x=>x.betrag>0).reduce((a,x)=>a+x.betrag,0), aus = b.filter(x=>x.betrag<0).reduce((a,x)=>a+x.betrag,0);
-  const nachT = {}; b.forEach(x=> (nachT[x.t] = nachT[x.t]||[]).push(x));
-  const tage = Object.keys(nachT).map(Number).sort((a,c)=>c-a);
-  const posten = {}; b.forEach(x=>{ const k = x.k || (/^Zuschauer/.test(x.text) ? 'Zuschauer' : /^Fernseh/.test(x.text) ? 'Fernsehen' : /^Gehält/.test(x.text) ? 'Gehälter' : /^Betrieb/.test(x.text) ? 'Betrieb' : 'Sonstiges'); posten[k] = (posten[k]||0) + x.betrag; });
   const heim = S.spiele.filter(s=>s.h===S.eigen && s.z && s.th!==null && !(S.live && s.t===S.spieltag)).slice(-1)[0];
   const rahmen = kreditRahmen(S), offenK = kreditOffen(S), frei = rahmen - offenK, rate = (S.kredite||[]).filter(k=>!k.bau).reduce((a,k)=>a+Math.min(k.rate,k.rest),0);
   const kreditTeil = `<div class="karte"><h3 style="margin-top:0">Kredit</h3><p>${offenK?`Offen: <b>${mio(offenK)}</b>, Rate <b>${euro(rate)}</b> je Spieltag. `:''}Kreditrahmen ${mio(rahmen)}, frei ${mio(frei)}. Zinsen ${Math.round(BALANCE.kreditZins*100)} %, getilgt über ${SPIELTAGE} Spieltage.</p>
@@ -857,17 +854,14 @@ function geldSeite(){
   return `<div class="raster wert"><div class="karte breit"><p class="leise">Kontostand</p><p class="zahl ${v.konto<0?'minus':''}">${mio(v.konto)}</p></div>
   <div class="karte"><p class="leise">Einnahmen diese Saison</p><p class="zahl plus">${mio(ein)}</p></div>
   <div class="karte"><p class="leise">Ausgaben diese Saison</p><p class="zahl minus">${mio(aus)}</p></div></div>
+  ${bilanzTeil()}
   ${vorvertragKarte()}
   ${ansehenKarte(v)}
   ${planVergleich()}
   ${sponsorKarte()}
   <div class="karte">${heim ? stadionbild(v, Math.min(1, heim.z/platzBeim(heim, v)), monatVon(heim.t)) : ''}<h3 style="margin-top:0">Eintrittspreise</h3>${preisTeil(v)}
     ${heim?`<p class="leise">Letztes Heimspiel: ${heim.z.toLocaleString('de-DE')} von ${platzBeim(heim, v).toLocaleString('de-DE')} Plätzen.</p>`:''}<button class="knopf" data-nav="stadion">Stadion ausbauen</button></div>
-  ${kreditTeil}
-  ${Object.keys(posten).length?`<div class="karte"><h3 style="margin-top:0">Bilanz der Saison nach Posten</h3><table class="posten">${Object.entries(posten).sort((a,c)=>c[1]-a[1]).map(([k,x])=>`<tr><td>${esc(k)}</td><td><div class="balken ${x<0?'N':''}"><i style="width:${Math.round(Math.abs(x)/Math.max(...Object.values(posten).map(Math.abs))*100)}%"></i></div></td><td class="r ${x<0?'minus':'plus'}">${euro(x)}</td></tr>`).join('')}</table></div>`:''}
-  <div>${tage.length?tage.map(t=>{ const s = nachT[t].reduce((a,x)=>a+x.betrag,0);
-    return `<div class="karte"><div class="reihe" style="justify-content:space-between"><b>${t>SPIELTAGE ? 'Nach dem letzten Spieltag' : t ? `${t}. Spieltag` : 'Vorbereitung'}</b><b class="${s<0?'minus':'plus'}">${euro(s)}</b></div><table>${nachT[t].map(x=>`<tr><td>${esc(x.text)}</td><td class="r ${x.betrag<0?'minus':'plus'}">${euro(x.betrag)}</td></tr>`).join('')}</table></div>`; }).join('')
-  :'<p class="leise">Buchungen erscheinen nach dem ersten Spieltag.</p>'}</div>`;
+  ${kreditTeil}`;
 }
 
 function ansehenKarte(v){
@@ -905,7 +899,7 @@ document.addEventListener('click', async e=>{
   if(probeSperre(d)) return;
   if(d.nav){ zeige(d.nav); return; }
   if(saisonKlick(d)) return;
-  if(raumKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || medizinKlick(d)) return;
+  if(raumKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || medizinKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
   if(d.mraus!==undefined){ neuListe.splice(+d.mraus,1); renderHalten(); return; }

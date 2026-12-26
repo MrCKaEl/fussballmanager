@@ -377,3 +377,25 @@ p.gelb{color:var(--gelb);font-weight:600}
 @media(max-width:600px){.schritte i{display:none}.schritte button{min-height:44px}.testzeile{grid-template-columns:minmax(0,1fr) 82px}.testzeile select{grid-row:2;grid-column:1/-1}}
 @media(min-width:1000px){.planfuss{bottom:0}}
 body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung über der Knopfleiste */
+/* Bilanz der Spieltage (js/ui-bilanz.js): Säulen aus einfachen Kästen, jede Spalte ist in voller Höhe antippbar */
+.bild{position:relative;height:250px;padding-left:36px;margin-top:22px}
+.bachse{position:absolute;left:0;right:0;top:0;bottom:34px}
+.bachse span{position:absolute;left:36px;right:0;border-top:1px solid var(--linie)}.bachse .nullinie{border-color:var(--leise)}
+.bachse small{position:absolute;right:100%;top:-9px;margin-right:6px;font-size:12px;line-height:18px;color:var(--leise);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bsaeulen{position:relative;display:flex;height:100%}
+.bs{position:relative;flex:1 1 0;height:100%;padding:0;border-radius:6px 6px 0 0}
+.bs.an{background:var(--hell)}
+.bf{position:absolute;left:0;right:0;top:0;bottom:34px}
+.bf i{position:absolute;left:50%;width:calc(100% - 2px);max-width:24px;transform:translateX(-50%);background:var(--gruen);border-radius:4px 4px 0 0}
+.bf i.N{background:var(--rot);border-radius:0 0 4px 4px}.bs.offen i{opacity:.45}
+.bf b,.blegende b{font:700 15px/16px "Barlow Condensed",sans-serif;color:var(--ink)}.bf b{position:absolute;left:0;right:0;text-align:center}
+.bs small{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-size:12px;line-height:16px;color:var(--leise)}.bs.an small{color:var(--ink);font-weight:600}
+.bs em{position:absolute;bottom:5px;left:50%;margin-left:-3px}.bs em.heim,.blegende em{width:6px;height:6px;border-radius:50%;background:var(--leise)}
+.blegende{display:flex;flex-wrap:wrap;gap:2px 16px}.blegende em{display:inline-block;vertical-align:2px}
+.bschnitt{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}.bschnitt b{display:block;font:700 24px/1.1 "Barlow Condensed",sans-serif}
+.ausschlag,.grund{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left}
+.ausschlag{min-height:56px;padding:8px 6px;border-top:1px solid var(--linie)}.ausschlag.an{background:var(--hell)}.ausschlag>b,.grund>b{white-space:nowrap}
+.grund{background:var(--warnbg);border:1px solid var(--warnrand);border-radius:8px;padding:8px 10px;margin:8px 0}
+.pzwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px;margin:14px 0}
+.pbalken>div{display:grid;grid-template-columns:minmax(0,1fr) auto;margin-top:9px;font-size:15px}.pbalken .balken{grid-column:1/-1}
+.bsicht .knopf{flex:1 1 auto}
