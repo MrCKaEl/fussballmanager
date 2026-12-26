@@ -91,7 +91,8 @@ const BALANCE = {
   gehaltExponent: 3,
   ticketpreis: 18,        // € je Zuschauer (Standard, selbst einstellbar)
   preisElastizitaet: 0.7, // wie stark ein höherer Ticketpreis Zuschauer kostet
-  sponsorBasis: 80000,    // € je Spieltag bei mittlerem Ansehen (Festbetrag-Angebot)
+  sponsorBasis: 80000,    // € je Spieltag bei Ansehen 55 (Festbetrag-Angebot)
+  sponsorSockel: 0.13, sponsorJeAnsehen: 63, // Faktor darauf: Sockel plus Ansehen geteilt durch 63
   marktwertBasis: 400000, // € Marktwert bei Stärke 60, 25 Jahre
   marktwertSteigung: 1.13,// Faktor je Stärkepunkt
   marktGroesse: 45,       // Spieler auf der Transferliste der Liga
@@ -114,7 +115,11 @@ const BALANCE = {
     gleichzeitig: 3, dauer: 6, sperre: 6}, // laufende Anfragen je Manager, wie viele Spieltage eine gilt und ab wann man wieder fragen darf
   statistik: {jahre: 5, zeilen: 30}, // so viele Saisons bleiben je Spieler gespeichert, Zeilen je Seite in der Spielersuche
   gebotChance: 0.35,      // Chance je Spieltag auf ein Gebot für einen eigenen Listenspieler (bei Preis = Marktwert)
-  tvGeld: 300000,         // € je Spieltag (v11b: von 200.000 erhöht, kleine Vereine hatten kaum Spielraum)
+  tvGeld: 300000,         // € je Spieltag im Mittel aller Plätze (v11b: von 200.000 erhöht, kleine Vereine hatten kaum Spielraum)
+  tvPlatz: 60000,         // Platz 1 bekommt so viel mehr, Platz 18 so viel weniger, dazwischen gleichmäßig
+  ansehen: {oben: 90, unten: 40, // Ansehen, das zu Platz 1 und Platz 18 passt
+    tempo: 0.15, sprung: 5,      // Anteil der Lücke, der sich je Saison schließt, höchstens so viele Punkte
+    meister: 2, min: 25, max: 100},
   kreditBasis: 2000000,   // Kreditrahmen der Bank: Basis plus Ansehen mal kreditJeAnsehen
   kreditJeAnsehen: 40000,
   kreditZins: 0.08,       // Zinsen einmalig auf die Summe, getilgt in Raten über 34 Spieltage

@@ -885,6 +885,7 @@ function geldSeite(){
   <div class="karte"><p class="leise">Einnahmen diese Saison</p><p class="zahl plus">${mio(ein)}</p></div>
   <div class="karte"><p class="leise">Ausgaben diese Saison</p><p class="zahl minus">${mio(aus)}</p></div></div>
   ${vorvertragKarte()}
+  ${ansehenKarte(v)}
   <div class="karte"><h3 style="margin-top:0">Hauptsponsor</h3>${sponsorTeil}</div>
   <div class="karte">${heim ? stadionbild(v, Math.min(1, heim.z/platzBeim(heim, v)), monatVon(heim.t)) : ''}<h3 style="margin-top:0">Eintrittspreis</h3><select id="preisWahl" aria-label="Eintrittspreis">${[...new Set([10,12,14,16,18,20,22,25,28,32,36,40,fairerPreis(v),preis])].sort((a,c)=>a-c).map(x=>`<option value="${x}" ${x===preis?'selected':''}>${x} € je Zuschauer</option>`).join('')}</select>
     <p class="leise">${heim?`Letztes Heimspiel: ${heim.z.toLocaleString('de-DE')} von ${platzBeim(heim, v).toLocaleString('de-DE')} Plätzen. `:''}Höhere Preise bringen mehr je Ticket, kosten aber Zuschauer. Fair fänden die Fans etwa ${fairerPreis(v)} €, alles darüber drückt bei jedem Heimspiel die Stimmung.</p><button class="knopf" data-nav="stadion">Stadion ausbauen</button></div>
@@ -893,6 +894,14 @@ function geldSeite(){
   <div>${tage.length?tage.map(t=>{ const s = nachT[t].reduce((a,x)=>a+x.betrag,0);
     return `<div class="karte"><div class="reihe" style="justify-content:space-between"><b>${t>SPIELTAGE ? 'Nach dem letzten Spieltag' : `${t}. Spieltag`}</b><b class="${s<0?'minus':'plus'}">${euro(s)}</b></div><table>${nachT[t].map(x=>`<tr><td>${esc(x.text)}</td><td class="r ${x.betrag<0?'minus':'plus'}">${euro(x.betrag)}</td></tr>`).join('')}</table></div>`; }).join('')
   :'<p class="leise">Buchungen erscheinen nach dem ersten Spieltag.</p>'}</div>`;
+}
+
+function ansehenKarte(v){
+  const n = S.vereine.length, platz = platzVon(tabelle(S), v.id), los = S.spieltag>1;
+  return `<div class="karte"><h3 style="margin-top:0">Fernsehgeld und Ansehen</h3>
+    <p>${los?`Platz ${platz} bringt <b>${euro(tvGeldFuer(S, platz))}</b> Fernsehgeld je Spieltag. `:''}Der Erste bekommt ${euro(tvGeldFuer(S, 1))}, der Letzte ${euro(tvGeldFuer(S, n))}.</p>
+    <p>Ansehen: <b>${v.ansehen}</b> von ${BALANCE.ansehen.max}</p>
+    <p class="leise">Nach jeder Saison steigt oder fällt das Ansehen mit dem Tabellenplatz. Es bestimmt, was Sponsoren bieten, wie viele Zuschauer kommen und ob gute Spieler zu dir wollen.</p></div>`;
 }
 
 function optionenSeite(){
