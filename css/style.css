@@ -356,3 +356,19 @@ p.gelb{color:var(--gelb);font-weight:600}
 .pkarte .fremd{margin:12px 0 0;border-radius:12px;padding:14px}
 .detail .gegenueber{font-size:14px}.detail .gegenueber td,.detail .gegenueber th{padding:6px 4px}
 [data-sspieler]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Saisonplanung */
+.schritte{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.schritte button{min-height:50px;padding:5px 2px;border-radius:8px;background:#ffffff1c;color:#fff;font-size:12px;line-height:1.2}
+.schritte b{display:block;font-size:17px}.schritte i{font-style:normal;display:block;overflow:hidden;text-overflow:ellipsis}
+.schritte .vorbei{opacity:.7}.schritte .an{background:#fff;color:#0c3d24}
+.planfuss{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px;margin:0 -16px;padding:10px 16px;background:var(--bg);border-top:1px solid var(--linie)}
+.planfuss .knopf{min-height:52px}.planfuss .voll{flex:1}
+.preiszeile{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,auto);gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--linie)}
+.preiszeile .leise{display:block}.preiszeile p{grid-column:1/-1;margin:0;font-size:15px}.preisfest{text-align:right;font-size:20px;padding-right:12px}
+.testzeile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) 82px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--linie)}.testzeile span{text-align:right}
+.angebot{padding:12px;background:var(--bg);border-bottom:1px solid var(--linie)}
+.probe{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:-12px -16px 12px;padding:8px 16px;background:var(--warnbg);border-bottom:1px solid var(--warnrand)}
+.probe+.tafel,.probe+.haupt{margin-top:0}
+@media(max-width:600px){.schritte i{display:none}.schritte button{min-height:44px}.testzeile{grid-template-columns:minmax(0,1fr) 82px}.testzeile select{grid-row:2;grid-column:1/-1}}
+@media(min-width:1000px){.planfuss{bottom:0}}
+body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung über der Knopfleiste */

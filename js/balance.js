@@ -106,6 +106,35 @@ const BALANCE = {
   preisElastizitaet: 0.7, // wie stark ein höherer Ticketpreis Zuschauer kostet
   sponsorBasis: 80000,    // € je Spieltag bei Ansehen 55 (Festbetrag-Angebot)
   sponsorSockel: 0.13, sponsorJeAnsehen: 63, // Faktor darauf: Sockel plus Ansehen geteilt durch 63
+  preise: {               // Eintritt je Gegnerart (js/saison.js)
+    anzahl: 4,            // so viele Vereine nach Ansehen gelten als Spitzenteams und als Abstiegskandidaten
+    andrang: {derby:1, top:1.08, normal:1, keller:0.95},         // Zugkraft des Gegners (für Derbys kommt derbyAndrang dazu)
+    elastizitaet: {derby:0.35, top:0.45, normal:0.7, keller:1.1}, // wie stark ein höherer Preis Zuschauer kostet
+    duldung: {derby:1.2, top:1.3, normal:1, keller:0.9},          // fairer Preis im Verhältnis zum üblichen
+    laut: 0.15, lautMax: 0.05},                                   // leerere oder vollere Ränge durch den Preis verändern den Heimvorteil
+  saison: {               // Saisonplanung (js/saison.js)
+    sommerRost: 3,        // Einsatzpunkte (Eingespieltheit), die über den Sommer verloren gehen
+    sponsor: {chance:{10:0.65, 20:0.35}, muede:0.2, jeJahr:0.04, zielVor:2, bonus:24}, // Chance auf so viel Prozent mehr, Abzug je Versuch, Aufschlag je weiterem Vertragsjahr, Zielplatz besser als der Kaderrang, Prämie in Spieltagsbeträgen
+    arena: {anteil:0.3, jahre:3, ja:{kurve:-12, stamm:-5}, nein:2}, // Stadionname: Anteil am Sponsorenwert, Laufzeit, Stimmung
+    shopVorsicht: 0.7,    // Haushaltsplan rechnet mit so viel des möglichen Gewinns im Fanshop
+    lager: {              // last: fehlende Frische zum Saisonstart
+      heim:     {kosten:0,      last:3},
+      kondition:{kosten:140000, last:14, verletzung:0.3},
+      team:     {kosten:220000, last:5, stamm:3, moral:0.55},
+      technik:  {kosten:280000, last:8, tp:7},
+      reise:    {kosten:150000, last:16, wirkung:{kurve:-7, stamm:-3, familie:2}, mitglieder:0.05}},
+    kondSpiele: 10, kondWirkung: 0.15, // Konditionslager: 15 % weniger Frischeverlust an den ersten zehn Spieltagen
+    reiseSockel: 100000, reiseJeAnsehen: 11000, // Erlös der Marketingreise
+    testExponent: 3, testTore: 1.35,   // Testspiele: wie stark Unterschiede durchschlagen, Tore bei gleicher Stärke
+    test: {               // niveau: Stärke des Gegners von bis, stamm: Einsatzpunkte je Spieler der Elf
+      frei:  {kosten:0,     last:-3},
+      dorf:  {kosten:5000,  last:2, niveau:[36,44], stamm:0.5, moral:0.2,  verletzung:0.05, wirkung:{stamm:2, familie:3}},
+      zweite:{kosten:15000, last:4, niveau:[54,60], stamm:1.5, moral:0.12, verletzung:0.08},
+      europa:{kosten:0,     last:5, niveau:[76,82], stamm:1.5, moral:0.3,  verletzung:0.14, andrang:0.75, anteil:0.35, nochmal:0.6}},
+    alleLast: 0.7, bankMoral: 0.2, jungTp: 0.5, // „Alle zeigen lassen“: weniger Last, Moral der Bank und Trainingspunkte für Spieler bis 21 je Test
+    fans: {fest:{kosten:40000, last:2, wirkung:{stamm:3, familie:8}}, kurve:{kosten:12000, last:1, wirkung:{kurve:7, familie:-1}}, reise:{kosten:30000, last:0, wirkung:{kurve:4, stamm:4}},
+      trikot:{kosten:18000, last:0, wirkung:{stamm:2, familie:3}}, benefiz:{kosten:0, last:3, wirkung:{kurve:2, stamm:3, familie:3}}},
+    schnellAb: 1500000},  // Schnelldurchlauf: Trainingslager und Familienfest nur ab diesem Kontostand
   marktwertBasis: 400000, // € Marktwert bei Stärke 60, 25 Jahre
   marktwertSteigung: 1.13,// Faktor je Stärkepunkt
   marktGroesse: 45,       // Spieler auf der Transferliste der Liga
