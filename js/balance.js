@@ -10,6 +10,7 @@ const BALANCE = {
   moralWert: 0.5,         // je Moralstufe; Form und Moral zusammen höchstens etwa ±1 auf der Anzeigeskala
   beidfuessig: 0.5,       // Bonus für beidfüßige Spieler
   skalaNull: 40, skalaSchritt: 3.6, // Anzeige: (intern − 40) / 3,6 ergibt die Skala 1 bis 15
+  sterneAb: [6, 8, 10, 12], // Talentsterne: ab dieser erreichbaren Endstärke (Anzeige 1 bis 15) gibt es 2, 3, 4 und 5 Sterne
   spezial: {stufe: 0.02,  // +2 % auf den Beitrag des Spielers je Stufe einer passenden Fähigkeit
     taktik: 0.008,        // je Fähigkeitsstufe im Team: Tempo stärkt Konter, Passspiel Kurzpass, Kopfball Flügelspiel, Zweikampf Pressing
     freistoss: 0.03,      // +3 % Torerwartung je Stufe des besten Freistoßschützen

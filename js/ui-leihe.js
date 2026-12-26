@@ -41,7 +41,7 @@ function holenTeil(){
   const m = spielerMap(S), liste = S.leihmarkt.map(e=>({e, p:m[e.id]})).filter(x=>x.p && !istMensch(S,x.p.verein) && leihbar(S,x.p)).sort((a,b)=>b.p.staerke-a.p.staerke);
   return `<p class="leise">Diese Spieler geben andere Vereine auf Zeit ab, meist, weil sie dort nicht zum Zug kommen. Du zahlst eine Leihgebühr und einen Teil des Gehalts. Höchstens ${BALANCE.leihe.maxHolen} Leihspieler gleichzeitig.</p>
   <div class="karte liste">${liste.map(({e,p})=>{ const auf = leihOffen===p.id, w = leihWille(S,p);
-    return `<button class="zeile ${auf?'an':''}" data-lholen="${p.id}" data-sid="${p.id}" aria-expanded="${auf}">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${auchText(p)}${p.alter} J · ${esc(kurzname(vereinVon(S,p.verein), S.vereine))} · ${sterne(p.talent)}<br>${w.ok?{Stamm:'wäre bei dir Stammspieler', Rotation:'wäre bei dir Rotationsspieler', 'Ergänzung':'wäre bei dir Ergänzung'}[w.rolle]:'<span class="minus">will nicht kommen</span>'}</span></span>
+    return `<button class="zeile ${auf?'an':''}" data-lholen="${p.id}" data-sid="${p.id}" aria-expanded="${auf}">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${auchText(p)}${p.alter} J · ${esc(kurzname(vereinVon(S,p.verein), S.vereine))} · ${sterne(p)}<br>${w.ok?{Stamm:'wäre bei dir Stammspieler', Rotation:'wäre bei dir Rotationsspieler', 'Ergänzung':'wäre bei dir Ergänzung'}[w.rolle]:'<span class="minus">will nicht kommen</span>'}</span></span>
       <span class="st">${sk(p.staerke)}<small>Gebühr ${tsdT(leihGebuehr(p, leihEnde(S,leihEndeWahl), e.f))}</small></span><span>${auf?'▴':'▾'}</span></button>${auf?holenDetail(e,p,w):''}`; }).join('') || '<p class="leise" style="padding:10px">Gerade gibt niemand Spieler ab.</p>'}</div>
   <p class="leise">Die Liste ändert sich nach jedem Spieltag.</p>`;
 }
@@ -66,7 +66,7 @@ function gebenTeil(kader){
   const v = vereinVon(S,S.eigen), ps = kader.filter(p=>!p.leihe).sort((a,b)=>(v.elf.includes(a.id)?1:0)-(v.elf.includes(b.id)?1:0) || ORD[a.pos]-ORD[b.pos] || b.staerke-a.staerke);
   return `<p class="leise">Junge Spieler ohne Einsätze entwickeln sich woanders besser: Wer bis ${BALANCE.leihe.entwicklungAlter} Jahre alt ist und in der Halbserie mindestens ${BALANCE.leihe.entwicklungSpiele} Mal spielt, bekommt bei der nächsten Aufwertung einen Zusatzschub. Außerdem sparst du Gehalt. Oben stehen die Spieler außerhalb deiner Elf.</p>
   <div class="karte liste">${ps.map(p=>{ const auf = leihOffen===p.id;
-    return `<button class="zeile ${auf?'an':''}" data-lgeben="${p.id}" data-sid="${p.id}" aria-expanded="${auf}">${posTafel(p.pos)}<span>${spielerName(p)}${v.elf.includes(p.id)?' <span class="leise">(Elf)</span>':''}<br><span class="info">${p.alter} J · ${sterne(p.talent)} · ${p.einsaetzeHalb} ${p.einsaetzeHalb===1?'Einsatz':'Einsätze'} in der Halbserie${statusText(p)}</span></span>
+    return `<button class="zeile ${auf?'an':''}" data-lgeben="${p.id}" data-sid="${p.id}" aria-expanded="${auf}">${posTafel(p.pos)}<span>${spielerName(p)}${v.elf.includes(p.id)?' <span class="leise">(Elf)</span>':''}<br><span class="info">${p.alter} J · ${sterne(p)} · ${p.einsaetzeHalb} ${p.einsaetzeHalb===1?'Einsatz':'Einsätze'} in der Halbserie${statusText(p)}</span></span>
       <span class="st">${sk(p.staerke)}<small>${tsdT(p.gehalt)}/J.</small></span><span>${auf?'▴':'▾'}</span></button>${auf?gebenDetail(p):''}`; }).join('')}</div>`;
 }
 function gebenDetail(p){
