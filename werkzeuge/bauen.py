@@ -6,8 +6,9 @@ APP = pathlib.Path(__file__).resolve().parent.parent
 
 def bauen():
     html = (APP/'index.html').read_text(encoding='utf-8')
+    html = re.sub(r'(css/style\.css)\?v=\w+', r'\1', html)
     css = (APP/'css/style.css').read_text(encoding='utf-8')
-    skripte = re.findall(r'<script src="([^"]+)"', html) # Reihenfolge steht nur in index.html
+    skripte = re.findall(r'<script src="([^"?]+)[^"]*"', html) # Reihenfolge steht nur in index.html
     # Schriften und Symbol einbetten, die Einzeldatei hat keine Nachbardateien
     b64 = lambda p: base64.b64encode((APP/p).read_bytes()).decode()
     css = re.sub(r'url\(\.\./(fonts/[^)]+)\)', lambda m: f'url(data:font/woff2;base64,{b64(m[1])})', css)
