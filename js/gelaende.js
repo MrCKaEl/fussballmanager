@@ -3,14 +3,18 @@
 // rasen = Zustand 0 bis 100, maehen, heizung, event = {z: Tag, k: Art}, letzte Veranstaltungen in eventAlt.
 // Die Angestellten stehen wie das übrige Personal in S.stab und gehören dem Manager. Stellschrauben: BALANCE.gelaende.
 const HAUS = {
-  shop:    {name:'Fanshop', stufen:['Laden am Stadion','Großer Fanshop auf zwei Etagen'], text:'Mehr Verkäufe bei allen Fanartikeln.'},
-  museum:  {name:'Vereinsmuseum', stufen:['Vitrinen und alte Filme','Großes Museum mit Stadionführung'], text:'Eintrittsgeld jede Woche. Das Stammpublikum fühlt sich zu Hause.'},
-  hotel:   {name:'Stadionhotel', stufen:['Hotel mit 60 Betten','Hotelturm mit Tagungsräumen'], text:'Einnahmen jede Woche, auch ohne Heimspiel.'},
-  fanhaus: {name:'Fanhaus', stufen:['Treffpunkt mit Theke','Fanhaus mit Werkstatt für Choreos'], text:'Die Kurve bleibt besser gelaunt, und es gibt seltener Ärger.'},
-  solar:   {name:'Solarpark', stufen:['Erstes Solarfeld','Solarpark mit Speicher'], text:'Senkt die Stromrechnung an jedem Spieltag.'},
-  training:{name:'Trainingszentrum', stufen:['Zweiter Rasenplatz','Trainingszentrum mit Halle'], text:'Deine Profis machen im Training größere Fortschritte.'},
-  internat:{name:'Nachwuchsinternat', stufen:['Wohnhaus für die U19','Internat mit eigener Schule'], text:'Die Jugendspieler entwickeln sich schneller.'},
-  reha:    {name:'Rehazentrum', stufen:['Kraftraum und Becken','Rehazentrum mit Klinik'], text:'Weniger Verletzungen und weniger Rückfälle.'}};
+  shop:    {name:'Fanshop', stufen:['Laden am Stadion','Großer Fanshop auf zwei Etagen','Fanwelt mit Dachterrasse'], text:'Mehr Verkäufe bei allen Fanartikeln.'},
+  museum:  {name:'Vereinsmuseum', stufen:['Vitrinen und alte Filme','Großes Museum mit Stadionführung','Erlebnismuseum mit gläserner Halle'], text:'Eintrittsgeld jede Woche. Das Stammpublikum fühlt sich zu Hause.'},
+  hotel:   {name:'Stadionhotel', stufen:['Hotel mit 60 Betten','Hotelturm mit Tagungsräumen','Hochhaus mit Restaurant ganz oben'], text:'Einnahmen jede Woche, auch ohne Heimspiel.'},
+  fanhaus: {name:'Fanhaus', stufen:['Treffpunkt mit Theke','Fanhaus mit Werkstatt für Choreos','Fanzentrum mit Biergarten'], text:'Die Kurve bleibt besser gelaunt, und es gibt seltener Ärger.'},
+  solar:   {name:'Solarpark', stufen:['Erstes Solarfeld','Solarpark mit Speicher','Solarpark mit Windrad'], text:'Senkt die Stromrechnung an jedem Spieltag.'},
+  parkhaus:{name:'Parkhaus', stufen:['Parkdeck','Parkhaus','Parkhaus mit Ladestationen'], text:'Mehr Zuschauer aus dem Umland, unter der Woche Dauerparker.'},
+  soccer:  {name:'Soccerhalle', stufen:['Zwei Kleinfelder im Freien','Halle mit Kleinfeldern','Halle mit Beachplatz'], text:'Hobbykicker mieten die Felder, jede Woche.'},
+  training:{name:'Trainingszentrum', stufen:['Zweiter Rasenplatz','Trainingszentrum mit Halle','Trainingszentrum mit Flutlicht'], text:'Deine Profis machen im Training größere Fortschritte.'},
+  internat:{name:'Nachwuchsinternat', stufen:['Wohnhaus für die U19','Internat mit eigener Schule','Nachwuchscampus'], text:'Die Jugendspieler entwickeln sich schneller.'},
+  reha:    {name:'Rehazentrum', stufen:['Kraftraum und Becken','Rehazentrum mit Klinik','Sportklinik mit Hubschrauberlandeplatz'], text:'Weniger Verletzungen und weniger Rückfälle.'}};
+// Baustil der Gebäude, reine Optik: [Name, Wand, Dach], ohne Farben gelten die des Gebäudes
+const BAUSTIL = {klassisch:['Klassisch'], klinker:['Klinker','#a8573f','#5b4a42'], glas:['Glas','#8fbdd3','#dbe8ee'], holz:['Holz','#b98b5a','#6fa35c']};
 const STADION_STELLEN = ['greenkeeper','bauleiter','ordnung','vertrieb'];
 const MAEHEN = {kurz:'Kurz', normal:'Normal', lang:'Lang'};
 const EVENT = {
@@ -27,6 +31,8 @@ function gelaendeErgaenzen(st){
   if(st.rasen===undefined) st.rasen = BALANCE.gelaende.rasen.start;
   if(!st.maehen) st.maehen = 'normal';
   if(!st.eventAlt) st.eventAlt = {};
+  if(!st.form) st.form = {};
+  for(const k in EINRICHTUNG) if(!st.stufe[k]) st.stufe[k] = 0;
   return st;
 }
 
@@ -42,10 +48,18 @@ function landKaufen(S, v){
 // Belegt ist ein Platz auch, solange dort noch gebaut wird
 const hausAuf = (st, p) => st.haus.find(x=>x.p===p) || st.bau.filter(x=>x.haus && x.platz===p).map(x=>({p, k:x.haus, n:0}))[0];
 const freierPlatz = st => { for(let p=0;p<st.land;p++) if(!hausAuf(st,p)) return p; return -1; };
-function hausAngebot(S, v, k, platz){
-  const st = stadionVon(v), n = hausStufe(v,k), H = BALANCE.gelaende.haus[k]; if(n>=2) return null;
+function hausAngebot(S, v, k, platz, stil){
+  const st = stadionVon(v), n = hausStufe(v,k), H = BALANCE.gelaende.haus[k]; if(n>=HAUS[k].stufen.length) return null;
   const alt = st.haus.find(x=>x.k===k), p = alt ? alt.p : platz!==undefined && platz!==null && platz<st.land && !hausAuf(st,platz) ? platz : freierPlatz(st);
-  return {haus:k, stufe:n+1, platz:p, dauer:H.dauer[n], kosten:bauGerundet(H.kosten[n]*groessenFaktor(v)*bauRabatt(S,v))};
+  return {haus:k, stufe:n+1, platz:p, stil:stil || (alt && alt.s) || 'klassisch', dauer:H.dauer[n], kosten:bauGerundet(H.kosten[n]*groessenFaktor(v)*bauRabatt(S,v))};
+}
+const stilPreis = v => bauGerundet(BALANCE.gelaende.stil*groessenFaktor(v));
+function hausStil(S, v, p, stil){ // Fassade eines fertigen Gebäudes ändern
+  const h = stadionVon(v).haus.find(x=>x.p===p), kosten = stilPreis(v); if(!h || !BAUSTIL[stil] || (h.s||'klassisch')===stil) return 'Hier ändert sich nichts.';
+  if(amSpieltag(S)) return 'Während des Spieltags geht das nicht.';
+  if(kosten>freiesGeld(S)) return 'Dafür fehlt das Geld.';
+  v.konto -= kosten; h.s = stil; S.buchungen.push({t:S.spieltag, text:`Neue Fassade: ${HAUS[h.k].name}`, betrag:-kosten, k:'Stadionbau'});
+  return `${HAUS[h.k].name} im neuen Stil: ${BAUSTIL[stil][0]}.`;
 }
 function abreissen(S, v, p){
   const st = stadionVon(v), h = st.haus.find(x=>x.p===p); if(!h) return 'Hier steht nichts.';
@@ -67,8 +81,9 @@ const RASENTEXT = x => x>=80 ? 'wie ein Teppich' : x>=60 ? 'in gutem Zustand' : 
 const imWinter = t => t>=11 && t<=22;
 function rasenAbnutzen(v, x){ const st = gelaendeErgaenzen(v.stadion); st.rasen = begrenzt(Math.round((st.rasen-x)*10)/10, 0, 100); }
 function rasenTag(S, v){
-  const st = gelaendeErgaenzen(v.stadion), b = BALANCE.gelaende.rasen, i = imWinter(S.spieltag) && !st.heizung ? 1 : 0;
-  st.rasen = Math.round((st.rasen + (100-st.rasen)*(b.wuchs[i] + b.keeper[i]*stelle(S,v,'greenkeeper')))*10)/10;
+  const st = gelaendeErgaenzen(v.stadion), b = BALANCE.gelaende.rasen, i = imWinter(S.spieltag) && !st.heizung ? 1 : 0,
+    sonne = 1 - BALANCE.stadion.schatten[st.stufe.dach]*BALANCE.stadion.form.dach[formVon(v,'dach')].schatten;
+  st.rasen = Math.round((st.rasen + (100-st.rasen)*(b.wuchs[i] + b.keeper[i]*stelle(S,v,'greenkeeper'))*sonne)*10)/10;
 }
 const rasenSpiel = (v, sp) => rasenAbnutzen(v, BALANCE.gelaende.rasen.spiel[imWinter(sp.t) && !v.stadion.heizung ? 1 : 0]);
 // Faktor auf den Angriff im Kurzpassspiel, für beide Mannschaften. Computervereine haben einen gewöhnlichen Platz
@@ -97,7 +112,7 @@ function eventSperre(S, v, k){
   if(!sp || amSpieltag(S)) return 'Gerade nicht möglich.';
   if(st.event && st.event.z===eventTag(S)) return 'Diese Woche ist schon vergeben.';
   if(sp.h===v.id) return 'Nur in Wochen mit Auswärtsspiel.';
-  if(k==='konzert' && S.spieltag>E.bis && S.spieltag<E.ab) return `Zu kalt, erst wieder ab dem ${E.ab}. Spieltag.`;
+  if(k==='konzert' && st.stufe.dach<4 && S.spieltag>E.bis && S.spieltag<E.ab) return `Zu kalt, erst wieder ab dem ${E.ab}. Spieltag oder mit schließbarem Dach.`;
   if(k==='konzert' && st.bau.some(x=>x.trib)) return 'Nicht neben einer Baustelle auf der Tribüne.';
   const alt = st.eventAlt[k]; if(alt!==undefined && Math.floor(alt/100)===S.saison && eventTag(S)-alt<E.pause) return `Erst wieder ab dem ${alt%100+E.pause}. Spieltag.`;
   return '';

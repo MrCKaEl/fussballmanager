@@ -276,7 +276,7 @@ const BALANCE = {
     zulaufJePlatz: 0.012, zulaufMax: 0.06,    // Wachstum des Einzugsgebiets je Tabellenplatz über der Erwartung und Saison
     zugInnen: 0.95, zugAussen: 0.35, zugSteh: 1.15, // wie gut neue Plätze gefüllt werden: im Einzugsgebiet, darüber, Stehplätze
     neugier: 0.06, neugierSpiele: 3,          // nach einer Eröffnung kommen drei Heimspiele lang 6 % mehr
-    lautSteh: 0.002, lautMax: 0.03, lautDach: 0.01, // Heimvorteil je 1.000 neue Stehplätze (höchstens +3 %) und je Dachstufe
+    lautSteh: 0.002, lautMax: 0.03, lautDach: 0.01, lautEcken: 0.005, // Heimvorteil je 1.000 neue Stehplätze (höchstens +3 %) und je Dachstufe
     anbindung: 0.04, dachWinter: 0.04,        // mehr Zuschauer je Stufe, das Dach nur im Winter
     logen: [0,25000,60000,110000],            // € je Heimspiel bei 40.000 Plätzen und Ansehen 60
     gastro: [0,0.6,1.2,1.9],                  // € je Zuschauer
@@ -284,7 +284,22 @@ const BALANCE = {
       logen:    {kosten:[1200000,2200000,3500000], dauer:[5,8,11]},
       gastro:   {kosten:[700000,1000000,1400000],  dauer:[4,6,8]},
       anbindung:{kosten:[900000,1400000,2000000],  dauer:[5,8,12]},
-      dach:     {kosten:[900000,1300000,1900000],  dauer:[6,8,10]}}},
+      dach:     {kosten:[900000,1300000,1900000,7500000],  dauer:[6,8,10,16]}, // das schließbare Dach ist das Prunkstück und rechnet sich kaum
+      licht:    {kosten:[600000,900000,1300000],   dauer:[3,4,5]},
+      ecken:    {kosten:[1100000,1200000],         dauer:[6,7]},
+      tafel:    {kosten:[600000,1100000],          dauer:[3,4]},
+      fassade:  {kosten:[1000000],                 dauer:[6]},
+      vorplatz: {kosten:[400000,800000,1100000],   dauer:[3,5,6]}},
+    form: {                                   // Bauarten: Preisfaktor, Lautstärke und Schatten auf dem Rasen (1 = wie Stahl)
+      dach:{stahl:{preis:1, laut:1, schatten:1}, glas:{preis:1.2, laut:0.9, schatten:0}, zelt:{preis:0.85, laut:0.75, schatten:0.5}, solar:{preis:1.3, laut:0.9, schatten:1}},
+      licht:{mast:{preis:1}, schraeg:{preis:1.15}, ring:{preis:1.3}},
+      fassade:{klinker:{preis:1}, farben:{preis:0.9}, led:{preis:1.8}},
+      vorplatz:{ball:{preis:1}, pokal:{preis:1}, kicker:{preis:1}}},
+    umbau: {anteil:0.35, dauer:3},            // nur die Bauart wechseln: Anteil der bisherigen Baukosten, Spieltage
+    schatten: [0,0,0,0.1,0.25],               // so viel langsamer wächst der Rasen je Dachstufe
+    eckenPlaetze: 0.03,                       // neue Plätze je zwei geschlossene Ecken, Anteil am Bestand
+    heimErloes: {licht:[0,9000,21000,36000], tafel:[0,9000,24000], vorplatz:[0,3000,12000,20000]}, // € je Heimspiel bei 40.000 Plätzen und Ansehen 60
+    ledErloes: 20000, solarErloes: [0,2500,5000,7000,7000]}, // Leuchtfassade je Heimspiel, Solardach je Spieltag
   jugend: {
     etat: [0,15000,35000,70000],  // € je Spieltag für die vier Etatstufen
     jahrgang: [3,4,4,5],          // neue Spieler je Saison nach Etatstufe
@@ -303,17 +318,19 @@ const BALANCE = {
   gelaende: {
     plaetzeStart: 3, land: [600000,1000000,1600000], // Bauplätze zu Beginn, Preis der weiteren Grundstücke (alle Kosten bei 40.000 Plätzen)
     haus: {                                   // Kosten und Dauer in Spieltagen je Stufe
-      shop:    {kosten:[900000,1500000],  dauer:[5,8]},
-      museum:  {kosten:[700000,1300000],  dauer:[5,8]},
-      hotel:   {kosten:[1800000,3200000], dauer:[9,13]},
-      fanhaus: {kosten:[500000,900000],   dauer:[4,6]},
-      solar:   {kosten:[700000,1000000],  dauer:[3,5]},
-      training:{kosten:[1500000,2600000], dauer:[7,11]},
-      internat:{kosten:[1200000,2000000], dauer:[7,10]},
-      reha:    {kosten:[1000000,1800000], dauer:[6,9]}},
-    erloes: {museum:[0,7000,17000], hotel:[0,17000,43000], solar:[0,6000,14000]}, // € je Spieltag bei 40.000 Plätzen und Ansehen 60
-    wirkung: {shop:[0,0.15,0.35], museum:[0,0.15,0.3], fanhaus:[0,0.3,0.6],       // Verkäufe, Stimmungspunkte je Spieltag
-      training:[0,0.06,0.14], internat:[0,0.08,0.18], reha:[0,0.08,0.16]},        // Trainingsfortschritt, Wachstum der Jugend, Schutz vor Verletzungen und Rückfällen
+      shop:    {kosten:[900000,1500000,2400000],  dauer:[5,8,10]},
+      museum:  {kosten:[700000,1300000,2000000],  dauer:[5,8,10]},
+      hotel:   {kosten:[1800000,3200000,4600000], dauer:[9,13,16]},
+      fanhaus: {kosten:[500000,900000,1500000],   dauer:[4,6,8]},
+      solar:   {kosten:[700000,1000000,1600000],  dauer:[3,5,7]},
+      parkhaus:{kosten:[900000,1200000,1500000],  dauer:[5,7,8]},
+      soccer:  {kosten:[900000,1600000,2300000],  dauer:[4,7,9]},
+      training:{kosten:[1500000,2600000,3900000], dauer:[7,11,14]},
+      internat:{kosten:[1200000,2000000,3000000], dauer:[7,10,12]},
+      reha:    {kosten:[1000000,1800000,2700000], dauer:[6,9,12]}},
+    erloes: {museum:[0,7000,17000,30000], hotel:[0,17000,43000,76000], solar:[0,6000,14000,25000], parkhaus:[0,5000,11000,17000], soccer:[0,8000,21000,37000]}, stil: 100000, // € je Spieltag bei 40.000 Plätzen und Ansehen 60
+    wirkung: {shop:[0,0.15,0.35,0.55], museum:[0,0.15,0.3,0.45], fanhaus:[0,0.3,0.6,0.9], parkhaus:[0,0.015,0.03,0.045],       // Verkäufe, Stimmungspunkte je Spieltag
+      training:[0,0.06,0.14,0.21], internat:[0,0.08,0.18,0.27], reha:[0,0.08,0.16,0.24]},        // Trainingsfortschritt, Wachstum der Jugend, Schutz vor Verletzungen und Rückfällen
     vertrieb: 0.1,                            // je Stufe mehr aus Logen, Hotel, Museum und Veranstaltungen
     bauleiter: {rabatt:0.03, pech:0.3},       // je Stufe: Baukosten, Pannen auf der Baustelle
     ordnung: {risiko:0.08, derby:2.5, schutz:0.3, fanhaus:0.25, strafe:[20,60], familie:0.3}, // Chance auf Ärger je Heimspiel, Schutz je Stufe, Strafe in Tsd. €
