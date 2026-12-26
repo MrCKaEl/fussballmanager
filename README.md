@@ -14,6 +14,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/raum.js` | Freie Positionen, Freiraum, Raum- und Manndeckung ohne Oberfläche |
 | `js/leihe.js` | Leihen ohne Oberfläche: Leihliste, Holen, Verleihen, Kaufoption, Rückkehr |
 | `js/ui-leihe.js` | Reiter „Leihen“ im Markt, dazu Hinweise in Kader und Profil |
+| `js/statistik.js` | Statistik ohne Oberfläche: Vereinszahlen, Rückblick auf Saisons, Merkliste, Kaufanfragen |
+| `js/ui-statistik.js` | Seite „Statistik“ mit Spielersuche, Vereinsprofilen und Bestenlisten |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
 | `js/pokal.js` | Pokal ohne Oberfläche: Klubs aus den unteren Ligen, Auslosung, Runden, Elfmeterschießen, Prämien |
 | `js/stadion.js` | Stadionausbau ohne Oberfläche: Tribünen, Einrichtungen, Baustellen, Nachfrage |
@@ -93,6 +95,12 @@ Computergegner weichen manchmal von ihrer üblichen Spielweise ab (`matchplan`),
 Ein Leihspieler trägt `p.leihe` (Stammverein `von`, Ende `bis`, Gehaltsanteil, Kaufoption, Werte bei Beginn). `p.verein` ist immer der Verein, bei dem er gerade spielt.
 Zurück geht es in `leihenBeenden` nach dem 17. oder 34. Spieltag (steht das Pokalfinale noch aus, erst danach), also vor `neueSaison`. In der Sommerpause vereinbarte Leihen laufen über `neueSaison` hinweg, dort Spieler mit `p.leihe` nicht entlassen oder verschieben.
 Spieler, deren Vertrag vorher endet oder die älter als `alterMax` sind, lassen sich nicht leihen. Alle Werte stehen in `BALANCE.leihe`. Leihen zwischen zwei Mitspielern gibt es noch nicht.
+
+## Statistik und Kaufanfragen
+
+`ligaZahlen` rechnet alle Vereinszahlen bei jedem Aufruf aus Spielplan und Kadern, im Spielstand steht davon nichts. Nur öffentlich Sichtbares gehört hinein: keine Aufstellung und kein Matchplan eines Gegners vor dem Anpfiff.
+Nach dem letzten Spieltag legt `saisonFesthalten` die Zahlen in `p.hist` und `S.chronik` ab. Merkliste (`S.merkliste`) und gesperrte Anfragen (`S.anfragen`) gehören dem Manager. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
+`anfragen` setzt einen Spieler, der nicht zum Verkauf steht, mit `e.anfrage` auf den gemeinsamen Transfermarkt. Ab da läuft die übliche Verhandlung. Der Preis hängt an der Rolle im Verein, Werte in `BALANCE.anfrage`.
 
 ## Zweikämpfe im Liveticker-Spiel
 
