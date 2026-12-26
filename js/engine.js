@@ -725,11 +725,11 @@ function aufAbwertung(S, titel){
     let n = Math.round(p.staerke + d);
     if(n>p.staerke) n = Math.min(n, Math.max(p.staerke, p.potenzial));
     n = begrenzt(n,30,95);
-    [p.verein, p.leihe && p.leihe.von].forEach(vid=>{ if(listen[vid]) listen[vid].push([p.id,p.staerke,n,ORD[p.pos]]); }); // Verliehene auch beim Stammverein
-    p.staerke = n; p.einsaetzeHalb = 0;
+    [p.verein, p.leihe && p.leihe.von].forEach(vid=>{ if(listen[vid]) listen[vid].push([p.id,p.staerke,n,ORD[p.pos],vid===p.verein ? p.itn||0 : 0]); }); // Verliehene auch beim Stammverein
+    delete p.itn; p.staerke = n; p.einsaetzeHalb = 0;
   });
   jederManager(S, m=>{ const liste = listen[m.verein].sort((x,y)=>x[3]-y[3] || y[1]-x[1]);
-    S.bericht = {titel, liste:liste.map(x=>x.slice(0,3)), neu:true, gezeigt:0}; });
+    S.bericht = {titel, liste:liste.map(([id,alt,neu,,schichten])=>schichten ? [id,alt,neu,schichten] : [id,alt,neu]), neu:true, gezeigt:0}; });
 }
 
 // ----- Trainingswoche des aktiven Managers: Montag bis Freitag, jeder Tag wird einzeln gerechnet -----
@@ -748,7 +748,7 @@ function wocheBeginnen(S){
   S.gespraeche = 0; S.tw = {sp:0, at:0};
   S.termine = termineVon(S).filter(x=>x.t>=S.spieltag);
   if(st && S.stab.auto){ const v = planVorschlag(S); T.plan = v.plan; T.sf = v.sf; ev.push({typ:'stab', text:`${STAB.training.namen[st-1]} hat die Woche geplant: ${v.tage.map(e=>EINHEIT[e]).join(', ')}.`}); }
-  ev.push(...medWoche(S));
+  ev.push(...medWoche(S)); itAufraeumen(S);
   spielerVon(S,S.eigen).forEach(p=>{ if(p.verl>0) p.frische = Math.min(100, p.frische + BALANCE.training.frische.erholung[0]); });
   // An welchem Tag etwas passieren kann, steht am Montag fest, ob es passiert, entscheidet sich am Tag selbst
   S.woche = {t:S.spieltag, wurf:{post:ganz(1,3), krank:ganz(0,4), knoechel:ganz(0,4), glanz:ganz(0,4), spaet:ganz(0,4), wunsch:ganz(1,4)}, tage:[]};
@@ -780,6 +780,7 @@ function trainingstag(S, e, melden){
       if(p.sfp[T.sf] >= BALANCE.spezial.schwelle*(stufe+1)){ p.sfp[T.sf] = 0; p.sf = p.sf||{}; p.sf[T.sf] = stufe+1; melden('plus', `${nm(p)} verbessert ${SF[T.sf][0]} auf Stufe ${p.sf[T.sf]}.`, p); }
     }
   });
+  einzelnTag(S, e, ((S.woche && S.woche.tage)||[]).filter(x=>itHarterTag(x.e)).length, p=>!(p.verl>0) && !einzel.has(p.id), schutz, melden);
   if(froh) melden('plus', `Der freie Tag tut gut: Bei ${froh===1?'einem Spieler':froh+' Spielern'} steigt die Moral.`);
 }
 // Rechnet den nächsten Tag der Woche; gibt ihn zurück oder null, wenn die Woche vorbei ist

@@ -399,3 +399,6 @@ body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung
 .pzwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px;margin:14px 0}
 .pbalken>div{display:grid;grid-template-columns:minmax(0,1fr) auto;margin-top:9px;font-size:15px}.pbalken .balken{grid-column:1/-1}
 .bsicht .knopf{flex:1 1 auto}
+/* Individualtraining */
+.itkopf{border-bottom:0;padding:0 0 8px}.itstand{margin:8px 0 0}
+.itbalken{display:block;height:8px;margin-bottom:4px;border-radius:4px;background:var(--linie);overflow:hidden}.itbalken i{display:block;height:100%;background:var(--knopf)}
