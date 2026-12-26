@@ -71,6 +71,8 @@ Meldungen schreibt `nachrichtAn(S, vereinsId, text, typ)`. `typ` bestimmt Symbol
 `wochenTag` rechnet genau einen Tag (Training, Ereignisse) und hängt ihn an `S.woche.tage`, `wocheSpielen` rechnet den Rest ohne Halt. Nach jedem Tag wird gespeichert, die Woche lässt sich also jederzeit unterbrechen und die restlichen Tage lassen sich umplanen.
 Neue Ereignisse gehören in `wochenTag` (`melden(typ, text, spieler)`), Symbol und Knopf je `typ` in `EREIGNIS` in `js/ui-woche.js`. Das Tempo steht in `BALANCE.wochenTempo`.
 
+Einzelgespräche lassen sich im Spielerprofil auf einen Tag legen (`S.termine`, je Manager, fehlt in älteren Spielständen und gilt dann als leer). Ist der Tag gelaufen, liefert `terminFaellig` den Termin, `wocheBereit` ist falsch und die Woche wartet, bis das Gespräch geführt oder abgesagt ist. Termine zählen zu `BALANCE.gespraeche`.
+
 ## Pokal
 
 32 Klubs: die 18 der Liga und 14 aus unteren Ligen (`POKALKLUBS` in `js/daten.js`, jede Saison neu gezogen). Alles liegt in `S.pokal` (ab Format 11), auch die Spieler der kleinen Klubs. `vereinVon`, `spielerVon` und `spielerMap` finden sie, `S.vereine` und `S.spieler` enthalten nur die Liga.

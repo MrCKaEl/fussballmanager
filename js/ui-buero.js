@@ -29,10 +29,11 @@ function aufgaben(){
   const v = vereinVon(S,S.eigen), m = spielerMap(S), b = S.bericht, saison = S.spieltag<=SPIELTAGE || pokalDran(S), pr = elfPruefen(S,S.eigen);
   const vertr = spielerVon(S,S.eigen).filter(p=>laeuftAus(S,p)).length, gebote = (S.angebote||[]).length;
   const fehlen = v.elf.map(id=>m[id]).filter(p=>p && fehltHeute(p));
-  const jug = jugendHier(), lockt = jug.angebot && jug.spieler.find(p=>p.id===jug.angebot.pid), alt18 = jugendAbschluss(S,v).filter(p=>jugendUrteil(S,v,p)[0]>0).length;
+  const termin = terminFaellig(S), jug = jugendHier(), lockt = jug.angebot && jug.spieler.find(p=>p.id===jug.angebot.pid), alt18 = jugendAbschluss(S,v).filter(p=>jugendUrteil(S,v,p)[0]>0).length;
   return [
     [saison && !pr.ok, 'elf', `Aufstellung unvollständig (${pr.anzahl} von 11${pr.torwart?'':', kein Torwart'}). Sonst spielt die beste Elf.`, 'data-nav="elf"'],
     [saison && fehlen.length, 'verletzt', `In deiner Elf ${fehlen.length===1?'fehlt':'fehlen'} ${fehlen.map(p=>`${pname(p)} (${p.sperre>0?'gesperrt':'verletzt'})`).join(', ')}. Sonst rückt der beste Ersatz nach.`, 'data-nav="elf"'],
+    [termin, 'leute', termin && `Einzelgespräch mit ${pname(m[termin.pid])} steht an`, 'data-nav="woche"'],
     [b && b.neu, 'bericht', b && esc(b.titel), 'data-nav="bericht"'],
     [!S.sponsor && S.sponsorWahl, 'vertrag', 'Hauptsponsor wählen', 'data-nav="geld"'],
     [dauerkartenOffen(S,v), 'fans', 'Preis der Dauerkarten festlegen', 'data-nav="fans"'],

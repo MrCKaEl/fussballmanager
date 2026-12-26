@@ -175,6 +175,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .marke.S{background:#17804a;color:#fff}.marke.U{background:#8f6200;color:#fff}.marke.N{background:#c0392b;color:#fff}
 .detail{background:var(--bg);padding:12px;border-bottom:1px solid var(--linie);display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 16px;font-size:14px}
 .detail>div>b:first-child{display:block;font-size:12px;color:var(--leise);font-weight:600}
+.detail>.termin{grid-column:1/-1}.termin p{margin:2px 0 6px}
 .pkarte .detail{background:var(--karte);border:1px solid var(--linie);border-radius:12px;padding:14px}
 
 .feld{position:relative;max-width:400px;margin:0 auto 12px;aspect-ratio:68/90}
