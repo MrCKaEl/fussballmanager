@@ -52,7 +52,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','betreut'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','vorb','zuschlag','plan','betreut'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -627,7 +627,7 @@ function phase(S, sp, L, bis){
     }
     if(L.ticker) L.ticker.push(e);
   });
-  [[H,tH,0],[G,tG,1]].forEach(([W,t,s])=>{ const kon = 1 - b.training.kondition*tw[s].at;
+  [[H,tH,0],[G,tG,1]].forEach(([W,t,s])=>{ const kon = (1 - b.training.kondition*tw[s].at)*kondFaktor(S, ids[s]);
     W.elf.forEach(p=>{ p.frische = Math.max(0, p.frische - (b.frischeKosten + (p.alter>=31?2:0))*t.fr*kon*anteil); }); });
   L.min = bis;
   if(L.ticker && bis===45) L.ticker.push([45,'info','Halbzeit']);
@@ -641,8 +641,8 @@ function spielEnde(S, sp, L){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), pk = istPokal(sp), d = heimDiff(sp);
   sp.tore.sort((x,y)=>x[0]-y[0]);
   const platz = tabelle(S).findIndex(r=>r.id===sp.h)+1;
-  const preis = feldVon(S, sp.h, 'ticketpreis') || BALANCE.ticketpreis, duell_ = istMensch(S,sp.h) && istMensch(S,sp.g);
-  const ausl = pk ? pokalAuslastung(S,sp) : (0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>=15?-0.08:0) + zufall(-0.05,0.05))*Math.pow(BALANCE.ticketpreis/preis, BALANCE.preisElastizitaet)*fanAndrang(S,sp);
+  const duell_ = istMensch(S,sp.h) && istMensch(S,sp.g);
+  const ausl = pk ? pokalAuslastung(S,sp) : (0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>=15?-0.08:0) + zufall(-0.05,0.05))*preisAndrang(S, vH, vG, preisGegen(S,vH,vG))*fanAndrang(S,sp);
   sp.z = sp.neutral ? Math.round(POKALSTADION.plaetze*begrenzt(ausl,0.3,1)/10)*10 : Math.max(pk ? 0 : dauerkartenVon(S,vH), stadionBesuch(S, vH, ausl, sp));
   if(L.ticker) sp.ticker = L.ticker.filter(e=>e[1]!=='chance' && e[1]!=='szene');
   if(L.st){ sp.stat = [Math.round(L.st.bb[0]/L.min*100), L.st.sch[0], L.st.sch[1], Math.round((L.st.xg||[0,0])[0]*100), Math.round((L.st.xg||[0,0])[1]*100)];
@@ -785,6 +785,7 @@ function trainingstag(S, e, melden){
 // Rechnet den nächsten Tag der Woche; gibt ihn zurück oder null, wenn die Woche vorbei ist
 function wochenTag(S){
   if(S.spieltag>SPIELTAGE || S.live || wocheFertig(S) || pokalHalt(S)) return null;
+  planungNachholen(S);
   const start = wocheDa(S) ? [] : wocheBeginnen(S), W = S.woche, i = W.tage.length, e = planJetzt(S)[i], v = vereinVon(S,S.eigen), ev = start.slice();
   start.forEach(x=> S.nachrichten.push({t:S.spieltag, text:x.text, typ:x.typ, tag:i}));
   const melden = (typ, text, p) => { ev.push({typ, text, pid:p && p.id}); S.nachrichten.push({t:S.spieltag, text, typ, tag:i}); };
@@ -1115,7 +1116,7 @@ function kasseAbrechnen(S, t){
   const eigen = vereinVon(S,S.eigen), meins = S.spiele.find(sp=>sp.t===t && (sp.h===S.eigen || sp.g===S.eigen));
   spielerVon(S,S.eigen).filter(p=>p.bank===0 && p.frische<50).forEach(p=> S.nachrichten.push({t, text:`${p.vorname} ${p.name} wirkt ausgelaugt (Frische ${p.frische}). Eine Pause hilft.`, typ:'elf'}));
   const buch = (text,betrag,k)=>{ S.buchungen.push({t, text, betrag, k}); eigen.konto += betrag; };
-  const preis = S.ticketpreis||BALANCE.ticketpreis;
+  const preis = preisGegen(S, eigen, vereinVon(S, meins.h===S.eigen ? meins.g : meins.h));
   const dk = dauerkartenVon(S,eigen), kasse = meins.z-dk; // Dauerkarten sind schon bezahlt
   if(meins.h===S.eigen) buch(`Zuschauer gegen ${vereinVon(S,meins.g).kurz} (${kasse.toLocaleString('de-DE')} zu ${preis} €${dk?`, dazu ${dk.toLocaleString('de-DE')} Dauerkarten`:''})`, Math.round(kasse*preis*eintrittFaktor(eigen)), 'Zuschauer');
   stadionAbrechnung(S, eigen, meins, buch);
@@ -1124,7 +1125,9 @@ function kasseAbrechnen(S, t){
   buch(`Fernsehgeld (Platz ${platz})`, tvGeldFuer(S, platz), 'Fernsehen');
   if(S.sponsor){ buch(`Sponsor ${S.sponsor.name}`, S.sponsor.fix, 'Sponsor');
     const sieg = (meins.h===S.eigen ? meins.th-meins.tg : meins.tg-meins.th) > 0;
-    if(sieg && S.sponsor.sieg) buch(`Siegprämie ${S.sponsor.name}`, S.sponsor.sieg, 'Sponsor'); }
+    if(sieg && S.sponsor.sieg) buch(`Siegprämie ${S.sponsor.name}`, S.sponsor.sieg, 'Sponsor');
+    if(t===SPIELTAGE && S.sponsor.bonus && platz<=S.sponsor.ziel) buch(`Erfolgsprämie ${S.sponsor.name} für Platz ${platz}`, S.sponsor.bonus, 'Sponsor'); }
+  if(eigen.arena) buch(`Stadionname ${arenaName(eigen)}`, eigen.arena.fix, 'Sponsor');
   buch('Gehälter', -Math.round(gehaltKader(S,S.eigen)/SPIELTAGE), 'Gehälter');
   if(gehaltVerliehen(S,S.eigen)) buch('Gehaltsanteil für Verliehene', -Math.round(gehaltVerliehen(S,S.eigen)/SPIELTAGE), 'Gehälter');
   buch('Betriebskosten', -BALANCE.betriebskosten, 'Betrieb');
@@ -1216,7 +1219,7 @@ const ansehenText = ([alt, neu, platz]) => neu===alt ? `Platz ${platz} bestätig
 function neueSaison(S){
   const tab = tabelle(S);
   saisonFesthalten(S); // nur für Spielstände, die beim Update schon in der Sommerpause waren
-  jederManager(S, ()=> S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt, pokal:pokalWeg(S, S.eigen)}));
+  jederManager(S, ()=> S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt, pokal:pokalWeg(S, S.eigen), ...saisonBilanz(S)}));
   fansSaisonende(S, tab);
   const ruf = ansehenSaison(S, tab);
   karriereEnden(S); // nur falls es in der Winterpause noch nicht lief (ältere Spielstände)
@@ -1246,7 +1249,7 @@ function neueSaison(S){
   kaderStutzen(S);
   S.spiele = spielplan(S.vereine.map(v=>v.id));
   jederManager(S, m=>{ const a = abgang[m.verein], j = jugend[m.verein];
-    S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; sponsorAngebote(S);
+    S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; planungSaisonwechsel(S);
     S.bericht = {titel:'Saisonwechsel: Abgänge und Jugend', liste:[], neu:true, gezeigt:0, jugend:1,
       teile:[['Ansehen',[ansehenText(ruf[m.verein])]], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
   stadionSommer(S, tab);
@@ -1454,15 +1457,6 @@ function angebotAnnehmen(S, i){
   Object.assign(p, {verein:v.id, vk:null, gehalt:gehaltFuer(p.staerke), stamm:0, bank:0});
   S.angebote = S.angebote.filter(x=>x.pid!==p.id);
   return `${p.vorname} ${p.name} wechselt zu ${v.name}.${echo}`;
-}
-// ----- Sponsor -----
-function sponsorAngebote(S){
-  const v = vereinVon(S,S.eigen), basis = BALANCE.sponsorBasis*(BALANCE.sponsorSockel+v.ansehen/BALANCE.sponsorJeAnsehen);
-  const namen = ['Weserwerft','Hanse Logistik','Nordkap Versicherung','Deichbrauerei','Küstenstrom','Möwe Mobilfunk','Leuchtturm Bausparen','Elbtal Energie'];
-  const n = namen.slice().sort(()=>Math.random()-0.5);
-  const r = x => Math.round(x/1000)*1000;
-  S.sponsorWahl = [{name:n[0], fix:r(basis*1.1), sieg:0}, {name:n[1], fix:r(basis*0.75), sieg:r(basis*0.9)}, {name:n[2], fix:r(basis*0.45), sieg:r(basis*1.7)}];
-  S.sponsor = null;
 }
 // ================= ENGINE END =================
 

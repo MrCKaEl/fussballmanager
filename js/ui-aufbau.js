@@ -2,7 +2,7 @@
 // Jede Seite hat genau einen Platz. Eine neue Seite bekommt hier einen Reiter, sonst nirgends. Höchstens vier Reiter je Bereich, mehr passen auf dem Handy nicht.
 // Die erste Seite öffnet der Knopf in der Leiste. ohne: Seiten des Bereichs ohne eigenen Reiter und der Reiter, der dabei hell bleibt.
 const BEREICHE = [
-  {name:'Büro', bild:'buero', reiter:[['buero','Übersicht'],['plan','Kalender']], ohne:{optionen:'optionen', bericht:''}},
+  {name:'Büro', bild:'buero', reiter:[['buero','Übersicht'],['plan','Kalender']], ohne:{optionen:'optionen', bericht:'', planung:''}},
   {name:'Elf', bild:'elf', reiter:[['elf','Aufstellung'],['taktik','Taktik'],['deckung','Deckung'],['gegner','Gegner']]},
   {name:'Training', bild:'training', reiter:[['training','Wochenplan'],['gespraeche','Gespräche'],['medizin','Medizin']]},
   {name:'Kader', bild:'kader', reiter:[['kader','Spieler'],['vertraege','Verträge'],['jugend','Jugend']]},
@@ -19,7 +19,7 @@ function leisteTeil(){
   return BEREICHE.map(b=>`<button data-nav="${b.reiter[0][0]}" class="${b===hier?'an':''}">${symbol(b.bild)}${b.name}</button>`).join('');
 }
 function reiterTeil(){
-  if(ansicht==='woche') return ''; // die laufende Woche braucht den Platz
+  if(ansicht==='woche' || ansicht==='planung') return ''; // geführte Seiten brauchen den Platz
   const b = bereichVon(ansicht), an = b.ohne && ansicht in b.ohne ? b.ohne[ansicht] : ansicht;
   return `<div class="haupt">${b.reiter.map(([k,t])=>{ const n = REITER_ZAHL[k] ? REITER_ZAHL[k]() : 0;
     return `<button data-nav="${k}" class="${k===an?'an':''}" ${k===an?'aria-current="page"':''}>${t}${n?`<b class="mzahl">${n}</b>`:''}</button>`; }).join('')}${b===BEREICHE[0]?`<button data-nav="optionen" class="zahnrad ${an==='optionen'?'an':''}" aria-label="Optionen">${symbol('zahnrad')}</button>`:''}</div>`;
