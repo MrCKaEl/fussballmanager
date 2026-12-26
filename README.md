@@ -24,6 +24,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/pokal.js` | Pokal ohne Oberfläche: Klubs aus den unteren Ligen, Auslosung, Runden, Elfmeterschießen, Prämien |
 | `js/stadion.js` | Stadionausbau ohne Oberfläche: Tribünen, Einrichtungen, Baustellen, Nachfrage |
 | `js/jugend.js` | Jugend ohne Oberfläche: U19, Prognosen, Profiverträge, Karriereende, neuer Jahrgang |
+| `js/medizin.js` | Medizinische Abteilung ohne Oberfläche: Verletzungen, Reha, Rückfälle, Einzelbetreuung |
+| `js/ui-medizin.js` | Reiter „Medizin“ im Bereich Training |
 | `js/ui-jugend.js` | Seite „Jugend“ |
 | `js/optik.js` | Wappen, Trikots und Symbole als SVG, Farben je Verein (`VEREINSFARBEN`) |
 | `js/bilder.js` | Spielerporträts, Stadionbild und die kurzen Szenen bei Toren und Karten |
@@ -86,6 +88,12 @@ Erholung, Spielform und freie Tage wirken jedes weitere Mal in derselben Woche s
 Den Vorschlag des Trainingsassistenten macht `planVorschlag`: Jeder offene Tag geht an die Einheit mit dem höchsten Nutzen, gerechnet aus Frische, Moral, Gegner, Pokal, ab Stufe 2 Eingespieltheit und Fähigkeiten, ab Stufe 3 schlecht gelaunten Spielern und Talenten. Zufall ist keiner dabei. Die Gewichte stehen in `BALANCE.trainer`, das Spezialtraining wählt `spezialWahl` nach der Wirkung auf die Elf.
 
 Einzelgespräche lassen sich im Spielerprofil auf einen Tag legen (`S.termine`, je Manager, fehlt in älteren Spielständen und gilt dann als leer). Ist der Tag gelaufen, liefert `terminFaellig` den Termin, `wocheBereit` ist falsch und die Woche wartet, bis das Gespräch geführt oder abgesagt ist. Termine zählen zu `BALANCE.gespraeche`.
+
+## Medizinische Abteilung
+
+Jede Verletzung läuft durch `verletzen(S, p, spiele)`: Es setzt `p.verl` (Spiele, die er fehlt) und die Diagnose `p.vl`. Den Rehaplan wählt `rehaWaehlen`, ohne Wahl läuft die Reha normal, so auch bei Computervereinen.
+Nach der Rückkehr (`genesen`) trägt der Spieler für zwei Spiele der Mannschaft ein Rückfallrisiko (`p.rf`), das `phase` anteilig nach Einsatzzeit würfelt. Müde Spieler (`verlRisiko`) verletzen sich öfter.
+Die Plätze der Einzelbetreuung (`S.betreut`) gehören dem Manager, ihre Zahl hängt an der Personalstufe (`S.stab.medizin`). `medWoche` räumt montags auf oder entscheidet auf Wunsch selbst (`S.stab.medAuto`). Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.medizin`.
 
 ## Pokal
 
