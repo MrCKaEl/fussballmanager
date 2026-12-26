@@ -217,7 +217,7 @@ function shopNachfrage(S, v, k, o){ // o: {t, zuschauer, preis, ohneSaison}
   let n = A.rate*(o.zuschauer + BALANCE.fans.onlineAnteil*f.mitglieder) * (o.ohneSaison ? 1 : saisonFaktor(k,o.t)) * preisWirkung(k, o.preis, laune) * (0.6 + 0.8*f.familie/100);
   if(k==='trikot' && f.liebling) n *= 1.2;
   if(aktionHeute(S,v,'autogramm') && o.t===S.spieltag) n *= 1.3;
-  return n*(1 + BALANCE.fans.assistentVerkauf*shopStufe(S));
+  return n*(1 + BALANCE.fans.assistentVerkauf*shopStufe(S) + hausWirkung(v,'shop'));
 }
 const zuschauerSchaetzung = v => Math.min(platzAngebot(v), nachfrageBasis(v)*begrenzt(0.6+0.3*v.ansehen/100, 0.3, 1));
 const mengenRabatt = n => BALANCE.fans.rabatt.reduce((r,[ab,x])=> n>=ab ? x : r, 0);

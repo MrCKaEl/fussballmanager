@@ -687,7 +687,7 @@ function stabSeite(){
     ${st?`<div class="reihe" style="margin-top:8px"><button class="knopf" data-stab="${r}|0">Entlassen</button></div>`:''}</div>`; };
   return `<p class="leise">Assistenten nehmen dir Arbeit ab und geben Empfehlungen. Entscheiden musst du weiterhin selbst. Das Gehalt wird jeden Spieltag fällig, Wechsel und Entlassung sind jederzeit möglich.</p>
   ${karte('training')}${karte('medizin')}${karte('scout')}${karte('jugend')}${karte('fanartikel')}
-  <button class="knopf" data-fanakt="shop">Zum Fanshop</button>`;
+  <div class="reihe"><button class="knopf" data-fanakt="shop">Zum Fanshop</button><button class="knopf" data-stadtab="team">Greenkeeper und Stadionteam</button></div>`;
 }
 function marktSeite(){
   const v = vereinVon(S,S.eigen), m = spielerMap(S), offen_ = fensterOffen(S), kader = spielerVon(S,S.eigen);
