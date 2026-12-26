@@ -610,7 +610,7 @@ function elfSeite(){
 
 const entwText = p => { const r = p.potenzial-p.staerke; return p.alter>=30 ? 'hat den Zenit überschritten' : r>=10 ? 'kann sich noch deutlich steigern' : r>=4 ? 'hat noch Luft nach oben' : 'ist weitgehend ausgereizt'; };
 function profilDetail(p, eigen){ const entw = entwText;
-  return `<div class="detail">${eigen?naechsterKnopf:''}
+  return `<div class="detail">${eigen?naechsterKnopf:''}${terminTeil(p)}
         <div><b>Position</b>${posText(p)}</div><div><b>Nationalität</b>${esc(NATIONEN[p.nat][0])}</div><div><b>Sprachen</b>${spricht(p).map(s=>SPRACHE[s]).join(', ')}</div>
         <div><b>Charakter</b>${esc(p.charakter)}: ${esc(CHARAKTER[p.charakter][2])}</div><div><b>Starker Fuß</b>${p.fuss}</div>
         <div><b>Stärke</b>${sk1(p.staerke)} genau, heute ${sk1(heute(p))}. Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}.</div>
@@ -642,6 +642,17 @@ function kaderSeite(){
   <p class="leise">Spieler kaufen, leihen und verleihen sowie Gebote für deine Spieler findest du im Markt. Verträge verlängerst du unter Training im Spielergespräch.</p>`;
 }
 
+// Das Gespräch selbst, auf der Trainingsseite und am Tag des Termins
+function gespraechKarte(p){
+  const ford = vertragForderung(S,p), opts = []; for(let f=0.8; f<=1.501; f+=0.1) opts.push(Math.round(ford*f/5000)*5000);
+  return `<div class="karte"><div class="reihe" style="flex-wrap:nowrap;gap:14px;margin-bottom:10px">${portraet(p, 'mittel-p')}<span><b>${esc(p.vorname)} ${esc(p.name)}</b> (${p.pos}, ${sk(p.staerke)}, Moral ${MORAL[p.moral]}, Vertrag bis ${p.vertragBis}, ${euro(p.gehalt)} im Jahr)</span></div>
+  <div class="reihe"><button class="knopf" data-gpid="${p.id}" data-gespr="loben">Loben</button><button class="knopf" data-gpid="${p.id}" data-gespr="kritik">Kritisieren</button><button class="knopf" data-gpid="${p.id}" data-gespr="einsatz">Einsatz versprechen</button></div>
+  <p class="leise" style="margin:8px 0 4px">Vertrag verlängern (Forderung etwa ${euro(ford)} im Jahr):</p>
+  <div class="reihe"><select id="gJahre" style="flex:1 1 120px">${[1,2,3,4,5].map(j=>`<option value="${j}" ${j===3?'selected':''}>bis ${S.saison+j}</option>`).join('')}</select>
+  <select id="gGehalt" style="flex:1 1 180px">${opts.map((x,i)=>`<option value="${x}" ${i===2?'selected':''}>${euro(x)} im Jahr</option>`).join('')}</select>
+  <button class="knopf voll" data-gpid="${p.id}" data-gespr="vertrag">Anbieten</button></div>
+  <p class="leise">Lob hilft bei gedrückter Stimmung, Kritik weckt Ehrgeizige, kann andere aber kränken. Ein versprochener Einsatz hebt die Moral stark, bleibt er aus, folgt Ärger.</p></div>`;
+}
 function trainingSeite(){
   const T = trainingVon(S), plan = planJetzt(S), vorbei = wocheLaeuft(S) ? S.woche.tage.length : 0, b = BALANCE.training, kader = spielerVon(S,S.eigen);
   const tage = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag'], z = {}; plan.forEach(e=>z[e]=(z[e]||0)+1);
@@ -652,15 +663,7 @@ function trainingSeite(){
   if(z.spezial) wirkung.push(`${SF[T.sf][0]} für ${gruppenText(SF[T.sf][1])}`);
   if(z.frei) wirkung.push('gute Laune, manchmal steigt die Moral');
   const g = S.gespraeche||0, wahl_ = kader.find(p=>p.id===gWahl) || null;
-  let gTeil = '';
-  if(wahl_){ const ford = vertragForderung(S,wahl_), opts = []; for(let f=0.8; f<=1.501; f+=0.1) opts.push(Math.round(ford*f/5000)*5000);
-    gTeil = `<div class="karte"><div class="reihe" style="flex-wrap:nowrap;gap:14px;margin-bottom:10px">${portraet(wahl_, 'mittel-p')}<span><b>${esc(wahl_.vorname)} ${esc(wahl_.name)}</b> (${wahl_.pos}, ${sk(wahl_.staerke)}, Moral ${MORAL[wahl_.moral]}, Vertrag bis ${wahl_.vertragBis}, ${euro(wahl_.gehalt)} im Jahr)</span></div>
-    <div class="reihe"><button class="knopf" data-gespr="loben">Loben</button><button class="knopf" data-gespr="kritik">Kritisieren</button><button class="knopf" data-gespr="einsatz">Einsatz versprechen</button></div>
-    <p class="leise" style="margin:8px 0 4px">Vertrag verlängern (Forderung etwa ${euro(ford)} im Jahr):</p>
-    <div class="reihe"><select id="gJahre" style="flex:1 1 120px">${[1,2,3,4,5].map(j=>`<option value="${j}" ${j===3?'selected':''}>bis ${S.saison+j}</option>`).join('')}</select>
-    <select id="gGehalt" style="flex:1 1 180px">${opts.map((x,i)=>`<option value="${x}" ${i===2?'selected':''}>${euro(x)} im Jahr</option>`).join('')}</select>
-    <button class="knopf voll" data-gespr="vertrag">Anbieten</button></div>
-    <p class="leise">Lob hilft bei gedrückter Stimmung, Kritik weckt Ehrgeizige, kann andere aber kränken. Ein versprochener Einsatz hebt die Moral stark, bleibt er aus, folgt Ärger.</p></div>`; }
+  const gTeil = wahl_ ? gespraechKarte(wahl_) : '', termine = termineVon(S).filter(x=>x.t>=S.spieltag).sort((a,c)=>a.t-c.t || a.tag-c.tag);
   const sorgen = kader.filter(p=>p.moral<0 || laeuftAus(S,p) || p.bank>=3).sort((a,c)=>a.moral-c.moral);
   const stT = stabVon(S).training, vs = stT ? planVorschlag(S) : null;
   const assi = stT ? `<div class="karte"><h3 style="margin-top:0">Vorschlag von ${STAB.training.namen[stT-1]}</h3><p>${vs.plan.map((e,i)=>`${WTAGE[i]} ${EINHEIT[e]}`).join(' · ')}${vs.plan.includes('spezial')?`, Spezial ${SF[vs.sf][0]}`:''}</p><p class="leise">${vs.gruende.join(' ')}</p>
@@ -678,6 +681,7 @@ function trainingSeite(){
     <p class="leise">Jede Stufe macht den Spieler in seinem Bereich 2 % stärker. Tempo stärkt Konter, Passspiel Kurzpassspiel, Kopfball Flügelspiel, Zweikampf das Pressing. Der beste Freistoßschütze bringt 3 % Torgefahr je Stufe, Reflexe helfen dem Torwart auch beim Elfmeter.</p></div>
   ${(a=>a.length?`<div class="karte"><h3 style="margin-top:0">Verträge laufen zum Saisonende aus</h3><div class="liste">${a.map(p=>`<button class="zeile ${p.id===gWahl?'an':''}" data-gwahl="${p.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${p.alter} J · Stärke ${sk(p.staerke)} · ${euro(p.gehalt)} im Jahr · Moral ${MORAL[p.moral]}</span></span><span class="knopf" style="display:grid;place-items:center">Gespräch</span></button>`).join('')}</div><p class="leise">Ohne Verlängerung gehen sie am 30. Juni ablösefrei.</p></div>`:'')(kader.filter(p=>laeuftAus(S,p)).sort((a,c)=>c.staerke-a.staerke))}
   <h3 id="gespraeche">Spielergespräche <span class="leise">${g} von ${BALANCE.gespraeche} diese Woche</span></h3>
+  ${termine.map(x=>`<div class="wereignis" style="margin:0 0 8px">${symbol('leute')}<span>${terminText(x)}: ${pname(kader.find(p=>p.id===x.pid))}</span><button class="knopf" data-tweg="${x.pid}">Absagen</button></div>`).join('')}
   ${sorgen.length?`<p class="leise">Gesprächsbedarf: ${sorgen.slice(0,6).map(p=>`${pname(p)} (${p.moral<0?MORAL[p.moral]:laeuftAus(S,p)?'Vertrag läuft aus':p.bank+' Sp. Bank'})`).join(', ')}</p>`:''}
   <select id="gWahl" style="width:100%;margin-bottom:8px"><option value="">Spieler fürs Gespräch wählen …</option>${kader.slice().sort((a,c)=>a.moral-c.moral || a.vertragBis-c.vertragBis).map(p=>`<option value="${p.id}" ${p.id===gWahl?'selected':''}>${pname(p)} · ${p.pos} · Moral ${MORAL[p.moral]} · Vertrag bis ${p.vertragBis}</option>`).join('')}</select>
   ${gTeil}`;
@@ -933,7 +937,8 @@ document.addEventListener('click', async e=>{
   if(d.raus){ platzTauschAn = false; wechselRaus = d.raus; renderHalten(); return; }
   if(d.filter){ marktFilter = d.filter==='alle' ? '' : d.filter; offen = null; renderHalten(); return; }
   if(d.markt){ offen = offen===d.markt ? null : d.markt; vh = null; renderHalten(); return; }
-  if(d.gespr){ const r = gespraech(S, gWahl, d.gespr, $('gJahre') ? +$('gJahre').value : 3, $('gGehalt') ? +$('gGehalt').value : 0); speichern(); renderHalten(); melde(r); return; }
+  if(terminKlick(d)) return;
+  if(d.gespr){ const r = gespraech(S, d.gpid, d.gespr, $('gJahre') ? +$('gJahre').value : 3, $('gGehalt') ? +$('gGehalt').value : 0); speichern(); renderHalten(); melde(r); return; }
   if(d.ktab){ kTab = d.ktab; kTag = null; renderHalten(); return; }
   if(d.km){ kMonat += +d.km; kTag = null; renderHalten(); return; }
   if(d.kw!==undefined){ kWoche = +d.kw===0 ? 0 : kWoche + +d.kw; renderHalten(); return; }
@@ -986,13 +991,13 @@ document.addEventListener('click', async e=>{
   if(akt==='mHinzu'){ const name = $('mName').value.trim(); if(!S.manager[S.aktiv].name || !name){ melde('Bitte erst beide Namen eintragen.'); return; }
     const r = managerHinzu(S, $('mVerein').value, name, $('mStufe').value); speichern(); renderHalten(); melde(r || `${name} ist dabei und kommt dran, sobald du im Büro fertig bist.`); return; }
   if(akt==='uebernehmen'){ S.uebergabe = false; gWahl = null; vh = null; speichern(); zeige(S.live ? 'live' : 'buero'); return; }
-  if(akt==='zugFertig' || akt==='zugOhne'){ zugBeenden(S, akt==='zugOhne'); speichern(); zeige(S.live ? 'live' : 'buero'); return; }
+  if(akt==='zugFertig' || akt==='zugOhne'){ if(terminHalt()) return; zugBeenden(S, akt==='zugOhne'); speichern(); zeige(S.live ? 'live' : 'buero'); return; }
   if(akt==='weitergeben'){ weitergeben(S); speichern(); zeige(S.live ? 'live' : 'buero'); return; }
   if(akt==='woche'){ zeige('woche'); wochenUhrStart(); return; }
   if(akt==='wochePause'){ wochenPause(); window.scrollTo(0,0); return; }
-  if(akt==='wocheRest'){ wochenUhrStop(); wocheSpielen(S); speichern(); render(); window.scrollTo(0,0); return; }
+  if(akt==='wocheRest'){ wochenUhrStop(); wocheSpielen(S, true); speichern(); render(); window.scrollTo(0,0); return; }
   if(akt==='anpfiff'){ const r = spieltagStarten(S); speichern(); zeige('live'); if(r&&r.aufgefuellt) melde('Aufstellung war unvollständig, die beste Elf in deiner Formation spielt.'); return; }
-  if(akt==='sofort'){ const r = spieltagSpielen(S); speichern(); zeige(berichtNach()); if(r&&r.aufgefuellt) melde('Aufstellung war unvollständig, die beste Elf in deiner Formation hat gespielt.'); return; }
+  if(akt==='sofort'){ if(terminHalt()) return; const r = spieltagSpielen(S); speichern(); zeige(berichtNach()); if(r&&r.aufgefuellt) melde('Aufstellung war unvollständig, die beste Elf in deiner Formation hat gespielt.'); return; }
   if(akt==='vogel'){ vogelSetzen(!vogelAn); uhrStop(); uhrStart(); return; }
   if(akt==='uhrStart'){ uhrStart(); return; }
   if(akt==='uhrPause'){ uhrStop(); speichern(); render(); window.scrollTo(0,0); return; }
