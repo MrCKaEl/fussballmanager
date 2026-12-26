@@ -342,7 +342,8 @@ p.gelb{color:var(--gelb);font-weight:600}
 @media(min-width:740px){.suchfelder:not(.zwei){grid-template-columns:repeat(3,minmax(0,1fr))}}
 .tknopf{display:inline-flex;align-items:center;min-height:42px;margin:-9px 0;padding:0;text-align:left;font-weight:inherit;max-width:100%}.tknopf .wappen{margin:0 7px 0 0}
 .tkopf{min-height:44px;padding:0 2px;font-weight:600;color:var(--leise)}.tkopf.an{color:var(--gtext);text-decoration:underline;text-underline-offset:4px}
-.liga.stat td:last-child{font-size:inherit}.liga.stat td.r:not(.platz){white-space:nowrap}
+.liga.stat td:last-child{font-size:inherit}.liga.stat td.r:not(.platz),.bilanz .r{white-space:nowrap}.bilanz td,.bilanz th{padding-left:3px;padding-right:3px}
+@media(max-width:380px){.liga.stat td,.liga.stat th{padding-left:2px;padding-right:2px}.liga.stat .tknopf .wappen{margin-right:4px}.liga.stat td.platz{width:24px}.liga.stat{font-size:13px}}
 .vgl.eins{grid-template-columns:3.2em minmax(0,1fr)}.vgl.eins .rr{text-align:left}.vgl.eins .rr i{background:var(--gruen);border-radius:5px}
 .fremd{background:var(--karte);border:1px solid var(--linie);border-radius:10px;padding:10px 12px;margin:4px 0}.fremd p{margin:0 0 8px}
 .pkarte .fremd{margin:12px 0 0;border-radius:12px;padding:14px}
