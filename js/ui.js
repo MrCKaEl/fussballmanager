@@ -658,12 +658,12 @@ function gespraechKarte(p){
 function trainingSeite(){
   const T = trainingVon(S), plan = planJetzt(S), vorbei = wocheLaeuft(S) ? S.woche.tage.length : 0, b = BALANCE.training, kader = spielerVon(S,S.eigen);
   const tage = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag'], z = {}; plan.forEach(e=>z[e]=(z[e]||0)+1);
-  const fr = Object.entries(z).reduce((a,[e,n])=>a+(b[e]||0)*n,0); // Frischeänderung der Woche
+  const fr = Object.entries(z).reduce((a,[e,n])=>a+wirkungBis(b.frische[e],n),0); // Frischeänderung der Woche
   const wirkung = [`Frische ${fr>=0?'+':''}${fr} pro Woche zusätzlich`];
-  if(z.spielform) wirkung.push(`nächstes Spiel +${(b.spielformBonus*z.spielform*100).toLocaleString('de-DE')} % Angriff und Abwehr, die Elf spielt sich ein`);
+  if(z.spielform) wirkung.push(`nächstes Spiel +${(spielformBonus(z.spielform)*100).toLocaleString('de-DE')} % Angriff und Abwehr, die Elf spielt sich ein`);
   if(z.athletik) wirkung.push(`${Math.round(b.kondition*z.athletik*100)} % weniger Frischeverbrauch im Spiel, Entwicklungsschub zur Auf- und Abwertung, kleines Verletzungsrisiko`);
   if(z.spezial) wirkung.push(`${SF[T.sf][0]} für ${gruppenText(SF[T.sf][1])}`);
-  if(z.frei) wirkung.push('gute Laune, manchmal steigt die Moral');
+  if(z.frei) wirkung.push(z.frei>1 ? 'bessere Moral, vor allem durch den ersten freien Tag' : 'bessere Moral, vor allem bei schlecht gelaunten Spielern');
   const g = S.gespraeche||0, wahl_ = kader.find(p=>p.id===gWahl) || null;
   const gTeil = wahl_ ? gespraechKarte(wahl_) : '', termine = termineVon(S).filter(x=>x.t>=S.spieltag).sort((a,c)=>a.t-c.t || a.tag-c.tag);
   const sorgen = kader.filter(p=>p.moral<0 || laeuftAus(S,p) || p.bank>=3).sort((a,c)=>a.moral-c.moral);
@@ -677,7 +677,7 @@ function trainingSeite(){
     ${tage.map((d,i)=>`<div class="reihe" style="align-items:center;margin-bottom:6px"><span style="width:90px">${d}</span><select data-tag="${i}" ${i<vorbei?'disabled':''} style="flex:1">${Object.entries(EINHEIT).map(([k,n])=>`<option value="${k}" ${plan[i]===k?'selected':''}>${n}</option>`).join('')}</select></div>`).join('')}
     <div class="reihe" style="align-items:center"><span style="width:90px">Spezial</span><select id="sfWahl" style="flex:1">${Object.entries(SF).map(([k,[n,pos]])=>`<option value="${k}" ${T.sf===k?'selected':''}>${n} (${gruppenText(pos)})</option>`).join('')}</select></div>
     <p style="margin-top:8px"><b>Wirkung:</b> ${wirkung.join('; ')}.</p>
-    <p class="leise">Jede Einheit wirkt an ihrem Tag. Verletzte machen nur Erholung.</p></div>
+    <p class="leise">Jede Einheit wirkt an ihrem Tag. Verletzte machen nur Erholung. Die gleiche Einheit bringt bei Erholung, Spielform und freien Tagen jedes weitere Mal in der Woche weniger.</p></div>
   <div class="karte"><h3 style="margin-top:0">Fähigkeiten im Kader</h3>${Object.entries(SF).map(([k,[n]])=>{ const ps = kader.filter(p=>sfStufe(p,k)).sort((a,c)=>sfStufe(c,k)-sfStufe(a,k));
     return `<p style="margin:4px 0"><b>${n}:</b> ${ps.length ? ps.map(p=>`${pname(p)} ${'★'.repeat(sfStufe(p,k))}`).join(', ') : '<span class="leise">niemand</span>'}</p>`; }).join('')}
     <p class="leise">Jede Stufe macht den Spieler in seinem Bereich 2 % stärker. Tempo stärkt Konter, Passspiel Kurzpassspiel, Kopfball Flügelspiel, Zweikampf das Pressing. Der beste Freistoßschütze bringt 3 % Torgefahr je Stufe, Reflexe helfen dem Torwart auch beim Elfmeter.</p></div>

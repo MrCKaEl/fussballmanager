@@ -73,7 +73,9 @@ Meldungen schreibt `nachrichtAn(S, vereinsId, text, typ)`. `typ` bestimmt Symbol
 `wochenTag` rechnet genau einen Tag (Training, Ereignisse) und hängt ihn an `S.woche.tage`, `wocheSpielen` rechnet den Rest ohne Halt. Nach jedem Tag wird gespeichert, die Woche lässt sich also jederzeit unterbrechen und die restlichen Tage lassen sich umplanen.
 Neue Ereignisse gehören in `wochenTag` (`melden(typ, text, spieler)`), Symbol und Knopf je `typ` in `EREIGNIS` in `js/ui-woche.js`. Das Tempo steht in `BALANCE.wochenTempo`.
 
-Den Vorschlag des Trainingsassistenten macht `planVorschlag`: Jeder offene Tag geht an die Einheit mit dem höchsten Nutzen, gerechnet aus Frische, Gegner, Pokal, ab Stufe 2 Eingespieltheit und Fähigkeiten, ab Stufe 3 Stimmung und Talenten. Zufall ist keiner dabei. Die Gewichte stehen in `BALANCE.trainer`, das Spezialtraining wählt `spezialWahl` nach der Wirkung auf die Elf.
+Erholung, Spielform und freie Tage wirken jedes weitere Mal in derselben Woche schwächer (Listen in `BALANCE.training`, gelesen mit `nteWirkung` und `wirkungBis`). Sonst wäre eine Woche nur mit Erholung der beste Plan.
+
+Den Vorschlag des Trainingsassistenten macht `planVorschlag`: Jeder offene Tag geht an die Einheit mit dem höchsten Nutzen, gerechnet aus Frische, Moral, Gegner, Pokal, ab Stufe 2 Eingespieltheit und Fähigkeiten, ab Stufe 3 schlecht gelaunten Spielern und Talenten. Zufall ist keiner dabei. Die Gewichte stehen in `BALANCE.trainer`, das Spezialtraining wählt `spezialWahl` nach der Wirkung auf die Elf.
 
 Einzelgespräche lassen sich im Spielerprofil auf einen Tag legen (`S.termine`, je Manager, fehlt in älteren Spielständen und gilt dann als leer). Ist der Tag gelaufen, liefert `terminFaellig` den Termin, `wocheBereit` ist falsch und die Woche wartet, bis das Gespräch geführt oder abgesagt ist. Termine zählen zu `BALANCE.gespraeche`.
 
