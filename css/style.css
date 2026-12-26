@@ -356,3 +356,8 @@ p.gelb{color:var(--gelb);font-weight:600}
 .pkarte .fremd{margin:12px 0 0;border-radius:12px;padding:14px}
 .detail .gegenueber{font-size:14px}.detail .gegenueber td,.detail .gegenueber th{padding:6px 4px}
 [data-sspieler]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Medizin */
+.mverl .zeile{border-bottom:0;padding:0 0 8px}.mfrage{margin:0 0 8px;font-weight:600}
+.reha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.reha button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:76px;padding:8px 4px;border:2px solid var(--linie);border-radius:8px;background:var(--hell);text-align:center;line-height:1.25}
+.reha button.an{border-color:var(--knopf);background:var(--knopf);color:#fff}.reha small{font-size:13px;opacity:.85}

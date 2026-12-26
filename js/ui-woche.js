@@ -6,7 +6,8 @@ try{ const x = localStorage.getItem('fm_wochentempo'); if(TEMPO_NAME[x]) wTempo 
 const EREIGNIS = {
   post:{s:'post', k:()=>fanpostKarte() ? '<button class="knopf" data-fanpostauf="1">Lesen</button>' : ''},
   gespraech:{s:'leute', k:e=>gespraecheFrei(S, e.pid)>0 ? `<button class="knopf" data-wgespr="${e.pid}">Reden</button>` : ''},
-  verletzt:{s:'verletzt', k:e=>vereinVon(S,S.eigen).elf.includes(e.pid) ? '<button class="knopf" data-nav="elf">Umstellen</button>' : ''},
+  verletzt:{s:'verletzt', k:e=>medOffen(S).some(p=>p.id===e.pid) ? '<button class="knopf" data-nav="medizin">Reha</button>' : vereinVon(S,S.eigen).elf.includes(e.pid) ? '<button class="knopf" data-nav="elf">Umstellen</button>' : ''},
+  medizin:{s:'verletzt'},
   markt:{s:'markt', k:()=>'<button class="knopf" data-nav="markt">Zum Markt</button>'},
   termin:{s:'leute'}, krank:{s:'verletzt'}, plus:{s:'bericht'}, minus:{s:'training'}, stab:{s:'stab'}, fans:{s:'fans'}};
 

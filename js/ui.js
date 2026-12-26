@@ -155,7 +155,7 @@ function seiteBauen(){
   if(gefuehrt){ $('nav').hidden = true; main.innerHTML = gefuehrt(); return; }
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = leisteTeil();
-  const seiten = {buero, gespraeche:gespraecheSeite, vertraege:vertraegeSeite, verkaufen:marktSeite, leihen:marktSeite, suche:sucheTeil, spiele:spieleSeite, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, kader:kaderSeite, tabelle:tabellenSeite, geld:geldSeite, spieltag:spieltagSeite,
+  const seiten = {buero, gespraeche:gespraecheSeite, medizin:medizinSeite, vertraege:vertraegeSeite, verkaufen:marktSeite, leihen:marktSeite, suche:sucheTeil, spiele:spieleSeite, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, kader:kaderSeite, tabelle:tabellenSeite, geld:geldSeite, spieltag:spieltagSeite,
     optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, pokalspiel:pokalspielSeite};
   main.innerHTML = reiterTeil() + wochenRueckweg() + (seiten[ansicht]||buero)();
 }
@@ -345,7 +345,7 @@ const sfText = p => Object.entries(p.sf||{}).map(([k,v])=>`${SF[k][0]} ${'★'.r
 const punkte = n => '●'.repeat(n)+'○'.repeat(5-n);
 const STRENGE = ['','lässt viel laufen','großzügig','normal','streng','sehr kleinlich'], KOMPETENZ = ['','unsicher, oft Fehlentscheidungen','wackelig','solide','souverän','Spitzenklasse'];
 const schiriText = r => `<b>${esc(r.name)}</b>: Strenge ${punkte(r.strenge)} (${STRENGE[r.strenge]}), Kompetenz ${punkte(r.kompetenz)} (${KOMPETENZ[r.kompetenz]})`;
-const statusText = p => p.sperre>0 ? ` · <span class="minus">gesperrt (${p.sperre} Sp.)</span>` : p.verl>0 ? ` · <span class="minus">verletzt (${p.verl} Sp.)</span>` : (p.gelb||0)%BALANCE.gelbSperre===BALANCE.gelbSperre-1 ? ` · <span class="U">${p.gelb} Gelbe</span>` : '';
+const statusText = p => p.sperre>0 ? ` · <span class="minus">gesperrt (${p.sperre} Sp.)</span>` : p.verl>0 ? ` · <span class="minus">verletzt (${p.verl} Sp.)</span>` : p.rf ? ` · <span class="${p.rf.r>=0.15?'minus':'U'}">Rückfallgefahr</span>` : (p.gelb||0)%BALANCE.gelbSperre===BALANCE.gelbSperre-1 ? ` · <span class="U">${p.gelb} Gelbe</span>` : '';
 function tickerText(e, sp, m){
   const [min, typ, s] = e, kurz = esc(vereinVon(S, s ? sp.g : sp.h).kurz);
   const fuell = (t, p) => esc(t).replace('{P}', pname(m[p])).replace('{T}', kurz).replace('{S}', `${e[5]}:${e[6]}`);
@@ -358,7 +358,7 @@ function tickerText(e, sp, m){
   if(typ==='karte') return e[4]==='g' ? `<span class="U">Gelb</span> für ${pname(m[e[3]])} nach einem harten Einsteigen. <span class="leise">(${kurz})</span>`
     : e[4]==='gr' ? `<b class="N">Gelb-Rot</b> für ${pname(m[e[3]])}! ${kurz} muss mit einem Mann weniger weitermachen.`
     : `<b class="N">Glatt Rot</b> für ${pname(m[e[3]])}! Eine Notbremse, der Schiedsrichter zögert keine Sekunde.`;
-  if(typ==='verl') return `${pname(m[e[3]])} bleibt verletzt liegen und muss raus. <span class="leise">(${kurz}, fällt ${e[4]===1?'ein Spiel':e[4]+' Spiele'} aus)</span>`;
+  if(typ==='verl') return `${pname(m[e[3]])} ${e[5]?'greift sich an die alte Verletzung':'bleibt verletzt liegen'} und muss raus. <span class="leise">(${kurz}, fällt ${e[4]===1?'ein Spiel':e[4]+' Spiele'} aus)</span>`;
   if(typ==='aberkannt') return `${pname(m[e[3]])} trifft, doch der Schiedsrichter nimmt das Tor zurück. Eine fragwürdige Entscheidung! <span class="leise">(${kurz})</span>`;
   if(typ==='elfer') return e[4] ? `<b>Elfmeter nach einem Fall im Strafraum, sehr umstritten. ${pname(m[e[3]])} verwandelt zum ${e[5]}:${e[6]}.</b> <span class="leise">(${kurz})</span>` : `Umstrittener Elfmeter für ${kurz}, doch ${pname(m[e[3]])} scheitert vom Punkt!`;
   if(typ==='elfmeter') return e[4] ? `<b>${pname(m[e[3]])} trifft, ${e[5]}:${e[6]}.</b> <span class="leise">(${kurz})</span>` : `${pname(m[e[3]])} verschießt! Es bleibt beim ${e[5]}:${e[6]}. <span class="leise">(${kurz})</span>`;
@@ -615,6 +615,7 @@ function profilDetail(p, eigen){ const entw = entwText;
         <div><b>Stärke</b>${sk1(p.staerke)} genau, heute ${sk1(heute(p))}. Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}.</div>
         <div><b>Talent</b>${sterne(p)}, ${entw(p)}</div>
         <div><b>Fähigkeiten</b>${sfText(p)||'keine'}${Object.entries(p.sfp||{}).filter(([k,v])=>v>0).map(([k,v])=>` · ${SF[k][0]} im Training ${Math.round(v/(BALANCE.spezial.schwelle*(sfStufe(p,k)+1))*100)} %`).join('')}</div><div><b>Form, Moral, Frische</b>${vz(p.form)}, ${MORAL[p.moral]}, ${Math.round(p.frische)}</div>
+        ${p.verl>0?`<div><b>Verletzung</b><span class="minus">${esc(diagnose(p))}</span>, fehlt noch ${spieleText(p.verl)}${p.verein===S.eigen&&p.vl&&p.vl.r?`. Reha: ${REHA[p.vl.r]}`:''}</div>`:p.rf?`<div><b>Gerade zurück</b>nach ${esc(p.rf.a)}, Rückfallrisiko ${medProzent(p.rf.r)} je Spiel</div>`:''}
         <div><b>Marktwert</b>${mio(marktwert(p))}${p.vk?`, auf der Transferliste für ${mio(p.vk)}`:''}</div>
         ${leihProfil(p)}
         ${eigen&&!p.leihe?`<div><b>Verkaufen</b><span class="reihe" style="margin-top:4px">${p.vk?`<button class="knopf" data-liste="${p.id}|0">Von der Liste nehmen</button>`:`<button class="knopf" data-liste="${p.id}|1">Anbieten zum Marktwert</button><button class="knopf" data-liste="${p.id}|1.3">Für 130 %</button>`}</span></div>`:''}
@@ -676,15 +677,16 @@ function stabSeite(){
   const was = {training:['schlägt einen Wochenplan nach Frische vor', 'achtet zusätzlich auf Eingespieltheit und wählt das passende Spezialtraining', 'denkt auch an die Stimmung im Kader'],
     scout:['zeigt die voraussichtliche Aufstellung des Gegners und gibt Transfertipps', 'empfiehlt dazu Spielweise, Pressing und Ausrichtung gegen den nächsten Gegner', 'prüft auch Abseitsfalle, Einsatz und Manndeckung und erkennt Talente'],
     fanartikel:['schlägt Bestellungen für den Fanshop vor und bestellt auf Wunsch jede Woche selbst', 'plant mit Jahreszeit und Spielplan und schlägt Preise vor', `kauft ${Math.round(BALANCE.fans.assistentEinkauf*100)} % günstiger ein`],
-    jugend:['betreut die U19 und schätzt ein, wie weit es ein Talent bringt', 'liegt mit seinen Prognosen seltener daneben', 'macht aus Talenten Profis']};
-  const wirkung = {training: st => `Trainingsfortschritt +${Math.round(BALANCE.stab.trainerBonus*st*100)} %, Verletzungsrisiko im Athletiktraining −${Math.round(BALANCE.stab.trainerSchutz*st*100)} %.`, scout: st => `Vermutet den Matchplan des Gegners in etwa ${scoutQuote(st)} % der Spiele richtig. ${st+1} Transfertipps.`, jugend: st => `Jugendspieler wachsen ${Math.round(BALANCE.jugend.trainerWachstum*st*100)} % schneller, Prognosen auf etwa ± ${(BALANCE.jugend.unschaerfe[st]/BALANCE.skalaSchritt).toLocaleString('de-DE',{maximumFractionDigits:1})} Stärkestufen genau.`, fanartikel: st => `Verkäufe +${Math.round(BALANCE.fans.assistentVerkauf*st*100)} %.`};
+    jugend:['betreut die U19 und schätzt ein, wie weit es ein Talent bringt', 'liegt mit seinen Prognosen seltener daneben', 'macht aus Talenten Profis'],
+    medizin:['beugt vor und betreut einen Spieler einzeln', 'beugt vor und betreut zwei Spieler einzeln', 'beugt vor und betreut vier Spieler einzeln']};
+  const wirkung = {training: st => `Trainingsfortschritt +${Math.round(BALANCE.stab.trainerBonus*st*100)} %, Verletzungsrisiko im Athletiktraining −${Math.round(BALANCE.stab.trainerSchutz*st*100)} %.`, scout: st => `Vermutet den Matchplan des Gegners in etwa ${scoutQuote(st)} % der Spiele richtig. ${st+1} Transfertipps.`, jugend: st => `Jugendspieler wachsen ${Math.round(BALANCE.jugend.trainerWachstum*st*100)} % schneller, Prognosen auf etwa ± ${(BALANCE.jugend.unschaerfe[st]/BALANCE.skalaSchritt).toLocaleString('de-DE',{maximumFractionDigits:1})} Stärkestufen genau.`, medizin: st => `Verletzungen −${Math.round(BALANCE.medizin.schutz*st*100)} %, Rückfälle −${Math.round(BALANCE.medizin.rueckfallSchutz*st*100)} %.`, fanartikel: st => `Verkäufe +${Math.round(BALANCE.fans.assistentVerkauf*st*100)} %.`};
   const karte = r => { const st = s[r];
     return `<div class="karte"><h3 style="margin-top:0">${STAB[r].titel}</h3>
     <p>${st ? `<b>${STAB[r].namen[st-1]}</b>, ${STAB[r].stufen[st-1]}, ${euro(kosten(r)[st])} je Spieltag.` : '<span class="leise">Niemand verpflichtet.</span>'}</p>
-    <div class="liste">${[1,2,3].map(i=>`<button class="zeile ${st===i?'an':''}" data-stab="${r}|${i}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${STAB[r].namen[i-1]}</b> · ${STAB[r].stufen[i-1]}<br><span class="info">${was[r].slice(0,i).join(', ')}. ${wirkung[r](i)}</span></span><span class="st">${mio(kosten(r)[i]*SPIELTAGE)}<small>je Saison</small></span></button>`).join('')}</div>
+    <div class="liste">${[1,2,3].map(i=>`<button class="zeile ${st===i?'an':''}" data-stab="${r}|${i}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${STAB[r].namen[i-1]}</b> · ${STAB[r].stufen[i-1]}<br><span class="info">${was[r].slice(r==='medizin' ? i-1 : 0,i).join(', ')}. ${wirkung[r](i)}</span></span><span class="st">${mio(kosten(r)[i]*SPIELTAGE)}<small>je Saison</small></span></button>`).join('')}</div>
     ${st?`<div class="reihe" style="margin-top:8px"><button class="knopf" data-stab="${r}|0">Entlassen</button></div>`:''}</div>`; };
   return `<p class="leise">Assistenten nehmen dir Arbeit ab und geben Empfehlungen. Entscheiden musst du weiterhin selbst. Das Gehalt wird jeden Spieltag fällig, Wechsel und Entlassung sind jederzeit möglich.</p>
-  ${karte('training')}${karte('scout')}${karte('jugend')}${karte('fanartikel')}
+  ${karte('training')}${karte('medizin')}${karte('scout')}${karte('jugend')}${karte('fanartikel')}
   <button class="knopf" data-fanakt="shop">Zum Fanshop</button>`;
 }
 function marktSeite(){
@@ -901,7 +903,7 @@ document.addEventListener('click', async e=>{
   const b = e.target.closest('button'); if(!b) return;
   const d = b.dataset;
   if(d.nav){ zeige(d.nav); return; }
-  if(raumKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d)) return;
+  if(raumKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || medizinKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
   if(d.mraus!==undefined){ neuListe.splice(+d.mraus,1); renderHalten(); return; }

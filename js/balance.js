@@ -38,11 +38,23 @@ const BALANCE = {
   gespraeche: 2,          // Spielergespräche je Woche
   gespraechswunsch: 0.35, // Chance je Woche, dass ein unzufriedener Spieler von sich aus reden will
   wochenTempo: {ruhig:3600, normal:2400, schnell:1200}, // Trainingswoche: Millisekunden je Tag und je Ereignis
-  stab: {training:[0,20000,40000,70000], scout:[0,15000,30000,55000], fanartikel:[0,6000,12000,22000], jugend:[0,8000,18000,35000], // Gehalt je Spieltag für Stufe 0 bis 3
+  stab: {training:[0,20000,40000,70000], scout:[0,15000,30000,55000], fanartikel:[0,6000,12000,22000], jugend:[0,8000,18000,35000], medizin:[0,6000,13000,25000], // Gehalt je Spieltag für Stufe 0 bis 3
     erkennt: [0,0.4,0.6,0.75],     // Chance je Scoutstufe, dass er einen geänderten Plan des Gegners bemerkt
     fehlalarm: [0,0.08,0.05,0.03], // Chance, dass er eine Umstellung ankündigt, die nicht kommt
     trainerBonus: 0.12,   // je Stufe +12 % Trainingsfortschritt (Entwicklung und Spezialtraining)
     trainerSchutz: 0.2},  // je Stufe −20 % Verletzungsrisiko bei Athletik
+  medizin: {              // medizinische Abteilung (js/medizin.js)
+    muedeAb: [60,45], muede: [1.5,2.5], alt: 1.3, // Verletzungsrisiko: Faktor unter Frische 60 und unter 45, ab 31 Jahren
+    schutz: 0.08,         // je Stufe −8 % Verletzungen in Spiel und Training
+    rueckfall: {vorsichtig:0.02, normal:0.12, schnell:0.3}, // Rückfallrisiko je vollem Spiel nach der Rückkehr
+    rueckfallSpiele: 2, rueckfallSchutz: 0.15, rueckfallDauer: [0.8,1.7], // so viele Spiele gilt es, je Stufe −15 %, Dauer im Verhältnis zur ersten Verletzung
+    schnellSpart: 0.3, langAb: 8, // schnelle Reha spart 30 % der Zeit (mindestens ein Spiel), vorsichtige kostet ein Spiel, ab 8 Spielen Pause zwei
+    rueckstand: 8, rueckstandMax: 6, fitness: {vorsichtig:12, normal:0, schnell:-6}, // Frische bei der Rückkehr: 100 minus 8 je Spiel Pause (höchstens 6), dazu der Plan
+    plaetze: [0,1,2,4],   // Einzelbetreuung: Plätze je Stufe
+    heilung: 0.4,         // Chance je Spiel, dass ein betreuter Verletzter ein Spiel früher zurück ist
+    frische: 2,           // betreute Spieler ohne Verletzung: zusätzliche Frische je Trainingstag
+    erholtAb: 82, autoMuede: 66, autoVorsichtig: 6, // ab hier ist jemand erholt; wen die Abteilung selbst auswählt und ab welcher Dauer sie vorsichtig plant
+    sommer: 8},           // Die Sommerpause zählt wie so viele Spiele
   frischeWirkung: 0.2,    // Frische 0 kostet 20 % Stärke
   frischeKosten: 16,      // Frischeverlust je 90 Minuten (ab 31 Jahren +2), läuft im Spiel ab
   frischeErholung: 10,    // Erholung je Woche
@@ -59,7 +71,8 @@ const BALANCE = {
   nebenChance: [0.5, 0.12], // Chance auf eine und auf eine zweite Nebenposition
   gelbRate: 2.0,          // gelbe Karten je Team und Spiel bei mittlerer Strenge
   rotRate: 0.035,         // glatt Rot je Team und Spiel
-  verletzungRate: 0.13,   // Verletzungen je Team und Spiel
+  verletzungRate: 0.13,   // Verletzungen je Team und Spiel, wenn alle frisch und unter 31 sind
+  verletzungDauer: [[1,40],[2,25],[3,15],[4,8],[6,7],[10,4],[16,1],[24,0.7]], // Ausfall in Spielen und wie oft er vorkommt
   einsatzKarten: 1.4, pressingKarten: 1.25,       // hoher Einsatz und hohes Pressing: mehr Karten
   einsatzVerletzung: 1.5, pressingVerletzung: 1.2,// und mehr Verletzungen
   gelbSperre: 5, rotSperre: 2, gelbRotSperre: 1,  // Sperre nach jeder 5. Gelben, Spiele Sperre für Rot und Gelb-Rot
@@ -274,7 +287,8 @@ const sfStufe = (p, k) => (p.sf && p.sf[k]) || 0;
 const STAB = {training:{titel:'Trainingsassistent', namen:['Jonas Brückner','Petra Lindqvist','Rainer Vosskamp'], stufen:['Nachwuchstrainer','erfahrener Co-Trainer','Spitzen-Co-Trainer']},
   scout:{titel:'Scout', namen:['Malte Ewers','Carla Bettencourt','Henning Strohmeyer'], stufen:['Teilzeit-Scout','Chefscout','Spitzenscout']},
   fanartikel:{titel:'Fanartikel-Assistent', namen:['Wiebke Harmsen','Tarik Özdal','Leonie Falkenberg'], stufen:['Aushilfe im Fanshop','Fanshop-Leitung','Merchandising-Profi']},
-  jugend:{titel:'Jugendtrainer', namen:['Gerrit Lohmann','Samira Holtkamp','Ruud Terhorst'], stufen:['Übungsleiter','A-Lizenz-Trainerin','Talentförderer']}};
+  jugend:{titel:'Jugendtrainer', namen:['Gerrit Lohmann','Samira Holtkamp','Ruud Terhorst'], stufen:['Übungsleiter','A-Lizenz-Trainerin','Talentförderer']},
+  medizin:{titel:'Medizinische Abteilung', namen:['Birte Claasen','Dr. Emre Yalman','Dr. Judith Sievers'], stufen:['Physiotherapeutin','Mannschaftsarzt','Chefärztin mit eigenem Team']}};
 const stabVon = S => (S.stab = S.stab || {training:0, scout:0, fanartikel:0, jugend:0, auto:false});
 const SCHIRI_NAMEN = ['Holger Brandt','Tobias Kranich','Sven Dahlke','Miriam Ostholt','Jens Paulsen','Ute Rehberg','Kai Winterberg','Dennis Fahrenkrog','Ole Martens','Sabine Kühnert','Lars Eckhorst','Fabian Riedl','Nina Albers','Marc Hollwede'];
 const KARTEN_GEWICHT = {TW:0.2, LV:1.2, IV:1.4, RV:1.2, DM:1.6, LM:1, RM:1, OM:1.1, LA:0.6, RA:0.6, ST:0.6}, KARTEN_CHARAKTER = {'Launisch':1.5, 'Egoist':1.2, 'Ruhig':0.7};

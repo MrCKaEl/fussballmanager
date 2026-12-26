@@ -64,3 +64,6 @@ const SZENENTEXT = { // Unterzeile der kurzen Szenen im Spiel: {P} Spieler
  glueck:['Durchatmen. Der Trainer bedankt sich beim Himmel.','Noch einmal davongekommen.'],
  gelb:['Der Schiedsrichter genießt den Moment.','{P} hat nur den Ball gespielt. Fast.','Eine Karte, vorgetragen wie ein Gedicht.','{P} zeigt auf den Ball. Der Ball schweigt.','Der Schiri notiert in Schönschrift.'],
  rot:['{P} darf als Erster unter die Dusche.','Das Wasser ist noch heiß, immerhin.','{P} kennt den Weg.']};
+// Diagnosen nach Ausfallzeit in Spielen: Schlüssel ist die kürzeste Dauer, für die sie passen
+const VERLETZUNG = {1:['Pferdekuss','Knöchelprellung','Rippenprellung','Wadenverhärtung'], 2:['Oberschenkelzerrung','Kapselverletzung','Leistenzerrung'], 3:['Bänderdehnung','Adduktorenzerrung','Wadenzerrung'],
+  4:['Muskelfaserriss','Knochenödem'], 6:['Außenbandriss','Muskelbündelriss'], 9:['Mittelfußbruch','Innenbandriss'], 14:['Syndesmoseriss','Meniskusriss'], 22:['Kreuzbandriss']};
