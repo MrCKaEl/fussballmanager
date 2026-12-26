@@ -177,6 +177,7 @@ const BALANCE = {
     gehalt: 1.15, handgeldZaehlt: 0.5,         // Gehaltswunsch im Verhältnis zum üblichen Gehalt; ein Euro Handgeld zählt wie so viel Jahresgehalt
     geduld: 3, interesseMin: 0.25,             // Verhandlungsrunden, Wechselwille, unter dem er gar nicht redet
     konkurrenz: 0.35, konkurrenzJeStaerke: 0.02, konkurrenzSchnell: 0.2}, // Chance auf Mitbieter bei Stärke 65, Zuschlag je Punkt, Chance je Runde, dass sie schneller sind
+  bilanz: {mindest: 150000, anteil: 0.3, vergleich: 3, gleich: 20000, zeilen: 4}, // Ausschlag ab diesem Betrag oder Anteil an den laufenden Ausgaben, Vergleich ab so vielen gleichartigen Spielen, gilt als gleich, Zeilen in der Liste
   statistik: {jahre: 5, zeilen: 30}, // so viele Saisons bleiben je Spieler gespeichert, Zeilen je Seite in der Spielersuche
   gebotChance: 0.35,      // Chance je Spieltag auf ein Gebot für einen eigenen Listenspieler (bei Preis = Marktwert)
   tvGeld: 300000,         // € je Spieltag im Mittel aller Plätze (v11b: von 200.000 erhöht, kleine Vereine hatten kaum Spielraum)
