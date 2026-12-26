@@ -85,18 +85,26 @@ nav button.an{color:#fff;border-top-color:#fff;background:#ffffff14}
 .knopf{min-height:46px;padding:0 16px;border-radius:8px;background:var(--hell);color:var(--ink);font-weight:600;border:1px solid transparent}
 .knopf.voll{background:var(--knopf);color:#fff}
 .knopf .sym,.gross .sym{width:20px;height:20px;vertical-align:-4px;margin-right:7px}
-.gross:active,.knopf:active,.kachel:active,.zeile:active,.wahl button:active{opacity:.75}
+.gross:active,.knopf:active,.zeile:active,.wahl button:active{opacity:.75}
 .reihe{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .leise{color:var(--leise);font-size:14px}
 .karte>p+.reihe{margin-top:12px}
 .zahl{font-size:38px}
 .warn{background:var(--warnbg);border-color:var(--warnrand)}
+/* Reiter eines Bereichs (js/ui-aufbau.js): dunkler Streifen am oberen Rand, der aktive ist unterstrichen */
+.haupt{display:flex;margin:-12px -16px 14px;padding:0 6px;background:var(--dunkel)}
+.haupt button{flex:1 1 auto;min-height:54px;padding:3px 6px 0;color:#b9d6c5;font-size:16px;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+.haupt button.an{color:#fff;border-bottom-color:#fff}.haupt button:active{opacity:.75}
+.haupt .zahnrad{flex:0 0 60px;display:grid;place-items:center}
+.haupt .mzahl{min-width:20px;padding:0 6px;background:#f5cf6b;color:#14201a}
+.haupt+.band{margin-top:-14px}
+@media(max-width:360px){.haupt button{font-size:15px;padding-left:3px;padding-right:3px}}
 /* Reiter: ein Block, der aktive Teil ist gefüllt */
 .reiter{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--linie);margin-bottom:12px}
 .reiter .knopf{flex:1 1 0;background:none;padding:0 6px;border:0}.reiter .knopf.voll{background:var(--karte);color:var(--ink)}
 /* Büro: auf dem Handy eine Spalte (Aufgaben, Spiel, Meldungen, Überblick), ab Tablet zwei */
 .buero{display:flex;flex-direction:column}.buero>div{display:contents}
-.b-pult{order:1}.b-spiel{order:2}.b-post{order:3}.b-lage{order:4}.b-kacheln{order:5}
+.b-pult{order:1}.b-spiel{order:2}.b-post{order:3}.b-lage{order:4}
 @media(min-width:740px){.buero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:start}.buero>div{display:block}}
 .lage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .lage button{min-height:76px;padding:10px 14px;text-align:left;border-radius:12px;background:var(--karte);border:1px solid var(--linie)}
@@ -112,9 +120,6 @@ nav button.an{color:#fff;border-top-color:#fff;background:#ffffff14}
 .pult button{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12px;align-items:center;width:100%;min-height:54px;padding:8px 16px;text-align:left;font-weight:600}
 .pult button+button{border-top:1px solid var(--warnrand)}
 .pult .sym{color:var(--gelb)}.pfeil{width:9px;height:9px;border:solid var(--leise);border-width:2px 2px 0 0;transform:rotate(45deg)}
-.kacheln{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
-.kachel{flex:1 1 calc(33.3% - 10px);min-height:84px;border-radius:12px;background:var(--dunkel);color:#fff;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8px 2px}
-.kachel .sym{width:28px;height:28px}
 
 table{width:100%;border-collapse:collapse;font-size:15px}
 th{text-align:left;font-size:13px;color:var(--leise);font-weight:600;padding:6px;border-bottom:2px solid var(--linie)}

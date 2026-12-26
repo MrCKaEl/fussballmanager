@@ -1,14 +1,14 @@
-// ================= Seite „Statistik“: Spielersuche, Vereine, Bestenlisten =================
+// ================= Seite „Statistik“ mit Vereinen und Bestenlisten, dazu die Spielersuche im Markt =================
 const SUCHE_LEER = {pos:'', vor:'', name:'', verein:'', alter:'', preis:'', sort:'staerke'};
-let statTab = 'spieler', statVerein = null, statSuche = {...SUCHE_LEER}, statZahl = BALANCE.statistik.zeilen, statAnsicht = 'teile', statSpalte = 0, statBest = 'tore';
+let statTab = 'vereine', statVerein = null, statSuche = {...SUCHE_LEER}, statZahl = BALANCE.statistik.zeilen, statAnsicht = 'teile', statSpalte = 0, statBest = 'tore';
 const komma = (x, n) => x.toLocaleString('de-DE',{minimumFractionDigits:n===undefined?1:n, maximumFractionDigits:n===undefined?1:n});
 const vereinKnopf = (vid, kurz) => `<button class="tknopf" data-sverein="${vid}">${wp(vid)}<span>${kurz ? esc(vereinVon(S,vid).kurz) : vname(vid,1)}</span></button>`;
 const wahlFeld = (k, opts, wert, titel) => `<select data-ssel="${k}" aria-label="${titel}">${opts.map(([w,t])=>`<option value="${esc(w)}" ${String(w)===String(wert)?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
 
 function statistikSeite(){
   const r = (k,t) => `<button class="knopf ${statTab===k?'voll':''}" data-stab2="${k}">${t}</button>`;
-  return `<h2>Statistik</h2><div class="reiter">${r('spieler','Spieler')}${r('vereine','Vereine')}${r('besten','Bestenlisten')}</div>
-  ${statTab==='spieler' ? sucheTeil() : statTab==='vereine' ? (statVerein && S.vereine.some(v=>v.id===statVerein) ? vereinTeil(statVerein) : vereineTeil()) : bestenTeil()}`;
+  return `<div class="reiter">${r('vereine','Vereine')}${r('besten','Bestenlisten')}</div>
+  ${statTab==='vereine' ? (statVerein && S.vereine.some(v=>v.id===statVerein) ? vereinTeil(statVerein) : vereineTeil()) : bestenTeil()}`;
 }
 
 // ----- Kaufen, merken: Knöpfe für fremde Spieler, in der Suche und im Profil -----
@@ -145,14 +145,14 @@ function bestenTeil(){
 // Zum Eintrag im Transfermarkt, aufgeklappt und im Blick
 function zurVerhandlung(pid){
   const ausProfil = !!profilAuf; if(ausProfil) profilSchliessen(false);
-  marktTab = 'kaufen'; marktFilter = marktMax = marktAlter = ''; vh = null; zeige('markt'); offen = pid; render();
+  marktFilter = marktMax = marktAlter = ''; vh = null; zeige('markt'); offen = pid; render();
   const hin = () => { const z = document.querySelector('#inhalt .zeile[aria-expanded="true"]'); if(z) z.scrollIntoView(); };
   hin(); if(ausProfil) setTimeout(hin, 80); // der Browser stellt nach dem Schließen des Profils die alte Stelle wieder her
 }
 function statKlick(d){
   if(d.stab2){ statTab = d.stab2; statVerein = null; offen = null; render(); return true; }
   if(d.sverein){ statTab = 'vereine'; statVerein = d.sverein==='alle' ? null : d.sverein; zeige('statistik'); return true; }
-  if(d.akt==='spielerSuche'){ statTab = 'spieler'; zeige('statistik'); return true; }
+  if(d.besten){ statTab = 'besten'; statBest = d.besten; zeige('statistik'); return true; }
   if(d.sspalte!==undefined){ statSpalte = +d.sspalte; renderHalten(); return true; }
   if(d.sspieler){ offen = offen===d.sspieler ? null : d.sspieler; renderHalten(); return true; }
   if(d.spos){ statSuche.pos = d.spos==='alle' ? '' : d.spos; statZahl = BALANCE.statistik.zeilen; offen = null; renderHalten(); return true; }

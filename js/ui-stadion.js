@@ -47,8 +47,7 @@ function baustellenKarte(v){
 function stadionSeite(){
   const v = vereinVon(S,S.eigen), st = stadionVon(v), kap = platzAngebot(v), l = st.letzte, gebiet = einzugsgebiet(v), laut = stadionLaut(v), offenB = bauKreditOffen(S);
   const bilanz = S.buchungen.filter(b=>b.k==='Stadion').reduce((a,b)=>a+b.betrag,0);
-  return `<h2>Stadion</h2>
-  <div class="karte">${stadionbild(v, zuschauerSchaetzung(v)/v.plaetze, monatVon(Math.min(S.spieltag,SPIELTAGE)))}<p class="zahl" style="margin:0">${stk(v.plaetze)} Plätze</p>
+  return `<div class="karte">${stadionbild(v, zuschauerSchaetzung(v)/v.plaetze, monatVon(Math.min(S.spieltag,SPIELTAGE)))}<p class="zahl" style="margin:0">${stk(v.plaetze)} Plätze</p>
     <p>${kap<v.plaetze?`Wegen der Baustelle sind ${stk(v.plaetze-kap)} gesperrt. `:''}${l?`Zum letzten Heimspiel wollten ${stk(l.will)} Zuschauer, Platz war für ${stk(l.kap)}.`:'Nach dem nächsten Heimspiel steht hier, wie viele Zuschauer kommen wollten.'}</p>
     <p class="leise">Das Umland trägt etwa ${stk(gebiet)} Plätze${gebiet<v.plaetze?', das Stadion ist schon größer':''}. Wer besser abschneidet als erwartet, vergrößert sein Einzugsgebiet von Saison zu Saison.${laut?` Ausbau und Dach bringen ${(laut*100).toLocaleString('de-DE',{maximumFractionDigits:1})} % mehr Heimvorteil.`:''}</p></div>
   ${baustellenKarte(v)}
