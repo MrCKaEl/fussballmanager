@@ -25,7 +25,6 @@ function freiHindernis(S, p){
   if(p.leihe) return 'Er ist gerade ausgeliehen. Über seine Zukunft spricht er erst nach der Leihe.';
   if(!freiZeit(S)) return `Sein Vertrag endet im Sommer. Ab der Winterpause kannst du mit ihm über einen ablösefreien Wechsel verhandeln, falls er bis dahin nicht verlängert.`;
   if(g && g.phase==='aus') return 'Sein Berater will in dieser Saison nicht mehr mit dir reden.';
-  if(freiZugaenge(S, S.eigen).length>=b.maxZugaenge) return `Du hast schon ${b.maxZugaenge} ablösefreie Zugänge für den Sommer. Mehr gibt es je Saison nicht.`;
   if(kaderImSommer(S)>=BALANCE.kaderMax) return `Dein Kader für die neue Saison ist schon voll (${BALANCE.kaderMax} Spieler).`;
   if(interesse(S, p)<b.interesseMin) return `Er will sich deinem Verein nicht anschließen (Wechselwille ${Math.round(interesse(S,p)*100)} %).`;
   return '';
@@ -80,8 +79,8 @@ function freiMelden(S, p, text, ausser){
 }
 // Welcher Computerverein nimmt ihn? Einer, zu dem seine Stärke passt und der noch Platz hat
 function freiZiel(S, p){
-  const b = BALANCE.frei, zu = {}; S.spieler.forEach(q=>{ if(q.frei) zu[q.frei.nach] = (zu[q.frei.nach]||0)+1; });
-  const l = S.vereine.filter(v=>v.id!==p.verein && !istMensch(S, v.id) && (zu[v.id]||0)<b.maxZugaenge).map(v=>[Math.abs((v.niveau||65)-p.staerke)+zufall(0,8), v]).sort((x,y)=>x[0]-y[0]);
+  const zu = {}; S.spieler.forEach(q=>{ const v = q.frei ? q.frei.nach : q.verein; if(!q.ende) zu[v] = (zu[v]||0)+1; }); // Kader im Sommer
+  const l = S.vereine.filter(v=>v.id!==p.verein && !istMensch(S, v.id) && (zu[v.id]||0)<BALANCE.kaderMax).map(v=>[Math.abs((v.niveau||65)-p.staerke)+zufall(0,8), v]).sort((x,y)=>x[0]-y[0]);
   return l.length ? l[0][1] : null;
 }
 function freiVerlaengern(S, p){

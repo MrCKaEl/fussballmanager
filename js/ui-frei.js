@@ -23,7 +23,7 @@ function freiKarte(){
   const zeile = (p, text) => `<button class="zeile" data-freiauf="${p.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${text}</span></span><span class="st">${sk(p.staerke)}</span></button>`;
   return `<div class="karte"><h3 style="margin-top:0">Ablösefrei im Sommer</h3>
     ${zu.length||laufend.length ? `<div class="liste">${zu.map(p=>zeile(p, `<span class="plus">kommt zur neuen Saison</span> · ${euro(p.frei.gehalt)} im Jahr bis ${p.frei.bis}`)).join('')}${laufend.map(p=>zeile(p, `in Verhandlung · ${esc(kurzname(vereinVon(S,p.verein), S.vereine))}`)).join('')}</div>` : ''}
-    <p>${n===1?'Ein Spieler anderer Vereine ist':`${n} Spieler anderer Vereine sind`} im Sommer ohne Ablöse zu haben. Du kannst je Saison ${BALANCE.frei.maxZugaenge} verpflichten${zu.length?`, ${zu.length} ${zu.length===1?'hat':'haben'} schon unterschrieben`:''}.</p>
+    <p>${n===1?'Ein Spieler anderer Vereine ist':`${n} Spieler anderer Vereine sind`} im Sommer ohne Ablöse zu haben. Grenzen setzen nur dein Geld und der Platz im Kader (höchstens ${BALANCE.kaderMax} Spieler).${zu.length?` ${zu.length===1?'Einer hat':`${zu.length} haben`} schon bei dir unterschrieben.`:''}</p>
     ${n?'<button class="knopf voll" data-freisuche="1">Spieler ansehen</button>':''}</div>`;
 }
 function freiKlick(d, b){

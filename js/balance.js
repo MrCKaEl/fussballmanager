@@ -114,7 +114,6 @@ const BALANCE = {
     vertragEnde: 0.8, streuung: 0.08, // Nachlass bei auslaufendem Vertrag, Zufall auf den Preis
     gleichzeitig: 3, dauer: 6, sperre: 6}, // laufende Anfragen je Manager, wie viele Spieltage eine gilt und ab wann man wieder fragen darf
   frei: {ab: 18,          // Ablösefreie Wechsel: ab der Woche vor diesem Spieltag darf man mit Spielern reden, deren Vertrag im Sommer endet
-    maxZugaenge: 3,       // so viele ablösefreie Zugänge je Verein und Sommer
     winter: {'Leistungsträger':0.6, Stammspieler:0.5, Rotation:0.4, 'Ergänzung':0.25},     // Anteil, der zur Winterpause noch schnell verlängert
     woche: {'Leistungsträger':0.035, Stammspieler:0.03, Rotation:0.025, 'Ergänzung':0.015}, // danach je Spieltag
     abwerben: 0.015, abwerbenKonkurrenz: 0.15, // Chance je Spieltag, dass er woanders unterschreibt; höher, wenn du verhandelst und jemand mitbietet
