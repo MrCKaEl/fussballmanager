@@ -305,39 +305,44 @@ function besteAufstellung(S, vid, formation, ki, ohne){
   return {elf:Object.keys(rolle).sort((a,b)=>ORD[rolle[a]]-ORD[rolle[b]]), rolle};
 }
 const besteElf = (S, vid, formation, ki) => besteAufstellung(S, vid, formation, ki).elf;
-function aufstellen(S, v, formation, ki, ohne){ v.formation = FORMATIONEN[formation] ? formation : '4-4-2'; Object.assign(v, besteAufstellung(S, v.id, v.formation, ki, ohne)); }
+const ordnungLoeschen = v => { delete v.ort; if(v.taktik) delete v.taktik.zone; }; // Zonen hängen am Platz, eine neue Formation beginnt von vorn
+function aufstellen(S, v, formation, ki, ohne){ v.formation = FORMATIONEN[formation] ? formation : '4-4-2'; ordnungLoeschen(v); Object.assign(v, besteAufstellung(S, v.id, v.formation, ki, ohne)); }
 // Plätze einer Vereinself: Vergebene Plätze bleiben, neue Spieler bekommen den besten freien
 function rollenVon(S, v, m){
   m = m || spielerMap(S);
   const frei = (FORMATIONEN[v.formation] || FORMATIONEN[v.formation = '4-4-2']).slice(), neu = {}, rest = [];
   v.elf.forEach(id=>{ const p = m[id], r = v.rolle && v.rolle[id], i = r ? frei.indexOf(r) : -1; if(!p) return; if(i>=0){ frei.splice(i,1); neu[id] = r; } else rest.push(p); });
   if(rest.length) Object.assign(neu, zuordnen(rest, frei));
+  for(const id in v.ort||{}) if(neu[id]!==v.ort[id][2]) delete v.ort[id]; // verschobene Spieler, die den Platz gewechselt haben
   return v.rolle = neu;
 }
 function freiePlaetze(S, v){ const r = rollenVon(S,v), frei = FORMATIONEN[v.formation].slice(); Object.values(r).forEach(x=>{ const i = frei.indexOf(x); if(i>=0) frei.splice(i,1); }); return frei; }
 // Gleiche Elf in anderer Formation (oder neu geordnet in derselben)
-function elfOrdnen(S, v, formation){ v.formation = formation; v.rolle = {}; rollenVon(S, v); }
+function elfOrdnen(S, v, formation){ v.formation = formation; v.rolle = {}; ordnungLoeschen(v); rollenVon(S, v); }
 
 function elfPruefen(S, vid){
-  const m = spielerMap(S), v = vereinVon(S,vid), rolle = rollenVon(S,v,m), elf = v.elf.map(id=>m[id]).filter(p=>p && p.verein===vid);
+  const m = spielerMap(S), v = vereinVon(S,vid), rolle = feldRollen(S,v,m), elf = v.elf.map(id=>m[id]).filter(p=>p && p.verein===vid);
   const z = {TW:0,AB:0,MF:0,ST:0}; elf.forEach(p=>z[GRUPPE[rolle[p.id]]]++);
   const tw = elf.find(p=>rolle[p.id]==='TW'), torwart = !!tw && (tw.pos==='TW' || !spielerVon(S,vid).some(p=>p.pos==='TW' && !fehltHeute(p)));
-  return {ok: elf.length===11 && torwart, torwart, anzahl:elf.length, z, rolle, formation:v.formation, fremd:elf.filter(p=>eignung(p,rolle[p.id])<1-BALANCE.malusNeben-0.001)};
+  return {ok: elf.length===11 && torwart, torwart, anzahl:elf.length, z, rolle, formation:v.formation, form:formationVon(elf, rolle), fremd:elf.filter(p=>eignungFeld(p,rolle,v.ort)<1-BALANCE.malusNeben-0.001)};
 }
 
 // Angriff und Abwehr einer Elf (Liste von Spieler-IDs). rolle: Platz je Spieler {id: Position}
 // Tagesform eines Spielers in diesem Spiel, einmal gewürfelt
 const tfVon = (L, pid) => { L.tf = L.tf||{}; if(L.tf[pid]===undefined) L.tf[pid] = Math.round(begrenzt(gauss(),-2.5,2.5)*BALANCE.spielerTagesform*100)/100; return L.tf[pid]; };
-function werteVonIds(S, ids, m, rolle, L, md){
-  m = m || spielerMap(S); rolle = rolle || {};
+// x: Ergebnis von raumLage für diese Seite (verschobene Spieler, Freiraum, Deckung), nötig ist davon nichts
+function werteVonIds(S, ids, m, rolle, L, x){
+  m = m || spielerMap(S); rolle = rolle || {}; x = x || {};
   const elf = ids.map(id=>m[id]).filter(Boolean), rol = p => rolle[p.id] || p.pos, eing = eingespieltheit(elf, rolle);
-  let A=0,D=0; const bahn = {aussen:[], hinten:[], zentrum:[]}, sf = {tempo:0, passspiel:0, kopfball:0, zweikampf:0, freistoss:0, reflexe:0}, k = BALANCE.spezial.stufe;
+  let A=0,D=0,frei=0,wI=0,wS=0; const bahn = {aussen:[], hinten:[], zentrum:[]}, sf = {tempo:0, passspiel:0, kopfball:0, zweikampf:0, freistoss:0, reflexe:0}, k = BALANCE.spezial.stufe;
   elf.forEach(p=>{
-    const r = rol(p), h = heute(p)*eignung(p,r)*(1 - BALANCE.eingWirkung*(1-eing[TEIL[GRUPPE[r]]].wert/100))
-      *(L ? 1+tfVon(L,p.id) : 1)*(p.id===md ? BALANCE.taktik.manndeckungGegner : 1);
+    const r = rol(p), mix = mischungVon(p, rolle, x.ort), h = heute(p)*mischWert(mix, q=>eignung(p,q))*(1 - BALANCE.eingWirkung*(1-eing[TEIL[GRUPPE[r]]].wert/100))
+      *(L ? 1+tfVon(L,p.id) : 1)*((x.gedeckt && x.gedeckt[p.id]) || 1);
     const s = x => SF[x][1].includes(GRUPPE[r]) || (LERNPOS[r] && SF[x][1].includes('MF')) ? sfStufe(p,x) : 0; // LA und RA zählen auch als Mittelfeld
     const fa = 1 + k*(s('tempo') + s('passspiel') + (r==='ST' ? s('kopfball') : 0)), fd = 1 + k*(s('zweikampf') + (GRUPPE[r]==='AB' ? s('kopfball') : 0) + 1.5*s('reflexe'));
-    A += h*fa*BALANCE.gewichtAngriff[r]; D += h*fd*BALANCE.gewichtAbwehr[r];
+    const a = h*fa*mischWert(mix, q=>BALANCE.gewichtAngriff[q])*(x.decker && x.decker[p.id] ? BALANCE.raum.deckerAngriff : 1);
+    A += a; frei += a*(((x.raum && x.raum[p.id]) || 1) - 1); const w = mischWert(mix, q=>BALANCE.gewichtAbwehr[q]); D += h*fd*w;
+    if(r!=='TW'){ wI += w; wS += x.ort && x.ort[p.id] ? BALANCE.gewichtAbwehr[x.ort[p.id][2]] : w; } // Absicherung jetzt und in der Grundordnung
     if('LR'.includes(r[0])) (r[1]==='V' ? bahn.hinten : bahn.aussen).push(h);
     if(r==='DM' || r==='OM') bahn.zentrum.push(h);
     sf.tempo += s('tempo'); sf.passspiel += s('passspiel'); sf.kopfball += s('kopfball'); sf.zweikampf += s('zweikampf');
@@ -346,9 +351,10 @@ function werteVonIds(S, ids, m, rolle, L, md){
   // Schnitt je Bahn für die Duelle: ohne Außenverteidiger müssen die Außen im Mittelfeld hinten aushelfen, das reißt Lücken
   const schnitt = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0, aussen = schnitt(bahn.aussen);
   sf.aussen = aussen; sf.hinten = schnitt(bahn.hinten) || aussen*0.95; sf.zentrum = schnitt(bahn.zentrum);
-  return {A:A/REF_A, D:D/REF_D, elf, eing, sf};
+  const raum = A ? begrenzt(frei/A, -BALANCE.raum.maximum, BALANCE.raum.maximum) : 0; // Freiraum der ganzen Mannschaft
+  return {A:A*(1+raum)/REF_A, D:D*(x.luecke||1)*(wS && wI!==wS ? Math.pow(wI/wS, BALANCE.raum.absicherung[wI<wS ? 0 : 1]) : 1)/REF_D, elf, eing, sf, raum};
 }
-const teamWerte = (S, vid) => { const v = vereinVon(S,vid); return werteVonIds(S, v.elf, null, rollenVon(S,v)); };
+const teamWerte = (S, vid) => { const v = vereinVon(S,vid); return werteVonIds(S, v.elf, null, feldRollen(S,v), null, {ort:v.ort}); };
 const duell = (ich, er, wucht, max) => 1 + (ich && er ? begrenzt((ich/er-1)*wucht, -max, max) : ich ? max : er ? -max : 0);
 // Wirkung der eigenen Taktik T gegen die gegnerische Taktik G: Faktoren auf Angriff, Abwehr, Frischeverbrauch
 function taktikWirkung(T, G, eingAbwehr, gegnerAB, gegnerAus, sf, gsf){
@@ -365,7 +371,6 @@ function taktikWirkung(T, G, eingAbwehr, gegnerAB, gegnerAus, sf, gsf){
   if(T.pr==-1){ d *= k.tiefAbwehr; a *= k.tiefAngriff; fr *= k.tiefFrische; }
   if(T.af==1) d *= eingAbwehr>=k.abseitsEingespielt ? (G.sw==='konter' ? k.abseitsGegenKonter : k.abseitsGut) : k.abseitsSchlecht;
   if(T.ei==1){ a *= k.einsatz; d *= k.einsatz; fr *= k.einsatzFrische; }
-  if(T.md) d *= k.manndeckungLuecke;
   return {a, d, fr};
 }
 const abwehrZahl = (elf, rolle) => elf.filter(p=>GRUPPE[(rolle&&rolle[p.id])||p.pos]==='AB').length;
@@ -377,8 +382,8 @@ function noteVon(p, tf, tore, diff, gegen){
 }
 function formationVon(elf, rolle){ const z = {TW:0,AB:0,MF:0,ST:0}; elf.forEach(p=>z[GRUPPE[(rolle&&rolle[p.id])||p.pos]]++); return `${z.AB}-${z.MF}-${z.ST}`; }
 
-function torschuetze(elf, rolle, md){
-  const w = elf.map(p=>BALANCE.torGewicht[(rolle&&rolle[p.id])||p.pos]*Math.pow(p.staerke/60,2)*(p.charakter==='Egoist'?1.5:1)*(p.id===md?0.5:1));
+function torschuetze(elf, rolle, gedeckt){
+  const w = elf.map(p=>BALANCE.torGewicht[(rolle&&rolle[p.id])||p.pos]*Math.pow(p.staerke/60,2)*(p.charakter==='Egoist'?1.5:1)*(gedeckt && gedeckt[p.id]?0.5:1));
   let r = Math.random()*w.reduce((a,b)=>a+b,0);
   for(let i=0;i<elf.length;i++){ r-=w[i]; if(r<=0) return elf[i]; }
   return elf[elf.length-1];
@@ -434,13 +439,16 @@ function spielStart(S, sp, mitTicker){
   const b = BALANCE, vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g);
   sp.th = 0; sp.tg = 0; sp.tore = []; sp.taktik = [];
   const L = {min:0, f:[1+zufall(-b.tagesform,b.tagesform), 1+zufall(-b.tagesform,b.tagesform)],
-    elf:[vH.elf.slice(), vG.elf.slice()], aus:[0,0], wechsel:[0,0], gespielt:[vH.elf.slice(), vG.elf.slice()], rolle:[vH,vG].map(v=>({...rollenVon(S,v)})),
+    elf:[vH.elf.slice(), vG.elf.slice()], aus:[0,0], wechsel:[0,0], gespielt:[vH.elf.slice(), vG.elf.slice()], rolle:[vH,vG].map(v=>feldRollen(S,v)), ort:[vH,vG].map(v=>JSON.parse(JSON.stringify(v.ort||{}))),
     ticker: mitTicker ? [[0,'info','Anpfiff']] : null, st: mitTicker ? {bb:[0,0], sch:[0,0]} : null};
-  const m = spielerMap(S), W = [werteVonIds(S,L.elf[0],m,L.rolle[0]), werteVonIds(S,L.elf[1],m,L.rolle[1])];
+  const m = spielerMap(S), W = [0,1].map(s=>werteVonIds(S,L.elf[s],m,L.rolle[s],null,{ort:L.ort[s]}));
   const plan = [vH,vG].map(v=> istMensch(S,v.id) ? null : matchplan(S, v));
   L.haltung = plan.map(p=> p ? p.ausrichtung : 0);
   [vH,vG].forEach((v,s)=>{ L.aus[s] = istMensch(S,v.id) ? taktikVon(v).ausrichtung : kiAusrichtung(W[s],W[1-s],0,0,plan[s]); });
-  L.tk = [vH,vG].map((v,s)=>{ const t = tkVon(plan[s] ? plan[s].tk : taktikVon(v)); if(t.md && !L.elf[1-s].includes(t.md)) t.md = null; return t; });
+  L.tk = [vH,vG].map((v,s)=>{ const t = tkVon(plan[s] ? plan[s].tk : taktikVon(v)); if(t.md && !L.elf[1-s].includes(t.md)) t.md = null;
+    for(const id in t.mann) if(!L.elf[s].includes(id) || !L.elf[1-s].includes(t.mann[id])) delete t.mann[id];
+    for(const id in t.zone) if(!L.elf[s].includes(id)) delete t.zone[id];
+    return t; });
   return L;
 }
 
@@ -453,6 +461,10 @@ function wechseln(S, sp, L, s, raus, rein, min){
   // Der Neue übernimmt den Platz. Fehlt der Torwart (Rote Karte), geht ein eingewechselter Torwart ins Tor
   const platz = L.rolle[s][raus], neu = spielerMap(S)[rein]; delete L.rolle[s][raus];
   L.rolle[s][rein] = neu.pos==='TW' && !L.elf[s].some(id=>L.rolle[s][id]==='TW') ? 'TW' : platz || neu.pos;
+  const T = L.tk && L.tk[s], M = L.tk && L.tk[1-s].mann; // Ort, Zone und Gegenspieler gehen auf den Neuen über, und wer den Alten gedeckt hat, deckt ihn
+  if(L.rolle[s][rein]==='TW' && platz!=='TW') delete ortLive(L)[s][raus];
+  ordnungErben(ortLive(L)[s], T, raus, rein); for(const id in M||{}) if(M[id]===raus) M[id] = rein;
+  if(L.umbau) L.umbau.forEach((u,i)=>{ if(!u) return; if(i===s) ordnungErben(u.platz, u, raus, rein); else for(const id in u.mann) if(u.mann[id]===raus) u.mann[id] = rein; });
   (sp.wechsel = sp.wechsel||[]).push([min, s, raus, rein]);
   if(L.ticker) L.ticker.push([min, 'wechsel', s, raus, rein]);
   return true;
@@ -461,8 +473,9 @@ function wechseln(S, sp, L, s, raus, rein, min){
 // Umstellen auf eine andere Formation ohne Wechsel: Jeder bekommt den Platz, der ihm am besten liegt. In Unterzahl bleiben Plätze frei
 function umstellen(S, sp, L, s, formation, min){
   const m = spielerMap(S);
-  L.rolle[s] = zuordnen(L.elf[s].map(id=>m[id]), FORMATIONEN[formation]);
-  if(L.ticker) L.ticker.push([min,'formation',s,formation]);
+  if(!L.tk) L.tk = [tkVon(),tkVon()];
+  if(L.ticker) umbauMerken({L, s, m});
+  L.rolle[s] = zuordnen(L.elf[s].map(id=>m[id]), FORMATIONEN[formation]); ortLive(L)[s] = {}; L.tk[s].zone = {};
 }
 
 // Bester Ersatz für einen Platz aus einer Liste, nur wer dort halbwegs zu Hause ist
@@ -490,8 +503,8 @@ function kiWechsel(S, sp, L, s, min, m, vorsprung){
 const ZK_REIHE = {LV:0, IV:0, RV:0, DM:1, LM:2, RM:2, OM:2, LA:3, RA:3, ST:3}, ZK_ANGRIFF = {LV:0.5, IV:0.12, RV:0.5, DM:0.5, LM:1.1, RM:1.1, OM:1, LA:1.2, RA:1.2, ST:1.1};
 const zkBahn = r => 'LR'.includes(r[0]) ? r[0] : 'M';
 function zkWert(L, p, s, art){
-  const gegner = L.tk && L.tk[1-s].md===p.id ? BALANCE.taktik.manndeckungGegner : 1;
-  return heute(p)*eignung(p, L.rolle[s][p.id]||p.pos)*(1+tfVon(L,p.id))*L.f[s]*gegner*(1 + BALANCE.spezial.stufe*sfStufe(p,art));
+  const gegner = wirdGedeckt(L,s,p.id) ? BALANCE.taktik.manndeckungGegner : 1;
+  return heute(p)*eignungFeld(p, L.rolle[s], ortLive(L)[s])*(1+tfVon(L,p.id))*L.f[s]*gegner*(1 + BALANCE.spezial.stufe*sfStufe(p,art));
 }
 function zweikaempfe(L, elf, anteilHeim, len, angriffe){
   const b = BALANCE.zweikampf, rol = (p,s) => L.rolle[s][p.id]||p.pos, feld = elf.map((e,s)=>e.filter(p=>rol(p,s)!=='TW'));
@@ -515,7 +528,7 @@ function schwachstelle(S, L, s){
   const m = L.elf[s].map(id=>[id, L.zk[id]]).filter(([,z])=>z && z[1]>=b.abAnzahl && z[0]/z[1]<=0.4 && z[2]/z[1]<0.42).sort((x,y)=>x[1][2]/x[1][1]-y[1][2]/y[1][1])[0];
   if(!m) return null;
   const p = S.spieler.find(x=>x.id===m[0]), r = L.rolle[s][p.id]||p.pos;
-  const grund = eignung(p,r)<1-BALANCE.malusNeben-0.001 ? 'spielt auf fremder Position' : L.tk && L.tk[1-s].md===p.id ? 'wird eng gedeckt' : p.frische<55 ? 'ist müde' : tfVon(L,p.id)<=-0.04 ? 'hat einen schlechten Tag' : 'hat zu starke Gegenspieler';
+  const grund = eignungFeld(p,L.rolle[s],ortLive(L)[s])<1-BALANCE.malusNeben-0.001 ? 'spielt auf fremder Position' : wirdGedeckt(L,s,p.id) ? 'wird eng gedeckt' : p.frische<55 ? 'ist müde' : tfVon(L,p.id)<=-0.04 ? 'hat einen schlechten Tag' : 'hat zu starke Gegenspieler';
   return {p, r, gewonnen:m[1][0], von:m[1][1], grund};
 }
 
@@ -528,14 +541,15 @@ function phase(S, sp, L, bis){
     if(istMensch(S,ids[s])) continue;
     const vor = s ? sp.tg-sp.th : sp.th-sp.tg;
     if(von>=60) kiWechsel(S, sp, L, s, von, m, vor);
-    const W = [werteVonIds(S,L.elf[0],m,L.rolle[0]), werteVonIds(S,L.elf[1],m,L.rolle[1])];
+    const W = [0,1].map(i=>werteVonIds(S,L.elf[i],m,L.rolle[i],null,{ort:ortLive(L)[i]}));
+    if(istMensch(S,ids[1-s]) && L.tk) kiDecken(S, L, s, m, von);
     const a = kiAusrichtung(W[s], W[1-s], von, vor, L.haltung ? {ausrichtung:L.haltung[s]} : vs[s].stil);
     if(a!==L.aus[s]){ L.aus[s] = a; sp.taktik.push([von,s,a]); if(L.ticker) L.ticker.push([von,'taktik',s,a]); }
     if(von>=75 && vor<0 && L.tk[s].pr!=1){ L.tk[s].pr = 1; L.tk[s].ei = 1; if(L.ticker) L.ticker.push([von,'tk',s,'presst jetzt hoch und erhöht den Einsatz']); }
     else if(von>=75 && vor>0 && L.tk[s].pr!=-1){ L.tk[s].pr = -1; if(L.ticker) L.ticker.push([von,'tk',s,'zieht sich zurück und verteidigt den Vorsprung']); }
   }
   if(!L.tk) L.tk = [tkVon(istMensch(S,ids[0]) ? taktikVon(vs[0]) : vs[0].stil.tk), tkVon(istMensch(S,ids[1]) ? taktikVon(vs[1]) : vs[1].stil.tk)];
-  const H = werteVonIds(S,L.elf[0],m,L.rolle[0],L,L.tk[1].md), G = werteVonIds(S,L.elf[1],m,L.rolle[1],L,L.tk[0].md);
+  const lage = lageLive(L, m), H = werteVonIds(S,L.elf[0],m,L.rolle[0],L,lage[0]), G = werteVonIds(S,L.elf[1],m,L.rolle[1],L,lage[1]);
   const [hA,hD] = b.ausrichtung[L.aus[0]], [gA,gD] = b.ausrichtung[L.aus[1]];
   const tH = taktikWirkung(L.tk[0], L.tk[1], H.eing.abwehr.wert, abwehrZahl(G.elf,L.rolle[1]), L.aus[1], H.sf, G.sf);
   const tG = taktikWirkung(L.tk[1], L.tk[0], G.eing.abwehr.wert, abwehrZahl(H.elf,L.rolle[0]), L.aus[0], G.sf, H.sf);
@@ -547,7 +561,7 @@ function phase(S, sp, L, bis){
   const xG = b.torBasis*anteil*Math.pow((G.A*L.f[1]*gA*tG.a*kAlleG)/(H.D*L.f[0]*hD*tH.d*kAlleH), b.staerkeExponent)/heim*(sp.neutral ? 1 : 0.98);
   const ev = [], minute = () => ganz(von+1, bis);
   [[xH,H,0],[xG,G,1]].forEach(([x,W,s])=>{
-    const md = L.tk[1-s].md, tore = poisson(x);
+    const md = lage[s].gedeckt, tore = poisson(x);
     for(let i=0;i<tore;i++) ev.push([minute(), 'tor', s, torschuetze(W.elf,L.rolle[s],md).id, ganz(0,TEXTE.tor.length-1)]);
     if(L.ticker){
       const ch = poisson(x*b.chancenFaktor);
@@ -579,7 +593,7 @@ function phase(S, sp, L, bis){
   [H,G].forEach((W,s)=>{
     const T = L.tk[s], hinten = (s ? sp.tg-sp.th : sp.th-sp.tg) < 0 ? 1.1 : 1;
     const fk = streng*(T.ei==1?b.einsatzKarten:1)*(T.pr==1?b.pressingKarten:1)*hinten, fv = (T.ei==1?b.einsatzVerletzung:1)*(T.pr==1?b.pressingVerletzung:1);
-    const wk = W.elf.map(p=>[p, KARTEN_GEWICHT[(L.rolle[s]&&L.rolle[s][p.id])||p.pos]*(KARTEN_CHARAKTER[p.charakter]||1)]);
+    const wk = W.elf.map(p=>[p, KARTEN_GEWICHT[(L.rolle[s]&&L.rolle[s][p.id])||p.pos]*(KARTEN_CHARAKTER[p.charakter]||1)*(lage[s].decker[p.id]?b.raum.deckerKarten:1)]);
     const wv = W.elf.map(p=>[p, (p.frische<50?2:1)*(p.alter>=31?1.3:1)]);
     for(let i=poisson(b.gelbRate*anteil*fk); i>0; i--) ev.push([minute(), 'karte', s, gewichtet(wk).id, 'g']);
     for(let i=poisson(b.rotRate*anteil*fk); i>0; i--) ev.push([minute(), 'karte', s, gewichtet(wk).id, 'r']);
@@ -811,11 +825,13 @@ function scoutEmpfehlung(S){
   const wert = r => r.prognose[0] - r.prognose[2];
   const jetzt = gegnerBericht(S); if(!jetzt) return null;
   let best = null;
+  const mann = st>=3 ? {} : alt.mann||{}; // der Spitzenscout empfiehlt auch die Manndeckung und ersetzt damit die eigene
+  jetzt.G.lagen = {};
   const mds = st>=3 ? [null, ...jetzt.G.elf.filter(p=>p.pos!=='TW').sort((a,c)=>heute(c)-heute(a)).slice(0,2).map(p=>p.id)] : [alt.md||null];
   for(const sw of Object.keys(TAKTIK.sw)) for(const pr of [-1,0,1]) for(const aus of [-2,-1,0,1,2]) for(const af of (st>=3?[0,1]:[alt.af||0])) for(const ei of (st>=3?[0,1]:[alt.ei||0])) for(const md of mds){
-    Object.assign(T, {sw, pr, af, ei, md, ausrichtung:aus});
+    Object.assign(T, {sw, pr, af, ei, md, mann, ausrichtung:aus});
     const r = gegnerBericht(S, jetzt.G), w = wert(r) - (ei?0.015:0) - (pr===1?0.01:0) - Math.abs(aus)*0.003;
-    if(!best || w>best.w) best = {w, tk:{sw, pr, af, ei, md, ausrichtung:aus}, prog:r.prognose};
+    if(!best || w>best.w) best = {w, tk:{sw, pr, af, ei, md, mann:{...mann}, ausrichtung:aus}, prog:r.prognose};
   }
   Object.keys(T).forEach(k=>delete T[k]); Object.assign(T, alt);
   return {...best, progJetzt:jetzt.prognose};
@@ -942,7 +958,7 @@ function elfFertigstellen(S){
   rollenVon(S, eigen, m);
   eigen.elf = eigen.elf.map(id=>{ const p = m[id]; if(!p || !fehltHeute(p)) return id;
     const platz = eigen.rolle[id], ers = ersatzFuer(spielerVon(S,S.eigen).filter(q=>!fehltHeute(q) && !eigen.elf.includes(q.id) && !vergeben.has(q.id)), platz);
-    if(ers){ vergeben.add(ers.id); eigen.rolle[ers.id] = platz; }
+    if(ers){ vergeben.add(ers.id); eigen.rolle[ers.id] = platz; ordnungErben(eigen.ort, taktikVon(eigen), id, ers.id); }
     ersetzt.push(`${p.vorname} ${p.name} fehlt (${p.sperre>0?'gesperrt':'verletzt'})${ers?`, für ihn spielt ${ers.vorname} ${ers.name}`:''}.`);
     return ers ? ers.id : null; }).filter(Boolean);
   const auffuellen = !elfPruefen(S,S.eigen).ok;
@@ -958,6 +974,7 @@ const liveSeite_ = S => liveSpiel(S).h===S.eigen ? 0 : 1;
 function liveMinute(S){
   if(!S.live) return true;
   const L = S.live.L, sp = liveSpiel(S);
+  umbauMelden(S, L);
   if(L.es){ if(!elferSchuss(S, sp, L)) return false; }
   else {
     phase(S, sp, L, L.min+1);
@@ -978,13 +995,10 @@ function liveTk(S, key, wert){
   if(T[key]===wert) return;
   T[key] = wert;
   const m = spielerMap(S);
-  const text = key==='md' ? (wert ? `stellt ${m[wert].vorname} ${m[wert].name} unter Manndeckung` : 'hebt die Manndeckung auf') : `ändert die Taktik, ${TAKTIK_NAME[key]}: ${TAKTIK[key][wert]}`;
+  const text = `ändert die Taktik, ${TAKTIK_NAME[key]}: ${TAKTIK[key][wert]}`;
   L.ticker.push([L.min,'tk',s,text]);
 }
 function liveWechsel(S, raus, rein){ const L = S.live.L; return wechseln(S, liveSpiel(S), L, liveSeite_(S), raus, rein, L.min); }
-function platzTausch(rolle, a, b){ [rolle[a], rolle[b]] = [rolle[b], rolle[a]]; }
-function livePlatzTausch(S, a, b){ const L = S.live.L, s = liveSeite_(S), m = spielerMap(S); platzTausch(L.rolle[s], a, b);
-  L.ticker.push([L.min,'tk',s,`tauscht die Plätze von ${m[a].name} (jetzt ${L.rolle[s][a]}) und ${m[b].name} (jetzt ${L.rolle[s][b]})`]); }
 function liveFormation(S, f){ const L = S.live.L; umstellen(S, liveSpiel(S), L, liveSeite_(S), f, L.min); }
 // Ein Live-Spiel ist aus. War es das letzte, ist der Spieltag für alle zu Ende
 function spieltagAbschliessen(S){
@@ -1069,7 +1083,7 @@ function vermutung(S){
 function vermutungPruefen(S){
   const L = S.live && S.live.L, e = L && L.vermutet; if(!e) return null;
   const s = 1-liveSeite_(S), sp = liveSpiel(S), v = vereinVon(S, s ? sp.g : sp.h);
-  L.anpfiff = L.anpfiff || {formation:v.formation, sw:L.tk[s].sw, pr:+L.tk[s].pr, aus:L.aus[s], elf:L.elf[s].slice(), rolle:{...L.rolle[s]}};
+  L.anpfiff = L.anpfiff || {formation:v.formation, sw:L.tk[s].sw, pr:+L.tk[s].pr, aus:L.aus[s], elf:L.elf[s].slice(), rolle:{...L.rolle[s]}, ort:{...ortLive(L)[s]}};
   const w = L.anpfiff, punkte = ['formation','sw','pr','aus'].map(k=>({k, erwartet:e[k], echt:w[k], ok:e[k]===w[k]}));
   return {v, w, punkte, falsch:punkte.filter(x=>!x.ok).length, fehlt:e.elf.filter(id=>!w.elf.includes(id)), neu:w.elf.filter(id=>!e.elf.includes(id))};
 }
@@ -1081,9 +1095,11 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
   const heim = sp.h===S.eigen, gid = heim ? sp.g : sp.h, g = vereinVon(S,gid), ich = vereinVon(S,S.eigen);
   const mensch = istMensch(S,gid); // Taktik eines Mitspielers verrät der Bericht nicht: beste Elf in seiner Formation, alles andere neutral
   const plan = vorab ? vorab.plan : mensch ? {formation:g.formation} : vermuteterPlan(S, g); // nur eine Vermutung, der Gegner kann anders spielen
-  const auf = vorab ? {elf:vorab.elf.map(p=>p.id), rolle:vorab.rolle} : besteAufstellung(S, gid, plan.formation, true, plan.ohne), gElf = auf.elf, m = spielerMap(S), meine = rollenVon(S, ich, m);
+  const auf = vorab ? {elf:vorab.elf.map(p=>p.id), rolle:vorab.rolle} : besteAufstellung(S, gid, plan.formation, true, plan.ohne), gElf = auf.elf, m = spielerMap(S), meine = feldRollen(S, ich, m);
   const tI = tkVon(taktikVon(ich)), tGg = tkVon(plan.tk); if(tI.md && !gElf.includes(tI.md)) tI.md = null;
-  const W = werteVonIds(S, ich.elf, m, meine), G = werteVonIds(S, gElf, m, auf.rolle, null, tI.md), b = BALANCE;
+  const key = tI.md||'-', lage = (vorab && vorab.lagen && vorab.lagen[key]) || raumLage([{elf:ich.elf.map(id=>m[id]).filter(Boolean), rolle:meine, ort:ich.ort||{}, tk:tI}, {elf:gElf.map(id=>m[id]), rolle:auf.rolle, ort:{}, tk:null}]);
+  if(vorab && vorab.lagen) vorab.lagen[key] = lage; // der Scout probiert Hunderte Taktiken durch, die Raumaufteilung hängt nur von der Manndeckung ab
+  const W = werteVonIds(S, ich.elf, m, meine, null, lage[0]), G = werteVonIds(S, gElf, m, auf.rolle, null, lage[1]), b = BALANCE;
   let [iA,iD] = b.ausrichtung[taktikVon(ich).ausrichtung];
   const ga = mensch ? 0 : kiAusrichtung(G, W, 0, 0, plan), [gA,gD] = b.ausrichtung[ga];
   const wI = taktikWirkung(tI, tGg, W.eing.abwehr.wert, abwehrZahl(G.elf, auf.rolle), ga, W.sf, G.sf), wG = taktikWirkung(tGg, tI, G.eing.abwehr.wert, abwehrZahl(W.elf, meine), taktikVon(ich).ausrichtung, G.sf, W.sf);
@@ -1099,7 +1115,7 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
   const letzte = S.spiele.filter(x=>x.th!==null && x.t<S.spieltag && (x.h===gid||x.g===gid)).slice(-5)
     .map(x=>{ const d = x.h===gid ? x.th-x.tg : x.tg-x.th; return {e:d>0?'S':d<0?'N':'U', erg: x.h===gid?`${x.th}:${x.tg}`:`${x.tg}:${x.th}`, geg: x.h===gid?x.g:x.h}; });
   const schluessel = G.elf.slice().sort((a,c)=>heute(c)-heute(a)).slice(0,4);
-  return {sp, heim, g, gid, mensch, plan, tk:tGg, W:{A:W.A*iA, D:W.D*iD, eing:W.eing, elf:W.elf, sf:W.sf}, G:{A:G.A*gA2, D:G.D*gD2, eing:G.eing, elf:G.elf, sf:G.sf, rolle:auf.rolle, plan},
+  return {sp, heim, g, gid, mensch, plan, tk:tGg, W:{A:W.A*iA, D:W.D*iD, eing:W.eing, elf:W.elf, sf:W.sf, raum:W.raum}, lage, G:{A:G.A*gA2, D:G.D*gD2, eing:G.eing, elf:G.elf, sf:G.sf, rolle:auf.rolle, plan},
     ausG:ga, formation:formationVon(G.elf, auf.rolle), prognose:[s,u,nn], xIch, xGeg, letzte, schluessel};
 }
 

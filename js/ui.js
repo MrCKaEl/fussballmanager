@@ -68,7 +68,7 @@ function melde(t){ const m=$('meldung'); m.textContent=t; m.style.display='block
 
 const NAV = [['buero','Büro'],['elf','Elf'],['training','Training'],['kader','Kader'],['markt','Markt'],['tabelle','Tabelle'],['geld','Geld']];
 // ----- Spielerprofil per langem Druck, überall: legt sich über die Seite, Zurück führt an dieselbe Stelle -----
-const PID_ATTR = ['sid','mdeck','profil','elf','tausch','feld','markt','gwahl','raus','rein','elfer','pid'];
+const PID_ATTR = ['sid','mdeck','deck','bank','bankraus','profil','elf','tausch','feld','markt','gwahl','raus','rein','elfer','pid'];
 let profilAuf = null, profilUhr = false, profilListe = [];
 // Reihenfolge für „Nächster Spieler“: ab der gedrückten Zeile durch dieselbe Liste und am Ende wieder von vorn, auf dem Spielfeld nur die eigene Mannschaft des Spielers
 function profilReihe(el, attr, pid){
@@ -122,7 +122,8 @@ document.addEventListener('click', e=>{ if(profilAuf && e.target.id==='profil') 
 document.addEventListener('keydown', e=>{ if(profilAuf && e.key==='Escape') profilSchliessen(false); });
 (()=>{ let tm = null, x0 = 0, y0 = 0, unterdruecken = false;
   const pidVon = el => { for(let n = el; n && n!==document.body; n = n.parentElement){ if(!n.dataset) continue; for(const a of PID_ATTR){ const w = n.dataset[a]; if(w && /^p\d+$/.test(w)) return {el:n, attr:a, pid:w}; } } return null; };
-  document.addEventListener('pointerdown', e=>{ const z = pidVon(e.target); if(!z || profilAuf) return; x0 = e.clientX; y0 = e.clientY;
+  document.addEventListener('pointerdown', e=>{ const z = pidVon(e.target); if(!z || profilAuf || e.target.closest('[data-zieh]')) return; // verschiebbare Spieler: js/ui-raum.js
+    x0 = e.clientX; y0 = e.clientY;
     tm = setTimeout(()=>{ tm = null; unterdruecken = true; if(navigator.vibrate) navigator.vibrate(15); profilZeigen(z.pid, z.el.isConnected ? profilReihe(z.el, z.attr, z.pid) : null); }, 500); });
   const ab = ()=>{ if(tm){ clearTimeout(tm); tm = null; } };
   document.addEventListener('pointermove', e=>{ if(tm && Math.hypot(e.clientX-x0, e.clientY-y0)>10) ab(); });
@@ -138,12 +139,13 @@ function themaSetzen(x){ thema = x; try{ localStorage.setItem('fm_thema', x); }c
   const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = x==='dunkel' ? '#0a2a1a' : '#0c3d24'; }
 themaSetzen(thema);
 const istDunkel = () => thema==='dunkel' || (thema==='auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-function zeige(a){ szeneWeg(); wochenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; render(); window.scrollTo(0,0); }
+function zeige(a){ szeneWeg(); wochenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; render(); window.scrollTo(0,0); }
 function renderHalten(){ const y = window.scrollY; render(); window.scrollTo(0,y); }
 
 // Seiten ohne eigenen Platz in der Navigation gehören zum Büro
-const NAV_SEITE = {elf:'elf', taktik:'elf', training:'training', kader:'kader', markt:'markt', tabelle:'tabelle', geld:'geld'};
-function render(){
+const NAV_SEITE = {elf:'elf', taktik:'elf', deckung:'elf', training:'training', kader:'kader', markt:'markt', tabelle:'tabelle', geld:'geld'};
+function render(){ seiteBauen(); raumBinden(); }
+function seiteBauen(){
   const main = $('inhalt'); document.body.classList.remove('mitnav');
   if(!S){ $('nav').hidden = true; main.innerHTML = startSeite(); return; }
   // Während eines laufenden Spiels, bei der Übergabe und beim Spielbericht im Mehrspieler gibt es keine Navigation
@@ -153,7 +155,7 @@ function render(){
   if(gefuehrt){ $('nav').hidden = true; main.innerHTML = gefuehrt(); return; }
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = NAV.map(([k,t])=>`<button data-nav="${k}" class="${(NAV_SEITE[ansicht]||'buero')===k?'an':''}">${symbol(k)}${t}</button>`).join('');
-  const seiten = {buero, elf:elfSeite, taktik:taktikSeite, kader:kaderSeite, tabelle:tabellenSeite, plan:planSeite, geld:geldSeite, spieltag:spieltagSeite,
+  const seiten = {buero, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, kader:kaderSeite, tabelle:tabellenSeite, plan:planSeite, geld:geldSeite, spieltag:spieltagSeite,
     optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, pokalspiel:pokalspielSeite};
   main.innerHTML = wochenRueckweg() + (seiten[ansicht]||buero)();
 }
@@ -364,33 +366,29 @@ function tickerText(e, sp, m){
   return `<b>${esc(e[2])}</b>`;
 }
 
-function taktikWahl(T, gegnerElf){
+function taktikWahl(T){
   const sel = (key, werte) => `<select data-tk="${key}" aria-label="${TAKTIK_NAME[key]}" style="flex:1 1 220px">${Object.keys(werte).map(w=>`<option value="${w}" ${String(T[key])===w?'selected':''}>${TAKTIK_NAME[key]}: ${werte[w]}</option>`).join('')}</select>`;
-  const md = `<select data-tk="md" aria-label="Manndeckung" style="flex:1 1 220px"><option value="">Manndeckung: keine</option>${gegnerElf.filter(p=>p.pos!=='TW').sort((a,b)=>heute(b)-heute(a)).map(p=>`<option value="${p.id}" ${T.md===p.id?'selected':''}>Manndeckung: ${pname(p)} (${p.pos}, ${sk(heute(p))})</option>`).join('')}</select>`;
-  return `<div class="reihe">${sel('sw',TAKTIK.sw)}${sel('pr',TAKTIK.pr)}${sel('af',TAKTIK.af)}${sel('ei',TAKTIK.ei)}${md}</div>`;
+  return `<div class="reihe">${sel('sw',TAKTIK.sw)}${sel('pr',TAKTIK.pr)}${sel('af',TAKTIK.af)}${sel('ei',TAKTIK.ei)}<button class="knopf" style="flex:1 1 220px" ${S.live ? 'data-livesicht="deckung"' : 'data-nav="deckung"'}>${deckAnzahl(T)} ›</button></div>`;
 }
-const TAKTIK_HILFE = `<p><b>Taktik:</b> Konter lohnt gegen offensive und hoch pressende Gegner. Kurzpassspiel ist stark, leidet aber unter Pressing. Flügelspiel hilft gegen Dreierketten und tief stehende Teams, gegen eine Fünferkette kaum. Es lebt davon, dass deine Außen (LM, RM, LA, RA) stärker sind als die gegnerischen Außenverteidiger. Kurzpassspiel braucht ein starkes Zentrum (DM, OM). Hohes Pressing stört Kurzpassspiel, wird aber ausgekontert und kostet Frische. Die Abseitsfalle braucht eine eingespielte Abwehr (ab 70), dann ist sie stark gegen Konter, sonst ein Risiko. Hoher Einsatz bringt in Angriff und Abwehr etwas mehr, die Spieler ermüden aber schneller. Manndeckung nimmt einem gegnerischen Spieler ein Drittel seiner Wirkung und kostet die eigene Abwehr etwas Ordnung.</p>`;
+const TAKTIK_HILFE = `<p><b>Taktik:</b> Konter lohnt gegen offensive und hoch pressende Gegner. Kurzpassspiel ist stark, leidet aber unter Pressing. Flügelspiel hilft gegen Dreierketten und tief stehende Teams, gegen eine Fünferkette kaum. Es lebt davon, dass deine Außen (LM, RM, LA, RA) stärker sind als die gegnerischen Außenverteidiger. Kurzpassspiel braucht ein starkes Zentrum (DM, OM). Hohes Pressing stört Kurzpassspiel, wird aber ausgekontert und kostet Frische. Die Abseitsfalle braucht eine eingespielte Abwehr (ab 70), dann ist sie stark gegen Konter, sonst ein Risiko. Hoher Einsatz bringt in Angriff und Abwehr etwas mehr, die Spieler ermüden aber schneller. Raum- und Manndeckung stellst du unter „Deckung“ je Spieler ein.</p>`;
 
 const MALUS_HILFE = `Eine Nebenposition kostet ${Math.round(BALANCE.malusNeben*100)} % Stärke, eine verwandte Position ${Math.round(BALANCE.malusNah*100)} %, eine entfernt verwandte ${Math.round(BALANCE.malusMittel*100)} %, eine fremde ${Math.round(BALANCE.malusFremd*100)} %. Linkes und rechtes Mittelfeld spielen Linksaußen und Rechtsaußen ohne Verlust.`;
 const xgText = x => x.toLocaleString('de-DE',{minimumFractionDigits:2, maximumFractionDigits:2});
-function feldSVG(){
+function feldSVG(strecken){
   const bahn = [0,1,2,3,4].map(i=>`<rect y="${i*18}" width="68" height="9" fill="#23884f"/>`).join('');
-  return `<svg viewBox="0 0 68 90" aria-hidden="true"><rect width="68" height="90" fill="#1d7f49"/>${bahn}<g fill="none" stroke="#ffffffb0" stroke-width="0.45">
+  return `<svg viewBox="0 0 68 90" ${strecken?'preserveAspectRatio="none"':''} aria-hidden="true"><rect width="68" height="90" fill="#1d7f49"/>${bahn}<g fill="none" stroke="#ffffffb0" stroke-width="0.45">
     <rect x="2" y="2" width="64" height="86"/><line x1="2" y1="45" x2="66" y2="45"/><circle cx="34" cy="45" r="8"/><path d="M28 16A8 8 0 0 0 40 16M28 74A8 8 0 0 1 40 74M2 4A2 2 0 0 0 4 2M64 2A2 2 0 0 0 66 4M2 86A2 2 0 0 1 4 88M64 88A2 2 0 0 1 66 86"/>
     <rect x="15" y="2" width="38" height="14"/><rect x="25" y="2" width="18" height="5"/><rect x="15" y="74" width="38" height="14"/><rect x="25" y="83" width="18" height="5"/></g><g fill="#ffffffb0"><circle cx="34" cy="45" r=".7"/><circle cx="34" cy="12" r=".6"/><circle cx="34" cy="78" r=".6"/></g></svg>`;
 }
 // Elf als Spielfeld: Torwart unten, Sturm oben; attr(p) liefert das Tipp-Attribut, der Balken zeigt die Frische, das Schild den Platz
-const FELD_Y = {TW:91, IV:75, LV:69, RV:69, DM:57, LM:42, RM:42, OM:38, LA:21, RA:21, ST:11};
-function feldAufstellung(elf, rolle, attr, gewaehlt, frei){
-  const gruppen = {}, rein = (r, x) => (gruppen[r] = gruppen[r]||[]).push(x);
-  elf.forEach(p=> rein((rolle&&rolle[p.id])||p.pos, p)); (frei||[]).forEach(r=> rein(r, null));
-  const fuenf = (gruppen.IV||[]).length>2; // Fünferkette: Außen rücken vor, damit sich die Schilder nicht überdecken
-  const mk = Object.entries(gruppen).map(([r,ps])=> ps.map((p,i)=>{
-    const x = r[0]==='L' ? 11 : r[0]==='R' ? 89 : 50 + (i-(ps.length-1)/2)*(ps.length===2 ? 28 : 24), ort = `style="left:${x}%;top:${ps.length===3 ? FELD_Y[r]+(i===1 ? -2 : 2) : FELD_Y[r]-(fuenf&&(r==='LV'||r==='RV') ? 6 : 0)}%"`;
-    if(!p) return `<button class="mk leer ${gewaehlt==='platz:'+r?'an':''}" ${ort} data-platz="${r}" aria-label="Freier Platz: ${POSITION[r]}"><b>+</b><span class="schild"><i>${r}</i></span></button>`;
-    const e = eignung(p,r), fr = fehltHeute(p) ? 'l' : p.frische>=70 ? '' : p.frische>=50 ? 'm' : 'l';
-    return `<button class="mk ${p.id===gewaehlt?'an':''}" ${ort} ${attr(p)} aria-label="${esc(p.vorname)} ${esc(p.name)}, ${POSITION[r]}${e<1?`, gelernt ${POSITION[p.pos]}`:''}">${trikot(vereinVon(S,p.verein), fehltHeute(p)?'–':sk(heute(p)*e))}<span class="schild"><i class="${e<1-BALANCE.malusNeben-0.001?'fremd':''}">${r}</i><span>${esc(p.name)}</span></span><span class="fr ${fr}"><i style="width:${fehltHeute(p)?100:Math.round(p.frische)}%"></i></span></button>`; }).join('')).join('');
-  return `<div class="feld">${feldSVG()}${mk}</div>`;
+// k: eigene Ordnung (js/raum.js), dann lassen sich die Spieler verschieben. ort: verschobene Spieler einer fremden Elf, nur zur Anzeige
+function feldAufstellung(elf, rolle, attr, gewaehlt, frei, k, ort){
+  ort = k ? k.ort : ort || {};
+  const orte = {...grundOrte([...elf.map(p=>[p.id, stammplatz(rolle, ort, p)]), ...(frei||[]).map((r,i)=>['platz:'+i, r])])}; elf.forEach(p=>{ if(ort[p.id]) orte[p.id] = ort[p.id]; });
+  const leer = (frei||[]).map((r,i)=>`<button class="mk leer ${gewaehlt==='platz:'+r?'an':''}" ${ortStil(orte['platz:'+i])} data-platz="${r}" aria-label="Freier Platz: ${POSITION[r]}"><b>+</b><span class="schild"><i>${r}</i></span></button>`).join('');
+  const mk = elf.map(p=>{ const mix = mischungVon(p, rolle, ort), r = platzName(mix), e = eignungFeld(p, rolle, ort), fr = fehltHeute(p) ? 'l' : p.frische>=70 ? '' : p.frische>=50 ? 'm' : 'l';
+    return `<button class="mk ${p.id===gewaehlt?'an':''}" ${ortStil(orte[p.id])} ${attr(p)} ${k && !imTor(k,p.id) ? `data-zieh="${p.id}"` : ''} aria-label="${esc(p.vorname)} ${esc(p.name)}, ${mix[0][0]===r ? POSITION[r] : r}${e<1?`, gelernt ${POSITION[p.pos]}`:''}">${trikot(vereinVon(S,p.verein), fehltHeute(p)?'–':sk(heute(p)*e))}<span class="schild"><i class="${e<1-BALANCE.malusNeben-0.001?'fremd':''}">${r}</i><span>${esc(p.name)}</span></span><span class="fr ${fr}"><i style="width:${fehltHeute(p)?100:Math.round(p.frische)}%"></i></span></button>`; }).join('');
+  return `<div class="feld">${feldSVG()}${k && raumZeigen ? raumBild(k) : ''}${leer}${mk}</div>`;
 }
 const malusText = (p, r) => { const e = eignung(p,r); return e===1 ? '' : `<span class="${e<1-BALANCE.malusNeben-0.001?'U':''}">als ${r} −${Math.round((1-e)*100)} %</span> · `; };
 // Heatmap: Anteil der Aktionen je Zone, eigene Angriffsrichtung jeweils nach oben
@@ -451,15 +449,15 @@ function vermutungKarte(){
   const r = vermutungPruefen(S); if(!r) return '';
   const m = spielerMap(S), st = stabVon(S).scout, wer = st ? STAB.scout.namen[st-1] : '', L = S.live.L;
   const titel = {formation:'Formation', sw:'Spielweise', pr:'Pressing', aus:'Ausrichtung'}, wort = {formation:x=>x, sw:x=>TAKTIK.sw[x], pr:x=>TAKTIK.pr[x], aus:x=>AUSRICHTUNG[x]};
-  const namen = ids => ids.map(id=>pname(m[id])).join(', '), md = taktikVon(vereinVon(S,S.eigen)).md;
+  const namen = ids => ids.map(id=>pname(m[id])).join(', '), T0 = taktikVon(vereinVon(S,S.eigen)), verpasst = [T0.md, ...Object.values(T0.mann||{})].filter(id=>m[id] && m[id].verein===r.v.id && !r.w.elf.includes(id));
   const urteil = r.falsch ? (st ? `${wer} lag daneben: ${esc(r.v.kurz)} tritt anders an als erwartet.` : `${esc(r.v.kurz)} tritt anders an als sonst.`)
     : r.neu.length ? `Der Plan stimmt, aber die Elf ist eine andere als erwartet.` : st ? `${wer} hatte recht: ${esc(r.v.kurz)} spielt wie erwartet.` : `${esc(r.v.kurz)} spielt wie üblich.`;
   const inhalt = `<p class="${r.falsch||r.neu.length?'minus':'plus'}" style="font-weight:600">${urteil}</p>
     <table><tr><th></th><th>${st?'Vermutet':'Üblich'}</th><th>Beim Anpfiff</th></tr>${r.punkte.map(x=>`<tr><td>${titel[x.k]}</td><td>${wort[x.k](x.erwartet)}</td><td class="${x.ok?'plus':'minus'}"><b>${x.ok?'✓':'✗'} ${wort[x.k](x.echt)}</b></td></tr>`).join('')}</table>
     ${r.neu.length?`<p>Überraschend in der Elf: ${namen(r.neu)}. Nicht dabei: ${namen(r.fehlt)}.</p>`:''}
-    ${md && !r.w.elf.includes(md) && m[md] ? `<p class="minus">${pname(m[md])} spielt nicht von Beginn an, deine Manndeckung entfällt.</p>` : ''}
+    ${verpasst.map(id=>`<p class="minus">${pname(m[id])} spielt nicht von Beginn an, deine Manndeckung gegen ihn entfällt.</p>`).join('')}
     ${L.min===0 && (r.falsch||r.neu.length) ? '<p>Die Uhr steht noch. Unten kannst du Taktik und Formation umstellen, bevor es losgeht.</p>' : ''}
-    <details><summary>Aufstellung ${esc(r.v.kurz)} zeigen</summary>${feldAufstellung(r.w.elf.map(id=>m[id]), r.w.rolle, p=>`data-sid="${p.id}"`, null)}</details>`;
+    <details><summary>Aufstellung ${esc(r.v.kurz)} zeigen</summary>${feldAufstellung(r.w.elf.map(id=>m[id]), r.w.rolle, p=>`data-sid="${p.id}"`, null, null, null, r.w.ort)}</details>`;
   return L.min===0 ? `<div class="karte ${r.falsch?'warn':''}"><h3 style="margin-top:0">So tritt der Gegner an</h3>${inhalt}</div>`
     : `<details class="karte"><summary>So ist der Gegner angetreten</summary>${inhalt}</details>`;
 }
@@ -469,9 +467,9 @@ function liveSeite(){
   const sp = liveSpiel(S), L = S.live.L, m = spielerMap(S), s = sp.h===S.eigen ? 0 : 1;
   const naechster = Math.min(spielLaenge(L), (Math.floor(L.min/15)+1)*15);
   const rol = p => L.rolle[s][p.id] || p.pos;
-  const elf = L.elf[s].map(id=>m[id]).sort((a,b)=>ORD[rol(a)]-ORD[rol(b)]);
+  const k = eigeneOrdnung(S), elf = k.elf.slice().sort((a,b)=>ORD[rol(a)]-ORD[rol(b)]), wert0 = p => heute(p)*eignungFeld(p, L.rolle[s], k.ort);
   const bank = spielerVon(S,S.eigen).filter(p=>!L.elf[s].includes(p.id) && !L.gespielt[s].includes(p.id) && einsatzbereit(S,p));
-  const W = werteVonIds(S, L.elf[s], m, L.rolle[s]), form = formationVon(elf, L.rolle[s]);
+  const W = werteVonIds(S, L.elf[s], m, L.rolle[s], null, {ort:k.ort}), form = formationVon(elf, L.rolle[s]);
   const diff = s ? sp.tg-sp.th : sp.th-sp.tg, gegen = s ? sp.th : sp.tg;
   const liveNote = p => L.min>=15 ? ` · Note ${noteText(noteVon(p, L.tf&&L.tf[p.id], sp.tore.filter(x=>x[1]===p.id).length, diff, gegen))}` : '';
   const T = L.tk ? L.tk[s] : tkVon(taktikVon(vereinVon(S,S.eigen)));
@@ -482,26 +480,27 @@ function liveSeite(){
     let wechselTeil;
     if(wechselRaus===null){
       wechselTeil = `<p class="leise">Wechsel ${L.wechsel[s]}/${wechselMax(L)}. Antippen, wer raus soll.</p><div class="karte liste">${elf.map(p=>{ const r = rol(p);
-        return `<button class="zeile" data-raus="${p.id}">${posTafel(r)}<span>${spielerName(p)}${eignung(p,r)<1||liveNote(p)?` <span class="info">${eignung(p,r)<1?`gelernt ${p.pos}`:''}${liveNote(p)}${zkText(p)}</span>`:''}${werteZeile(p)}</span><span class="st">${sk(heute(p)*eignung(p,r))}<small>heute</small></span><span>⇄</span></button>`; }).join('')}</div>`;
+        return `<button class="zeile" data-raus="${p.id}">${posTafel(r)}<span>${spielerName(p)}${eignung(p,r)<1||liveNote(p)?` <span class="info">${eignung(p,r)<1?`gelernt ${p.pos}`:''}${liveNote(p)}${zkText(p)}</span>`:''}${werteZeile(p)}</span><span class="st">${sk(wert0(p))}<small>heute</small></span><span>⇄</span></button>`; }).join('')}</div>`;
     } else {
-      const raus = m[wechselRaus], rr = rol(raus), wert = p => heute(p)*eignung(p,rr);
-      wechselTeil = `<p>Für <b>${esc(raus.vorname)} ${esc(raus.name)}</b> (${rr}) kommt: <button class="knopf" data-akt="wechselAbbruch">Abbrechen</button></p>
-      <div class="reihe" style="margin-bottom:8px"><button class="knopf ${platzTauschAn?'voll':''}" data-akt="platzTausch">${platzTauschAn?'Jetzt den Mitspieler auf dem Feld antippen':'Platz mit einem Mitspieler tauschen'}</button></div>
+      const raus = m[wechselRaus], rr = rol(raus), mix = mischungVon(raus, L.rolle[s], k.ort), wert = p => heute(p)*mischWert(mix, r=>eignung(p,r));
+      wechselTeil = `<div class="karte">${ordnungKnoepfe(k, raus.id, `<button class="knopf" data-akt="wechselAbbruch">Fertig</button>`)}</div>
+      <p>Auswechseln (${L.wechsel[s]}/${wechselMax(L)}): Für <b>${esc(raus.vorname)} ${esc(raus.name)}</b> kommt</p>
       <div class="karte liste">${bank.sort((a,b)=>wert(b)-wert(a)).map(p=>
         `<button class="zeile" data-rein="${p.id}">${posTafel(p.pos)}<span>${spielerName(p)} <span class="info">${malusText(p,rr).replace(/ · $/,'')}</span>${werteZeile(p)}</span><span class="st">${sk(wert(p))}<small>als ${rr}</small></span><span>↑</span></button>`).join('')}</div>`;
     }
     const duell = duellLive(S) ? `<div class="reihe" style="margin-top:10px">${managerImSpiel(S,sp).map(i=>`<button class="knopf ${i===S.aktiv?'voll':''}" data-coach="${i}" style="flex:1 1 130px">${esc(managerName(S,i))} coacht</button>`).join('')}</div>` : '';
     const sw = schwachstelle(S, L, s);
     coaching = `${duell}${vermutungKarte()}${sw?`<div class="karte warn">${schwachText(sw)}</div>`:''}<div class="teil"><h3>Eingreifen</h3><span class="leise">${form} · eingespielt ${W.eing.abwehr.wert} / ${W.eing.mittelfeld.wert} / ${W.eing.angriff.wert}</span></div>
-    <div class="reihe"><select id="liveAusr" aria-label="Ausrichtung" style="flex:1 1 160px">${Object.keys(AUSRICHTUNG).sort((x,y)=>x-y).map(a=>`<option value="${a}" ${+a===L.aus[s]?'selected':''}>Ausrichtung: ${AUSRICHTUNG[a]}</option>`).join('')}</select>
+    <div class="reiter">${[['elf','Aufstellung'],['deckung','Deckung']].map(([x,n])=>`<button class="knopf ${(x==='deckung')===deckModus?'voll':''}" data-livesicht="${x}" aria-pressed="${(x==='deckung')===deckModus}">${n}</button>`).join('')}</div>
+    <div class="reihe" style="margin-bottom:12px"><select id="liveAusr" aria-label="Ausrichtung" style="flex:1 1 160px">${Object.keys(AUSRICHTUNG).sort((x,y)=>x-y).map(a=>`<option value="${a}" ${+a===L.aus[s]?'selected':''}>Ausrichtung: ${AUSRICHTUNG[a]}</option>`).join('')}</select>
     <select id="liveForm" aria-label="Formation" style="flex:1 1 160px"><option value="">Umstellen auf …</option>${Object.keys(FORMATIONEN).filter(f=>f!==form).map(f=>`<option value="${f}">Umstellen auf ${f}</option>`).join('')}</select></div>
-    ${feldAufstellung(elf, L.rolle[s], p=>`data-raus="${p.id}"`, wechselRaus)}
-    <p class="leise" style="text-align:center;margin-top:-4px">Spieler antippen, um ihn auszuwechseln oder mit einem Mitspieler den Platz zu tauschen. Der Balken zeigt die Frische, gelb unter 70, rot unter 50. Oranges Kürzel: fremde Position.</p>
-    ${taktikWahl(T, L.elf[1-s].map(id=>m[id]))}
-    <p class="leise">Noten erscheinen ab der 15. Minute und verraten, wer einen guten oder schlechten Tag hat. Beim Umstellen bekommt jeder den Platz, der ihm am besten liegt. ${MALUS_HILFE}</p>
-    ${wechselTeil}
+    ${deckModus ? deckTeil(k) : `${feldAufstellung(k.elf, L.rolle[s], p=>`data-raus="${p.id}"`, wechselRaus, null, k)}${wechselRaus===null ? ordnungHilfe(k) : wechselTeil}`}
+    ${wechselRaus===null ? bankTeil(k) : ''}
+    ${taktikWahl(T)}
+    <p class="leise">Noten erscheinen ab der 15. Minute und verraten, wer einen guten oder schlechten Tag hat. Beim Umstellen schlägt das Spiel eine Verteilung vor, danach kannst du jeden verschieben oder tauschen. Der Balken unter dem Trikot zeigt die Frische, gelb unter 70, rot unter 50. Ein oranges Kürzel heißt fremde Position. ${MALUS_HILFE}</p>
+    ${deckModus || wechselRaus!==null ? '' : wechselTeil}
     ${L.st && L.st.hm && L.min>=15 ? heatKarte(s ? [L.st.hm[1],L.st.hm[0]] : L.st.hm, 'Wir', esc(vereinVon(S, s ? sp.h : sp.g).kurz), `bis zur ${L.min}. Minute`) : ''}
-    <div class="karte leise">${TAKTIK_HILFE}</div>`;
+    ${deckModus ? DECK_HILFE() : ''}<div class="karte leise">${TAKTIK_HILFE}</div>`;
   }
   return `<div class="leiste"><div class="tafel"><div id="liveKopf">${liveKopf()}</div>
     <div class="reihe" style="margin-top:8px">
@@ -511,7 +510,7 @@ function liveSeite(){
       <select id="tempoWahl" aria-label="Tempo">${[['1000','Tempo 1'],['500','Tempo 2'],['200','Tempo 3']].map(([v,t])=>`<option value="${v}" ${+v===tempo?'selected':''}>${t}</option>`).join('')}</select>
     </div></div></div>
   ${!uhr&&L.es?coaching:''}
-  <div class="${uhr&&vogelAn&&!L.es?'mitvogel':''}">${uhr&&vogelAn&&!L.es?vogelHtml():''}<div class="karte" style="padding:6px 12px" id="liveTicker">${liveTicker()}</div></div>
+  <div class="${uhr&&vogelAn&&!L.es?'mitvogel':''}">${uhr&&!L.es?`<div>${vogelAn?vogelHtml():''}${bankTeil(k, true)}</div>`:''}<div class="karte" style="padding:6px 12px" id="liveTicker">${liveTicker()}</div></div>
   ${L.es?'':uhr?'<p class="leise" style="text-align:center">Pause drücken, um zu wechseln oder umzustellen. Zur Halbzeit hält die Uhr von selbst an.</p>':coaching}
   ${uhr?'':`<button class="knopf" data-akt="bisEnde" style="width:100%;margin-top:8px">${L.es?'Elfmeterschießen sofort zu Ende rechnen':'Ohne Eingriffe bis zum Abpfiff'}</button>`}`;
 }
@@ -541,7 +540,7 @@ function uhrZeigen(vor){
     if(uhr) uhrT = setTimeout(uhrTick, tempo);
   });
 }
-function uhrStart(){ if(uhr || !S.live) return; wechselRaus = null; uhr = true; render(); vogelStart(); window.scrollTo(0,0); uhrT = setTimeout(uhrTick, tempo); }
+function uhrStart(){ if(uhr || !S.live) return; wechselRaus = bankWahl = null; uhr = true; render(); vogelStart(); window.scrollTo(0,0); uhrT = setTimeout(uhrTick, tempo); }
 
 function spieltagSeite(pokal){
   const zwischen = amSpieltag(S) && !S.live, t = zwischen || pokal ? S.spieltag : S.letzterSpieltag; // zwischen: andere Manager spielen noch
@@ -587,21 +586,21 @@ function elfSeite(){
     <div class="karte liste">${ps.map(p=>spielerZeile(p, v.elf.includes(p.id), `data-elf="${p.id}"`, pr.rolle[p.id])).join('')}</div>`;
   };
   return `${elfReiter('elf')}<div class="leiste"><div class="karte">
-    <div class="reihe" style="justify-content:space-between"><b class="zahl" style="font-size:26px">${pr.anzahl}/11 · ${pr.formation}</b>
+    <div class="reihe" style="justify-content:space-between"><b class="zahl" style="font-size:26px">${pr.anzahl}/11 · ${pr.anzahl===11 && Object.keys(v.ort||{}).length ? pr.form : pr.formation}</b>
     <span>Teamstärke <b>${teamSumme(w.elf)}</b> · Angriff <b>${sk1(w.A*fA)}</b> · Abwehr <b>${sk1(w.D*fD)}</b></span></div>
     ${pr.ok?'':`<p class="leise" style="margin:2px 0">${pr.torwart?'':'Im Tor fehlt ein gelernter Torwart. '}${pr.anzahl!==11?'Freie Plätze auf dem Feld antippen und besetzen.':''}</p>`}
     <div class="reihe" style="margin-top:6px">
       ${formationWahl(pr.formation)}
       <select id="besteWahl" aria-label="Beste Elf"><option value="">Beste Elf aufstellen …</option>${Object.keys(FORMATIONEN).map(f=>`<option value="${f}">Beste Elf im ${f}</option>`).join('')}</select>
     </div></div></div>
-  ${(()=>{ const m = spielerMap(S), elf = v.elf.map(id=>m[id]).filter(Boolean), wahl = v.elf.includes(feldWahl) ? m[feldWahl] : null, frei = freiePlaetze(S,v);
+  ${(()=>{ const k = eigeneOrdnung(S), m = k.m, elf = k.elf, wahl = v.elf.includes(feldWahl) ? m[feldWahl] : null, frei = freiePlaetze(S,v);
     const platz = wahl ? pr.rolle[wahl.id] : feldWahl && feldWahl.startsWith('platz:') && frei.includes(feldWahl.slice(6)) ? feldWahl.slice(6) : null;
     let panel = '';
     if(platz){ const wert = p => heute(p)*eignung(p,platz), kand = kader.filter(p=>!v.elf.includes(p.id)).sort((a,b)=>(fehltHeute(a)?1:0)-(fehltHeute(b)?1:0) || wert(b)-wert(a)).slice(0,8);
-      panel = `<p>${wahl ? `Für <b>${esc(wahl.vorname)} ${esc(wahl.name)}</b> als ${POSITION[platz]} (gelernt ${wahl.pos}${(wahl.np||[]).length?`, auch ${wahl.np.join(', ')}`:''}, heute ${sk(wert(wahl))}) spielt:` : `<b>${POSITION[platz]}</b> besetzen mit:`}</p>
-      ${wahl?`<div class="reihe" style="margin-bottom:8px"><button class="knopf ${platzTauschAn?'voll':''}" data-akt="platzTausch">${platzTauschAn?'Jetzt den Mitspieler auf dem Feld antippen':'Platz mit einem Mitspieler tauschen'}</button><button class="knopf" data-elf="${wahl.id}">Nur herausnehmen</button></div>`:''}
+      panel = `${wahl ? ordnungKnoepfe(k, wahl.id, `<button class="knopf" data-elf="${wahl.id}">Herausnehmen</button>`) : ''}<p style="margin-top:12px">${wahl ? `Für <b>${esc(wahl.vorname)} ${esc(wahl.name)}</b> als ${POSITION[platz]} (gelernt ${wahl.pos}${(wahl.np||[]).length?`, auch ${wahl.np.join(', ')}`:''}, heute ${sk(wert(wahl))}) spielt:` : `<b>${POSITION[platz]}</b> besetzen mit:`}</p>
+      
       <div class="karte liste">${kand.map(p=>spielerZeile(p,false,`data-tausch="${p.id}"`,platz)).join('')}</div>`; }
-    return `<div class="karte">${feldAufstellung(elf, pr.rolle, p=>`data-feld="${p.id}"`, feldWahl, frei)}<p class="leise" style="text-align:center;margin:0">Spieler antippen, um ihn zu tauschen oder umzustellen. Die Zahl ist die Stärke heute auf diesem Platz, der Balken darunter die Frische. Ein oranges Kürzel heißt fremde Position, ein Strich auf dem Trikot heißt verletzt oder gesperrt.</p>
+    return `<div class="karte">${feldAufstellung(elf, v.rolle, p=>`data-feld="${p.id}"`, feldWahl, frei, k)}${panel ? '' : ordnungHilfe(k)}${panel ? '' : `<p class="leise mitte">Die Zahl ist die Stärke heute auf diesem Platz, der Balken darunter die Frische. Ein oranges Kürzel heißt fremde Position, ein Strich auf dem Trikot heißt verletzt oder gesperrt.</p>`}
     ${pr.fremd.length?`<div class="reihe" style="justify-content:center;margin-top:8px"><button class="knopf" data-akt="ordnen">Elf auf die besten Plätze ordnen</button></div>`:''}${panel}</div>`; })()}
   ${gruppe('TW','Torwart',null)}${gruppe('AB','Abwehr','abwehr')}${gruppe('MF','Mittelfeld','mittelfeld')}${gruppe('ST','Sturm','angriff')}
   <div class="karte leise"><p><b>So wirkt es:</b> Die große Zahl ist die Grundstärke, darunter die Stärke heute nach Form, Moral und Frische. Wer spielt, verliert im Spiel Frische und erholt sich pro Woche nur teilweise, also rotieren. Eingespieltheit wächst mit gemeinsamen Einsätzen im selben Mannschaftsteil und sinkt bei Wechseln. Führungsspieler und Teamplayer heben sie, Egoisten senken sie, ebenso fehlende gemeinsame Sprache. Der Torwart zählt zur Abwehr. Gute Spieler werden nach drei Spielen auf der Bank unzufrieden. „Beste Elf“ schaut nur auf die Stärke heute, nicht auf die Eingespieltheit.</p>
@@ -916,6 +915,7 @@ document.addEventListener('click', async e=>{
   const b = e.target.closest('button'); if(!b) return;
   const d = b.dataset;
   if(d.nav){ zeige(d.nav); return; }
+  if(raumKlick(d) || bankKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.mtabauf){ marktTab = 'verkaufen'; zeige('markt'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
@@ -933,8 +933,8 @@ document.addEventListener('click', async e=>{
     else v.elf.push(d.elf);
     speichern(); renderHalten(); return;
   }
-  if(d.raus && platzTauschAn && wechselRaus && d.raus!==wechselRaus){ livePlatzTausch(S, wechselRaus, d.raus); platzTauschAn = false; wechselRaus = null; speichern(); renderHalten(); melde('Plätze getauscht.'); return; }
-  if(d.raus){ platzTauschAn = false; wechselRaus = d.raus; renderHalten(); return; }
+  if(d.raus && platzTauschAn && wechselRaus && d.raus!==wechselRaus){ plaetzeTauschenUndSagen(wechselRaus, d.raus); return; }
+  if(d.raus){ platzTauschAn = false; wechselRaus = wechselRaus===d.raus ? null : d.raus; renderHalten(); return; }
   if(d.filter){ marktFilter = d.filter==='alle' ? '' : d.filter; offen = null; renderHalten(); return; }
   if(d.markt){ offen = offen===d.markt ? null : d.markt; vh = null; renderHalten(); return; }
   if(terminKlick(d)) return;
@@ -959,7 +959,7 @@ document.addEventListener('click', async e=>{
   if(d.stab){ const [r, st] = d.stab.split('|'); stabVon(S)[r] = +st; if(r==='training' && !+st) S.stab.auto = false; speichern(); renderHalten(); melde(+st ? `${STAB[r].namen[st-1]} ist verpflichtet.` : `${STAB[r].titel} entlassen.`); return; }
   if(d.akt==='planUebernehmen'){ const v = planVorschlag(S); S.training.plan = v.plan; S.training.sf = v.sf; speichern(); renderHalten(); melde('Plan übernommen.'); return; }
   if(d.akt==='planAuto'){ S.stab.auto = !S.stab.auto; if(S.stab.auto){ const v = planVorschlag(S); S.training.plan = v.plan; S.training.sf = v.sf; } speichern(); renderHalten(); melde(S.stab.auto ? 'Der Assistent plant ab jetzt jede Woche.' : 'Du planst wieder selbst.'); return; }
-  if(d.akt==='tkUebernehmen'){ const e = scoutEmpfehlung(S); if(e){ Object.assign(taktikVon(vereinVon(S,S.eigen)), e.tk); speichern(); renderHalten(); melde('Taktik übernommen. Ändern kannst du sie im Bereich Taktik.'); } return; }
+  if(d.akt==='tkUebernehmen'){ const e = scoutEmpfehlung(S); if(e){ Object.assign(taktikVon(vereinVon(S,S.eigen)), e.tk); mdAufloesen(eigeneOrdnung(S)); speichern(); renderHalten(); melde('Taktik übernommen. Ändern kannst du sie im Bereich Taktik.'); } return; }
   if(d.akt==='profilZu'){ profilSchliessen(false); return; }
   if(d.akt==='profilWeiter'){ profilNaechster(); return; }
   if(d.akt==='zeileWeiter'){ zeileWeiter(); return; }
@@ -967,12 +967,11 @@ document.addEventListener('click', async e=>{
   if(d.akt==='thema'){ themaSetzen(istDunkel() ? 'hell' : 'dunkel'); renderHalten(); return; }
   if(d.kredit){ const r = kreditAufnehmen(S, +d.kredit); speichern(); renderHalten(); melde(r); return; }
   if(d.sponsor!==undefined){ S.sponsor = S.sponsorWahl[+d.sponsor]; speichern(); renderHalten(); melde(`Vertrag mit ${S.sponsor.name} unterschrieben.`); return; }
-  if(d.feld && platzTauschAn && feldWahl && d.feld!==feldWahl){ const v = vereinVon(S,S.eigen); platzTausch(rollenVon(S,v), feldWahl, d.feld); platzTauschAn = false; feldWahl = null; speichern(); renderHalten(); melde('Plätze getauscht.'); return; }
+  if(d.feld && platzTauschAn && feldWahl && d.feld!==feldWahl){ plaetzeTauschenUndSagen(feldWahl, d.feld); return; }
   if(d.feld){ platzTauschAn = false; feldWahl = feldWahl===d.feld ? null : d.feld; renderHalten(); return; }
-  if(d.mdeck){ const t = taktikVon(vereinVon(S,S.eigen)); t.md = t.md===d.mdeck ? null : d.mdeck; speichern(); renderHalten(); return; }
   if(d.platz){ platzTauschAn = false; feldWahl = feldWahl==='platz:'+d.platz ? null : 'platz:'+d.platz; renderHalten(); return; }
   if(d.tausch){ const v = vereinVon(S,S.eigen), i = v.elf.indexOf(feldWahl), rolle = rollenVon(S,v);
-    if(i>=0){ v.elf[i] = d.tausch; rolle[d.tausch] = rolle[feldWahl]; } else if(feldWahl && feldWahl.startsWith('platz:') && v.elf.length<11){ v.elf.push(d.tausch); rolle[d.tausch] = feldWahl.slice(6); }
+    if(i>=0){ v.elf[i] = d.tausch; rolle[d.tausch] = rolle[feldWahl]; ordnungErben(v.ort, taktikVon(v), feldWahl, d.tausch); } else if(feldWahl && feldWahl.startsWith('platz:') && v.elf.length<11){ v.elf.push(d.tausch); rolle[d.tausch] = feldWahl.slice(6); }
     feldWahl = null; platzTauschAn = false; speichern(); renderHalten(); return; }
   if(d.rein){
     if(liveWechsel(S, wechselRaus, d.rein)){ wechselRaus = null; speichern(); render(); window.scrollTo(0,0); }
@@ -1031,11 +1030,12 @@ document.addEventListener('click', async e=>{
 document.addEventListener('change', e=>{
   const t = e.target;
   if(t.dataset && t.dataset.tk){
-    const key = t.dataset.tk, wert = key==='sw' ? t.value : key==='md' ? (t.value||null) : +t.value;
+    const key = t.dataset.tk, wert = key==='sw' ? t.value : +t.value;
     if(S.live && ansicht==='live') liveTk(S, key, wert); else taktikVon(vereinVon(S,S.eigen))[key] = wert;
     speichern(); renderHalten(); return;
   }
   if(t.dataset && t.dataset.vh){ const pid = offen; vh = vh && vh.pid===pid ? vh : {pid, abl:$('vAbl')?$('vAbl').value:0, geh:$('vGeh').value, jahre:$('vJahre').value}; vh[t.dataset.vh] = t.value; renderHalten(); return; }
+  if(t.dataset && t.dataset.mannwahl){ ordnungSichern(mannSetzen(eigeneOrdnung(S), t.dataset.mannwahl, t.value)); return; }
   if(t.dataset && leihAuswahl(t)) return;
   if(t.dataset && t.dataset.vk){ const p = S.spieler.find(x=>x.id===t.dataset.vk); p.vk = +t.value || null; speichern(); renderHalten(); melde(p.vk ? `${p.name} steht für ${mio(p.vk)} auf der Liste.` : `${p.name} ist nicht mehr auf der Liste.`); return; }
   if(t.dataset && t.dataset.tag!==undefined){ S.training.plan[+t.dataset.tag] = t.value; speichern(); renderHalten(); return; }
@@ -1052,7 +1052,7 @@ document.addEventListener('change', e=>{
   if(t.id==='stufeWahl'){ S.stufe = t.value; speichern(); melde(`Schwierigkeit: ${STUFE[t.value]}.`); return; }
   if(t.id==='ausrWahl'){ taktikVon(vereinVon(S,S.eigen)).ausrichtung = +t.value; speichern(); renderHalten(); return; }
   if(t.id==='liveAusr'){ liveTaktik(S, +t.value); speichern(); renderHalten(); return; }
-  if(t.id==='liveForm' && t.value){ liveFormation(S, t.value); speichern(); renderHalten(); melde(`Umgestellt auf ${t.value}.`); return; }
+  if(t.id==='liveForm' && t.value){ const f = t.value; liveFormation(S, f); deckModus = false; wechselRaus = null; speichern(); renderHalten(); melde(`${f} steht. Die Verteilung ist ein Vorschlag, zieh die Spieler dorthin, wo du sie haben willst.`); const x = document.querySelector('#inhalt .feld'); if(x) x.scrollIntoView({block:'center'}); return; }
   if(t.id==='themaWahl'){ themaSetzen(t.value); renderHalten(); return; }
   if(t.id==='wTempoWahl'){ wTempo = t.value; try{ localStorage.setItem('fm_wochentempo', wTempo); }catch(err){} return; }
   if(t.id==='tempoWahl'){ tempo = +t.value; try{ localStorage.setItem('fm_tempo', String(tempo)); }catch(err){} if(uhr){ uhrStop(); uhrStart(); } return; }
@@ -1069,6 +1069,7 @@ document.addEventListener('change', e=>{
 S = lokalLaden();
 if(S && S.live) ansicht = 'live';
 render();
+window.fmBereit = true; // das Notprogramm in index.html greift nur, wenn es bis hierher nicht kommt
 cloudHolen().then(async ref=>{
   cloudRef = ref; if(!ref) return;
   try{
