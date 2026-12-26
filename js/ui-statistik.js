@@ -18,8 +18,9 @@ function fremdTeil(p){
   const aus = e && e.vh && e.vh.phase==='aus', preis = anfragePreis(S,p,kader), b = BALANCE.anfrage.streuung;
   const text = aus ? 'Die Verhandlung über ihn ist gescheitert.' : e ? `Er steht auf dem Transfermarkt, der Verein will ${mio(e.vh ? e.vh.ask : e.preis)}.`
     : nein || `Er steht nicht zum Verkauf. Du kannst trotzdem anfragen: Als ${anfrageRolle(p,kader)} dürfte er etwa ${mio(aufHalbe(preis*(1-b)))} bis ${mio(aufHalbe(preis*(1+b)))} kosten${p.vertragBis<=S.saison?', weil sein Vertrag ausläuft, weniger als sonst':''}.`;
-  return `<div class="fremd"><p>${esc(text)} Wechselwille ${prozent(interesse(S,p))}.</p><div class="reihe">
-    ${e && !aus ? `<button class="knopf voll" data-smarkt="${p.id}">Zur Verhandlung</button>` : !e && !nein ? `<button class="knopf voll" data-sanfrage="${p.id}">Beim Verein anfragen</button>` : ''}
+  const ohne = nurAbloesefrei(S,p); // eine Ablöse kommt nicht mehr infrage, dann bleibt nur der Teil aus js/ui-frei.js
+  return `<div class="fremd">${freiTeil(p)}${ohne ? '' : `${vertragEndet(S,p) && freiZeit(S) ? '<h4>Sofort kaufen</h4>' : ''}<p>${esc(text)}</p>`}${p.frei ? '' : `<p>Wechselwille ${prozent(interesse(S,p))}.</p>`}<div class="reihe">
+    ${ohne ? '' : e && !aus ? `<button class="knopf voll" data-smarkt="${p.id}">Zur Verhandlung</button>` : !e && !nein ? `<button class="knopf voll" data-sanfrage="${p.id}">Beim Verein anfragen</button>` : ''}
     ${leih && !e ? '<button class="knopf" data-leihauf="1">Er ist auch zu leihen</button>' : ''}
     <button class="knopf" data-smerken="${p.id}">${gemerkt(S,p.id)?'Von der Merkliste nehmen':'Auf die Merkliste'}</button></div></div>`;
 }
@@ -61,8 +62,8 @@ function sucheListe(){
   const text = f.name.trim().toLowerCase(), maxP = f.preis==='frei' ? freiesGeld(S) : +f.preis||0, maxA = +f.alter||99;
   const liste = S.spieler.filter(p=> (f.verein ? p.verein===f.verein : p.verein!==S.eigen) && p.alter<=maxA && (!f.pos || p.pos===f.pos || GRUPPE[p.pos]===f.pos || (f.pos.length===2 && (p.np||[]).includes(f.pos)))
       && (!text || `${p.vorname} ${p.name}`.toLowerCase().includes(text))
-      && (!f.vor || (f.vor==='besser' ? p.staerke>schwelle[p.pos] : f.vor==='talent' ? p.alter<=21 && p.potenzial-p.staerke>=4 : f.vor==='vertrag' ? p.vertragBis<=S.saison && !p.ende : f.vor==='markt' ? markt.has(p.id) : f.vor==='leihe' ? leih.has(p.id) : merk.has(p.id))))
-    .map(p=>{ const e = markt.get(p.id); return {p, e, preis: istMensch(S,p.verein) || p.leihe || p.ende ? 0 : e ? (e.vh ? e.vh.ask : e.preis) : anfragePreis(S,p,kader[p.verein])}; })
+      && (!f.vor || (f.vor==='besser' ? p.staerke>schwelle[p.pos] : f.vor==='talent' ? p.alter<=21 && p.potenzial-p.staerke>=4 : f.vor==='vertrag' ? vertragEndet(S,p) && !p.frei : f.vor==='markt' ? markt.has(p.id) : f.vor==='leihe' ? leih.has(p.id) : merk.has(p.id))))
+    .map(p=>{ const e = markt.get(p.id), frei = freiZuHaben(S,p); return {p, e, frei, preis: frei ? freiHandgeld(p) : nurAbloesefrei(S,p) || istMensch(S,p.verein) || p.leihe || p.ende ? 0 : e ? (e.vh ? e.vh.ask : e.preis) : anfragePreis(S,p,kader[p.verein])}; })
     .filter(x=>!maxP && !f.preis || x.preis && x.preis<=maxP);
   const wert = SUCHSORT[f.sort][1]; return liste.map(x=>[wert(x), x]).sort((a,b)=>b[0]-a[0] || b[1].p.staerke-a[1].p.staerke).map(x=>x[1]);
 }
@@ -75,7 +76,7 @@ function sucheTeil(){
     ${wahlFeld('preis', [['','Preis: alle'],['frei','bezahlbar'],['500000','bis 0,5 Mio. €'],['1000000','bis 1 Mio. €'],['2000000','bis 2 Mio. €'],['4000000','bis 4 Mio. €'],['8000000','bis 8 Mio. €']], f.preis, 'Preis')}${wahlFeld('alter', [['','Alter: alle'],['21','bis 21'],['24','bis 24'],['28','bis 28'],['31','bis 31']], f.alter, 'Alter')}
     ${wahlFeld('verein', [['','Alle anderen Vereine'], ...S.vereine.slice().sort((a,b)=>a.name.localeCompare(b.name,'de')).map(v=>[v.id, v.name])], f.verein, 'Verein')}<input type="text" data-ssel="name" value="${esc(f.name)}" placeholder="Name suchen" aria-label="Name suchen" enterkeyhint="search"></div>
   <div class="reihe" style="justify-content:space-between;margin-bottom:8px"><span class="leise">${liste.length===1?'Ein Spieler':liste.length+' Spieler'}${f.vor==='besser'?', stärker als der schwächste Stammspieler auf ihrer Position':''}</span>${anders?'<button class="knopf" data-akt="suchLeer">Filter löschen</button>':''}</div>
-  <div class="karte liste">${zeigen.map(x=>statZeile(x.p, klein(x), `${esc(kurzname(vereinVon(S,x.p.verein), S.vereine))} · ${sterne(x.p)}<br>${x.p.verein===S.eigen ? `Marktwert ${mio(marktwert(x.p))}` : !x.preis ? 'nicht zu kaufen' : x.e ? `<span class="plus">auf dem Markt für ${mio(x.preis)}</span>` : `etwa ${mio(x.preis)}`}${x.p.vertragBis<=S.saison?' · Vertrag läuft aus':''}`)).join('') || `<p class="leise" style="padding:12px">${f.vor==='merk' && !(S.merkliste||[]).length ? 'Deine Merkliste ist leer. Spieler setzt du im aufgeklappten Profil darauf und bekommst eine Meldung, sobald ihr Verein sie abgeben will.' : 'Niemand passt zu diesen Filtern.'}</p>`}</div>
+  <div class="karte liste">${zeigen.map(x=>statZeile(x.p, klein(x), `${esc(kurzname(vereinVon(S,x.p.verein), S.vereine))} · ${sterne(x.p)}<br>${x.p.verein===S.eigen ? `Marktwert ${mio(marktwert(x.p))}` : x.p.frei ? `wechselt im Sommer zu ${esc(kurzname(vereinVon(S,x.p.frei.nach), S.vereine))}` : x.frei ? `<span class="plus">im Sommer ablösefrei</span>, Handgeld etwa ${mio(x.preis)}` : !x.preis ? 'nicht zu kaufen' : x.e ? `<span class="plus">auf dem Markt für ${mio(x.preis)}</span>` : `etwa ${mio(x.preis)}`}${vertragEndet(S,x.p) && !x.frei && !x.p.frei?' · Vertrag läuft aus':''}`)).join('') || `<p class="leise" style="padding:12px">${f.vor==='merk' && !(S.merkliste||[]).length ? 'Deine Merkliste ist leer. Spieler setzt du im aufgeklappten Profil darauf und bekommst eine Meldung, sobald ihr Verein sie abgeben will.' : 'Niemand passt zu diesen Filtern.'}</p>`}</div>
   ${liste.length>statZahl?`<button class="knopf" style="width:100%;margin-bottom:12px" data-akt="suchMehr">Weitere ${Math.min(BALANCE.statistik.zeilen, liste.length-statZahl)} zeigen</button>`:''}
   <p class="leise">Antippen zeigt Vergleich, Preis und Knöpfe. „Etwa“ ist eine Schätzung: Für Leistungsträger verlangen Vereine fast das Doppelte des Marktwerts, für Ergänzungsspieler den Marktwert.</p>`;
 }

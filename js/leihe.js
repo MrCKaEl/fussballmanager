@@ -4,7 +4,7 @@
 // Training und Spiel ohne Sonderfall. Zurück geht es in tagAbschliessen nach dem 17. oder 34. Spieltag (steht das Pokalfinale noch aus, erst danach), also immer vor neueSaison.
 const verliehenVon = (S, vid) => S.spieler.filter(p=>p.leihe && p.leihe.von===vid);
 const geliehenVon = (S, vid) => S.spieler.filter(p=>p.leihe && p.verein===vid);
-const laeuftAus = (S, p) => p.vertragBis<=S.saison && !p.leihe && !p.ende; // Verträge von Leihspielern sind Sache des Stammvereins
+const laeuftAus = (S, p) => p.vertragBis<=S.saison && !p.leihe && !p.ende && !p.frei; // Verträge von Leihspielern sind Sache des Stammvereins
 const anteilHier = p => p.leihe ? p.leihe.anteil : 1;
 // Gehälter pro Jahr, die ein Verein trägt: der eigene Kader und der Rest für Verliehene
 const gehaltKader = (S, vid) => spielerVon(S,vid).reduce((a,p)=>a+p.gehalt*anteilHier(p), 0);
@@ -18,7 +18,7 @@ function leihEnden(S){
   return [...(ab<17 ? [e('winter', 17, 'bis zur Winterpause')] : []), e('saison', SPIELTAGE, 'bis zum Saisonende')];
 }
 const leihEnde = (S, k) => { const l = leihEnden(S); return l.find(x=>x.k===k) || l[l.length-1]; };
-const leihbar = (S, p) => /* p.ende: hört nach der Saison auf */ !p.leihe && !p.ende && p.alter<=BALANCE.leihe.alterMax && p.vertragBis>=leihEnde(S,'saison').bis.saison;
+const leihbar = (S, p) => /* p.ende: hört nach der Saison auf */ !p.leihe && !p.ende && !p.frei && p.alter<=BALANCE.leihe.alterMax && p.vertragBis>=leihEnde(S,'saison').bis.saison;
 const leihGebuehr = (p, ende, f) => Math.max(10000, rund(marktwert(p)*BALANCE.leihe.gebuehr*ende.spiele/SPIELTAGE*f, 10000));
 const gehaltFuerZeit = (p, ende) => p.gehalt*ende.spiele/SPIELTAGE;
 

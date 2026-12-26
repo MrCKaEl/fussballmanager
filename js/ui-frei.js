@@ -1,0 +1,37 @@
+// ================= Ablösefreie Wechsel: Verhandlung im Spielerprofil, Karte im Markt =================
+// Teil von fremdTeil (js/ui-statistik.js), steht also im Profil und in der Spielersuche an derselben Stelle
+function freiTeil(p){
+  if(!p.frei && (!vertragEndet(S, p) || istMensch(S, p.verein))) return '';
+  const nein = freiHindernis(S, p), g = freiGespraech(S, p.id), log = g ? `<div class="vlog">${g.log.map(([w,t])=>`<p class="${w}"><b>${{b:'Berater', i:'Du', x:''}[w]}</b>${esc(t)}</p>`).join('')}</div>` : '';
+  if(nein) return `<h4>Ablösefrei im Sommer</h4>${log}<p>${esc(nein)}</p>`;
+  if(!g) return `<h4>Ablösefrei im Sommer</h4><p>Sein Vertrag endet. Er käme zur neuen Saison ohne Ablöse und erwartet etwa ${mio(freiHandgeld(p))} Handgeld. Solange er nicht unterschrieben hat, kann er verlängern oder woanders zusagen.</p>
+    <div class="reihe"><button class="knopf voll" data-freistart="${p.id}">Ablösefrei verhandeln</button></div>`;
+  const frei = freiesGeld(S), geh = [], hand = [0]; for(let f=0.7; f<=1.501; f+=0.05) geh.push(Math.round(g.gehalt*f/5000)*5000); for(let f=0.25; f<=2.001; f+=0.25) hand.push(Math.round(g.hand*f/10000)*10000);
+  const vor = [...new Set(hand)].filter(h=>h<=Math.min(g.hand, frei)).pop();
+  return `<h4>Ablösefrei im Sommer</h4>${log}<div class="reihe">
+    <select data-f="gehalt" aria-label="Gehalt" style="flex:1 1 200px">${[...new Set(geh)].map(x=>`<option value="${x}" ${x===g.gehalt?'selected':''}>Gehalt ${euro(x)}</option>`).join('')}</select>
+    <select data-f="hand" aria-label="Handgeld" style="flex:1 1 180px">${[...new Set(hand)].map(h=>`<option value="${h}" ${h===vor?'selected':''} ${h>frei?'disabled':''}>${h?`Handgeld ${euro(h)}`:'kein Handgeld'}</option>`).join('')}</select>
+    <select data-f="jahre" aria-label="Laufzeit" style="flex:1 1 150px">${[1,2,3,4,5].map(j=>`<option value="${j}" ${j===g.jahre?'selected':''}>${j} ${j===1?'Jahr':'Jahre'}, bis ${S.saison+1+j}</option>`).join('')}</select>
+    <button class="knopf voll" data-freibieten="${p.id}">Anbieten</button></div>
+    <p class="leise">Geduld des Beraters: ${'●'.repeat(Math.max(0,g.geduld))}. Das Handgeld zahlst du sofort, das Gehalt ab der neuen Saison.${g.konk?' Ein anderer Verein bietet mit und kann dir jederzeit zuvorkommen.':''}</p>`;
+}
+// Karte oben im Markt: eigene Zugänge, laufende Gespräche, Weg zur Suche
+function freiKarte(){
+  if(!freiZeit(S)) return '';
+  const zu = freiZugaenge(S, S.eigen), m = spielerMap(S), laufend = Object.entries(S.freigespraeche||{}).filter(([id,g])=>g.phase==='offen' && m[id] && freiZuHaben(S, m[id])).map(([id])=>m[id]), n = S.spieler.filter(p=>freiZuHaben(S, p)).length;
+  if(!zu.length && !laufend.length && !n) return '';
+  const zeile = (p, text) => `<button class="zeile" data-freiauf="${p.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${text}</span></span><span class="st">${sk(p.staerke)}</span></button>`;
+  return `<div class="karte"><h3 style="margin-top:0">Ablösefrei im Sommer</h3>
+    ${zu.length||laufend.length ? `<div class="liste">${zu.map(p=>zeile(p, `<span class="plus">kommt zur neuen Saison</span> · ${euro(p.frei.gehalt)} im Jahr bis ${p.frei.bis}`)).join('')}${laufend.map(p=>zeile(p, `in Verhandlung · ${esc(kurzname(vereinVon(S,p.verein), S.vereine))}`)).join('')}</div>` : ''}
+    <p>${n===1?'Ein Spieler anderer Vereine ist':`${n} Spieler anderer Vereine sind`} im Sommer ohne Ablöse zu haben. Grenzen setzen nur dein Geld und der Platz im Kader (höchstens ${BALANCE.kaderMax} Spieler).${zu.length?` ${zu.length===1?'Einer hat':`${zu.length} haben`} schon bei dir unterschrieben.`:''}</p>
+    ${n?'<button class="knopf voll" data-freisuche="1">Spieler ansehen</button>':''}</div>`;
+}
+function freiKlick(d, b){
+  const neu = text => { speichern(); renderHalten(); if(profilAuf){ const y = $('profil').scrollTop; profilZeigen(profilAuf, profilListe); $('profil').scrollTop = y; }
+    document.querySelectorAll('.fremd .vlog').forEach(l=>{ l.scrollTop = l.scrollHeight; }); if(text) melde(text); };
+  if(d.freiauf){ profilZeigen(d.freiauf); return true; }
+  if(d.freisuche){ statTab = 'spieler'; statSuche = {...SUCHE_LEER, vor:'vertrag'}; statZahl = BALANCE.statistik.zeilen; zeige('statistik'); return true; }
+  if(d.freistart){ neu(freiBeginnen(S, d.freistart)); return true; }
+  if(d.freibieten){ const w = k => +b.closest('.fremd').querySelector(`[data-f="${k}"]`).value; neu(freiBieten(S, d.freibieten, w('gehalt'), w('jahre'), w('hand'))); return true; }
+  return false;
+}
