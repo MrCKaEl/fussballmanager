@@ -27,9 +27,9 @@ function reiterTeil(){
 
 // ----- Kader, Reiter „Verträge“ -----
 function vertragTeil(p){
-  const ford = vertragForderung(S,p), opts = []; for(let f=0.8; f<=1.501; f+=0.1) opts.push(Math.round(ford*f/5000)*5000);
-  return `<p class="leise" style="margin:8px 0 4px">Vertrag verlängern (Forderung etwa ${euro(ford)} im Jahr):</p>
-  <div class="reihe"><select id="gJahre" aria-label="Laufzeit" style="flex:1 1 120px">${[1,2,3,4,5].map(j=>`<option value="${j}" ${j===3?'selected':''}>bis ${S.saison+j}</option>`).join('')}</select>
+  const ford = vertragForderung(S,p), wunsch = verlaengerungWunsch(S,p), opts = []; for(let f=0.8; f<=1.501; f+=0.1) opts.push(Math.round(ford*f/5000)*5000);
+  return `<p class="leise" style="margin:8px 0 4px">Vertrag verlängern (Forderung etwa ${euro(ford)} im Jahr, Laufzeit ${jahreText(wunsch)} ab Sommer):</p>
+  <div class="reihe"><select id="gJahre" aria-label="Laufzeit" style="flex:1 1 170px">${[1,2,3,4,5].map(j=>`<option value="${j}" ${j===wunsch?'selected':''}>${jahreText(j)}, bis ${vertragJahr(S.saison+j)}</option>`).join('')}</select>
   <select id="gGehalt" aria-label="Gehalt" style="flex:1 1 180px">${opts.map((x,i)=>`<option value="${x}" ${i===2?'selected':''}>${euro(x)} im Jahr</option>`).join('')}</select>
   <button class="knopf voll" data-gpid="${p.id}" data-gespr="vertrag">Anbieten</button></div>`;
 }
@@ -37,7 +37,7 @@ function vertraegeSeite(){
   const kader = spielerVon(S,S.eigen).filter(p=>!p.leihe), endet = auslaufende(), rest = kader.filter(p=>!endet.includes(p)).sort((a,c)=>a.vertragBis-c.vertragBis || c.staerke-a.staerke);
   const zeile = p => { const auf = p.id===gWahl, fest = p.ende || p.frei;
     return `<button class="zeile ${auf?'an':''}" data-vwahl="${p.id}" aria-expanded="${auf}">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${p.alter} J · Moral ${MORAL[p.moral]} · ${euro(p.gehalt)} im Jahr</span>${fest?`<br><span class="info minus">${p.ende?'hört nach dieser Saison auf':'wechselt im Sommer ablösefrei'}</span>`:''}</span>
-      <span class="st">${p.vertragBis}<small>Stärke ${sk(p.staerke)}</small></span><span>${auf?'▴':'▾'}</span></button>${auf?`<div style="padding:4px 10px 14px">${fest?'<p class="leise">Hier gibt es nichts mehr zu verhandeln.</p>':vertragTeil(p)}</div>`:''}`; };
+      <span class="st">${vertragJahr(p.vertragBis)}<small>Stärke ${sk(p.staerke)}</small></span><span>${auf?'▴':'▾'}</span></button>${auf?`<div style="padding:4px 10px 14px">${fest?'<p class="leise">Hier gibt es nichts mehr zu verhandeln.</p>':vertragTeil(p)}</div>`:''}`; };
   return `<div class="raster wert"><div class="karte"><p class="leise">Laufen im Sommer aus</p><p class="zahl ${endet.length?'minus':''}">${endet.length}</p></div>
     <div class="karte"><p class="leise">Gehälter pro Saison</p><p class="zahl">${mio(gehaltKader(S,S.eigen)+gehaltVerliehen(S,S.eigen))}</p></div></div>
   <p class="leise">Spieler antippen und ein Angebot machen. Jedes Angebot zählt als Gespräch, ${S.gespraeche||0} von ${BALANCE.gespraeche} sind diese Woche geführt.</p>

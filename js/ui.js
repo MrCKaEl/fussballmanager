@@ -619,7 +619,7 @@ function profilDetail(p, eigen){ const entw = entwText;
         <div><b>Marktwert</b>${mio(marktwert(p))}${p.vk?`, auf der Transferliste für ${mio(p.vk)}`:''}</div>
         ${leihProfil(p)}
         ${eigen&&!p.leihe?`<div><b>Verkaufen</b><span class="reihe" style="margin-top:4px">${p.vk?`<button class="knopf" data-liste="${p.id}|0">Von der Liste nehmen</button>`:`<button class="knopf" data-liste="${p.id}|1">Anbieten zum Marktwert</button><button class="knopf" data-liste="${p.id}|1.3">Für 130 %</button>`}</span></div>`:''}
-        <div><b>Einsätze</b>${p.einsaetze} gesamt, ${p.einsaetzeHalb} in dieser Halbserie${p.bank?`, zuletzt ${p.bank} Spiele auf der Bank`:''}</div><div><b>Vertrag</b>bis ${p.vertragBis}, ${euro(p.gehalt)} pro Jahr${p.ende?'. <span class="minus">Hört nach dieser Saison auf</span>':p.frei?`. <span class="minus">Wechselt im Sommer ablösefrei zu ${esc(vereinVon(S,p.frei.nach).name)}</span>`:''}</div>${p.eigen?'<div><b>Herkunft</b>aus der eigenen Jugend</div>':''}${p.verein===S.eigen && anwText(anwVon(taktikVon(vereinVon(S,S.eigen)), p.id)) ? `<div><b>Anweisung</b>${anwText(anwVon(taktikVon(vereinVon(S,S.eigen)), p.id))}</div>` : ''}${laufbahnTeil(p)}
+        <div><b>Einsätze</b>${p.einsaetze} gesamt, ${p.einsaetzeHalb} in dieser Halbserie${p.bank?`, zuletzt ${p.bank} Spiele auf der Bank`:''}</div><div><b>Vertrag</b>bis ${vertragJahr(p.vertragBis)}, ${euro(p.gehalt)} pro Jahr${p.ende?'. <span class="minus">Hört nach dieser Saison auf</span>':p.frei?`. <span class="minus">Wechselt im Sommer ablösefrei zu ${esc(vereinVon(S,p.frei.nach).name)}</span>`:''}</div>${p.eigen?'<div><b>Herkunft</b>aus der eigenen Jugend</div>':''}${p.verein===S.eigen && anwText(anwVon(taktikVon(vereinVon(S,S.eigen)), p.id)) ? `<div><b>Anweisung</b>${anwText(anwVon(taktikVon(vereinVon(S,S.eigen)), p.id))}</div>` : ''}${laufbahnTeil(p)}
       </div>`;
 }
 function kaderSeite(){
@@ -643,7 +643,7 @@ function kaderSeite(){
 
 // Das Gespräch selbst, auf der Trainingsseite und am Tag des Termins
 function gespraechKarte(p){
-  return `<div class="karte"><div class="reihe" style="flex-wrap:nowrap;gap:14px;margin-bottom:10px">${portraet(p, 'mittel-p')}<span><b>${esc(p.vorname)} ${esc(p.name)}</b> (${p.pos}, ${sk(p.staerke)}, Moral ${MORAL[p.moral]}, Vertrag bis ${p.vertragBis}, ${euro(p.gehalt)} im Jahr)</span></div>
+  return `<div class="karte"><div class="reihe" style="flex-wrap:nowrap;gap:14px;margin-bottom:10px">${portraet(p, 'mittel-p')}<span><b>${esc(p.vorname)} ${esc(p.name)}</b> (${p.pos}, ${sk(p.staerke)}, Moral ${MORAL[p.moral]}, Vertrag bis ${vertragJahr(p.vertragBis)}, ${euro(p.gehalt)} im Jahr)</span></div>
   <div class="reihe"><button class="knopf" data-gpid="${p.id}" data-gespr="loben">Loben</button><button class="knopf" data-gpid="${p.id}" data-gespr="kritik">Kritisieren</button><button class="knopf" data-gpid="${p.id}" data-gespr="einsatz">Einsatz versprechen</button></div>
   ${vertragTeil(p)}
   <p class="leise">Lob hilft bei gedrückter Stimmung, Kritik weckt Ehrgeizige, kann andere aber kränken. Ein versprochener Einsatz hebt die Moral stark, bleibt er aus, folgt Ärger.</p></div>`;
@@ -729,7 +729,7 @@ function kaufTeil(v_, m, kader, offen_){ const v = v_;
     else if(v.phase==='spieler'){ const gOpts = []; for(let f=0.7; f<=1.701; f+=0.05) gOpts.push(Math.round(v.forderung*f/5000)*5000);
       ctrl = `<p>Ablöse vereinbart: <span class="plus" style="font-weight:700">${mio(v.abl)}</span></p><div class="reihe">
         <select id="vGeh" style="flex:1 1 200px">${gOpts.map(g=>`<option value="${g}" ${g===v.forderung?'selected':''}>Gehalt ${euro(g)}</option>`).join('')}</select>
-        <select id="vJahre" style="flex:1 1 130px">${[1,2,3,4,5].map(j=>`<option value="${j}" ${j===v.jahreWunsch?'selected':''}>${j} ${j===1?'Jahr':'Jahre'}</option>`).join('')}</select>
+        <select id="vJahre" style="flex:1 1 170px">${[1,2,3,4,5].map(j=>`<option value="${j}" ${j===laufzeitWunsch(p)?'selected':''}>${jahreText(j)}, bis ${vertragJahr(vertragEnde(S, j))}</option>`).join('')}</select>
         <select id="vHand" style="flex:1 1 150px">${[0,50000,100000,250000,500000].map(h=>`<option value="${h}">${h?`Handgeld ${euro(h)}`:'kein Handgeld'}</option>`).join('')}</select>
         <button class="knopf voll" data-akt="vSpieler" data-pid="${p.id}">Anbieten</button></div>${!offen_?`<p class="leise">Bei Einigung wechselt er ${fensterWieder(S)}.</p>`:''}
         <p class="leise">Geduld des Beraters: ${'●'.repeat(Math.max(0,v.bGeduld))}. Handgeld zählt einmalig, das Gehalt jedes Jahr.</p>`; }
@@ -738,7 +738,7 @@ function kaufTeil(v_, m, kader, offen_){ const v = v_;
       <div><b>Profil</b>${posText(p)}. ${esc(NATIONEN[p.nat][0])}, ${esc(p.charakter)}, Fuß ${p.fuss}, Talent ${sterne(p)}, Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}${sfText(p)?`, ${sfText(p)}`:''}</div>
       <div><b>Saison</b>${statText(p)}${statusText(p)}</div>
       <div><b>Einordnung</b>${vergleich(p)}</div>
-      <div><b>Spieler</b>bisher ${euro(p.gehalt)} im Jahr, Vertrag bis ${p.vertragBis}. Wechselwille ${prozent(interesse(S,p))}.${freiZuHaben(S,p)?` <b>Im Sommer käme er ohne Ablöse.</b> <button class="knopf" data-freiauf="${p.id}">Ablösefrei verhandeln</button>`:''}</div>
+      <div><b>Spieler</b>bisher ${euro(p.gehalt)} im Jahr, Vertrag bis ${vertragJahr(p.vertragBis)}. Wechselwille ${prozent(interesse(S,p))}.${freiZuHaben(S,p)?` <b>Im Sommer käme er ohne Ablöse.</b> <button class="knopf" data-freiauf="${p.id}">Ablösefrei verhandeln</button>`:''}</div>
       <div style="grid-column:1/-1"><b>Verhandlung</b>${log}${ctrl}</div>
     </div>`;
   };
@@ -800,7 +800,7 @@ function termine(){
   add(plusTage(datumVon(S,17),1), 'termin', 'Auf- und Abwertungen zur Winterpause, danach Winterpause. Ab jetzt sind ablösefreie Wechsel für den Sommer verhandelbar');
   freiZugaenge(S,S.eigen).forEach(p=> add(new Date(Date.UTC(S.saison+1,6,1)), 'termin', `${p.vorname} ${p.name} kommt ablösefrei`));
   add(plusTage(datumVon(S,34),1), 'termin', 'Auf- und Abwertungen zum Saisonende, Sommerpause und Transferfenster');
-  add(new Date(Date.UTC(S.saison+1,5,30)), 'termin', `Verträge bis ${S.saison} laufen aus. 18-Jährige aus der Jugend brauchen einen Profivertrag, danach kommt der neue Jahrgang`);
+  add(new Date(Date.UTC(S.saison+1,5,30)), 'termin', `Verträge bis ${vertragJahr(S.saison)} laufen aus. 18-Jährige aus der Jugend brauchen einen Profivertrag, danach kommt der neue Jahrgang`);
   return T;
 }
 const fensterAm = d => { const k = tagKey(d); return BALANCE.transferFenster.some(([a,c])=> k>=tagKey(plusTage(datumVon(S,a),-6)) && k<=tagKey(datumVon(S,c))) || k<tagKey(plusTage(datumVon(S,1),-6)) || k>tagKey(datumVon(S,SPIELTAGE)); };

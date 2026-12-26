@@ -11,7 +11,7 @@ function freiTeil(p){
   return `<h4>Ablösefrei im Sommer</h4>${log}<div class="reihe">
     <select data-f="gehalt" aria-label="Gehalt" style="flex:1 1 200px">${[...new Set(geh)].map(x=>`<option value="${x}" ${x===g.gehalt?'selected':''}>Gehalt ${euro(x)}</option>`).join('')}</select>
     <select data-f="hand" aria-label="Handgeld" style="flex:1 1 180px">${[...new Set(hand)].map(h=>`<option value="${h}" ${h===vor?'selected':''} ${h>frei?'disabled':''}>${h?`Handgeld ${euro(h)}`:'kein Handgeld'}</option>`).join('')}</select>
-    <select data-f="jahre" aria-label="Laufzeit" style="flex:1 1 150px">${[1,2,3,4,5].map(j=>`<option value="${j}" ${j===g.jahre?'selected':''}>${j} ${j===1?'Jahr':'Jahre'}, bis ${S.saison+1+j}</option>`).join('')}</select>
+    <select data-f="jahre" aria-label="Laufzeit" style="flex:1 1 150px">${[1,2,3,4,5].map(j=>`<option value="${j}" ${j===laufzeitWunsch(p)?'selected':''}>${jahreText(j)}, bis ${vertragJahr(S.saison+j)}</option>`).join('')}</select>
     <button class="knopf voll" data-freibieten="${p.id}">Anbieten</button></div>
     <p class="leise">Geduld des Beraters: ${'●'.repeat(Math.max(0,g.geduld))}. Das Handgeld zahlst du sofort, das Gehalt ab der neuen Saison.${g.konk?' Ein anderer Verein bietet mit und kann dir jederzeit zuvorkommen.':''}</p>`;
 }
@@ -22,7 +22,7 @@ function freiKarte(){
   if(!zu.length && !laufend.length && !n) return '';
   const zeile = (p, text) => `<button class="zeile" data-freiauf="${p.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${text}</span></span><span class="st">${sk(p.staerke)}</span></button>`;
   return `<div class="karte"><h3 style="margin-top:0">Ablösefrei im Sommer</h3>
-    ${zu.length||laufend.length ? `<div class="liste">${zu.map(p=>zeile(p, `<span class="plus">kommt zur neuen Saison</span> · ${euro(p.frei.gehalt)} im Jahr bis ${p.frei.bis}`)).join('')}${laufend.map(p=>zeile(p, `in Verhandlung · ${esc(kurzname(vereinVon(S,p.verein), S.vereine))}`)).join('')}</div>` : ''}
+    ${zu.length||laufend.length ? `<div class="liste">${zu.map(p=>zeile(p, `<span class="plus">kommt zur neuen Saison</span> · ${euro(p.frei.gehalt)} im Jahr bis ${vertragJahr(p.frei.bis)}`)).join('')}${laufend.map(p=>zeile(p, `in Verhandlung · ${esc(kurzname(vereinVon(S,p.verein), S.vereine))}`)).join('')}</div>` : ''}
     <p>${n===1?'Ein Spieler anderer Vereine ist':`${n} Spieler anderer Vereine sind`} im Sommer ohne Ablöse zu haben. Grenzen setzen nur dein Geld und der Platz im Kader (höchstens ${BALANCE.kaderMax} Spieler).${zu.length?` ${zu.length===1?'Einer hat':`${zu.length} haben`} schon bei dir unterschrieben.`:''}</p>
     ${n?'<button class="knopf voll" data-freisuche="1">Spieler ansehen</button>':''}</div>`;
 }

@@ -157,6 +157,11 @@ Spieler, deren Vertrag vorher endet oder die älter als `alterMax` sind, lassen 
 Nach dem letzten Spieltag legt `saisonFesthalten` die Zahlen in `p.hist` und `S.chronik` ab. Merkliste (`S.merkliste`) und gesperrte Anfragen (`S.anfragen`) gehören dem Manager. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 `anfragen` setzt einen Spieler, der nicht zum Verkauf steht, mit `e.anfrage` auf den gemeinsamen Transfermarkt. Ab da läuft die übliche Verhandlung. Der Preis hängt an der Rolle im Verein, Werte in `BALANCE.anfrage`.
 
+## Vertragslaufzeiten
+
+`p.vertragBis` ist die letzte Saison eines Vertrags, angezeigt wird mit `vertragJahr` das Jahr, in dessen Sommer er endet. Neue Verträge rechnet `vertragEnde(S, jahre)`: Bis zum Ende des Sommerfensters zählt die laufende Saison als erstes Jahr, danach die nächste.
+Den Wunsch des Spielers liefert `laufzeitWunsch(p)`, fest aus Spieler-ID und Alter, ohne Platz im Spielstand. Wer davon abweicht, zahlt mit `laufzeitAbzug`, ab `sicherheitAb` aber nicht für einen längeren Vertrag. Computervereine würfeln mit `computerJahre(p)`. Werte in `BALANCE.vertrag`.
+
 ## Ablösefreie Wechsel
 
 Ab der Winterpause (`BALANCE.frei.ab`) verhandeln Manager direkt mit Spielern von Computervereinen, deren Vertrag im Sommer endet (`freiBeginnen`, `freiBieten`). Wer unterschreibt, trägt `p.frei` und wechselt in `neueSaison` (`freieVollziehen`), bis dahin spielt er für seinen alten Verein.

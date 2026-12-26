@@ -108,9 +108,9 @@ function kaufoptionZiehen(S, pid){
   const j = managerIdx(S, von.id), ganzer = `${p.vorname} ${p.name}`;
   if(j<0){ const ersatz = neuerSpieler(S, p.pos, von.niveau-5, ganz(18,20), von.id); ersatz.vertragBis = S.saison+3; S.spieler.push(ersatz); }
   else mitManager(S, j, ()=>{ S.buchungen.push({t:S.spieltag, text:`Verkauf ${ganzer} an ${ich.kurz} (Kaufoption)`, betrag:preis, k:'Transfers'}); S.nachrichten.push({t:S.spieltag-1, text:`${ich.name} zieht die Kaufoption: ${ganzer} wechselt für ${mioT(preis)}.`, typ:'markt'}); });
-  Object.assign(p, {gehalt:optionGehalt(p), vertragBis:S.saison+3+(S.spieltag>SPIELTAGE?1:0), moral:Math.min(3,p.moral+1), leihe:null});
+  Object.assign(p, {gehalt:optionGehalt(p), vertragBis:vertragEnde(S, laufzeitWunsch(p)), moral:Math.min(3,p.moral+1), leihe:null});
   fansZugang(S, ich, p);
-  return `${ganzer} gehört jetzt dir, Vertrag bis ${p.vertragBis} für ${tsdT(p.gehalt)} im Jahr.`;
+  return `${ganzer} gehört jetzt dir, Vertrag bis ${vertragJahr(p.vertragBis)} für ${tsdT(p.gehalt)} im Jahr.`;
 }
 
 // ----- Verleihen: Vereine anfragen, höchstens drei antworten. Je Spieler und Spieltag gibt es nur eine Runde -----
@@ -162,7 +162,7 @@ function leihenBeenden(S, t){
       bei.konto -= L.kauf; von.konto += L.kauf;
       if(i>=0) mitManager(S, i, ()=>{ S.buchungen.push({t, text:`Verkauf ${name} an ${bei.kurz} (Kaufoption)`, betrag:L.kauf, k:'Transfers'});
         S.nachrichten.push({t, text:`${bei.name} zieht die Kaufoption: ${name} bleibt für ${mioT(L.kauf)} dort (${bilanz}).${fansAbgang(S,von,p,bei)}`, typ:'markt'}); });
-      Object.assign(p, {leihe:null, gehalt:Math.max(p.gehalt, gehaltFuer(p.staerke)), vertragBis:S.saison+3}); return;
+      Object.assign(p, {leihe:null, gehalt:Math.max(p.gehalt, gehaltFuer(p.staerke)), vertragBis:vertragEnde(S, computerJahre(p))}); return;
     }
     bei.elf = bei.elf.filter(id=>id!==p.id);
     Object.assign(p, {verein:von.id, leihe:null, stamm:0, bank:0, versprechen:null});
