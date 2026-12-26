@@ -13,12 +13,12 @@ const BAUGLUECK = ['Die Bauarbeiter sind Fans und haben eine Nachtschicht eingel
 
 const TRIB_ANTEIL = {haupt:0.3, gegen:0.3, kurve:0.22, gast:0.18};
 function stadionVon(v){
-  if(v.stadion) return v.stadion;
+  if(v.stadion) return gelaendeErgaenzen(v.stadion);
   const trib = {}; let rest = v.plaetze;
   for(const k of ['gegen','kurve','gast']){ trib[k] = Math.round(v.plaetze*TRIB_ANTEIL[k]/100)*100; rest -= trib[k]; }
   trib.haupt = rest;
   // basis: Plätze zu Beginn, steh/sitz: seither dazugebaut, zulauf: Faktor auf das Einzugsgebiet, neugier: Heimspiele mit Andrang nach einer Eröffnung
-  return v.stadion = {trib, basis:v.plaetze, sitz:0, steh:0, stufe:{logen:0, gastro:0, anbindung:0, dach:0}, bau:[], zulauf:1, neugier:0, letzte:null, log:[]};
+  return v.stadion = gelaendeErgaenzen({trib, basis:v.plaetze, sitz:0, steh:0, stufe:{logen:0, gastro:0, anbindung:0, dach:0}, bau:[], zulauf:1, neugier:0, letzte:null, log:[]});
 }
 const einrichtung = (v, k) => v.stadion ? v.stadion.stufe[k] : 0;
 
@@ -45,7 +45,7 @@ function stadionAndrang(v, t){
 // Zuschauer aus der Auslastung, die Ansehen, Preis und Stimmung ergeben
 function stadionBesuch(S, v, ausl, sp){
   const will = nachfrageBasis(v)*Math.max(ausl,0.3)*stadionAndrang(v, sp.t), kap = platzAngebot(v), st = v.stadion;
-  if(st){ st.letzte = {t:sp.t, will:Math.round(will/100)*100, kap}; if(kap!==v.plaetze || st.sitz || st.steh || st.bau.length) sp.pl = kap; if(st.neugier>0) st.neugier--; }
+  if(st){ st.letzte = {t:sp.t, will:Math.round(will/100)*100, kap}; if(kap!==v.plaetze || st.sitz || st.steh || st.bau.length) sp.pl = kap; if(st.neugier>0) st.neugier--; rasenSpiel(v, sp); }
   return Math.round(Math.min(will, kap)/10)*10;
 }
 // Aufschlag auf den Heimvorteil: neue Stehplätze und Dach machen es lauter
@@ -57,14 +57,14 @@ const eintrittFaktor = v => v.stadion && v.stadion.steh ? 1 - (1-BALANCE.stadion
 const groessenFaktor = v => begrenzt(v.plaetze/40000, 0.4, 2);
 const geplantePlaetze = v => v.plaetze + stadionVon(v).bau.reduce((a,x)=>a+(x.menge||0),0);
 const bauGerundet = x => Math.round(x/10000)*10000;
-function tribuenenAngebot(v, trib, art, menge){
+function tribuenenAngebot(S, v, trib, art, menge){
   const b = BALANCE.stadion, s = b.ausbau[menge];
-  return {trib, art, menge, dauer:s.dauer, kosten:bauGerundet(menge*b.preis[art]*s.faktor*(1+Math.max(0, geplantePlaetze(v)-40000)/100000))};
+  return {trib, art, menge, dauer:s.dauer, kosten:bauGerundet(menge*b.preis[art]*s.faktor*(1+Math.max(0, geplantePlaetze(v)-40000)/100000)*bauRabatt(S,v))};
 }
-function einrichtungsAngebot(v, was){
+function einrichtungsAngebot(S, v, was){
   const n = stadionVon(v).stufe[was]; if(n>=3) return null;
   const E = BALANCE.stadion.einrichtung[was];
-  return {was, stufe:n+1, dauer:E.dauer[n], kosten:bauGerundet(E.kosten[n]*groessenFaktor(v))};
+  return {was, stufe:n+1, dauer:E.dauer[n], kosten:bauGerundet(E.kosten[n]*groessenFaktor(v)*bauRabatt(S,v))};
 }
 const bauKreditOffen = S => (S.kredite||[]).filter(k=>k.bau).reduce((a,k)=>a+k.rest,0);
 function bauFinanzierung(kosten){
@@ -79,12 +79,16 @@ function bauSperre(S, v, a, kredit){
     if(a.art==='steh' && !['kurve','gast'].includes(a.trib)) return 'Stehplätze gibt es nur in den Kurven.';
     if(st.trib[a.trib]+a.menge>b.tribMax) return `Mehr als ${b.tribMax.toLocaleString('de-DE')} Plätze passen auf diese Seite nicht.`;
     if(geplantePlaetze(v)+a.menge>b.maximum) return `Mehr als ${b.maximum.toLocaleString('de-DE')} Plätze genehmigt die Stadt nicht.`;
+  } else if(a.haus){
+    if(st.bau.some(x=>x.haus)) return 'Auf dem Gelände wird schon gebaut.';
+    if(a.platz<0) return 'Kein Bauplatz frei. Grundstück kaufen oder etwas abreißen.';
   } else if(st.bau.some(x=>x.was)) return 'Es entsteht schon eine Einrichtung.';
   if(kredit && bauKreditOffen(S)>0) return 'Erst den laufenden Baukredit abzahlen.';
   if((kredit ? bauFinanzierung(a.kosten).anzahlung : a.kosten) > freiesGeld(S)) return 'Dafür fehlt das Geld.';
   return '';
 }
-const bauName = x => x.trib ? `${TRIBUENE[x.trib]}, ${x.menge.toLocaleString('de-DE')} ${PLATZART[x.art]}` : `${EINRICHTUNG[x.was].name}: ${EINRICHTUNG[x.was].stufen[x.stufe-1]}`;
+const bauKurz = x => x.trib ? TRIBUENE[x.trib] : x.haus ? HAUS[x.haus].name : EINRICHTUNG[x.was].name;
+const bauName = x => x.haus ? `${HAUS[x.haus].name}: ${HAUS[x.haus].stufen[x.stufe-1]}` : x.trib ? `${TRIBUENE[x.trib]}, ${x.menge.toLocaleString('de-DE')} ${PLATZART[x.art]}` : `${EINRICHTUNG[x.was].name}: ${EINRICHTUNG[x.was].stufen[x.stufe-1]}`;
 function bauStarten(S, v, a, kredit){
   const sperre = bauSperre(S, v, a, kredit); if(sperre) return sperre;
   const {kosten, ...x} = a, f = kredit && bauFinanzierung(kosten), zahlen = f ? f.anzahlung : kosten;
@@ -103,6 +107,10 @@ function bauFertig(S, v, x){
     st.trib[x.trib] += x.menge; st[x.art] += x.menge; v.plaetze += x.menge; st.neugier = BALANCE.stadion.neugierSpiele;
     fanGefuehl(f, x.art==='steh' ? {kurve:6, stamm:2} : {stamm:4, familie:3});
     bauMelden(S, v, `${TRIBUENE[x.trib]} eröffnet: ${x.menge.toLocaleString('de-DE')} neue ${PLATZART[x.art]}, das Stadion fasst jetzt ${v.plaetze.toLocaleString('de-DE')} Zuschauer.`);
+  } else if(x.haus){
+    const h = st.haus.find(q=>q.k===x.haus); if(h) h.n = x.stufe; else st.haus.push({p:x.platz, k:x.haus, n:x.stufe});
+    fanGefuehl(f, {shop:{familie:2}, museum:{stamm:3}, hotel:{kurve:-2}, fanhaus:{kurve:5}}[x.haus]||{stamm:1});
+    bauMelden(S, v, `${HAUS[x.haus].name} eröffnet: ${HAUS[x.haus].stufen[x.stufe-1]}.`);
   } else {
     st.stufe[x.was] = x.stufe;
     fanGefuehl(f, {logen:{kurve:-3}, gastro:{stamm:2, familie:4}, anbindung:{stamm:3, familie:3}, dach:{kurve:4, stamm:2}}[x.was]);
@@ -113,31 +121,35 @@ const bauAbschliessen = (S, v) => { const st = v.stadion, fertig = st.bau.filter
 
 // ----- Einhängepunkte im Spielablauf -----
 function stadionTag(S, v){ // nach jedem Spieltag, auch wenn der Computer den Verein inzwischen führt
-  const st = v.stadion, b = BALANCE.stadion; if(!st || !st.bau.length) return;
+  const st = v.stadion, b = BALANCE.stadion; if(!st) return;
+  rasenTag(S, v); if(!st.bau.length) return;
+  const pech = b.pech*(1 - BALANCE.gelaende.bauleiter.pech*stelle(S,v,'bauleiter'));
   st.bau.forEach(x=>{ x.rest--;
     if(x.rest<1) return;
     const r = Math.random();
-    if(r<b.pech){ const n = ganz(1,2); x.rest += n; bauMelden(S, v, `Baustelle ${x.trib?TRIBUENE[x.trib]:EINRICHTUNG[x.was].name}: ${wahl(BAUPECH)} ${n===1?'Ein Spieltag':'Zwei Spieltage'} Verzug.`); }
-    else if(r<b.pech+b.glueck && x.rest>1){ x.rest--; bauMelden(S, v, `Baustelle ${x.trib?TRIBUENE[x.trib]:EINRICHTUNG[x.was].name}: ${wahl(BAUGLUECK)} Ein Spieltag gewonnen.`); }
+    if(r<pech){ const n = ganz(1,2); x.rest += n; bauMelden(S, v, `Baustelle ${bauKurz(x)}: ${wahl(BAUPECH)} ${n===1?'Ein Spieltag':'Zwei Spieltage'} Verzug.`); }
+    else if(r<pech+b.glueck && x.rest>1){ x.rest--; bauMelden(S, v, `Baustelle ${bauKurz(x)}: ${wahl(BAUGLUECK)} Ein Spieltag gewonnen.`); }
   });
   bauAbschliessen(S, v);
 }
-const logenErloes = (v, stufe) => Math.round(BALANCE.stadion.logen[stufe]*groessenFaktor(v)*v.ansehen/60/1000)*1000;
+const logenErloes = (S, v, stufe) => Math.round(BALANCE.stadion.logen[stufe]*groessenFaktor(v)*v.ansehen/60*(1 + BALANCE.gelaende.vertrieb*stelle(S,v,'vertrieb'))/1000)*1000;
 const ausbauUnterhalt = v => v.stadion ? (v.stadion.sitz+v.stadion.steh)*BALANCE.stadion.unterhalt : 0;
 function stadionAbrechnung(S, v, sp, buch){
-  if(!v.stadion) return;
+  stadionVon(v);
   if(sp.h===v.id){
     const l = einrichtung(v,'logen'), g = einrichtung(v,'gastro');
-    if(l) buch('Vermietung der Logen', logenErloes(v,l), 'Stadion');
+    if(l) buch('Vermietung der Logen', logenErloes(S,v,l), 'Stadion');
     if(g) buch('Gastronomie im Stadion', Math.round(sp.z*BALANCE.stadion.gastro[g]), 'Stadion');
   }
   const u = ausbauUnterhalt(v); if(u) buch('Unterhalt der neuen Tribünen', -u, 'Stadion');
+  gelaendeAbrechnung(S, v, sp, buch);
 }
 function stadionSommer(S, tab){ // zu Beginn der neuen Saison, tab ist die alte Tabelle: Erfolg vergrößert das Einzugsgebiet, im Sommer geht der Bau schneller voran
   const b = BALANCE.stadion, rang = S.vereine.slice().sort((x,y)=>y.niveau-x.niveau).map(v=>v.id);
   S.vereine.forEach(v=>{ const st = v.stadion; if(!st) return;
     const platz = tab.findIndex(r=>r.id===v.id);
     st.zulauf = Math.round(begrenzt(st.zulauf + begrenzt((rang.indexOf(v.id)-platz)*b.zulaufJePlatz, -b.zulaufMax, b.zulaufMax) + (platz===0 ? 0.03 : 0), 0.9, 1.6)*1000)/1000;
+    gelaendeSommer(v);
     st.bau.forEach(x=>{ x.rest -= b.sommer; }); bauAbschliessen(S, v); });
 }
 
@@ -154,7 +166,7 @@ function bauVorschau(S, v, a){
     return {mehr:Math.round(mehr/100)*100, ertrag:mehr*heim*(preis*(a.art==='steh' ? b.stehPreis : 1)+g) - a.menge*b.unterhalt*SPIELTAGE, voll:geplantePlaetze(v)+a.menge>einzugsgebiet(v)};
   }
   const n = a.stufe;
-  if(a.was==='logen') return {ertrag:(logenErloes(v,n)-logenErloes(v,n-1))*heim};
+  if(a.was==='logen') return {ertrag:(logenErloes(S,v,n)-logenErloes(S,v,n-1))*heim};
   if(a.was==='gastro') return {ertrag:jetzt*heim*(b.gastro[n]-b.gastro[n-1])};
   const f = a.was==='anbindung' ? (1+b.anbindung*n)/(1+b.anbindung*(n-1)) : 1 + b.dachWinter*12/SPIELTAGE; // zwölf der Spieltage liegen im Winter
   return {ertrag:(Math.min(v.plaetze, nachfrageBasis(v)*ausl*f)-jetzt)*heim*(preis+g)};

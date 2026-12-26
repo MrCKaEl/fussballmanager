@@ -38,7 +38,8 @@ const BALANCE = {
   gespraeche: 2,          // Spielergespräche je Woche
   gespraechswunsch: 0.35, // Chance je Woche, dass ein unzufriedener Spieler von sich aus reden will
   wochenTempo: {ruhig:3600, normal:2400, schnell:1200}, // Trainingswoche: Millisekunden je Tag und je Ereignis
-  stab: {training:[0,20000,40000,70000], scout:[0,15000,30000,55000], fanartikel:[0,6000,12000,22000], jugend:[0,8000,18000,35000], medizin:[0,6000,13000,25000], // Gehalt je Spieltag für Stufe 0 bis 3
+  stab: {training:[0,20000,40000,70000], scout:[0,15000,30000,55000], fanartikel:[0,6000,12000,22000], jugend:[0,8000,18000,35000], medizin:[0,6000,13000,25000],
+    greenkeeper:[0,4000,8000,15000], bauleiter:[0,3000,6000,11000], ordnung:[0,3000,6000,10000], vertrieb:[0,4000,9000,16000], // Gehalt je Spieltag für Stufe 0 bis 3
     erkennt: [0,0.4,0.6,0.75],     // Chance je Scoutstufe, dass er einen geänderten Plan des Gegners bemerkt
     fehlalarm: [0,0.08,0.05,0.03], // Chance, dass er eine Umstellung ankündigt, die nicht kommt
     trainerBonus: 0.12,   // je Stufe +12 % Trainingsfortschritt (Entwicklung und Spezialtraining)
@@ -277,6 +278,30 @@ const BALANCE = {
     gegner: 50,                   // Stärke der U19 eines Computervereins bei Niveau 60
     profiAb: 17, vertragsjahre: 3, abschlussAb: 30, abgangAb: 66}, // ab Spieltag 30 erinnert das Büro an die 18-Jährigen
   karriereende: {chance:{32:0.05, 33:0.2, 34:0.45, 35:0.7}, torwart:2}, // Chance nach Alter, Torwarte hören zwei Jahre später auf, mit 36 ist Schluss
+  gelaende: {
+    plaetzeStart: 3, land: [600000,1000000,1600000], // Bauplätze zu Beginn, Preis der weiteren Grundstücke (alle Kosten bei 40.000 Plätzen)
+    haus: {                                   // Kosten und Dauer in Spieltagen je Stufe
+      shop:    {kosten:[900000,1500000],  dauer:[5,8]},
+      museum:  {kosten:[700000,1300000],  dauer:[5,8]},
+      hotel:   {kosten:[1800000,3200000], dauer:[9,13]},
+      fanhaus: {kosten:[500000,900000],   dauer:[4,6]},
+      solar:   {kosten:[700000,1000000],  dauer:[3,5]},
+      training:{kosten:[1500000,2600000], dauer:[7,11]},
+      internat:{kosten:[1200000,2000000], dauer:[7,10]},
+      reha:    {kosten:[1000000,1800000], dauer:[6,9]}},
+    erloes: {museum:[0,7000,17000], hotel:[0,17000,43000], solar:[0,6000,14000]}, // € je Spieltag bei 40.000 Plätzen und Ansehen 60
+    wirkung: {shop:[0,0.15,0.35], museum:[0,0.15,0.3], fanhaus:[0,0.3,0.6],       // Verkäufe, Stimmungspunkte je Spieltag
+      training:[0,0.06,0.14], internat:[0,0.08,0.18], reha:[0,0.08,0.16]},        // Trainingsfortschritt, Wachstum der Jugend, Schutz vor Verletzungen und Rückfällen
+    vertrieb: 0.1,                            // je Stufe mehr aus Logen, Hotel, Museum und Veranstaltungen
+    bauleiter: {rabatt:0.03, pech:0.3},       // je Stufe: Baukosten, Pannen auf der Baustelle
+    ordnung: {risiko:0.08, derby:2.5, schutz:0.3, fanhaus:0.25, strafe:[20,60], familie:0.3}, // Chance auf Ärger je Heimspiel, Schutz je Stufe, Strafe in Tsd. €
+    rasen: {start:75, sommer:92,
+      spiel:[8,11],                           // Abnutzung je Heimspiel, im Winter
+      wuchs:[0.12,0.07], keeper:[0.065,0.05], // Anteil des Schadens, der je Spieltag nachwächst: von allein und je Stufe des Greenkeepers, im Winter
+      kurzpass:0.08, maehen:0.04,             // Angriff im Kurzpassspiel bei bestem oder schlechtestem Rasen und je nach Schnitthöhe, für beide Teams
+      verletzung:0.9,                         // so viel mehr Verletzungen auf einem völlig kaputten Platz
+      neuKosten:250000, heizungKosten:900000},
+    event: {floh:{geld:25000, pause:3}, lauf:{geld:45000, rasen:4, familie:2, pause:6}, konzert:{geld:170000, rasen:28, pause:6, bis:7, ab:28}}},
   managerMax: 6,          // Mitspieler an einem Gerät
   abschnitte: 6,          // Spiel in 6 Abschnitte zu 15 Minuten
   ausrichtung: {'-2':[0.85,1.15], '-1':[0.93,1.07], '0':[1,1], '1':[1.07,0.93], '2':[1.15,0.85]}
@@ -319,7 +344,11 @@ const STAB = {training:{titel:'Trainingsassistent', namen:['Jonas Brückner','Pe
   scout:{titel:'Scout', namen:['Malte Ewers','Carla Bettencourt','Henning Strohmeyer'], stufen:['Teilzeit-Scout','Chefscout','Spitzenscout']},
   fanartikel:{titel:'Fanartikel-Assistent', namen:['Wiebke Harmsen','Tarik Özdal','Leonie Falkenberg'], stufen:['Aushilfe im Fanshop','Fanshop-Leitung','Merchandising-Profi']},
   jugend:{titel:'Jugendtrainer', namen:['Gerrit Lohmann','Samira Holtkamp','Ruud Terhorst'], stufen:['Übungsleiter','A-Lizenz-Trainerin','Talentförderer']},
-  medizin:{titel:'Medizinische Abteilung', namen:['Birte Claasen','Dr. Emre Yalman','Dr. Judith Sievers'], stufen:['Physiotherapeutin','Mannschaftsarzt','Chefärztin mit eigenem Team']}};
+  medizin:{titel:'Medizinische Abteilung', namen:['Birte Claasen','Dr. Emre Yalman','Dr. Judith Sievers'], stufen:['Physiotherapeutin','Mannschaftsarzt','Chefärztin mit eigenem Team']},
+  greenkeeper:{titel:'Greenkeeper', namen:['Uwe Plaggenborg','Marit Søndergaard','Ian McAllister'], stufen:['Platzwart mit Herz','geprüfte Greenkeeperin','Rasenflüsterer']},
+  bauleiter:{titel:'Bauleiter', namen:['Detlef Kranz','Olga Baumeister','Friedhelm Senkblei'], stufen:['Polier im Ruhestand','Bauingenieurin','Projektleiter für Großbaustellen']},
+  ordnung:{titel:'Ordnungsdienst', namen:['Bernd Zaunmüller','Aylin Torwacht','Kalle Eisermann'], stufen:['Truppe aus Freiwilligen','geschulter Ordnungsdienst','Sicherheitsteam mit Fanbetreuern']},
+  vertrieb:{titel:'Vermarktung', namen:['Svenja Prosser','Konstantin Häppchen','Beatrix von Logenstein'], stufen:['Telefonvertrieb','Veranstaltungskaufmann','Netzwerkerin mit Adressbuch']}};
 const stabVon = S => (S.stab = S.stab || {training:0, scout:0, fanartikel:0, jugend:0, auto:false});
 const SCHIRI_NAMEN = ['Holger Brandt','Tobias Kranich','Sven Dahlke','Miriam Ostholt','Jens Paulsen','Ute Rehberg','Kai Winterberg','Dennis Fahrenkrog','Ole Martens','Sabine Kühnert','Lars Eckhorst','Fabian Riedl','Nina Albers','Marc Hollwede'];
 const KARTEN_GEWICHT = {TW:0.2, LV:1.2, IV:1.4, RV:1.2, DM:1.6, LM:1, RM:1, OM:1.1, LA:0.6, RA:0.6, ST:0.6}, KARTEN_CHARAKTER = {'Launisch':1.5, 'Egoist':1.2, 'Ruhig':0.7};
