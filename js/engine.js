@@ -556,7 +556,7 @@ function phase(S, sp, L, bis){
   const tG = taktikWirkung(L.tk[1], L.tk[0], G.eing.abwehr.wert, abwehrZahl(H.elf,L.rolle[0]), L.aus[0], G.sf, H.sf);
   tH.a *= 1 + b.spezial.freistoss*H.sf.freistoss; tG.a *= 1 + b.spezial.freistoss*G.sf.freistoss;
   const mensch = ids.map(id=>istMensch(S,id)), tw = ids.map((id,s)=>(mensch[s] && feldVon(S,id,'tw')) || {sp:0, at:0});
-  const [kH, kG] = ids.map((id,s)=> mensch[s] ? (b.schwierigkeit[feldVon(S,id,'stufe')||'mittel']||1)*(1 + spielformBonus(tw[s].sp)) : 1);
+  const [kH, kG] = ids.map((id,s)=> mensch[s] ? (b.schwierigkeit[feldVon(S,id,'stufe')||'mittel']||1)*(1 + spielformBonus(tw[s].sp))*lagerSchub(S, id, von) : 1);
   const heim = heimFaktor(S, sp), kP = [pokalFaktor(S,sp,0), pokalFaktor(S,sp,1)], kAlleH = kH*kP[0], kAlleG = kG*kP[1];
   const xH = b.torBasis*anteil*Math.pow((H.A*L.f[0]*hA*tH.a*kAlleH)/(G.D*L.f[1]*gD*tG.d*kAlleG), b.staerkeExponent)*heim;
   const xG = b.torBasis*anteil*Math.pow((G.A*L.f[1]*gA*tG.a*kAlleG)/(H.D*L.f[0]*hD*tH.d*kAlleH), b.staerkeExponent)/heim*(sp.neutral ? 1 : 0.98);
@@ -1190,7 +1190,7 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
   const ga = mensch ? 0 : kiAusrichtung(G, W, 0, 0, plan), [gA,gD] = b.ausrichtung[ga];
   const wI = taktikWirkung(tI, tGg, W.eing.abwehr.wert, abwehrZahl(G.elf, auf.rolle), ga, W.sf, G.sf), wG = taktikWirkung(tGg, tI, G.eing.abwehr.wert, abwehrZahl(W.elf, meine), taktikVon(ich).ausrichtung, G.sf, W.sf);
   wI.a *= 1 + b.spezial.freistoss*W.sf.freistoss; wG.a *= 1 + b.spezial.freistoss*G.sf.freistoss;
-  const k = b.schwierigkeit[S.stufe||'mittel']||1, kG = (mensch ? b.schwierigkeit[feldVon(S,gid,'stufe')||'mittel']||1 : 1)*pokalFaktor(S, sp, heim ? 1 : 0);
+  const k = (b.schwierigkeit[S.stufe||'mittel']||1)*lagerSchub(S, S.eigen), kG = (mensch ? (b.schwierigkeit[feldVon(S,gid,'stufe')||'mittel']||1)*lagerSchub(S, gid) : 1)*pokalFaktor(S, sp, heim ? 1 : 0);
   iA *= wI.a*k; iD *= wI.d*k; const gA2 = gA*wG.a*kG, gD2 = gD*wG.d*kG;
   const hv0 = heimFaktor(S,sp), hv = heim ? hv0 : 1/hv0, aus = sp.neutral ? 1 : 0.98;
   const xIch = b.torBasis*Math.pow((W.A*iA)/(G.D*gD2), b.staerkeExponent)*hv*(heim?1:aus);

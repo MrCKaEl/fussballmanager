@@ -5,9 +5,9 @@
 const GEGNERART = {derby:'Derbys', top:'Spitzenteams', normal:'Alle anderen', keller:'Abstiegskandidaten'};
 const LAGER = {
   heim:   {name:'Zu Hause bleiben', text:'Das eigene Gelände, die eigene Kantine. Kostet nichts und schont die Beine.', wirkt:'keine besondere Wirkung'},
-  kondition:{name:'Konditionslager im Harz', text:'Waldläufe vor dem Frühstück. Die Spieler verfluchen dich bis Oktober und laufen dann allen davon.', wirkt:'weniger Frischeverlust in den ersten zehn Spielen, dafür müde Beine zum Start und Verletzungsgefahr'},
-  team:   {name:'Berghütte in Südtirol', text:'Zwölf Betten je Zimmer, ein Bad auf dem Flur. Danach kennt jeder jeden.', wirkt:'der ganze Kader ist besser eingespielt, die Moral steigt'},
-  technik:{name:'Ballschule an der Algarve', text:'Zwei Einheiten am Tag, beide mit Ball. Vor allem die Jungen profitieren.', wirkt:'Trainingspunkte für die nächste Aufwertung, Spieler bis 23 bekommen doppelt so viele'},
+  kondition:{name:'Konditionslager im Harz', text:'Waldläufe vor dem Frühstück. Die Spieler verfluchen dich bis Oktober und laufen dann allen davon.', wirkt:'zehn Spieltage lang in der letzten halben Stunde deutlich stärker und weniger Frischeverlust, dafür müde Beine zum Start und Verletzungsgefahr'},
+  team:   {name:'Berghütte in Südtirol', text:'Zwölf Betten je Zimmer, ein Bad auf dem Flur. Danach kennt jeder jeden.', wirkt:'sofort eingespielt und mit guter Moral, der stärkste Start aller Lager. Der Schwung lässt bis zum zehnten Spieltag nach'},
+  technik:{name:'Ballschule an der Algarve', text:'Zwei Einheiten am Tag, beide mit Ball. Vor allem die Jungen profitieren.', wirkt:'etwas stärker in den ersten zehn Spielen und viele Trainingspunkte für die Aufwertung im Winter, bis 23 Jahre doppelt'},
   reise:  {name:'Marketingreise nach Übersee', text:'Drei Städte, vier Flüge, zwanzig Fototermine. Die Kasse freut sich, sonst kaum jemand.', wirkt:'bringt Geld und Mitglieder, kostet Frische und die Laune der Kurve'}};
 const TESTGEGNER = {
   frei:  {name:'Kein Testspiel', text:'Ein freies Wochenende. Gibt Frische zurück.'},
@@ -169,7 +169,7 @@ function vorbereiten(S, v){
     merken(39-i*2, 'fans', FANSAISON[k].name, [{fest:'Am Ende sind die Autogrammkarten alle und der Torwart hat an der Torwand verloren.', kurve:'Die Würstchen waren verkohlt, die Stimmung war es nicht.', trikot:'Der Marktplatz ist voll, die ersten Trikots sind verkauft.', benefiz:'9:9 gegen die Jugendfeuerwehr. Gelöscht wurde hinterher.'}[k]], 'plus'); });
   // Trainingslager
   const texte = []; buch(LAGER[x.lager].name, -L.kosten);
-  if(x.lager==='kondition'){ x.kond = {bis:B.kondSpiele, f:B.kondWirkung}; texte.push('Alle haben überlebt. Die Kondition reicht jetzt bis weit in den Herbst.', verletzt(L.verletzung, kader, 3)); }
+  if(x.lager==='kondition'){ texte.push('Alle haben überlebt. Die Kondition reicht jetzt bis weit in den Herbst.', verletzt(L.verletzung, kader, 3)); }
   if(x.lager==='team'){ let n = 0; kader.forEach(p=>{ stamm(p, L.stamm); if(Math.random()<L.moral && p.moral<3){ moral(p,1); n++; } }); texte.push(`Beim Hüttenabend singen sogar die Ruhigen. Der Kader ist zusammengerückt${n?`, bei ${n===1?'einem Spieler':n+' Spielern'} steigt die Moral`:''}.`); }
   if(x.lager==='technik'){ kader.forEach(p=>{ p.tp = (p.tp||0) + L.tp*(0.15+p.talent*0.05)*(p.alter<=23 ? 2 : 1); }); const j = kader.filter(p=>p.alter<=23).sort((a,b)=>b.talent-a.talent)[0]; texte.push(j ? `${nm(j)} fällt den Trainern besonders auf.` : 'Saubere Einheiten bei 26 Grad.'); }
   if(x.lager==='reise'){ const e = reiseErloes(v); buch('Erlös der Marketingreise', e); fanGefuehl(f, L.wirkung); f.mitglieder = Math.round(f.mitglieder*(1+L.mitglieder)); texte.push(`${mioT(e)} Einnahmen und Fotos mit einem Hai in einem Einkaufszentrum. Die Kurve hängt ein Banner auf: „Fußball gehört nach Hause“.`); }
@@ -223,7 +223,15 @@ function planungSaisonwechsel(S){
   spielerVon(S,v.id).forEach(p=>{ p.stamm = Math.max(0, p.stamm-BALANCE.saison.sommerRost); });
   if(!S.sponsor || !(S.sponsor.bis>=S.saison)) sponsorAngebote(S);
 }
-const kondFaktor = (S, vid) => { const x = feldVon(S, vid, 'vorb'); return x && x.kond && x.saison===S.saison && S.spieltag<=x.kond.bis ? 1-x.kond.f : 1; };
+// Nachwirkung des Trainingslagers in den ersten Spielen: Name des Lagers oder null
+const lagerWirkt = (S, vid) => { const x = feldVon(S, vid, 'vorb'); return x && x.fertig && x.saison===S.saison && S.spieltag<=BALANCE.saison.lagerSpiele ? x.lager : null; };
+const kondFaktor = (S, vid) => lagerWirkt(S,vid)==='kondition' ? 1-BALANCE.saison.kondWirkung : 1;
+// Faktor auf Angriff und Abwehr, lässt von Spieltag zu Spieltag nach. Ohne Minute: Mittel über das ganze Spiel, für Prognosen
+function lagerSchub(S, vid, minute){
+  const k = lagerWirkt(S,vid), B = BALANCE.saison, L = k && B.lager[k]; if(!L || !L.schub) return 1;
+  const f = L.schub*(1 - (1-B.lagerRest)*(S.spieltag-1)/(B.lagerSpiele-1)), ab = L.abMinute||0;
+  return 1 + (minute===undefined ? f*(90-ab)/90 : minute>=ab ? f : 0);
+}
 
 // ----- Probelauf: Rest der Saison ohne Liveticker rechnen und den nächsten Sommer zeigen. Nur auf einer Kopie des Spielstands aufrufen -----
 function probeVorspulen(S){

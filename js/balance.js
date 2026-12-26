@@ -130,13 +130,14 @@ const BALANCE = {
     sponsor: {chance:{10:0.65, 20:0.35}, muede:0.2, jeJahr:0.04, zielVor:2, bonus:24}, // Chance auf so viel Prozent mehr, Abzug je Versuch, Aufschlag je weiterem Vertragsjahr, Zielplatz besser als der Kaderrang, Prämie in Spieltagsbeträgen
     arena: {anteil:0.3, jahre:3, ja:{kurve:-12, stamm:-5}, nein:2}, // Stadionname: Anteil am Sponsorenwert, Laufzeit, Stimmung
     shopVorsicht: 0.7,    // Haushaltsplan rechnet mit so viel des möglichen Gewinns im Fanshop
-    lager: {              // last: fehlende Frische zum Saisonstart
+    lager: {              // last: fehlende Frische zum Saisonstart, schub: mehr Angriff und Abwehr am ersten Spieltag (abMinute: erst ab dieser Minute)
       heim:     {kosten:0,      last:3},
-      kondition:{kosten:140000, last:14, verletzung:0.3},
-      team:     {kosten:220000, last:5, stamm:3, moral:0.55},
-      technik:  {kosten:280000, last:8, tp:7},
+      kondition:{kosten:140000, last:14, verletzung:0.3, schub:0.18, abMinute:60},
+      team:     {kosten:220000, last:5, stamm:3, moral:0.55, schub:0.08},
+      technik:  {kosten:280000, last:8, tp:14, schub:0.05},
       reise:    {kosten:150000, last:16, wirkung:{kurve:-7, stamm:-3, familie:2}, mitglieder:0.05}},
-    kondSpiele: 10, kondWirkung: 0.15, // Konditionslager: 15 % weniger Frischeverlust an den ersten zehn Spieltagen
+    lagerSpiele: 10, lagerRest: 0.4,   // so viele Spieltage wirkt ein Trainingslager, am letzten davon noch mit diesem Anteil
+    kondWirkung: 0.25,    // Konditionslager: so lange auch 25 % weniger Frischeverlust
     reiseSockel: 100000, reiseJeAnsehen: 11000, // Erlös der Marketingreise
     testExponent: 3, testTore: 1.35,   // Testspiele: wie stark Unterschiede durchschlagen, Tore bei gleicher Stärke
     test: {               // niveau: Stärke des Gegners von bis, stamm: Einsatzpunkte je Spieler der Elf
