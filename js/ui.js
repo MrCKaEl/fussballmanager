@@ -666,7 +666,7 @@ function trainingSeite(){
   const gTeil = wahl_ ? gespraechKarte(wahl_) : '', termine = termineVon(S).filter(x=>x.t>=S.spieltag).sort((a,c)=>a.t-c.t || a.tag-c.tag);
   const sorgen = kader.filter(p=>p.moral<0 || laeuftAus(S,p) || p.bank>=3).sort((a,c)=>a.moral-c.moral);
   const stT = stabVon(S).training, vs = stT ? planVorschlag(S) : null;
-  const assi = stT ? `<div class="karte"><h3 style="margin-top:0">Vorschlag von ${STAB.training.namen[stT-1]}</h3><p>${vs.plan.map((e,i)=>`${WTAGE[i]} ${EINHEIT[e]}`).join(' · ')}${vs.plan.includes('spezial')?`, Spezial ${SF[vs.sf][0]}`:''}</p><p class="leise">${vs.gruende.join(' ')}</p>
+  const assi = stT ? `<div class="karte"><h3 style="margin-top:0">Vorschlag von ${STAB.training.namen[stT-1]}</h3><p>${vs.tage.map((e,i)=>`${WTAGE[i]} ${EINHEIT[e]}`).join(' · ')}${vs.plan.includes('spezial')?`, Spezial ${SF[vs.sf][0]}`:''}</p><p class="leise">${vs.gruende.join(' ')}</p>
     <div class="reihe"><button class="knopf voll" data-akt="planUebernehmen">Vorschlag übernehmen</button><button class="knopf ${S.stab.auto?'voll':''}" data-akt="planAuto">${S.stab.auto?'✓ Plant jede Woche selbst':'Jede Woche selbst planen lassen'}</button></div></div>`
     : `<p class="leise">Ein Trainingsassistent schlägt dir jede Woche einen Plan vor. <button class="knopf" data-nav="stab">Mitarbeiter</button></p>`;
   return `<h2>Trainingswoche</h2>
