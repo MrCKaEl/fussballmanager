@@ -13,10 +13,10 @@ function duellSpieler(elf, rolle, ort, aus, pr, oben, attr, gewaehlt){
     const [x,yo] = orte[p.id], y = duellTiefe(yo, aus, pr), r = mischungVon(p, rolle, ort)[0][0], e = eignungFeld(p, rolle, ort);
     return `<button class="mk ${oben?'geg':''} ${gewaehlt.includes(p.id)?'an':''}" style="left:${oben?100-x:x}%;top:${(oben?y:100-y).toFixed(1)}%" ${attr(p)} aria-label="${esc(p.vorname)} ${esc(p.name)}, ${POSITION[r]}">${trikot(vereinVon(S,p.verein), fehltHeute(p)?'–':sk(heute(p)*e))}<span class="schild"><span>${esc(p.name)}</span></span></button>`; }).join('');
 }
-function duellFeld(r, T, aus, v){
-  const linien = `<svg viewBox="0 0 68 125" preserveAspectRatio="none" aria-hidden="true"><rect width="68" height="125" fill="#1d7f49"/>${[0,1,2,3,4,5,6].map(i=>`<rect y="${i*18}" width="68" height="9" fill="#23884f"/>`).join('')}
+const deckLinien = () => `<svg viewBox="0 0 68 125" preserveAspectRatio="none" aria-hidden="true"><rect width="68" height="125" fill="#1d7f49"/>${[0,1,2,3,4,5,6].map(i=>`<rect y="${i*18}" width="68" height="9" fill="#23884f"/>`).join('')}
     <g fill="none" stroke="#ffffffb0" stroke-width=".45"><rect x="2" y="2" width="64" height="121"/><path d="M2 62.5H66"/><circle cx="34" cy="62.5" r="9"/><rect x="15" y="2" width="38" height="16"/><rect x="25" y="2" width="18" height="5.5"/><rect x="15" y="107" width="38" height="16"/><rect x="25" y="117.5" width="18" height="5.5"/></g></svg>`;
-  return `<div class="feld duellfeld">${linien}${duellSpieler(r.G.elf, r.G.rolle, {}, r.ausG, +r.tk.pr, true, p=>p.pos==='TW' ? `data-sid="${p.id}"` : `data-mdeck="${p.id}"`, [T.md, ...Object.values(T.mann)])}${duellSpieler(r.W.elf, v.rolle, v.ort, aus, +T.pr, false, p=>`data-sid="${p.id}"`, [])}</div>`;
+function duellFeld(r, T, aus, v){
+  return `<div class="feld duellfeld">${deckLinien()}${duellSpieler(r.G.elf, r.G.rolle, {}, r.ausG, +r.tk.pr, true, p=>p.pos==='TW' ? `data-sid="${p.id}"` : `data-mdeck="${p.id}"`, [T.md, ...Object.values(T.mann)])}${duellSpieler(r.W.elf, v.rolle, v.ort, aus, +T.pr, false, p=>`data-sid="${p.id}"`, [])}</div>`;
 }
 
 function taktikSeite(){

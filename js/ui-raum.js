@@ -31,21 +31,30 @@ const ordnungHilfe = k => `<div class="reihe" style="justify-content:center;marg
 
 // ----- Deckung -----
 function deckAnzahl(T){ const n = Object.keys(T.mann||{}).length + (T.md?1:0), z = Object.keys(T.zone||{}).length; return `${n ? `${n} Manndeckung${n>1?'en':''}` : 'Raumdeckung'}${z ? `, ${z} Zone${z>1?'n':''} angepasst` : ''}`; }
+// Die Ansicht Deckung zeigt das ganze Feld samt gegnerischem Tor: y von DECK_Y[0] bis DECK_Y[0]+DECK_Y[1]
+const DECK_Y = [-17, 114], deckStil = o => ortStil([o[0], (o[1]-DECK_Y[0])/DECK_Y[1]*100]);
+// Wo die Gegner gezeigt werden. Jeder bleibt auf seiner Seite und jede Reihe zusammen, nur nach vorn oder hinten rückt eine Reihe, wenn sie einen eigenen Spieler verdecken würde
+function gegnerOrte(k, eigene, go){
+  const g = k.geg, reihen = {}, aus = {}, da = Object.values(eigene).map(w=>[w[0], w[1], 0]);
+  g.elf.forEach(p=>{ const r = stammplatz(g.rolle, g.ort, p), w = gegenueber(go[p.id]), s = g.ort && g.ort[p.id] ? p.id : r[0]==='L' || r[0]==='R' ? r[1] : r; (reihen[s] = reihen[s]||[]).push([p.id, w]); });
+  Object.values(reihen).sort((a,b)=>a[0][1][1]-b[0][1][1]).forEach(reihe=>{
+    const passt = d => reihe.every(([,w])=> da.every(b=> Math.abs(b[0]-w[0])>13 || (Math.abs(b[1]-w[1]-d)>=8 && (!b[2] || w[1]+d>b[1]))));
+    const d = [0,-2,2,-4,4,-6,6,-8,8,-10,10,-12,12].find(passt) || 0;
+    reihe.forEach(([id,w])=>{ aus[id] = [w[0], w[1]+d]; }); reihe.forEach(([id])=> da.push([...aus[id], 1])); });
+  return aus;
+}
 function deckFeld(k){
   const o = orteVon(k.elf, k.rolle, k.ort).orte, g = k.geg, go = g ? orteVon(g.elf, g.rolle, g.ort).orte : {}, M = {}; let bild = '';
   const X = x => (x*FELD_M[0]).toFixed(1), Y = y => (y*FELD_M[1]).toFixed(1);
   if(g) deckPaare(k.elf, k.rolle, k.ort, k.T, g.elf, go).forEach(([a,b])=>{ M[a.id] = b.id; });
-  const gOrt = {}, belegt = Object.values(o).slice();
-  if(g) g.elf.forEach(p=>{ if(stammplatz(g.rolle,g.ort,p)==='TW') return; const q = gegenueber(go[p.id]);
-    const frei = [0,-13,13,-25,25].map(d=>[q[0]+d*(q[0]>50?-1:1), Math.max(5, q[1]-2)]).find(w=>w[0]>6 && w[0]<94 && belegt.every(b=>Math.abs(b[0]-w[0])>11 || Math.abs(b[1]-w[1])>8.5)) || [q[0], q[1]-8]; // nur für die Anzeige ausweichen
-    gOrt[p.id] = frei; belegt.push(frei); });
+  const gOrt = g ? gegnerOrte(k, o, go) : {};
   zonenVon(k.elf, k.rolle, k.ort, k.T, o, M).forEach(z=>{ const an = z.id===deckWahl, eigen = (k.T.zone||{})[z.id], von = o[z.id];
     bild += `<circle data-zone="${z.id}" cx="${X(z.x)}" cy="${Y(z.y)}" r="${z.r}" fill="${an?'#ffd75e':'#bfe9ff'}" fill-opacity="${an?0.4:(0.05+0.13*Math.min(1,z.w)).toFixed(2)}" stroke="${an?'#ffd75e':eigen?'#fff':'#ffffff70'}" stroke-width="${an||eigen?0.6:0.3}"/>`;
     if(eigen && (eigen[0]||eigen[1])) bild += `<path d="M${X(von[0])} ${Y(von[1])}L${X(z.x)} ${Y(z.y)}" stroke="#fff" stroke-width=".5" stroke-dasharray="1.2 1"/>`; });
   for(const id in M) bild += `<path d="M${X(o[id][0])} ${Y(o[id][1])}L${X(gOrt[M[id]][0])} ${Y(gOrt[M[id]][1])}" stroke="#ff9d3c" stroke-width="1.1"/>`;
   const gedeckt = new Set(Object.values(M));
-  const mk = (p, w, geg) => `<button class="mk ${geg?'geg':''} ${p.id===deckWahl||gedeckt.has(p.id)?'an':''}" ${ortStil(w)} data-deck="${p.id}" ${!geg && !M[p.id] && !imTor(k,p.id) ? `data-zieh="${p.id}"` : ''} aria-label="${geg?'Gegner ':''}${esc(p.vorname)} ${esc(p.name)}">${trikot(geg?g.v:k.v, sk(heute(p)*(geg?eignungFeld(p,g.rolle,g.ort):eignungFeld(p,k.rolle,k.ort))))}<span class="schild"><span>${esc(p.name)}</span></span></button>`;
-  return `<div class="feld deckfeld" data-art="zone">${feldSVG(true)}<svg class="raumbild" viewBox="0 0 68 90" preserveAspectRatio="none" aria-hidden="true">${bild}</svg>${g?g.elf.filter(p=>gOrt[p.id]).map(p=>mk(p,gOrt[p.id],true)).join(''):''}${k.elf.map(p=>mk(p,o[p.id],false)).join('')}</div>`;
+  const mk = (p, w, geg) => `<button class="mk ${geg?'geg':''} ${p.id===deckWahl||gedeckt.has(p.id)?'an':''}" ${deckStil(w)} data-deck="${p.id}" ${!geg && !M[p.id] && !imTor(k,p.id) ? `data-zieh="${p.id}"` : ''} aria-label="${geg?'Gegner ':''}${esc(p.vorname)} ${esc(p.name)}">${trikot(geg?g.v:k.v, !S.live && fehltHeute(p) ? '–' : sk(heute(p)*(geg?eignungFeld(p,g.rolle,g.ort):eignungFeld(p,k.rolle,k.ort))))}<span class="schild"><span>${esc(p.name)}</span></span></button>`;
+  return `<div class="feld deckfeld" data-art="zone">${deckLinien()}<svg class="raumbild" viewBox="0 ${DECK_Y[0]*FELD_M[1]} 68 ${DECK_Y[1]*FELD_M[1]}" preserveAspectRatio="none" aria-hidden="true">${bild}</svg>${g?g.elf.map(p=>mk(p,gOrt[p.id],true)).join(''):''}${k.elf.map(p=>mk(p,o[p.id],false)).join('')}</div>`;
 }
 function deckTeil(k){
   const p = k.m[deckWahl], eigen = p && k.ids.includes(p.id), geg = p && k.geg && k.geg.elf.includes(p), T = k.T; let panel = '';
@@ -58,7 +67,8 @@ function deckTeil(k){
       ${k.geg?`<div class="reiter"><button class="knopf ${paar?'':'voll'}" data-mann="${p.id}|" aria-pressed="${!paar}">Raumdeckung</button><button class="knopf ${paar?'voll':''}" data-mann="${p.id}|auto" aria-pressed="${!!paar}">Manndeckung</button></div>`:''}
       ${paar ? `<select data-mannwahl="${p.id}" aria-label="Gegenspieler">${k.geg.elf.filter(q=>stammplatz(k.geg.rolle,k.geg.ort,q)!=='TW').map(q=>`<option value="${q.id}" ${q.id===paar[1].id?'selected':''}>gegen ${pname(q)} (${(k.geg.rolle||{})[q.id]||q.pos}, ${sk(heute(q))})</option>`).join('')}</select><p class="leise">Er nimmt ${esc(paar[1].name)} ${minus(paar[1].id)} seiner Wirkung und trägt selbst weniger zum Angriff bei. Seine Zone bleibt leer.</p>`
       : `<div class="reiter">${[[-1,'eng'],[0,'normal'],[1,'weit']].map(([r,t])=>`<button class="knopf ${z[2]===r?'voll':''}" data-zone="${p.id}|${r}" aria-pressed="${z[2]===r}">Zone ${t}</button>`).join('')}</div><div class="reihe">${pfeile('zone', p.id)}${z.some(Boolean)?`<button class="knopf" data-zoneweg="${p.id}">Zone zurücksetzen</button>`:''}</div><p class="leise">Eng deckt dicht auf wenig Raum, weit deckt viel Raum, aber dünner. Zum Verschieben den Spieler gedrückt halten und seine Zone wegziehen.</p>`}`;
-  } else if(geg){
+  } else if(geg && stammplatz(k.geg.rolle,k.geg.ort,p)==='TW') panel = `<p><b>${esc(p.vorname)} ${esc(p.name)}</b> (Gegner, Stärke ${sk(heute(p))}) steht im Tor und lässt sich nicht decken.</p>`;
+  else if(geg){
     const paar = paare.find(x=>x[1].id===p.id), f = lage[1].raum[p.id], beste = besterDecker(k.elf, k.rolle, k.ort, T, orteVon(k.geg.elf, k.geg.rolle, k.geg.ort).orte[p.id]);
     panel = `<p><b>${esc(p.vorname)} ${esc(p.name)}</b> (Gegner, ${(k.geg.rolle||{})[p.id]||p.pos}, Stärke ${sk(heute(p))})${f && Math.abs(f-1)>=0.01 ? ` · Freiraum gegen deine Ordnung ${prozentText(f)}` : ''}</p>
       ${paar ? `<p>${esc(paar[0].name)} deckt ihn und nimmt ihm ${minus(p.id)} seiner Wirkung.</p><button class="knopf" data-mann="${paar[0].id}|">Manndeckung auflösen</button>` : beste ? `<div class="reihe"><button class="knopf voll" data-mann="${beste.id}|${p.id}">${esc(beste.name)} auf ihn ansetzen</button></div><p class="leise">Lieber ein anderer? Erst den eigenen Spieler antippen, dann den Gegner.</p>` : ''}`;
@@ -82,7 +92,7 @@ function raumKlick(d){
     ordnungSichern(); return true; }
   if(d.grund!==undefined){ grundstellung(eigeneOrdnung(S, null), d.grund); ordnungSichern(); return true; }
   if(d.deck){ const k = eigeneOrdnung(S), eigen = k.ids.includes(deckWahl);
-    if(eigen && !k.ids.includes(d.deck)){ const r = mannSetzen(k, deckWahl, d.deck); ordnungSichern(r || `${k.m[deckWahl].name} deckt jetzt ${k.m[d.deck].name}.`); return true; }
+    if(eigen && !k.ids.includes(d.deck) && stammplatz(k.geg.rolle,k.geg.ort,k.m[d.deck])!=='TW'){ const r = mannSetzen(k, deckWahl, d.deck); ordnungSichern(r || `${k.m[deckWahl].name} deckt jetzt ${k.m[d.deck].name}.`); return true; }
     deckWahl = deckWahl===d.deck ? null : d.deck; renderHalten(); return true; }
   if(d.mann){ let [id, er] = d.mann.split('|'); const k = eigeneOrdnung(S);
     if(er==='auto'){ if((k.T.mann||{})[id]) return true; // der nächste Gegner, um den sich noch niemand kümmert
@@ -118,7 +128,7 @@ function zugHeben(){
 }
 function zugBild(){
   const z = griff; if(!z || !z.hoch) return; z.bild = 0;
-  const x = z.start[0]+(z.x-z.x0)/z.r.width*100, y = z.start[1]+(z.y-z.y0+(window.scrollY-z.s0))/z.r.height*100;
+  const x = z.start[0]+(z.x-z.x0)/z.r.width*100, y = z.start[1]+(z.y-z.y0+(window.scrollY-z.s0))/z.r.height*(z.zone ? DECK_Y[1] : 100);
   if(z.zone){ z.jetzt = [begrenzt(x,4,96), begrenzt(y,4,90)]; const c = z.feld.querySelector(`circle[data-zone="${z.id}"]`); if(c){ c.setAttribute('cx', z.jetzt[0]*FELD_M[0]); c.setAttribute('cy', z.jetzt[1]*FELD_M[1]); c.setAttribute('fill','#ffd75e'); c.setAttribute('fill-opacity','.45'); } return; }
   z.jetzt = [begrenzt(x,8,92), begrenzt(y,9,80)]; z.el.style.left = z.jetzt[0]+'%'; z.el.style.top = z.jetzt[1]+'%';
   // Auf einem Mitspieler losgelassen heißt tauschen
