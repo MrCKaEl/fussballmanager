@@ -90,6 +90,7 @@ function anfrageHindernis(S, p){
   if(vv) return (S.vorvertraege||[]).some(x=>x.pid===p.id) ? 'Er hat schon bei dir unterschrieben.' : 'Er hat schon bei einem anderen Verein unterschrieben.';
   if(p.leihe) return 'Er ist gerade ausgeliehen, sein Stammverein verhandelt erst nach der Leihe.';
   if(p.ende) return 'Er beendet nach der Saison seine Karriere.';
+  if(nurAbloesefrei(S,p)) return p.frei ? freiHindernis(S,p) : 'Ein Wechsel ist erst im Sommer möglich, und dann kostet er keine Ablöse mehr.';
   if(bis>zeitNr(S)) return `Über ihn habt ihr gerade erst gesprochen. In ${bis-zeitNr(S)===1?'einer Woche':`${bis-zeitNr(S)} Wochen`} kannst du wieder anfragen.`;
   if(anfragenOffen(S).length>=b.gleichzeitig) return `Du hast schon ${b.gleichzeitig} Anfragen laufen. Bring erst eine davon zu Ende.`;
   return '';

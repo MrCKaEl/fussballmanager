@@ -52,7 +52,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -157,6 +157,7 @@ function neuesSpiel(wer){
 
 // Alte Spielstände um die neuen Felder ergänzen
 function migrieren(S){
+  if(S.format>=10) freieWelle(S, true); // Spielstände aus einer Rückrunde vor Einführung der ablösefreien Wechsel
   if(S.format>=FORMAT) return S;
   if(S.format<10){ S.manager = [{name:'', verein:S.eigen}]; S.aktiv = 0; S.schlange = []; } // Format 10: Einzelspieler ist ein Spiel mit einem Manager
   if(S.format<9) vorFormat9(S);
@@ -903,6 +904,7 @@ function gespraechFuehren(S, pid, art, jahre, gehalt){
     if(r < gut+0.35){ p.moral = Math.max(-3, p.moral-1); return `${nm} ist beleidigt (Moral ${MORAL[p.moral]}).`; } return `${nm} hört zu, ohne Reaktion.`; }
   if(art==='einsatz'){ p.moral = Math.min(3, p.moral+2); p.versprechen = S.spieltag; return `${nm} ist erleichtert. Er rechnet fest damit, am ${S.spieltag}. Spieltag zu spielen.`; }
   if(art==='vertrag' && p.ende){ S.gespraeche--; return `${nm} hört nach dieser Saison auf und braucht keinen neuen Vertrag.`; }
+  if(art==='vertrag' && p.frei){ S.gespraeche--; return `${nm} hat schon bei ${vereinVon(S,p.frei.nach).name} unterschrieben.`; }
   if(art==='vertrag'){
     if(p.leihe){ S.gespraeche--; return `${nm} ist nur geliehen, über seinen Vertrag entscheidet ${vereinVon(S,p.leihe.von).name}.`; }
     const forderung = vertragForderung(S,p), wille = begrenzt(0.6 + p.moral*0.08 - (p.bank>=3?0.15:0) + (gehalt/forderung-1)*1.8 + (p.alter>=29 ? (jahre-2)*0.06 : p.alter<=23 ? -Math.max(0,jahre-3)*0.05 : 0), 0.03, 0.97);
@@ -1022,6 +1024,7 @@ function tagAbschliessen(S){
   S.letzterSpieltag = t;
   S.spieltag++;
   jederManager(S, ()=>{ vorvertraegeVollziehen(S); gebote(S); });
+  freieWoche(S);
   marktAuffrischen(S);
   if(t===17) aufAbwertung(S,'Auf- und Abwertungen zur Winterpause');
   if(t===SPIELTAGE) aufAbwertung(S,'Auf- und Abwertungen zum Saisonende');
@@ -1145,6 +1148,7 @@ function neueSaison(S){
   karriereEnden(S); // nur falls es in der Winterpause noch nicht lief (ältere Spielstände)
   S.saison++;
   const abgang = {}, schluss = new Set(); S.manager.forEach(m=> abgang[m.verein] = {ende:[], weg:[]});
+  const frei = freieVollziehen(S);
   S.spieler.forEach((p,i)=>{
     p.alter++;
     if(p.ende){ // Karriereende: Computervereine bekommen sofort Ersatz, beim Menschen rückt die eigene Jugend nach (kaderNachruecken)
@@ -1169,7 +1173,7 @@ function neueSaison(S){
   jederManager(S, m=>{ const a = abgang[m.verein], j = jugend[m.verein];
     S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; sponsorAngebote(S);
     S.bericht = {titel:'Saisonwechsel: Abgänge und Jugend', liste:[], neu:true, gezeigt:0, jugend:1,
-      teile:[['Ansehen',[ansehenText(ruf[m.verein])]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
+      teile:[['Ansehen',[ansehenText(ruf[m.verein])]], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
   stadionSommer(S, tab);
   marktAuffrischen(S);
 }
@@ -1182,10 +1186,13 @@ function marktwert(p){
 const fensterWieder = S => { const n = BALANCE.transferFenster.find(([a])=>a>S.spieltag); return n ? `nach dem ${n[0]-1}. Spieltag` : `nach dem ${SPIELTAGE}. Spieltag in der Sommerpause`; };
 const fensterOffen = S => S.spieltag>SPIELTAGE || BALANCE.transferFenster.some(([a,c])=>S.spieltag>=a && S.spieltag<=c);
 function marktAuffrischen(S){
+  S.markt = (S.markt||[]).filter(e=>{ const p = S.spieler.find(x=>x.id===e.id); if(!p || !nurAbloesefrei(S,p)) return true; // ab jetzt kostet er keine Ablöse mehr, siehe js/frei.js
+    if(!p.frei) S.manager.forEach((m,i)=>{ const vh = i===S.aktiv ? e.vh : m.daten.vhs[e.id]; if(vh && vh.phase!=='aus') nachrichtAn(S, m.verein, `Das Transferfenster ist zu, die Verhandlung über ${p.vorname} ${p.name} ist beendet. Sein Vertrag endet im Sommer: Verhandle direkt mit ihm über einen ablösefreien Wechsel.`, 'markt'); });
+    return false; });
   S.markt = (S.markt||[]).filter(e=>{ const p = S.spieler.find(x=>x.id===e.id); const vs = verhandlungen(S, e.id); return p && !p.leihe && !p.ende && !istMensch(S,p.verein) && !vs.some(v=>v.phase==='aus') && (e.anfrage ? zeitNr(S)-e.anfrage<BALANCE.anfrage.dauer : Math.random() < (vs.length ? 0.95 : 0.8)); });
   const drin = new Set(S.markt.map(e=>e.id));
   const vv = new Set([...alleVorvertraege(S).map(x=>x.pid), ...(S.leihmarkt||[]).map(e=>e.id)]);
-  const pool = S.spieler.filter(p=>!p.leihe && !p.ende && !istMensch(S,p.verein) && !drin.has(p.id) && !vv.has(p.id) && spielerVon(S,p.verein).length>18);
+  const pool = S.spieler.filter(p=>!p.leihe && !p.ende && !nurAbloesefrei(S,p) && !istMensch(S,p.verein) && !drin.has(p.id) && !vv.has(p.id) && spielerVon(S,p.verein).length>18);
   let frei = BALANCE.marktGroesse - S.markt.filter(e=>!e.anfrage).length; // Anfragen nehmen niemandem den Platz weg
   while(frei-->0 && pool.length){
     const p = pool.splice(Math.floor(Math.random()*pool.length),1)[0], preis = Math.round(marktwert(p)*zufall(0.95,1.35)/50000)*50000;
@@ -1340,7 +1347,7 @@ function verhandelnSpieler(S, pid, gehalt, jahre, handgeld){
 function gebote(S){
   if(!fensterOffen(S)) { S.angebote = []; return; }
   S.angebote = (S.angebote||[]).filter(a=>S.spieltag-a.t<2);
-  spielerVon(S,S.eigen).filter(p=>p.vk && !p.leihe && !p.ende).forEach(p=>{
+  spielerVon(S,S.eigen).filter(p=>p.vk && !p.leihe && !p.ende && !p.frei).forEach(p=>{
     if(S.angebote.some(a=>a.pid===p.id)) return;
     const q = marktwert(p)/p.vk;
     if(Math.random() > BALANCE.gebotChance*q*q) return;

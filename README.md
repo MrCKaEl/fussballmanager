@@ -14,6 +14,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/raum.js` | Freie Positionen, Freiraum, Raum- und Manndeckung ohne Oberfläche |
 | `js/leihe.js` | Leihen ohne Oberfläche: Leihliste, Holen, Verleihen, Kaufoption, Rückkehr |
 | `js/ui-leihe.js` | Reiter „Leihen“ im Markt, dazu Hinweise in Kader und Profil |
+| `js/frei.js` | Ablösefreie Wechsel zum Vertragsende ohne Oberfläche |
+| `js/ui-frei.js` | Verhandlung über ablösefreie Wechsel im Spielerprofil, Karte im Markt |
 | `js/statistik.js` | Statistik ohne Oberfläche: Vereinszahlen, Rückblick auf Saisons, Merkliste, Kaufanfragen |
 | `js/ui-statistik.js` | Seite „Statistik“ mit Spielersuche, Vereinsprofilen und Bestenlisten |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
@@ -108,6 +110,13 @@ Spieler, deren Vertrag vorher endet oder die älter als `alterMax` sind, lassen 
 `ligaZahlen` rechnet alle Vereinszahlen bei jedem Aufruf aus Spielplan und Kadern, im Spielstand steht davon nichts. Nur öffentlich Sichtbares gehört hinein: keine Aufstellung und kein Matchplan eines Gegners vor dem Anpfiff.
 Nach dem letzten Spieltag legt `saisonFesthalten` die Zahlen in `p.hist` und `S.chronik` ab. Merkliste (`S.merkliste`) und gesperrte Anfragen (`S.anfragen`) gehören dem Manager. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 `anfragen` setzt einen Spieler, der nicht zum Verkauf steht, mit `e.anfrage` auf den gemeinsamen Transfermarkt. Ab da läuft die übliche Verhandlung. Der Preis hängt an der Rolle im Verein, Werte in `BALANCE.anfrage`.
+
+## Ablösefreie Wechsel
+
+Ab der Winterpause (`BALANCE.frei.ab`) verhandeln Manager direkt mit Spielern von Computervereinen, deren Vertrag im Sommer endet (`freiBeginnen`, `freiBieten`). Wer unterschreibt, trägt `p.frei` und wechselt in `neueSaison` (`freieVollziehen`), bis dahin spielt er für seinen alten Verein.
+Zur Winterpause verlängern viele Vereine auf einen Schlag (`freieWelle`), danach verlängern oder wechseln jede Woche weitere (`freieWoche`). Wer übrig bleibt, verlängert beim Saisonwechsel wie bisher.
+Sobald ein Wechsel erst im Sommer möglich wäre, sagt `nurAbloesefrei` wahr: Der Spieler verschwindet vom Transfermarkt, Kaufanfragen gegen Ablöse gibt es nicht mehr. Solange das Winterfenster offen ist, geht beides.
+Laufende Gespräche (`S.freigespraeche`) gehören dem Manager. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 
 ## Zweikämpfe im Liveticker-Spiel
 

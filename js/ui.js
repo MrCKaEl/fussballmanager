@@ -70,7 +70,7 @@ function melde(t){ const m=$('meldung'); m.textContent=t; m.style.display='block
 
 const NAV = [['buero','Büro'],['elf','Elf'],['training','Training'],['kader','Kader'],['markt','Markt'],['tabelle','Tabelle'],['geld','Geld']];
 // ----- Spielerprofil per langem Druck, überall: legt sich über die Seite, Zurück führt an dieselbe Stelle -----
-const PID_ATTR = ['sid','mdeck','deck','bank','bankraus','profil','elf','tausch','feld','sspieler','markt','gwahl','raus','rein','elfer','pid'];
+const PID_ATTR = ['sid','mdeck','deck','bank','bankraus','profil','elf','tausch','feld','sspieler','markt','gwahl','raus','rein','elfer','pid','freiauf'];
 let profilAuf = null, profilUhr = false, profilListe = [];
 // Reihenfolge für „Nächster Spieler“: ab der gedrückten Zeile durch dieselbe Liste und am Ende wieder von vorn, auf dem Spielfeld nur die eigene Mannschaft des Spielers
 function profilReihe(el, attr, pid){
@@ -621,7 +621,7 @@ function profilDetail(p, eigen){ const entw = entwText;
         <div><b>Marktwert</b>${mio(marktwert(p))}${p.vk?`, auf der Transferliste für ${mio(p.vk)}`:''}</div>
         ${leihProfil(p)}
         ${eigen&&!p.leihe?`<div><b>Verkaufen</b><span class="reihe" style="margin-top:4px">${p.vk?`<button class="knopf" data-liste="${p.id}|0">Von der Liste nehmen</button>`:`<button class="knopf" data-liste="${p.id}|1">Anbieten zum Marktwert</button><button class="knopf" data-liste="${p.id}|1.3">Für 130 %</button>`}</span></div>`:''}
-        <div><b>Einsätze</b>${p.einsaetze} gesamt, ${p.einsaetzeHalb} in dieser Halbserie${p.bank?`, zuletzt ${p.bank} Spiele auf der Bank`:''}</div><div><b>Vertrag</b>bis ${p.vertragBis}, ${euro(p.gehalt)} pro Jahr${p.ende?'. <span class="minus">Hört nach dieser Saison auf</span>':''}</div>${p.eigen?'<div><b>Herkunft</b>aus der eigenen Jugend</div>':''}${laufbahnTeil(p)}
+        <div><b>Einsätze</b>${p.einsaetze} gesamt, ${p.einsaetzeHalb} in dieser Halbserie${p.bank?`, zuletzt ${p.bank} Spiele auf der Bank`:''}</div><div><b>Vertrag</b>bis ${p.vertragBis}, ${euro(p.gehalt)} pro Jahr${p.ende?'. <span class="minus">Hört nach dieser Saison auf</span>':p.frei?`. <span class="minus">Wechselt im Sommer ablösefrei zu ${esc(vereinVon(S,p.frei.nach).name)}</span>`:''}</div>${p.eigen?'<div><b>Herkunft</b>aus der eigenen Jugend</div>':''}${laufbahnTeil(p)}
       </div>`;
 }
 function kaderSeite(){
@@ -757,13 +757,13 @@ function kaufTeil(v_, m, kader, offen_){ const v = v_;
       <div><b>Profil</b>${posText(p)}. ${esc(NATIONEN[p.nat][0])}, ${esc(p.charakter)}, Fuß ${p.fuss}, Talent ${sterne(p)}, Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}${sfText(p)?`, ${sfText(p)}`:''}</div>
       <div><b>Saison</b>${statText(p)}${statusText(p)}</div>
       <div><b>Einordnung</b>${vergleich(p)}</div>
-      <div><b>Spieler</b>bisher ${euro(p.gehalt)} im Jahr, Vertrag bis ${p.vertragBis}. Wechselwille ${prozent(interesse(S,p))}.</div>
+      <div><b>Spieler</b>bisher ${euro(p.gehalt)} im Jahr, Vertrag bis ${p.vertragBis}. Wechselwille ${prozent(interesse(S,p))}.${freiZuHaben(S,p)?` <b>Im Sommer käme er ohne Ablöse.</b> <button class="knopf" data-freiauf="${p.id}">Ablösefrei verhandeln</button>`:''}</div>
       <div style="grid-column:1/-1"><b>Verhandlung</b>${log}${ctrl}</div>
     </div>`;
   };
   const tipps = transferTipps(S);
   const tippTeil = stabVon(S).scout ? `<div class="karte"><h3 style="margin-top:0">Tipps von ${STAB.scout.namen[S.stab.scout-1]}</h3>${tipps.length ? `<div class="liste">${tipps.map(({e,p})=>`<button class="zeile" data-markt="${p.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${p.alter} J · ${vergleich(p)} · ${mio(e.preis)}</span></span><span class="st">${sk(p.staerke)}</span></button>`).join('')}</div>` : '<p class="leise">Gerade nichts Passendes im Rahmen deines freien Geldes.</p>'}</div>` : '';
-  return `${vorvertragKarte()}<button class="knopf" style="width:100%;margin-bottom:12px" data-akt="spielerSuche">Alle Spieler der Liga suchen</button>${tippTeil}${filter}
+  return `${freiKarte()}${vorvertragKarte()}<button class="knopf" style="width:100%;margin-bottom:12px" data-akt="spielerSuche">Alle Spieler der Liga suchen</button>${tippTeil}${filter}
   <p class="leise">${liste.length} Spieler. Antippen für Details und Verhandlung. Erst einigst du dich mit dem Verein auf die Ablöse, dann mit dem Berater auf Gehalt, Laufzeit und Handgeld. Beide verlieren die Geduld, wenn du zu lange feilschst.</p>
   <div class="karte liste">${liste.map(({e,p})=>{ const auf = offen===p.id;
     return `<button class="zeile ${auf?'an':''}" data-markt="${p.id}" aria-expanded="${auf}">${posTafel(p.pos)}
@@ -821,7 +821,8 @@ function termine(){
   (S.vorvertraege||[]).forEach(x=>{ const p = S.spieler.find(q=>q.id===x.pid), n = BALANCE.transferFenster.find(([a])=>a>S.spieltag), z = n ? n[0]-1 : SPIELTAGE;
     if(p) add(plusTage(datumVon(S,z),1), 'termin', `Wechsel ${p.vorname} ${p.name}, Ablöse ${mio(x.abl)} fällig`); });
   [...geliehenVon(S,S.eigen), ...verliehenVon(S,S.eigen)].filter(p=>p.leihe.bis.saison===S.saison).forEach(p=> add(plusTage(datumVon(S,p.leihe.bis.t),1), 'termin', `Leihe von ${p.vorname} ${p.name} endet`));
-  add(plusTage(datumVon(S,17),1), 'termin', 'Auf- und Abwertungen zur Winterpause, danach Winterpause');
+  add(plusTage(datumVon(S,17),1), 'termin', 'Auf- und Abwertungen zur Winterpause, danach Winterpause. Ab jetzt sind ablösefreie Wechsel für den Sommer verhandelbar');
+  freiZugaenge(S,S.eigen).forEach(p=> add(new Date(Date.UTC(S.saison+1,6,1)), 'termin', `${p.vorname} ${p.name} kommt ablösefrei`));
   add(plusTage(datumVon(S,34),1), 'termin', 'Auf- und Abwertungen zum Saisonende, Sommerpause und Transferfenster');
   add(new Date(Date.UTC(S.saison+1,5,30)), 'termin', `Verträge bis ${S.saison} laufen aus. 18-Jährige aus der Jugend brauchen einen Profivertrag, danach kommt der neue Jahrgang`);
   return T;
@@ -927,7 +928,7 @@ document.addEventListener('click', async e=>{
   const b = e.target.closest('button'); if(!b) return;
   const d = b.dataset;
   if(d.nav){ zeige(d.nav); return; }
-  if(raumKlick(d) || bankKlick(d) || statKlick(d)) return;
+  if(raumKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.mtabauf){ marktTab = 'verkaufen'; zeige('markt'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }

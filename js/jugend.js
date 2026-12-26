@@ -127,7 +127,7 @@ function karriereEnden(S){
   S.karriere = S.saison;
   const b = BALANCE.karriereende, bald = new Set(alleVorvertraege(S).map(x=>x.pid));
   S.spieler.forEach(p=>{ const a = p.alter-(p.pos==='TW' ? b.torwart : 0), c = a>=36 ? 1 : b.chance[a]||0;
-    if(p.leihe || bald.has(p.id) || Math.random()>=c) return; // Leihspieler laufen über den Saisonwechsel weiter
+    if(p.leihe || p.frei || bald.has(p.id) || Math.random()>=c) return; // Leihspieler laufen über den Saisonwechsel weiter
     p.ende = S.saison; p.vk = null;
     nachrichtAn(S, p.verein, `${jname(p)} (${p.alter}) kündigt an: Nach dieser Saison ist Schluss.`, 'abschied'); });
 }
