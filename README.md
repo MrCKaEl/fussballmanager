@@ -130,6 +130,11 @@ Die Jugend hängt am Verein (`v.jugend`) und wird bei Bedarf angelegt, nur für 
 Karriereenden fallen nach dem 17. Spieltag (`karriereEnden`, `p.ende` = Saison) und werden in `neueSaison` vollzogen. Beim Menschen rückt nur jemand nach, wenn der Kader zu klein ist (`kaderNachruecken`), Computervereine bekommen sofort Ersatz und werden auf `BALANCE.kaderMax` gestutzt.
 Alle Werte stehen in `BALANCE.jugend` und `BALANCE.karriereende`.
 
+## Talentsterne
+
+Die Sterne zeigen überall die erreichbare Endstärke (`sterne` in `js/ui.js`, Schwellen in `BALANCE.sterneAb`) und stehen nicht im Spielstand. `p.talent` ist das Entwicklungstempo für Training und Auf- und Abwertung und wird nirgends angezeigt.
+In der U19 gibt es keine Sterne, dort steht die unsichere Prognose des Jugendtrainers.
+
 ## Optik
 
 Farben stehen als Variablen oben in `css/style.css`, je ein Block für hell und dunkel (der dunkle steht zweimal: feste Wahl und Geräteeinstellung).
