@@ -108,6 +108,19 @@ const BALANCE = {
     mannMax: 3, mannMehr: 0.02, // höchstens drei Manndeckungen, jede weitere kostet 2 % mehr Ordnung
     deckerAngriff: 0.8, deckerKarten: 1.4, // wer einen Mann deckt, trägt weniger zum Angriff bei und foult öfter
     kiChance: 0.35, kiAb: 1.06}, // Computergegner setzen je Viertelstunde mit 35 % einen Bewacher auf einen Spieler mit viel Freiraum an
+  anweisung: {            // Anweisungen je Spieler (js/anweisung.js)
+    vorn:   {IV:[0.09,0.2],  LV:[0.16,0.28], RV:[0.16,0.28], DM:[0.14,0.25], LM:[0.12,0.21], RM:[0.12,0.21], OM:[0.1,0.18], LA:[0.06,0.1], RA:[0.06,0.1], ST:[0.06,0.1]}, // Gewicht je Platz: mehr Angriff, weniger Abwehr
+    hinten: {IV:[0.03,0.05], LV:[0.1,0.17],  RV:[0.1,0.17],  DM:[0.12,0.2],  LM:[0.14,0.24], RM:[0.14,0.24], OM:[0.16,0.28], LA:[0.18,0.31], RA:[0.18,0.31], ST:[0.18,0.31]}, // weniger Angriff, mehr Abwehr
+    eignung: [0.65,1,1.35], // Gewinn, wenn ihm der Weg nicht liegt, wenn er geht, wenn er ihm liegt
+    vornMehr: 0.12, vornKonter: 1.5, vornTief: 0.75, // Lücke hinten: je weiterem Mann ab dem dritten, gegen Konter, gegen tief stehende Gegner
+    hart:  {a:1.02, d:1.05, frische:1.4, karten:2,    verletzung:1.4}, hartZweikampf: 0.015, // dazu je Stufe Zweikampf
+    ruhig: {a:0.96, d:0.95, frische:0.7, karten:0.35, verletzung:0.6},
+    einfachTagesform: 0.4, einfachAngriff: 0.96, // nur noch so viel der Tagesform zählt, im Guten wie im Schlechten
+    ballVoll: 3, ballFrische: 1.15,              // so viele Spieler dürfen ohne Verlust das Dribbling oder den Abschluss suchen
+    dribbelAb: 0.04, dribbelTempo: 0.03, dribbelWucht: 0.9, dribbelMax: 0.12, dribbelAbwehr: 0.97, dribbelDuelle: 1.7,
+    schuss: -0.02, schussTechnik: 0.03, schussTief: 0.05, schussTor: 1.8,
+    regieAb: 0.01, regiePass: 0.03, regieWucht: 0.5, regieMax: 0.05, regieGedeckt: 0.05, // wirkt auf den Angriff der ganzen Mannschaft
+    kiChance: 0.25},      // Chance je Viertelstunde, dass ein Computergegner deinen Spielmacher in Manndeckung nimmt
   gegnerPlan: {           // Computergegner weichen manchmal von ihrer üblichen Spielweise ab
     anders: 0.35,         // Chance je Spiel auf einen anderen Matchplan
     formation: 0.6, spielweise: 0.5, pressing: 0.35, haltung: 0.35, // was sich dann ändert (mindestens eins davon)
@@ -305,7 +318,7 @@ const TEIL = {TW:'abwehr', AB:'abwehr', MF:'mittelfeld', ST:'angriff'}; // Schl�
 const TAKTIK = {sw:{normal:'Normal', kurzpass:'Kurzpassspiel', fluegel:'Flügelspiel', konter:'Konter'},
   pr:{'-1':'tief stehen','0':'normal','1':'hohes Pressing'}, af:{'0':'aus','1':'an'}, ei:{'0':'normal','1':'hoch'}};
 const TAKTIK_NAME = {sw:'Spielweise', pr:'Pressing', af:'Abseitsfalle', ei:'Einsatz'};
-const tkVon = x => Object.assign({sw:'normal', pr:0, af:0, ei:0, md:null}, x||{}, {zone:{...((x||{}).zone)}, mann:{...((x||{}).mann)}}); // eigene Kopie, im Spiel geänderte Deckung bleibt im Spiel
+const tkVon = x => Object.assign({sw:'normal', pr:0, af:0, ei:0, md:null}, x||{}, {zone:{...((x||{}).zone)}, mann:{...((x||{}).mann)}, anw:JSON.parse(JSON.stringify((x||{}).anw||{}))}); // eigene Kopie, im Spiel geänderte Deckung bleibt im Spiel
 const BALLBESITZ = {normal:0, kurzpass:0.08, fluegel:0.02, konter:-0.08};
 const BAHNEN = {normal:[0.32,0.36,0.32], kurzpass:[0.27,0.46,0.27], fluegel:[0.39,0.22,0.39], konter:[0.3,0.4,0.3]}; // links, Mitte, rechts
 const STUFE = {leicht:'Leicht', mittel:'Mittel', schwer:'Schwer'};

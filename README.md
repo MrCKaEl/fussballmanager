@@ -12,6 +12,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/daten.js` | Vereine, Nationen, Namenspools, Charaktere, Reportertexte |
 | `js/engine.js` | Spiellogik ohne Oberfläche: Spielerzeugung, Spielberechnung, Training, Transfers, Finanzen |
 | `js/raum.js` | Freie Positionen, Freiraum, Raum- und Manndeckung ohne Oberfläche |
+| `js/anweisung.js` | Anweisungen je Spieler ohne Oberfläche: Laufwege, Einsatz, Spiel am Ball |
+| `js/ui-anweisung.js` | Seite „Anweisungen“ und der gleichnamige Reiter im laufenden Spiel |
 | `js/leihe.js` | Leihen ohne Oberfläche: Leihliste, Holen, Verleihen, Kaufoption, Rückkehr |
 | `js/ui-leihe.js` | Reiter „Leihen“ im Markt, dazu Hinweise in Kader und Profil |
 | `js/frei.js` | Ablösefreie Wechsel zum Vertragsende ohne Oberfläche |
@@ -115,6 +117,13 @@ Verschobene Spieler stehen in `v.ort` (im Spiel `L.ort[Seite]`) als `{Spieler-ID
 `v.rolle` ist der Platz in der Formation, `feldRollen` liefert, wo die Spieler wirklich stehen. Im laufenden Spiel ist `L.rolle` immer schon der wirkliche Platz. Zwischen zwei Plätzen mischt `mischung` Eignung und Gewichte.
 `raumLage` vergleicht die Deckung am neuen Ort mit der Grundordnung und liefert die Faktoren für `werteVonIds`. Ohne Eingriff sind alle Faktoren genau 1. Werte in `BALANCE.raum`.
 Eingriffe laufen vor und in dem Spiel über `eigeneOrdnung` und die Funktionen darunter. Im Spiel fasst `umbauMelden` sie zu einer Tickermeldung zusammen.
+
+## Anweisungen je Spieler
+
+Anweisungen stehen in der Taktik als `anw` (`{Spieler-ID: {w, e, b}}`), im Spiel in `L.tk[Seite].anw`. Sie gehören dem Spieler, nicht dem Platz, und werden bei Bedarf angelegt, ohne neue Formatnummer.
+`anwLage` rechnet sie in Zuschläge und Faktoren je Spieler um, `werteVonIds` und `phase` wenden sie an. Ohne Anweisung liefert es `null`, dann kommt mit festem Zufall genau dasselbe Ergebnis heraus wie vorher.
+Hinweise („passt gut“) kommen aus `anwPasst`, die angezeigte Wirkung aus `anwWirkung`. Werte in `BALANCE.anweisung`. Keine Anweisung darf sich für alle immer lohnen, nach Änderungen gegen `gegnerBericht` nachrechnen.
+Neue Möglichkeiten brauchen einen Eintrag in `ANW`, bei Aufgaben am Ball auch in `ANW_BALL`, dazu ein Zeichen in `ANW_ZEICHEN`.
 
 ## Matchplan und Scout
 

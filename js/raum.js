@@ -90,7 +90,11 @@ function raumLage(seiten){
       aus[s].raum[p.id] = raumFaktor(deckungAn(jetzt, gegenueber(o[s].orte[p.id])), deckungAn(basis, gegenueber(o[s].basis[p.id]))); }); });
   return aus;
 }
-const lageLive = (L, m) => raumLage([0,1].map(s=>({elf:L.elf[s].map(id=>m[id]).filter(Boolean), rolle:L.rolle[s], ort:ortLive(L)[s], tk:L.tk && L.tk[s]})));
+function lageLive(L, m){
+  const seiten = [0,1].map(s=>({elf:L.elf[s].map(id=>m[id]).filter(Boolean), rolle:L.rolle[s], ort:ortLive(L)[s], tk:L.tk && L.tk[s]})), lage = raumLage(seiten);
+  anwLage(seiten, lage).forEach((x,s)=>{ lage[s].anw = x; }); // Anweisungen je Spieler
+  return lage;
+}
 const ortLive = L => L.ort || (L.ort = [{},{}]); // laufende Spiele aus älteren Ständen kennen das Feld nicht
 const wirdGedeckt = (L, s, id) => { const T = L.tk && L.tk[1-s]; return !!T && (T.md===id || Object.keys(T.mann||{}).some(d=>T.mann[d]===id && L.elf[1-s].includes(d))); };
 
@@ -104,9 +108,10 @@ function eigeneOrdnung(S, bericht){
   const r = bericht===undefined ? gegnerBericht(S) : bericht;
   const T = taktikVon(v); // Reste aufräumen: Zonen von Spielern, die nicht mehr spielen, und Manndeckungen gegen den letzten Gegner
   for(const id in T.zone||{}) if(!v.elf.includes(id)) delete T.zone[id];
+  for(const id in T.anw||{}) if(!m[id] || m[id].verein!==v.id) delete T.anw[id]; // Anweisungen behalten auch die Spieler auf der Bank
   if(r) for(const id in T.mann||{}) if(!v.elf.includes(id) || !r.G.elf.some(p=>p.id===T.mann[id])) delete T.mann[id];
   if(r && T.md && !r.G.elf.some(p=>p.id===T.md)) T.md = null;
-  return fertig({v, ids:v.elf, rolle:v.rolle, ort:v.ort, T:taktikVon(v), geg:r ? {elf:r.G.elf, rolle:r.G.rolle, ort:{}, tk:null, v:r.g} : null});
+  return fertig({v, ids:v.elf, rolle:v.rolle, ort:v.ort, T:taktikVon(v), geg:r ? {elf:r.G.elf, rolle:r.G.rolle, ort:{}, tk:null, plan:r.tk, v:r.g} : null});
 }
 // Freiraum eines eigenen Spielers an einem Ort, verglichen mit seinem Platz in der Grundordnung (1 = wie dort)
 function freiraum(k, id, ort){
@@ -157,7 +162,7 @@ function zoneSetzen(k, id, dx, dy, r){
   if(z.some(Boolean)) Z[id] = z; else delete Z[id];
 }
 // Umbauten in einer Pause landen gesammelt als eine Meldung im Ticker, sobald es weitergeht
-const umbauStand = (L, s, m) => ({form:formationVon(L.elf[s].map(id=>m[id]), L.rolle[s]), platz:Object.fromEntries(L.elf[s].map(id=>[id, platzName(mischungVon(m[id], L.rolle[s], ortLive(L)[s]))])), mann:{...L.tk[s].mann}, zone:JSON.stringify(L.tk[s].zone||{})});
+const umbauStand = (L, s, m) => ({form:formationVon(L.elf[s].map(id=>m[id]), L.rolle[s]), platz:Object.fromEntries(L.elf[s].map(id=>[id, platzName(mischungVon(m[id], L.rolle[s], ortLive(L)[s]))])), mann:{...L.tk[s].mann}, anw:JSON.parse(JSON.stringify(L.tk[s].anw||{})), zone:JSON.stringify(L.tk[s].zone||{})});
 function umbauMerken(k){ if(!k.L) return; const u = k.L.umbau = k.L.umbau || [null,null]; u[k.s] = u[k.s] || umbauStand(k.L, k.s, k.m); }
 function umbauMelden(S, L){
   if(!L.umbau) return;
@@ -169,13 +174,17 @@ function umbauMelden(S, L){
     for(const id in neu.mann) if(alt.mann[id]!==neu.mann[id]) text.push(`setzt ${m[id].name} auf ${m[neu.mann[id]].name} an`);
     if(Object.keys(alt.mann).some(id=>!neu.mann[id] && L.elf[s].includes(id))) text.push('löst eine Manndeckung auf');
     if(neu.zone!==alt.zone) text.push('ordnet die Raumdeckung neu');
+    const wer = L.elf[s].filter(id=>anwText(alt.anw && alt.anw[id])!==anwText(neu.anw[id])); // neue Anweisungen
+    if(alt.anw && wer.length) text.push(wer.length>3 ? 'gibt mehreren Spielern neue Anweisungen' : wer.map(id=>`gibt ${m[id].name} eine neue Anweisung (${anwText(neu.anw[id]) || 'normal spielen'})`).join(' und '));
     if(text.length) L.ticker.push([L.min,'tk',s,text.join(' und ')]); });
   delete L.umbau;
 }
 // Computergegner reagieren: Wer sich zu viel Platz verschafft, bekommt irgendwann einen Bewacher
 function kiDecken(S, L, s, m, min){
   const b = BALANCE.raum; if(L.kiDeckt) return;
-  const frei = Object.entries(lageLive(L, m)[1-s].raum).filter(([id,f])=>f>=b.kiAb && BALANCE.gewichtAngriff[L.rolle[1-s][id]]>=0.3).sort((x,y)=>y[1]-x[1])[0]; if(!frei || Math.random()>b.kiChance) return;
+  const T = L.tk[1-s], regie = L.elf[1-s].find(id=>(anwAktiv(T, id, L.rolle[1-s][id])||{}).b==='regie');
+  const aufRegie = regie && Math.random()<BALANCE.anweisung.kiChance; // ein Spielmacher zieht Bewacher an
+  const frei = aufRegie ? [regie] : Object.entries(lageLive(L, m)[1-s].raum).filter(([id,f])=>f>=b.kiAb && BALANCE.gewichtAngriff[L.rolle[1-s][id]]>=0.3).sort((x,y)=>y[1]-x[1])[0]; if(!frei || (!aufRegie && Math.random()>b.kiChance)) return;
   const g = L.elf[1-s].map(id=>m[id]), er = m[frei[0]], d = besterDecker(L.elf[s].map(id=>m[id]), L.rolle[s], ortLive(L)[s], L.tk[s], orteVon(g, L.rolle[1-s], ortLive(L)[1-s]).orte[er.id]); if(!d) return;
   L.tk[s].mann = {[d.id]:er.id}; L.kiDeckt = 1;
   if(L.ticker) L.ticker.push([min,'tk',s,`reagiert und setzt ${d.name} auf ${er.name} an`]);

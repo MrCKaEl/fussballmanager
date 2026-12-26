@@ -39,7 +39,7 @@ function vogelMannschaften(){
     L.elf[s].forEach(id=>{ const r = L.rolle[s][id] || m[id].pos; (gruppen[r] = gruppen[r]||[]).push(id); });
     for(const r in gruppen) gruppen[r].forEach((id,i,a)=>{
       const q = r[0]==='L' ? 0.12 : r[0]==='R' ? 0.88 : 0.5 + (i-(a.length-1)/2)*(a.length===2 ? 0.26 : 0.22), neu = ortLive(L)[s][id] ? orte[id] : null; // selbst verschobene Spieler stehen auch hier dort, wo du sie hinstellst
-      const tiefe = r==='TW' ? 3 : 24 + schub + (FELD_Y.IV-(neu ? neu[1] : FELD_Y[r]))/(FELD_Y.IV-FELD_Y.ST)*38;
+      const tiefe = r==='TW' ? 3 : 24 + schub + (FELD_Y.IV-(neu ? neu[1] : FELD_Y[r]))/(FELD_Y.IV-FELD_Y.ST)*38 + ({vorn:7, hinten:-6}[(anwAktiv(L.tk && L.tk[s], id, r)||{}).w]||0);
       const p = vogel.leute[id] || (vogel.leute[id] = Object.assign({id, s, ph:Math.random()*6.3}, vogel.neu ? vogelOrt(s, Math.min(tiefe,47), q) : {x:52.5, y:70}));
       const z = zone[id]; Object.assign(p, {rolle:r, q:neu ? neu[0]/100 : q, tiefe, mann:mann[id]||null, zone:z && (z[0] || z[1]) ? [z[0]/100, -z[1]*0.6] : null, name:m[id].name, tempo:0.55+0.45*m[id].frische/100, ab:false}); da[id] = 1;
     });
