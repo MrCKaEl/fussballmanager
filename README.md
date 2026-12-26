@@ -43,6 +43,11 @@ Die Skripte werden in dieser Reihenfolge geladen und teilen sich den globalen Na
 `index.html` im Browser öffnen genügt, ein Server ist nicht nötig.
 Einzeldatei bauen: `python3 werkzeuge/bauen.py` schreibt `../index.html`.
 
+## Veröffentlichen
+
+Vor jedem Pull Request `python3 werkzeuge/version.py` aufrufen, auch nach dem Zusammenführen mit `main`. Es hängt an jede Datei in `index.html` eine Kennung aus ihrem Inhalt (`?v=…`), damit der Browser nach einem Update keine alten Dateien aus dem Zwischenspeicher nimmt. `--pruefen` meldet veraltete Kennungen.
+Startet das Spiel trotzdem nicht, holt das Notprogramm in `index.html` einmal alles neu und zeigt sonst eine Meldung mit Sicherung des Spielstands.
+
 ## Spielstände
 
 Der Spielstand liegt im Browser (`localStorage`, Schlüssel `fm_spielstand_v1`) und ist an die Adresse der Seite gebunden.

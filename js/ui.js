@@ -1065,6 +1065,7 @@ document.addEventListener('change', e=>{
 S = lokalLaden();
 if(S && S.live) ansicht = 'live';
 render();
+window.fmBereit = true; // das Notprogramm in index.html greift nur, wenn es bis hierher nicht kommt
 cloudHolen().then(async ref=>{
   cloudRef = ref; if(!ref) return;
   try{
