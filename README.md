@@ -11,6 +11,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/balance.js` | Alle Stellschrauben (BALANCE) und feste Tabellen wie Taktiken, Spezialfähigkeiten, Assistenten |
 | `js/daten.js` | Vereine, Nationen, Namenspools, Charaktere, Reportertexte |
 | `js/engine.js` | Spiellogik ohne Oberfläche: Spielerzeugung, Spielberechnung, Training, Transfers, Finanzen |
+| `js/raum.js` | Freie Positionen, Freiraum, Raum- und Manndeckung ohne Oberfläche |
 | `js/leihe.js` | Leihen ohne Oberfläche: Leihliste, Holen, Verleihen, Kaufoption, Rückkehr |
 | `js/ui-leihe.js` | Reiter „Leihen“ im Markt, dazu Hinweise in Kader und Profil |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
@@ -26,6 +27,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-stadion.js` | Seite „Stadion“ mit Grundriss, Bauverträgen und Bautagebuch |
 | `js/ui-woche.js` | Ablauf der Trainingswoche Tag für Tag |
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
+| `js/ui-raum.js` | Spieler auf dem Feld ziehen, Ansicht „Deckung“, Ersatzbank im laufenden Spiel |
 | `js/spielfeld.js` | Versuch: laufendes Spiel aus der Vogelperspektive, reine Anzeige. Wie man es ausbaut, steht am Dateianfang |
 | `js/ui.js` | Speichern, alle Seiten, Bedienung |
 | `fonts/` | Schriften Barlow und Barlow Condensed (SIL Open Font License) |
@@ -73,6 +75,13 @@ Ob angepfiffen werden kann, sagt `wocheBereit`, wer gewonnen hat, `heimDiff` (mi
 
 Gelernte Positionen: TW, LV, IV, RV, DM, LM, RM, OM, ST, dazu bis zu zwei Nebenpositionen (`np`). LA und RA gibt es nur als Plätze in Formationen, dort spielen LM und RM ohne Verlust.
 Formationen, Verwandtschaft der Positionen und Abzüge stehen in `js/balance.js`. Jeder Verein speichert `formation`, `elf` und `rolle` (Spieler-ID → Platz), ein laufendes Spiel `L.rolle` je Seite.
+
+## Freie Positionen und Deckung
+
+Verschobene Spieler stehen in `v.ort` (im Spiel `L.ort[Seite]`) als `{Spieler-ID: [x, y, Stammplatz]}`, Deckung in der Taktik als `zone` und `mann`. Alles wird bei Bedarf angelegt, die Formatnummer bleibt gleich.
+`v.rolle` ist der Platz in der Formation, `feldRollen` liefert, wo die Spieler wirklich stehen. Im laufenden Spiel ist `L.rolle` immer schon der wirkliche Platz. Zwischen zwei Plätzen mischt `mischung` Eignung und Gewichte.
+`raumLage` vergleicht die Deckung am neuen Ort mit der Grundordnung und liefert die Faktoren für `werteVonIds`. Ohne Eingriff sind alle Faktoren genau 1. Werte in `BALANCE.raum`.
+Eingriffe laufen vor und in dem Spiel über `eigeneOrdnung` und die Funktionen darunter. Im Spiel fasst `umbauMelden` sie zu einer Tickermeldung zusammen.
 
 ## Matchplan und Scout
 

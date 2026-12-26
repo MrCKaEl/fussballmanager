@@ -35,13 +35,13 @@ let cvNr = 0; // zählt neu aufgebaute Seiten, damit die Textzeile danach wieder
 function vogelMannschaften(){
   const L = S.live.L, m = spielerMap(S), da = {};
   for(let s=0;s<2;s++){
-    const gruppen = {}, schub = 2.5*begrenzt(L.aus[s] + (L.tk ? +L.tk[s].pr : 0), -2, 2);
+    const orte = orteVon(L.elf[s].map(id=>m[id]), L.rolle[s], ortLive(L)[s]).orte, mann = (L.tk && L.tk[s].mann)||{}, zone = (L.tk && L.tk[s].zone)||{}, gruppen = {}, schub = 2.5*begrenzt(L.aus[s] + (L.tk ? +L.tk[s].pr : 0), -2, 2);
     L.elf[s].forEach(id=>{ const r = L.rolle[s][id] || m[id].pos; (gruppen[r] = gruppen[r]||[]).push(id); });
     for(const r in gruppen) gruppen[r].forEach((id,i,a)=>{
-      const q = r[0]==='L' ? 0.12 : r[0]==='R' ? 0.88 : 0.5 + (i-(a.length-1)/2)*(a.length===2 ? 0.26 : 0.22);
-      const tiefe = r==='TW' ? 3 : 24 + schub + (FELD_Y.IV-FELD_Y[r])/(FELD_Y.IV-FELD_Y.ST)*38;
+      const q = r[0]==='L' ? 0.12 : r[0]==='R' ? 0.88 : 0.5 + (i-(a.length-1)/2)*(a.length===2 ? 0.26 : 0.22), neu = ortLive(L)[s][id] ? orte[id] : null; // selbst verschobene Spieler stehen auch hier dort, wo du sie hinstellst
+      const tiefe = r==='TW' ? 3 : 24 + schub + (FELD_Y.IV-(neu ? neu[1] : FELD_Y[r]))/(FELD_Y.IV-FELD_Y.ST)*38;
       const p = vogel.leute[id] || (vogel.leute[id] = Object.assign({id, s, ph:Math.random()*6.3}, vogel.neu ? vogelOrt(s, Math.min(tiefe,47), q) : {x:52.5, y:70}));
-      Object.assign(p, {rolle:r, q, tiefe, name:m[id].name, tempo:0.55+0.45*m[id].frische/100, ab:false}); da[id] = 1;
+      const z = zone[id]; Object.assign(p, {rolle:r, q:neu ? neu[0]/100 : q, tiefe, mann:mann[id]||null, zone:z && (z[0] || z[1]) ? [z[0]/100, -z[1]*0.6] : null, name:m[id].name, tempo:0.55+0.45*m[id].frische/100, ab:false}); da[id] = 1;
     });
   }
   Object.values(vogel.leute).forEach(p=>{ if(!da[p.id]) p.ab = true; });
@@ -160,7 +160,10 @@ function vogelBewegen(jetzt, dt){
     if(p.ab){ const d = 70-p.y; p.x += (52.5-p.x)*zug*0.5; p.y += d*zug*0.5; if(d<1) delete V.leute[id]; continue; }
     const bt = vogelTiefe(p.s, b.x); let z;
     if(p.rolle==='TW') z = {x:vogelOrt(p.s, 3+Math.max(0,bt-50)*0.12, 0).x, y:34+(b.y-34)*0.15};
-    else { z = vogelOrt(p.s, jetzt<V.anstoss ? Math.min(p.tiefe,48) : begrenzt(p.tiefe+(bt-50)*0.42, 6, 93), p.q); z.y += (b.y-z.y)*0.18; }
+    else { z = vogelOrt(p.s, jetzt<V.anstoss ? Math.min(p.tiefe,48) : begrenzt(p.tiefe+(bt-50)*0.42, 6, 93), p.q); z.y += (b.y-z.y)*0.18;
+      if(V.team!==p.s){ // beim Verteidigen: zum Gegenspieler oder in die verschobene Zone
+        const er = p.mann && V.leute[p.mann]; if(er && !er.ab) z = {x:er.x+(p.s ? 2 : -2), y:er.y+(34-er.y)*0.06};
+        else if(p.zone){ const w = vogelOrt(p.s, begrenzt(vogelTiefe(p.s,z.x)+p.zone[1], 6, 93), 0.5); z = {x:w.x, y:z.y+(p.s ? -1 : 1)*p.zone[0]*68}; } } }
     if(V.elfer!==null && p.rolle!=='TW') z.x = V.elfer ? Math.max(z.x, 19) : Math.min(z.x, 86);
     if(jagd[p.s]===p){ z.x += (b.x-z.x)*0.6; z.y += (b.y-z.y)*0.6; }
     if(V.jubel && V.jubel.s===p.s && p.rolle!=='TW'){ const w = p.ph, e = vogelOrt(p.s, 93, 0.14); z = p===V.jubel ? e : {x:e.x+Math.cos(w)*6, y:e.y+Math.sin(w)*5}; }

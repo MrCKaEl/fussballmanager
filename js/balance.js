@@ -72,6 +72,15 @@ const BALANCE = {
     manndeckungGegner: 0.7,   // der gedeckte Spieler bringt nur 70 % seiner Stärke
     manndeckungLuecke: 0.97   // dafür fehlt der eigenen Abwehr etwas Ordnung
   },
+  raum: {                 // freie Positionen und Deckung (js/raum.js)
+    wirkung: 0.22, norm: 0.8, // Freiraum: höchstens ±22 % auf den Angriffsbeitrag eines Spielers, voll bei so viel weniger Deckung
+    absicherung: [0.9,0.4],// wer Verteidiger nach vorn schiebt, öffnet hinten mehr, als der eine Mann wert ist; zusätzliche Verteidiger bringen weniger
+    maximum: 0.09,        // für die ganze Mannschaft höchstens ±9 % Angriff
+    zone: {'-1':6, '0':8, '1':11}, dichte: 1.3, // Zonengröße eng, normal, weit in Metern; große Zonen decken dünner
+    zoneWeg: 22,          // so weit lässt sich eine Zone vom Spieler wegschieben (Prozent des Feldes)
+    mannMax: 3, mannMehr: 0.02, // höchstens drei Manndeckungen, jede weitere kostet 2 % mehr Ordnung
+    deckerAngriff: 0.8, deckerKarten: 1.4, // wer einen Mann deckt, trägt weniger zum Angriff bei und foult öfter
+    kiChance: 0.35, kiAb: 1.06}, // Computergegner setzen je Viertelstunde mit 35 % einen Bewacher auf einen Spieler mit viel Freiraum an
   gegnerPlan: {           // Computergegner weichen manchmal von ihrer üblichen Spielweise ab
     anders: 0.35,         // Chance je Spiel auf einen anderen Matchplan
     formation: 0.6, spielweise: 0.5, pressing: 0.35, haltung: 0.35, // was sich dann ändert (mindestens eins davon)
@@ -220,7 +229,7 @@ const TEIL = {TW:'abwehr', AB:'abwehr', MF:'mittelfeld', ST:'angriff'}; // Schl�
 const TAKTIK = {sw:{normal:'Normal', kurzpass:'Kurzpassspiel', fluegel:'Flügelspiel', konter:'Konter'},
   pr:{'-1':'tief stehen','0':'normal','1':'hohes Pressing'}, af:{'0':'aus','1':'an'}, ei:{'0':'normal','1':'hoch'}};
 const TAKTIK_NAME = {sw:'Spielweise', pr:'Pressing', af:'Abseitsfalle', ei:'Einsatz'};
-const tkVon = x => Object.assign({sw:'normal', pr:0, af:0, ei:0, md:null}, x||{});
+const tkVon = x => Object.assign({sw:'normal', pr:0, af:0, ei:0, md:null}, x||{}, {zone:{...((x||{}).zone)}, mann:{...((x||{}).mann)}}); // eigene Kopie, im Spiel geänderte Deckung bleibt im Spiel
 const BALLBESITZ = {normal:0, kurzpass:0.08, fluegel:0.02, konter:-0.08};
 const BAHNEN = {normal:[0.32,0.36,0.32], kurzpass:[0.27,0.46,0.27], fluegel:[0.39,0.22,0.39], konter:[0.3,0.4,0.3]}; // links, Mitte, rechts
 const STUFE = {leicht:'Leicht', mittel:'Mittel', schwer:'Schwer'};
