@@ -1,31 +1,30 @@
 // ================= Seite „Taktik“: Einstellungen und Gegenüberstellung mit dem nächsten Gegner =================
-const elfReiter = an => `<div class="reiter">${[['elf','Aufstellung'],['taktik','Taktik']].map(([k,t])=>`<button class="knopf ${k===an?'voll':''}" data-nav="${k}" aria-pressed="${k===an}">${t}</button>`).join('')}</div>`;
+const elfReiter = an => `<div class="reiter">${[['elf','Aufstellung'],['taktik','Taktik'],['deckung','Deckung']].map(([k,t])=>`<button class="knopf ${k===an?'voll':''}" data-nav="${k}" aria-pressed="${k===an}">${t}</button>`).join('')}</div>`;
 const formationWahl = f0 => `<select id="formWahl" aria-label="Formation" style="flex:1 1 100px">${Object.keys(FORMATIONEN).map(f=>`<option value="${f}" ${f===f0?'selected':''}>${f}</option>`).join('')}</select>`;
 
 // Tiefe auf dem gemeinsamen Feld in Prozent ab der eigenen Torlinie. Der ganze Block rückt mit Ausrichtung und Pressing vor oder zurück.
-function duellTiefe(platz, aus, pr){
-  if(platz==='TW') return 4.5;
+function duellTiefe(y, aus, pr){
+  if(y>=FELD_Y.TW) return 4.5;
   const schub = begrenzt(aus + pr, -2, 2), hinten = 15.5 + schub, vorn = 43 + 0.7*schub;
-  return hinten + (FELD_Y.IV - FELD_Y[platz])/(FELD_Y.IV - FELD_Y.ST)*(vorn - hinten);
+  return hinten + (FELD_Y.IV - y)/(FELD_Y.IV - FELD_Y.ST)*(vorn - hinten);
 }
-function duellSpieler(elf, rolle, aus, pr, oben, attr, gewaehlt){
-  const gruppen = {}; elf.forEach(p=>{ const r = rolle[p.id] || p.pos; (gruppen[r] = gruppen[r]||[]).push(p); });
-  const fuenf = (gruppen.IV||[]).length>2; // Fünferkette: Außen rücken vor wie in der Aufstellung
-  return Object.entries(gruppen).map(([r,ps])=> ps.map((p,i)=>{
-    const x = r[0]==='L' ? 11 : r[0]==='R' ? 89 : 50 + (i-(ps.length-1)/2)*(ps.length===2 ? 28 : 24), y = duellTiefe(r, aus, pr) + (fuenf && (r==='LV' || r==='RV') ? 5.5 : 0), e = eignung(p,r);
-    return `<button class="mk ${oben?'geg':''} ${p.id===gewaehlt?'an':''}" style="left:${oben?100-x:x}%;top:${(oben?y:100-y).toFixed(1)}%" ${attr(p)} aria-label="${esc(p.vorname)} ${esc(p.name)}, ${POSITION[r]}">${trikot(vereinVon(S,p.verein), fehltHeute(p)?'–':sk(heute(p)*e))}<span class="schild"><span>${esc(p.name)}</span></span></button>`; }).join('')).join('');
+function duellSpieler(elf, rolle, ort, aus, pr, oben, attr, gewaehlt){
+  const orte = orteVon(elf, rolle, ort).orte;
+  return elf.map(p=>{
+    const [x,yo] = orte[p.id], y = duellTiefe(yo, aus, pr), r = mischungVon(p, rolle, ort)[0][0], e = eignungFeld(p, rolle, ort);
+    return `<button class="mk ${oben?'geg':''} ${gewaehlt.includes(p.id)?'an':''}" style="left:${oben?100-x:x}%;top:${(oben?y:100-y).toFixed(1)}%" ${attr(p)} aria-label="${esc(p.vorname)} ${esc(p.name)}, ${POSITION[r]}">${trikot(vereinVon(S,p.verein), fehltHeute(p)?'–':sk(heute(p)*e))}<span class="schild"><span>${esc(p.name)}</span></span></button>`; }).join('');
 }
-function duellFeld(r, T, aus, meine){
+function duellFeld(r, T, aus, v){
   const linien = `<svg viewBox="0 0 68 125" preserveAspectRatio="none" aria-hidden="true"><rect width="68" height="125" fill="#1d7f49"/>${[0,1,2,3,4,5,6].map(i=>`<rect y="${i*18}" width="68" height="9" fill="#23884f"/>`).join('')}
     <g fill="none" stroke="#ffffffb0" stroke-width=".45"><rect x="2" y="2" width="64" height="121"/><path d="M2 62.5H66"/><circle cx="34" cy="62.5" r="9"/><rect x="15" y="2" width="38" height="16"/><rect x="25" y="2" width="18" height="5.5"/><rect x="15" y="107" width="38" height="16"/><rect x="25" y="117.5" width="18" height="5.5"/></g></svg>`;
-  return `<div class="feld duellfeld">${linien}${duellSpieler(r.G.elf, r.G.rolle, r.ausG, +r.tk.pr, true, p=>p.pos==='TW' ? `data-sid="${p.id}"` : `data-mdeck="${p.id}"`, T.md)}${duellSpieler(r.W.elf, meine, aus, +T.pr, false, p=>`data-sid="${p.id}"`, null)}</div>`;
+  return `<div class="feld duellfeld">${linien}${duellSpieler(r.G.elf, r.G.rolle, {}, r.ausG, +r.tk.pr, true, p=>p.pos==='TW' ? `data-sid="${p.id}"` : `data-mdeck="${p.id}"`, [T.md, ...Object.values(T.mann)])}${duellSpieler(r.W.elf, v.rolle, v.ort, aus, +T.pr, false, p=>`data-sid="${p.id}"`, [])}</div>`;
 }
 
 function taktikSeite(){
+  const r = gegnerBericht(S); eigeneOrdnung(S, r);
   const v = vereinVon(S,S.eigen), pr = elfPruefen(S,S.eigen), T = tkVon(taktikVon(v)), aus = taktikVon(v).ausrichtung;
-  const r = gegnerBericht(S);
   const ausrichtung = `<select id="ausrWahl" aria-label="Ausrichtung" style="flex:1 1 220px">${Object.keys(AUSRICHTUNG).sort((x,y)=>x-y).map(k=>`<option value="${k}" ${+k===aus?'selected':''}>Ausrichtung: ${AUSRICHTUNG[k]}</option>`).join('')}</select>`;
-  const wahl = `<div class="karte taktikwahl"><h3>Deine Taktik</h3><div class="reihe">${formationWahl(pr.formation)}${ausrichtung}</div>${taktikWahl(T, r ? r.G.elf : [])}</div>`;
+  const wahl = `<div class="karte taktikwahl"><h3>Deine Taktik</h3><div class="reihe">${formationWahl(pr.formation)}${ausrichtung}</div>${taktikWahl(T)}</div>`;
   const hilfe = `<div class="karte leise"><p><b>Ausrichtung:</b> Offensiv bringt mehr eigene Chancen und mehr Gegentore, defensiv weniger von beidem. Eine andere Formation behält deine Elf und verteilt sie neu.</p>${TAKTIK_HILFE}</div>`;
   if(!r) return `${elfReiter('taktik')}${wahl}<p class="leise">Es ist kein Spiel angesetzt, deshalb gibt es keine Gegenüberstellung.</p>${hilfe}`;
   const geheim = r.mensch, name = esc(kurzname(r.g, S.vereine)), tipps = geheim ? [] : gegnerTipps(r);
@@ -38,7 +37,7 @@ function taktikSeite(){
   <div class="taktikraster"><div class="karte">
     ${geheim?'':`<p class="leise">Voraussichtliche Aufstellung und Taktik von ${name}, ${stabVon(S).scout?'vermutet vom Scout':'nach der üblichen Spielweise'}. Beim Anpfiff siehst du, ob es stimmt.</p>`}
     <div class="duellkopf">${wappen(r.g)}<b>${name}</b><span class="leise">${r.formation}${geheim?'':', '+AUSRICHTUNG[r.ausG]}</span></div>
-    ${duellFeld(r, T, aus, rollenVon(S,v))}
+    ${duellFeld(r, T, aus, v)}
     <div class="duellkopf">${wappen(v)}<b>${esc(kurzname(v, S.vereine))}</b><span class="leise">${pr.formation}, ${AUSRICHTUNG[aus]}</span></div>
     <p class="leise mitte">Gegner antippen: Manndeckung an oder aus. Die Zahl ist die Stärke heute auf diesem Platz. Mit Ausrichtung und Pressing rückt die Mannschaft vor oder zurück.</p>
   </div><div>
