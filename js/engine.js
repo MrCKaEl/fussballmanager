@@ -745,7 +745,7 @@ function wocheBeginnen(S){
   const T = trainingVon(S), st = stabVon(S).training, ev = [];
   S.gespraeche = 0; S.tw = {sp:0, at:0};
   S.termine = termineVon(S).filter(x=>x.t>=S.spieltag);
-  if(st && S.stab.auto){ const v = planVorschlag(S); T.plan = v.plan; T.sf = v.sf; ev.push({typ:'stab', text:`${STAB.training.namen[st-1]} hat die Woche geplant: ${v.plan.map(e=>EINHEIT[e]).join(', ')}.`}); }
+  if(st && S.stab.auto){ const v = planVorschlag(S); T.plan = v.plan; T.sf = v.sf; ev.push({typ:'stab', text:`${STAB.training.namen[st-1]} hat die Woche geplant: ${v.tage.map(e=>EINHEIT[e]).join(', ')}.`}); }
   spielerVon(S,S.eigen).forEach(p=>{ if(p.verl>0) p.frische = Math.min(100, p.frische + BALANCE.training.erholung); });
   // An welchem Tag etwas passieren kann, steht am Montag fest, ob es passiert, entscheidet sich am Tag selbst
   S.woche = {t:S.spieltag, wurf:{post:ganz(1,3), krank:ganz(0,4), knoechel:ganz(0,4), glanz:ganz(0,4), spaet:ganz(0,4), wunsch:ganz(1,4)}, tage:[]};
@@ -801,23 +801,85 @@ function wochenTag(S){
   return tag;
 }
 // ----- Assistenten -----
-// Trainingsassistent: Wochenplan nach Frische, Eingespieltheit, Stimmung und Spezialfähigkeiten (je Stufe gründlicher)
+// Wie schwer wird der Gegner am Spieltag t? Unterschied der besten Elf in Stärkepunkten, mit Heimvorteil und Schwierigkeitsgrad. null ohne Ligaspiel
+function gegnerLage(S, t, elf){
+  const sp = S.spiele.find(x=>x.t===t && (x.h===S.eigen || x.g===S.eigen)); if(!sp || !elf.length) return null;
+  const heim = sp.h===S.eigen, gid = heim ? sp.g : sp.h, b = BALANCE, schnitt = ps => ps.reduce((a,p)=>a+p.staerke,0)/Math.max(1,ps.length);
+  const gElf = spielerVon(S,gid).filter(p=>!fehltHeute(p)).sort((x,y)=>y.staerke-x.staerke).slice(0,11);
+  const d = schnitt(elf)*(b.schwierigkeit[S.stufe||'mittel']||1) - schnitt(gElf) + (heim ? 1 : -1)*b.trainer.heim;
+  return {name:vereinVon(S,gid).name, heim, d, art: d>=b.trainer.klar ? 'leicht' : d<=-b.trainer.klar ? 'stark' : 'eng'};
+}
+// Welche Fähigkeit bringt der Elf am meisten? Wirkung einer Stufe auf Angriff und Abwehr mal Fortschritt bis dahin.
+// Freistoß und Reflexe zählen nur beim Besten der Elf, dort lohnt sich deshalb nur, wer die Mannschaft wirklich weiterbringt
+function spezialWahl(S, elf, rolle, tk){
+  const b = BALANCE, z = b.spezial, G = p => GRUPPE[rolle[p.id]||p.pos], platz = p => rolle[p.id]||p.pos;
+  const summe = g => elf.reduce((a,p)=>a+p.staerke*(g[platz(p)]||0),0)||1, A = summe(b.gewichtAngriff), D = summe(b.gewichtAbwehr);
+  const zurTaktik = {tempo:tk.sw==='konter', passspiel:tk.sw==='kurzpass', kopfball:tk.sw==='fluegel', zweikampf:tk.pr==1};
+  let best = null;
+  for(const k in SF){
+    const hoechste = Math.max(0, ...elf.map(p=>sfStufe(p,k))); let w = 0, kopf = null;
+    elf.forEach(p=>{ const stufe = sfStufe(p,k); if(stufe>=3 || !SF[k][1].includes(GRUPPE[p.pos])) return;
+      const jeEinheit = (0.5 + p.talent*0.25)*(p.charakter==='Ehrgeizig'?1.3:1)*(p.alter>=31?0.6:1)*(1 + b.stab.trainerBonus*stabVon(S).training);
+      const rest = Math.max(jeEinheit, z.schwelle*(stufe+1) - ((p.sfp||{})[k]||0)), tempo = jeEinheit/rest;
+      const an = z.stufe*p.staerke*(b.gewichtAngriff[platz(p)]||0)/A, ab = z.stufe*p.staerke*(b.gewichtAbwehr[platz(p)]||0)/D;
+      let n = k==='freistoss' ? (stufe+1>hoechste ? z.freistoss : 0) : k==='reflexe' ? 1.5*ab : k==='zweikampf' ? ab : k==='kopfball' ? (G(p)==='AB' ? ab : an) : an;
+      if(zurTaktik[k]) n += z.taktik;
+      if(k==='freistoss') w = Math.max(w, n*tempo); else w += n*tempo;
+      if(n>0 && (!kopf || rest/jeEinheit<kopf.n)) kopf = {p, n:rest/jeEinheit, stufe:stufe+1};
+    });
+    if(!best || w>best.w) best = {k, w, kopf, taktik:!!zurTaktik[k]};
+  }
+  return best;
+}
+// Trainingsassistent: vergibt die Tage der Woche einzeln an die Einheit, die gerade am meisten bringt. Jede weitere gleiche Einheit bringt weniger.
+// Gelaufene Tage bleiben stehen. Stufe 1 sieht Frische, Gegner und Pokal, Stufe 2 auch Eingespieltheit und Fähigkeiten, Stufe 3 auch Stimmung und Talente.
+// Gewichte: BALANCE.trainer. Gibt {plan, tage, sf, gruende} zurück, tage nennt für die Anzeige auch das Pokalspiel
 function planVorschlag(S){
-  const st = Math.max(1, stabVon(S).training), v = vereinVon(S,S.eigen), kader = spielerVon(S,S.eigen), m = spielerMap(S);
-  const elf = v.elf.map(id=>m[id]).filter(Boolean), gruende = [];
-  const fr = elf.reduce((a,p)=>a+p.frische,0)/Math.max(1,elf.length), stamm = elf.reduce((a,p)=>a+p.stamm,0)/Math.max(1,elf.length);
-  let plan;
-  if(fr<65){ plan = ['erholung','spielform','erholung','spezial','erholung']; gruende.push(`Die Elf ist müde (Frische ${Math.round(fr)}), deshalb viel Erholung.`); }
-  else if(fr<82){ plan = ['erholung','spielform','athletik','spezial','erholung']; gruende.push(`Frische ${Math.round(fr)}: ausgewogene Woche.`); }
-  else { plan = ['spielform','athletik','spezial','athletik','erholung']; gruende.push(`Die Elf ist frisch (${Math.round(fr)}), Zeit für Athletik und Entwicklung.`); }
-  if(st>=2 && stamm<4 && !plan.slice(0,4).every(e=>e==='spielform')){ const i = plan.indexOf('spezial'); if(i>=0) plan[i] = 'spielform'; gruende.push('Die Elf ist wenig eingespielt, eine zweite Spielform hilft.'); }
-  const sauer = kader.filter(p=>p.moral<0).length;
-  if(st>=3 && sauer>=3){ plan[plan.lastIndexOf('erholung')>0 ? plan.lastIndexOf('erholung') : 4] = 'frei'; gruende.push(`${sauer} Spieler sind schlecht gelaunt, ein freier Tag hebt die Stimmung.`); }
-  if(!wocheFertig(S) && pokalSpielAm(S, S.eigen, S.spieltag)){ [1,3].forEach(i=>{ if(plan[i]==='athletik') plan[i] = 'erholung'; }); gruende.push('Am Mittwoch ist Pokal, deshalb keine Athletik drumherum.'); }
-  let sf = (S.training||{}).sf || 'tempo';
-  if(st>=2){ let best = -1; for(const k in SF){ const w = elf.filter(p=>SF[k][1].includes(GRUPPE[p.pos]) && sfStufe(p,k)<3).reduce((a,p)=>a + 1 + ((p.sfp||{})[k]||0)/(BALANCE.spezial.schwelle*(sfStufe(p,k)+1)) + p.talent*0.1, 0); if(w>best){ best = w; sf = k; } }
-    if(plan.includes('spezial')) gruende.push(`Spezialtraining ${SF[sf][0]}: Davon profitieren die meisten Stammspieler.`); }
-  return {plan, sf, gruende};
+  const st = Math.max(1, stabVon(S).training), b = BALANCE.trainer, v = vereinVon(S,S.eigen), kader = spielerVon(S,S.eigen), m = spielerMap(S), gruende = [];
+  const danach = wocheFertig(S), t = S.spieltag + (danach ? 1 : 0), fest = wocheLaeuft(S) ? S.woche.tage.map(x=>x.e) : [];
+  const elf = v.elf.map(id=>m[id]).filter(p=>p && !fehltHeute(p)), schnitt = f => elf.reduce((a,p)=>a+f(p),0)/Math.max(1,elf.length);
+  const pokal = !!pokalSpielAm(S, S.eigen, t), pokalKommt = pokal && fest.length<3, geg = gegnerLage(S, t, elf), art = geg ? geg.art : 'eng';
+  let fr = schnitt(p=>p.frische); const stamm = schnitt(p=>p.stamm);
+  if(danach) fr += BALANCE.frischeErholung + (100-fr)*BALANCE.erholungMuede - BALANCE.frischeKosten; // das Spiel kommt noch davor
+  const fehlt = begrenzt(b.frischeZiel + b.zielGegner[art] + (pokalKommt ? b.zielPokal : 0) - fr, -b.frischeGrenze, b.frischeGrenze);
+  const sauer = st>=3 ? kader.filter(p=>p.moral<0).length : 0;
+  const talente = st>=3 ? kader.filter(p=>p.alter<=24 && p.potenzial-p.staerke>=5).length : 0;
+  const spez = st>=2 ? spezialWahl(S, elf, feldRollen(S,v,m), taktikVon(v)) : null, kurzDavor = !!(spez && spez.kopf && spez.kopf.n<=1);
+  const wert = {
+    erholung: b.grund.erholung + fehlt*b.muede,
+    spielform: b.grund.spielform + b.spielformGegner[art] + (st>=2 ? Math.max(0, b.stammZiel-stamm)*b.stamm : 0),
+    athletik: b.grund.athletik + b.athletikGegner[art] - fehlt*b.muedeAthletik + talente*b.talent,
+    spezial: b.grund.spezial + (kurzDavor ? b.kurzDavor : 0),
+    frei: sauer>=3 ? b.grund.frei + sauer*b.sauer : -99};
+  const n = {}; fest.forEach(e=> n[e] = (n[e]||0)+1);
+  const neu = [], offen = 5 - fest.length - (pokalKommt ? 1 : 0);
+  for(let i=0;i<offen;i++){
+    const e = Object.keys(EINHEIT).filter(k=>!(k==='athletik' && pokal) && !(k==='frei' && n.frei)).sort((x,y)=>(wert[y]-(n[y]||0)*b.nochmal[y])-(wert[x]-(n[x]||0)*b.nochmal[x]))[0];
+    n[e] = (n[e]||0)+1; neu.push(e);
+  }
+  if(!(n.erholung||n.frei) && neu.length){ const e = neu.pop(); n[e]--; n.erholung = 1; neu.push('erholung'); } // ein ruhiger Tag je Woche muss sein
+  // Reihenfolge: ruhig in die Woche, Belastung in die Mitte, Spielform kurz vor dem Spiel, am Ende noch einmal ruhig. Vor dem Pokal hilft die Spielform gleich zweimal
+  const nimm = (...arten) => { for(const e of arten){ const i = neu.indexOf(e); if(i>=0) return neu.splice(i,1)[0]; } return neu.shift(); };
+  const folge = pokalKommt ? [['erholung','frei','spielform'],['spielform','spezial','erholung'],null,['erholung','frei','spezial'],['spezial','spielform','erholung']]
+    : [['erholung','spezial','athletik'],['athletik','spezial','spielform'],['athletik','spezial','spielform'],['spielform','spezial','athletik'],['frei','erholung','spielform','spezial']];
+  const tage = fest.slice(), ruhe = !pokalKommt && fest.length<4 && neu.length>1 ? ['frei','erholung'].map(e=>neu.lastIndexOf(e)).find(i=>i>=0) : undefined;
+  const schluss = ruhe===undefined ? null : neu.splice(ruhe,1)[0]; // der Freitag bekommt zuerst seine Ruhe
+  for(let i=fest.length;i<5;i++) tage.push(pokalKommt && i===2 ? 'pokal' : i===4 && schluss ? schluss : nimm(...folge[i]));
+  // Begründung: nur, was im Plan auch zu sehen ist
+  const f = Math.round(fr), ruhig = (n.erholung||0)+(n.frei||0);
+  if(pokalKommt) gruende.push(`Am Mittwoch ist Pokal (Frische ${f}), deshalb keine Athletik${n.spielform && tage[1]==='spielform' ? '. Die Spielform am Dienstag hilft in beiden Spielen' : ''}.`);
+  else gruende.push(fehlt>=b.deutlich && ruhig>=2 ? `Die Elf ist müde (Frische ${f}), deshalb ${ruhig} ruhige Tage.` : fehlt<=-b.deutlich && !pokal ? `Die Elf ist frisch (${f}) und verträgt Belastung.` : `Frische ${f}, das passt für diese Woche.`);
+  if(geg){ const wo = `${geg.heim ? 'zu Hause gegen' : 'auswärts bei'} ${geg.name}`;
+    gruende.push(art==='leicht' ? `Es geht ${wo}, da sind wir klar stärker${n.athletik ? '. Zeit, in die Athletik zu investieren' : ''}.`
+      : art==='stark' ? `Es geht ${wo}, die sind stärker${n.spielform ? ', deshalb zählt die Vorbereitung auf das Spiel' : ''}.`
+      : `Es geht ${wo}, das wird eng${n.spielform>1 ? `, deshalb ${n.spielform}-mal Spielform` : ''}.`); }
+  if(st>=2 && stamm<b.stammZiel-1 && n.spielform) gruende.push('Die Elf ist wenig eingespielt, Spielform hilft.');
+  if(n.frei && sauer>=3) gruende.push(`${sauer} Spieler sind schlecht gelaunt, ein freier Tag hebt die Stimmung.`);
+  if(talente>=3 && n.athletik) gruende.push(`${talente} Talente haben noch Luft nach oben, Athletik bringt sie voran.`);
+  const sf = spez ? spez.k : (S.training||{}).sf || 'tempo';
+  if(spez && n.spezial){ const k = spez.kopf, name = SF[sf][0];
+    gruende.push(`Spezialtraining ${name}: ${k && k.n<=2 ? `${k.p.vorname} ${k.p.name} steht kurz vor Stufe ${k.stufe}.` : spez.taktik ? 'Das passt zu deiner Taktik.' : 'Das bringt der Elf im Moment am meisten.'}`); }
+  return {plan:tage.map(e=>e==='pokal' ? 'erholung' : e), tage, sf, gruende};
 }
 // Scout: probiert Taktiken gegen den nächsten Gegner durch und empfiehlt die beste
 function scoutEmpfehlung(S){
