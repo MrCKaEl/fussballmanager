@@ -52,7 +52,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -1026,6 +1026,7 @@ function tagAbschliessen(S){
   if(t===SPIELTAGE) aufAbwertung(S,'Auf- und Abwertungen zum Saisonende');
   if(S.pokal) delete S.pokal.zuletzt;
   pokalPruefen(S);
+  if(t===SPIELTAGE) saisonFesthalten(S); // vor der Rückkehr der Leihspieler
   if(!(t===SPIELTAGE && pokalDran(S))) leihenBeenden(S, t); // Steht das Finale noch aus, spielen Leihspieler es mit
 }
 // Einnahmen und Ausgaben des aktiven Managers nach dem Spieltag
@@ -1121,6 +1122,7 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
 
 function neueSaison(S){
   const tab = tabelle(S);
+  saisonFesthalten(S); // nur für Spielstände, die beim Update schon in der Sommerpause waren
   jederManager(S, ()=> S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt, pokal:pokalWeg(S, S.eigen)}));
   fansSaisonende(S, tab);
   karriereEnden(S); // nur falls es in der Winterpause noch nicht lief (ältere Spielstände)
@@ -1163,13 +1165,14 @@ function marktwert(p){
 const fensterWieder = S => { const n = BALANCE.transferFenster.find(([a])=>a>S.spieltag); return n ? `nach dem ${n[0]-1}. Spieltag` : `nach dem ${SPIELTAGE}. Spieltag in der Sommerpause`; };
 const fensterOffen = S => S.spieltag>SPIELTAGE || BALANCE.transferFenster.some(([a,c])=>S.spieltag>=a && S.spieltag<=c);
 function marktAuffrischen(S){
-  S.markt = (S.markt||[]).filter(e=>{ const p = S.spieler.find(x=>x.id===e.id); const vs = verhandlungen(S, e.id); return p && !p.leihe && !p.ende && !istMensch(S,p.verein) && !vs.some(v=>v.phase==='aus') && Math.random() < (vs.length ? 0.95 : 0.8); });
+  S.markt = (S.markt||[]).filter(e=>{ const p = S.spieler.find(x=>x.id===e.id); const vs = verhandlungen(S, e.id); return p && !p.leihe && !p.ende && !istMensch(S,p.verein) && !vs.some(v=>v.phase==='aus') && (e.anfrage ? zeitNr(S)-e.anfrage<BALANCE.anfrage.dauer : Math.random() < (vs.length ? 0.95 : 0.8)); });
   const drin = new Set(S.markt.map(e=>e.id));
   const vv = new Set([...alleVorvertraege(S).map(x=>x.pid), ...(S.leihmarkt||[]).map(e=>e.id)]);
   const pool = S.spieler.filter(p=>!p.leihe && !p.ende && !istMensch(S,p.verein) && !drin.has(p.id) && !vv.has(p.id) && spielerVon(S,p.verein).length>18);
-  while(S.markt.length<BALANCE.marktGroesse && pool.length){
-    const p = pool.splice(Math.floor(Math.random()*pool.length),1)[0];
-    S.markt.push({id:p.id, preis:Math.round(marktwert(p)*zufall(0.95,1.35)/50000)*50000, versuche:0});
+  let frei = BALANCE.marktGroesse - S.markt.filter(e=>!e.anfrage).length; // Anfragen nehmen niemandem den Platz weg
+  while(frei-->0 && pool.length){
+    const p = pool.splice(Math.floor(Math.random()*pool.length),1)[0], preis = Math.round(marktwert(p)*zufall(0.95,1.35)/50000)*50000;
+    S.markt.push({id:p.id, preis, versuche:0}); merkerMelden(S, p, preis);
   }
   leihmarktAuffrischen(S);
 }
