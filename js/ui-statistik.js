@@ -144,10 +144,9 @@ function bestenTeil(){
 // ----- Bedienung -----
 // Zum Eintrag im Transfermarkt, aufgeklappt und im Blick
 function zurVerhandlung(pid){
-  const ausProfil = !!profilAuf; if(ausProfil) profilSchliessen(false);
+  profilSchliessen();
   marktFilter = marktMax = marktAlter = ''; vh = null; zeige('markt'); offen = pid; render();
-  const hin = () => { const z = document.querySelector('#inhalt .zeile[aria-expanded="true"]'); if(z) z.scrollIntoView(); };
-  hin(); if(ausProfil) setTimeout(hin, 80); // der Browser stellt nach dem Schließen des Profils die alte Stelle wieder her
+  const z = document.querySelector('#inhalt .zeile[aria-expanded="true"]'); if(z) z.scrollIntoView();
 }
 function statKlick(d){
   if(d.stab2){ statTab = d.stab2; statVerein = null; offen = null; render(); return true; }

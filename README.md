@@ -46,6 +46,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
 | `js/ui-raum.js` | Spieler auf dem Feld ziehen, Ansicht „Deckung“, Ersatzbank im laufenden Spiel |
 | `js/spielfeld.js` | Versuch: laufendes Spiel aus der Vogelperspektive, reine Anzeige. Wie man es ausbaut, steht am Dateianfang |
+| `js/ui-zurueck.js` | Zurück per langem Druck und Zurück-Geste, einmaliger Hinweis |
 | `js/ui.js` | Speichern, alle Seiten, Bedienung |
 | `fonts/` | Schriften Barlow und Barlow Condensed (SIL Open Font License) |
 | `werkzeuge/bauen.py` | Baut daraus eine einzelne HTML-Datei (für das Claude-Artefakt) |
@@ -80,6 +81,11 @@ Ablauf je Spieltag: alle Büros (`zugBeenden`), dann die eigenen Spiele nacheina
 
 Sieben Bereiche stehen in der Leiste, jeder hat oben seine Reiter. Beides steht in `BEREICHE` in `js/ui-aufbau.js`. Jede Seite gehört zu genau einem Bereich, Verweise von anderswo laufen über `data-nav`. Mehr als vier Reiter passen auf dem Handy nicht nebeneinander.
 Eine Zahl am Reiter (`REITER_ZAHL`) heißt, dass dort eine Entscheidung wartet. Vorgesehen sind Vorstand und Presse im Büro und eine Ligaauswahl über der Tabelle.
+
+## Zurück
+
+`js/ui-zurueck.js` merkt sich vor jedem `render` den Ort (Seite, Unterseite, Scrollstelle, aufgeklappter Spieler). Ein langer Druck auf eine freie Stelle und die Zurück-Geste des Geräts rufen beide `zurueck()` auf. Neue Seiten laufen von selbst mit, eigene Unterseiten brauchen einen Eintrag in `ORT_TEIL`, Seiten ohne Reiter einen Namen in `ORT_NAME`.
+Den Browserverlauf (`history`) fasst nur `tiefeStellen` an. Im laufenden Spiel, bei der Übergabe und beim Spielbericht im Mehrspieler führt nichts zurück, nur aus „Deckung“ und „Anweisungen“ geht es wieder zum Ticker.
 
 ## Büro und Meldungen
 
