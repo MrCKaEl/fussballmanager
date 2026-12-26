@@ -16,21 +16,24 @@ const BALANCE = {
     freistoss: 0.03,      // +3 % Torerwartung je Stufe des besten Freistoßschützen
     elfer: 0.05, reflexe: 0.06, // Elfmeter: +5 % Trefferquote je Schützenstufe, −6 % je Torwartstufe
     schwelle: 12},        // Trainingspunkte für Stufe 1; Stufe 2 braucht 24, Stufe 3 36
-  training: {erholung:2, spielform:-1, athletik:-2, spezial:-1, frei:1, // Frischeänderung je Einheit
+  training: {              // Listen: Wirkung der ersten, zweiten, dritten … gleichen Einheit der Woche, danach gilt der letzte Wert
+    frische: {erholung:[3,2,0], spielform:[-1], athletik:[-2], spezial:[-1], frei:[1,0]}, // Frischeänderung je Einheit
+    moral: [0.35,0.1,0], moralSauer: 1.5, // Chance je Spieler, dass die Moral an einem freien Tag steigt, und Faktor bei schlechter Laune
     stamm: 0.5,           // Einsatzserie (Eingespieltheit) je Spielform-Einheit für die Elf
-    spielformBonus: 0.015,// +1,5 % Angriff und Abwehr im nächsten Spiel je Spielform-Einheit
-    kondition: 0.06,      // −6 % Frischeverbrauch im nächsten Spiel je Athletik-Einheit
+    spielformBonus: [0.025,0.015,0.01,0], // mehr Angriff und Abwehr im nächsten Spiel je Spielform-Einheit
+    kondition: 0.08,      // −8 % Frischeverbrauch im nächsten Spiel je Athletik-Einheit
     entwicklung: 0.3,     // Entwicklungsbonus bei der Auf- und Abwertung je Trainingspunkt
     verletzung: 0.004},   // Verletzungsrisiko je Spieler und Athletik-Einheit
   trainer: {              // Vorschlag des Trainingsassistenten: Nutzen je Einheit in Punkten, die höchsten kommen in den Plan
-    grund: {erholung:1.6, spielform:1.5, athletik:1.5, spezial:1.4, frei:0.6},
-    nochmal: {erholung:0.6, spielform:0.7, athletik:1, spezial:0.9, frei:2}, // so viel weniger bringt die gleiche Einheit noch einmal
-    frischeZiel: 73, zielGegner: {leicht:-4, eng:0, stark:4}, zielPokal: 6, // gewünschte Frische am Montag
+    grund: {erholung:1.6, spielform:1.5, athletik:1.5, spezial:1.4, frei:1.5},
+    nochmal: {erholung:0.9, spielform:0.7, athletik:1, spezial:0.9, frei:2}, // so viel weniger bringt die gleiche Einheit noch einmal
+    frischeZiel: 69, zielGegner: {leicht:-4, eng:0, stark:4}, zielPokal: 6, // gewünschte Frische am Montag
     frischeGrenze: 15, deutlich: 4,  // weiter zählt die Abweichung nicht, ab hier steht sie in der Begründung
     muede: 0.15, muedeAthletik: 0.09, // je fehlendem Frischepunkt mehr Erholung, weniger Athletik
     spielformGegner: {leicht:-0.5, eng:0.8, stark:0.4}, athletikGegner: {leicht:0.6, eng:-0.1, stark:-0.5},
     stammZiel: 6, stamm: 0.5,        // je fehlendem Einsatzpunkt mehr Spielform
-    kurzDavor: 0.7, talent: 0.06, sauer: 0.35, // Spieler vor der nächsten Stufe, je Talent im Kader, je schlecht gelauntem Spieler
+    kurzDavor: 0.7, talent: 0.06, // Spieler vor der nächsten Stufe, je Talent im Kader
+    moralZiel: 1, moral: 0.8, sauer: 0.2, // freier Tag: je fehlender Moralstufe im Kaderschnitt, je schlecht gelauntem Spieler (ab Stufe 3)
     klar: 4, heim: 2},               // ab diesem Stärkeunterschied ist ein Gegner klar schwächer oder stärker, Heimvorteil in Stärkepunkten
   gespraeche: 2,          // Spielergespräche je Woche
   gespraechswunsch: 0.35, // Chance je Woche, dass ein unzufriedener Spieler von sich aus reden will
