@@ -1,5 +1,14 @@
 // ================= Ablösefreie Wechsel: Verhandlung im Spielerprofil, Karte im Markt =================
 // Teil von fremdTeil (js/ui-statistik.js), steht also im Profil und in der Spielersuche an derselben Stelle
+// Vor jedem Angebot: Wann soll er kommen? Steht im Profil, in der Spielersuche und im Transfermarkt
+function zeitWahl(p){
+  const o = wechselOptionen(S, p), k = wechselZeit(S, p), ab = naechstesFenster(S); if(!o.length) return '';
+  const text = {sofort:'Er wechselt gleich nach der Einigung, du zahlst die Ablöse sofort.',
+    spaeter: o.some(x=>x.k==='spaeter' && x.frei) ? 'Er kommt zur neuen Saison ohne Ablöse, du zahlst nur Handgeld und Gehalt.' : `Er wechselt ${fensterText(S, ab)}. Das Handgeld zahlst du sofort, Ablöse und Gehalt erst beim Wechsel. Fehlt dann das Geld, platzt der Transfer.`};
+  if(o.length<2) return o[0].frei ? '' : `<p class="gelb">Das Transferfenster ist zu. ${text.spaeter}</p>`;
+  const name = x => x.k==='sofort' ? 'Sofort, mit Ablöse' : x.frei ? 'Im Sommer, ablösefrei' : `Nächstes Fenster, ${fensterName(ab)}`;
+  return `<h4>Wann soll er kommen?</h4><div class="reihe">${o.map(x=>`<button class="knopf ${x.k===k?'voll':''}" aria-pressed="${x.k===k}" style="flex:1 1 180px" data-wzeit="${p.id}|${x.k}">${x.k===k?'✓ ':''}${name(x)}</button>`).join('')}</div>${k ? `<p class="leise">${text[k]}</p>` : ''}`;
+}
 function freiTeil(p){
   if(!p.frei && (!vertragEndet(S, p) || istMensch(S, p.verein))) return '';
   const nein = freiHindernis(S, p), g = freiGespraech(S, p.id), log = g ? `<div class="vlog">${g.log.map(([w,t])=>`<p class="${w}"><b>${{b:'Berater', i:'Du', x:''}[w]}</b>${esc(t)}</p>`).join('')}</div>` : '';
@@ -31,6 +40,7 @@ function freiKlick(d, b){
     document.querySelectorAll('.fremd .vlog').forEach(l=>{ l.scrollTop = l.scrollHeight; }); if(text) melde(text); };
   if(d.freiauf){ profilZeigen(d.freiauf); return true; }
   if(d.freisuche){ statSuche = {...SUCHE_LEER, vor:'vertrag'}; statZahl = BALANCE.statistik.zeilen; zeige('suche'); return true; }
+  if(d.wzeit){ const [pid, k] = d.wzeit.split('|'); wechselWaehlen(S, pid, k); neu(); return true; }
   if(d.freistart){ neu(freiBeginnen(S, d.freistart)); return true; }
   if(d.freibieten){ const w = k => +b.closest('.fremd').querySelector(`[data-f="${k}"]`).value; neu(freiBieten(S, d.freibieten, w('gehalt'), w('jahre'), w('hand'))); return true; }
   return false;

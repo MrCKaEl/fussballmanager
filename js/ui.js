@@ -36,7 +36,7 @@ function speichern(){
 }
 function gueltig(x){ return x && x.format>=1 && x.format<=FORMAT && Array.isArray(x.vereine) && Array.isArray(x.spieler) && Array.isArray(x.spiele); }
 function lokalLaden(){ try{ const j = localStorage.getItem(KEY); const x = j ? JSON.parse(j) : null; if(!gueltig(x)) return null;
-  if(x.format>=FORMAT) return x;
+  if(x.format>=FORMAT) return migrieren(x);
   try{ localStorage.setItem(KEY+'_sicherung', j); }catch(e){} // Stand vor der Umwandlung aufheben
   migrieren(x); try{ localStorage.setItem(KEY, JSON.stringify(x)); }catch(e){} return x; }catch(e){ return null; } }
 
@@ -700,8 +700,8 @@ function marktSeite(){
 }
 function vorvertragKarte(){
   const vv = (S.vorvertraege||[]); if(!vv.length) return '';
-  return `<div class="karte"><h3 style="margin-top:0">Vereinbarte Zugänge</h3><table>${vv.map(x=>{ const p = S.spieler.find(q=>q.id===x.pid); return p ? `<tr><td>${esc(p.vorname)} ${esc(p.name)} (${p.pos}, ${sk(p.staerke)})<br><span class="leise">von ${esc(vereinVon(S,p.verein).kurz)}, ${euro(x.gehalt)} im Jahr, ${x.jahre} ${x.jahre===1?'Jahr':'Jahre'}</span></td><td class="r minus">${mio(x.abl)}</td></tr>` : ''; }).join('')}</table>
-    <p>Fällig ${fensterWieder(S)}: <b>${mio(gebunden(S))}</b>. Freies Geld: <b class="${freiesGeld(S)<0?'minus':''}">${mio(freiesGeld(S))}</b>.</p>${freiesGeld(S)<0?'<p class="minus">Das Konto deckt die Ablösen nicht. Ohne Einnahmen, Kredit oder Verkäufe platzen Transfers.</p>':''}</div>`;
+  return `<div class="karte"><h3 style="margin-top:0">Vereinbarte Zugänge</h3><table>${vv.map(x=>{ const p = S.spieler.find(q=>q.id===x.pid); return p ? `<tr><td>${esc(p.vorname)} ${esc(p.name)} (${p.pos}, ${sk(p.staerke)})<br><span class="leise">von ${esc(vereinVon(S,p.verein).kurz)}, ${euro(x.gehalt)} im Jahr, ${x.jahre} ${x.jahre===1?'Jahr':'Jahre'}<br>kommt ${x.ab ? fensterText(S,x.ab) : fensterWieder(S)}</span></td><td class="r minus">${mio(x.abl)}</td></tr>` : ''; }).join('')}</table>
+    <p>Ablösen insgesamt: <b>${mio(gebunden(S))}</b>. Freies Geld: <b class="${freiesGeld(S)<0?'minus':''}">${mio(freiesGeld(S))}</b>.</p>${freiesGeld(S)<0?'<p class="minus">Das Konto deckt die Ablösen nicht. Ohne Einnahmen, Kredit oder Verkäufe platzen Transfers.</p>':''}</div>`;
 }
 function kaufTeil(v_, m, kader, offen_){ const v = v_;
   const sortier = {staerke:(a,b)=>b.p.staerke-a.p.staerke, preis:(a,b)=>a.e.preis-b.e.preis, alter:(a,b)=>a.p.alter-b.p.alter, talent:(a,b)=>endstaerke(b.p)-endstaerke(a.p) || b.p.staerke-a.p.staerke};
@@ -717,30 +717,29 @@ function kaufTeil(v_, m, kader, offen_){ const v = v_;
     ${sel('mAlter',[['','Alter: alle'],['21','bis 21'],['24','bis 24'],['28','bis 28'],['31','bis 31']],marktAlter)}</div>`;
   const frei = freiesGeld(S);
   const detail = (e, p) => {
-    const v = e.vh, rolle = {v:'Verein', b:'Berater', i:'Du', x:''};
+    const zeit = wechselZeit(S,p), umsonst = wechselFrei(S,p), v = e.vh, rolle = {v:'Verein', b:'Berater', i:'Du', x:''};
     const log = v ? `<div class="vlog">${v.log.map(([w,tx])=>`<p class="${w}"><b>${rolle[w]}</b>${esc(tx)}</p>`).join('')}</div>` : '';
     let ctrl = '';
     if(!v || v.phase==='verein'){ const ask = v ? v.ask : e.preis, opts = [];
       for(let f=0.6; f<=1.501; f+=0.05){ const b = Math.round(ask*f/50000)*50000; if(!opts.includes(b)) opts.push(b); }
       ctrl = `<div class="reihe"><select id="vAbl" style="flex:1 1 200px">${(vor=>opts.map(b=>`<option value="${b}" ${b===vor?'selected':''} ${b>frei?'disabled':''}>Ablöse ${mio(b)} (${Math.round(b/ask*100)} % der Forderung)</option>`).join(''))(opts.filter(b=>b<=Math.min(ask,frei)).pop())}</select>
         <button class="knopf voll" data-akt="vVerein" data-pid="${p.id}" ${opts[0]>frei?'disabled':''}>Bieten</button></div>
-        ${!offen_?`<p class="gelb">Das Transferfenster ist zu. Einigt ihr euch, wechselt er ${fensterWieder(S)}. Das Handgeld zahlst du sofort, Ablöse und Gehalt erst beim Wechsel. Fehlt dann die Ablöse, platzt der Transfer.</p>`:''}
         ${opts[0]>frei?`<p class="minus">Selbst das niedrigste Gebot übersteigt dein freies Geld von ${mio(frei)}${gebunden(S)?` (Kontostand abzüglich ${mio(gebunden(S))} für vereinbarte Zugänge)`:''}. Geld gibt es über einen Kredit oder Verkäufe.</p><div class="reihe"><button class="knopf" data-nav="geld">Kredit aufnehmen</button><button class="knopf" data-nav="verkaufen">Spieler verkaufen</button></div>`:''}
         <p class="leise">${v?`Geduld des Vereins: ${'●'.repeat(Math.max(0,v.geduld))}${'○'.repeat(Math.max(0,BALANCE.verhandlungen-v.geduld))}`:'Wer zu tief bietet, verärgert den Verein. Unter 75 % kostet es doppelt Geduld.'}${v&&v.konk?' · Konkurrenz bietet mit, jede Runde kann die letzte sein.':''}</p>`; }
     else if(v.phase==='spieler'){ const gOpts = []; for(let f=0.7; f<=1.701; f+=0.05) gOpts.push(Math.round(v.forderung*f/5000)*5000);
       ctrl = `<p>Ablöse vereinbart: <span class="plus" style="font-weight:700">${mio(v.abl)}</span></p><div class="reihe">
         <select id="vGeh" style="flex:1 1 200px">${gOpts.map(g=>`<option value="${g}" ${g===v.forderung?'selected':''}>Gehalt ${euro(g)}</option>`).join('')}</select>
-        <select id="vJahre" style="flex:1 1 170px">${[1,2,3,4,5].map(j=>`<option value="${j}" ${j===laufzeitWunsch(p)?'selected':''}>${jahreText(j)}, bis ${vertragJahr(vertragEnde(S, j))}</option>`).join('')}</select>
+        <select id="vJahre" style="flex:1 1 170px">${[1,2,3,4,5].map(j=>`<option value="${j}" ${j===laufzeitWunsch(p)?'selected':''}>${jahreText(j)}, bis ${vertragJahr(zeit==='spaeter' ? vertragEndeAb(naechstesFenster(S), j) : vertragEnde(S, j))}</option>`).join('')}</select>
         <select id="vHand" style="flex:1 1 150px">${[0,50000,100000,250000,500000].map(h=>`<option value="${h}">${h?`Handgeld ${euro(h)}`:'kein Handgeld'}</option>`).join('')}</select>
-        <button class="knopf voll" data-akt="vSpieler" data-pid="${p.id}">Anbieten</button></div>${!offen_?`<p class="leise">Bei Einigung wechselt er ${fensterWieder(S)}.</p>`:''}
+        <button class="knopf voll" data-akt="vSpieler" data-pid="${p.id}">Anbieten</button></div>
         <p class="leise">Geduld des Beraters: ${'●'.repeat(Math.max(0,v.bGeduld))}. Handgeld zählt einmalig, das Gehalt jedes Jahr.</p>`; }
     else ctrl = `<p class="leise">Die Verhandlung ist beendet.</p>`;
     return `<div class="detail">${naechsterKnopf}
       <div><b>Profil</b>${posText(p)}. ${esc(NATIONEN[p.nat][0])}, ${esc(p.charakter)}, Fuß ${p.fuss}, Talent ${sterne(p)}, Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}${sfText(p)?`, ${sfText(p)}`:''}</div>
       <div><b>Saison</b>${statText(p)}${statusText(p)}</div>
       <div><b>Einordnung</b>${vergleich(p)}</div>
-      <div><b>Spieler</b>bisher ${euro(p.gehalt)} im Jahr, Vertrag bis ${vertragJahr(p.vertragBis)}. Wechselwille ${prozent(interesse(S,p))}.${freiZuHaben(S,p)?` <b>Im Sommer käme er ohne Ablöse.</b> <button class="knopf" data-freiauf="${p.id}">Ablösefrei verhandeln</button>`:''}</div>
-      <div style="grid-column:1/-1"><b>Verhandlung</b>${log}${ctrl}</div>
+      <div><b>Spieler</b>bisher ${euro(p.gehalt)} im Jahr, Vertrag bis ${vertragJahr(p.vertragBis)}. Wechselwille ${prozent(interesse(S,p))}.</div>
+      <div style="grid-column:1/-1"><div class="fremd">${v && v.phase==='aus' && !umsonst && !freiZuHaben(S,p) ? '' : zeitWahl(p)}${umsonst ? freiTeil(p) : zeit || (v && v.phase==='aus') ? log+ctrl : ''}</div></div>
     </div>`;
   };
   const tipps = transferTipps(S);
@@ -796,9 +795,10 @@ function termine(){
   pokalTage().forEach(x=> add(...x));
   BALANCE.transferFenster.forEach(([a,c])=>{ add(plusTage(datumVon(S,a),-6), 'fenster', 'Transferfenster öffnet'); add(datumVon(S,c), 'fenster', 'Transferfenster schließt nach diesem Spieltag'); });
   (S.vorvertraege||[]).forEach(x=>{ const p = S.spieler.find(q=>q.id===x.pid), n = BALANCE.transferFenster.find(([a])=>a>S.spieltag), z = n ? n[0]-1 : SPIELTAGE;
-    if(p) add(plusTage(datumVon(S,z),1), 'termin', `Wechsel ${p.vorname} ${p.name}, Ablöse ${mio(x.abl)} fällig`); });
+    if(p && (!x.ab || Math.floor(x.ab/100)===S.saison)) add(plusTage(datumVon(S,x.ab ? x.ab%100-1 : z),1), 'termin', `Wechsel ${p.vorname} ${p.name}, Ablöse ${mio(x.abl)} fällig`); });
   [...geliehenVon(S,S.eigen), ...verliehenVon(S,S.eigen)].filter(p=>p.leihe.bis.saison===S.saison).forEach(p=> add(plusTage(datumVon(S,p.leihe.bis.t),1), 'termin', `Leihe von ${p.vorname} ${p.name} endet`));
-  add(plusTage(datumVon(S,17),1), 'termin', 'Auf- und Abwertungen zur Winterpause, danach Winterpause. Ab jetzt sind ablösefreie Wechsel für den Sommer verhandelbar');
+  add(plusTage(datumVon(S,17),1), 'termin', 'Auf- und Abwertungen zur Winterpause, danach Winterpause');
+  add(plusTage(datumVon(S,BALANCE.frei.ab),-6), 'termin', 'Ab jetzt sind ablösefreie Wechsel für den Sommer verhandelbar');
   freiZugaenge(S,S.eigen).forEach(p=> add(new Date(Date.UTC(S.saison+1,6,1)), 'termin', `${p.vorname} ${p.name} kommt ablösefrei`));
   add(plusTage(datumVon(S,34),1), 'termin', 'Auf- und Abwertungen zum Saisonende, Sommerpause und Transferfenster');
   add(new Date(Date.UTC(S.saison+1,5,30)), 'termin', `Verträge bis ${vertragJahr(S.saison)} laufen aus. 18-Jährige aus der Jugend brauchen einen Profivertrag, danach kommt der neue Jahrgang`);

@@ -18,8 +18,9 @@ function fremdTeil(p){
   const aus = e && e.vh && e.vh.phase==='aus', preis = anfragePreis(S,p,kader), b = BALANCE.anfrage.streuung;
   const text = aus ? 'Die Verhandlung über ihn ist gescheitert.' : e ? `Er steht auf dem Transfermarkt, der Verein will ${mio(e.vh ? e.vh.ask : e.preis)}.`
     : nein || `Er steht nicht zum Verkauf. Du kannst trotzdem anfragen: Als ${anfrageRolle(p,kader)} dürfte er etwa ${mio(aufHalbe(preis*(1-b)))} bis ${mio(aufHalbe(preis*(1+b)))} kosten${p.vertragBis<=S.saison?', weil sein Vertrag ausläuft, weniger als sonst':''}.`;
-  const ohne = nurAbloesefrei(S,p); // eine Ablöse kommt nicht mehr infrage, dann bleibt nur der Teil aus js/ui-frei.js
-  return `<div class="fremd">${freiTeil(p)}${ohne ? '' : `${vertragEndet(S,p) && freiZeit(S) ? '<h4>Sofort kaufen</h4>' : ''}<p>${esc(text)}</p>`}${p.frei ? '' : `<p>Wechselwille ${prozent(interesse(S,p))}.</p>`}<div class="reihe">
+  const wahl_ = !!wechselOptionen(S,p).length, zeit = wechselZeit(S,p), ohne = !!p.frei || (wahl_ && (!zeit || wechselFrei(S,p))); // ohne: Anfrage gegen Ablöse passt nicht zum gewählten Zeitpunkt
+  const hinweis = !freiZeit(S) || p.frei || wechselFrei(S,p) ? freiTeil(p) : '';
+  return `<div class="fremd">${zeitWahl(p)}${hinweis}${ohne ? '' : `<p>${esc(text)}</p>`}${p.frei ? '' : `<p>Wechselwille ${prozent(interesse(S,p))}.</p>`}<div class="reihe">
     ${ohne ? '' : e && !aus ? `<button class="knopf voll" data-smarkt="${p.id}">Zur Verhandlung</button>` : !e && !nein ? `<button class="knopf voll" data-sanfrage="${p.id}">Beim Verein anfragen</button>` : ''}
     ${leih && !e ? '<button class="knopf" data-leihauf="1">Er ist auch zu leihen</button>' : ''}
     <button class="knopf" data-smerken="${p.id}">${gemerkt(S,p.id)?'Von der Merkliste nehmen':'Auf die Merkliste'}</button></div></div>`;
