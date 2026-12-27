@@ -27,7 +27,7 @@ const BALANCE = {
   einzeln: {              // Individualtraining (js/einzeln.js), je Extraschicht an Tagen mit Spielform, Athletik oder Spezialtraining
     plaetze: [2,3,4,6],   // so viele Spieler zugleich, je Stufe des Trainingsassistenten
     frische: [1,1,0],     // Frischeverlust der ersten, zweiten, dritten … Extraschicht der Woche
-    pauseUnter: 50,       // müdere Spieler setzen aus
+    pauseUnter: 50, grenzen: [40,50,55,60,65,70,75,80,85,90], // Mindestfrische zu Beginn und zur Auswahl: müdere Spieler setzen aus und werden nicht gezogen
     staerke: [0.05,0.03], // Trainingspunkte für die Auf- und Abwertung: fester Teil und je Talentstufe (Athletik der Mannschaft: 0,15 und 0,05)
     faehigkeit: 0.4,      // Fortschritt im Verhältnis zu einer Einheit Spezialtraining
     position: 1, nah: 45, mittel: 90, jeWeitere: 0.25, // Umschulung: Punkte je Schicht, Bedarf bei nah und entfernt verwandten Positionen, je vorhandener Nebenposition 25 % mehr
