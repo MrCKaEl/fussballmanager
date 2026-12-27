@@ -441,3 +441,7 @@ body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung
 .tzeile{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px;padding:6px 8px;border-bottom:1px solid var(--linie)}.tzeile:last-child{border-bottom:0}
 .tzeile small{display:block;color:var(--leise)}.tzeile.frei>span:nth-child(2){color:var(--leise)}
 .wlauf em{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffb14a;margin-left:5px;vertical-align:middle}
+/* Vorstand */
+.zielzeile{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--linie)}.zielzeile:first-of-type{border-top:0}
+.zielzeile .haken{font-weight:700;color:var(--leise)}.zielzeile .haken.plus{color:var(--gruen)}
+.zeile.zielwahl{grid-template-columns:minmax(0,1fr) 14px}.zlog{justify-content:space-between;flex-wrap:nowrap;padding:5px 0}

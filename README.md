@@ -27,6 +27,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-saison.js` | Geführte Saisonplanung, Preise und Sponsor in den Finanzen, Probelauf |
 | `js/winter.js` | Winterpause ohne Oberfläche: Urlaub, Hallenturnier, Trainingslager, Testspiele, kleine Geschichten |
 | `js/ui-winter.js` | Geführte Planung der Winterpause und Bericht danach |
+| `js/vorstand.js` | Vorstand ohne Oberfläche: Saisonziele, Vertrauen, Folgen bei Schulden, Entlassung und Vereinswechsel |
+| `js/ui-vorstand.js` | Reiter „Vorstand“ im Büro, dazu Zielwahl und Saisonurteil als Bausteine für andere Seiten |
 | `js/vorverkauf.js` | Vorverkauf je Trainingstag und Bilanz der Heimspiele ohne Oberfläche |
 | `js/ui-vorverkauf.js` | Seite „Heimspiele“, Vorverkaufszeile in Büro und Trainingswoche, Bilanz im Spielbericht |
 | `js/bilanz.js` | Bilanz der Spieltage ohne Oberfläche: Ergebnis, Vergleich mit gleichartigen Spielen, Ausschläge |
@@ -89,7 +91,7 @@ Ablauf je Spieltag: alle Büros (`zugBeenden`), dann die eigenen Spiele nacheina
 ## Aufbau der Seiten
 
 Sieben Bereiche stehen in der Leiste, jeder hat oben seine Reiter. Beides steht in `BEREICHE` in `js/ui-aufbau.js`. Jede Seite gehört zu genau einem Bereich, Verweise von anderswo laufen über `data-nav`. Mehr als vier Reiter passen auf dem Handy nicht nebeneinander.
-Eine Zahl am Reiter (`REITER_ZAHL`) heißt, dass dort eine Entscheidung wartet. Vorgesehen sind Vorstand und Presse im Büro und eine Ligaauswahl über der Tabelle.
+Eine Zahl am Reiter (`REITER_ZAHL`) heißt, dass dort eine Entscheidung wartet. Vorgesehen sind die Presse im Büro und eine Ligaauswahl über der Tabelle.
 
 ## Zurück
 
@@ -238,6 +240,14 @@ Zwischen dem 17. und 18. Spieltag führt die Seite „winter“ durch die Pause.
 Testspiele rechnet `testspielAustragen` in `js/saison.js` für Sommer und Winter, auch die Nachwirkung beider Trainingslager steht dort (`lagerStand`).
 Gespräche finden in der Pause sofort statt, höchstens `BALANCE.gespraeche.winter` (`pauseJetzt`, `x.wp` am Termin).
 Neue Geschichten kommen in `WINTERGESCHICHTE`. Werte in `BALANCE.winter`.
+
+## Vorstand
+
+`S.vorstand` gehört dem Manager und wird bei Bedarf angelegt, auch mitten in der Saison, ohne neue Formatnummer. `vorstandVon` macht je Saison einen Vorschlag aus Kaderstärke, Ansehen, Schwierigkeit und ab dem 6. Spieltag der Tabelle. Der Manager wählt eine von drei Haltungen (`zielWaehlen`), wer nicht wählt, bekommt am Montag den Vorschlag (`vorstandWoche`).
+`vorstandTag` läuft am Ende von `kasseAbrechnen`: Ergebnis gegen die Erwartung, Tabellenplatz gegen das Ziel und Schulden ändern das Vertrauen. Es wirkt auf den Kreditrahmen (`vertrauenKredit`) und den Zuschuss. Unter `ultUnter` folgt ein Ultimatum, danach die Entlassung.
+`schuldenStufe` liefert 0 bis 3: Zinsen, Ausgabensperre, erzwungener Verkauf. Jede neue Art von Verpflichtung muss `vorstandSperre(S)` abfragen. Punktabzüge stehen in `S.abzug` und zählen in `tabelle`.
+Nach einer Entlassung (`x.entlassen`) führt jede Seite zur Wahl des neuen Vereins, `vereinWechseln` setzt alle `MANAGER_FELDER` zurück. Bestehen bleiben nur frühere Saisons und Randnotizen.
+Die Wertung am Saisonende (`vorstandUrteil`) rechnet nur, die Folgen zieht `neueSaison` über `vorstandSaisonende` und `vorstandSaisonstart`. Werte in `BALANCE.vorstand`.
 
 ## Fernsehgeld und Ansehen
 

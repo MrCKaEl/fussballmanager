@@ -404,6 +404,20 @@ const BALANCE = {
       verletzung:0.9,                         // so viel mehr Verletzungen auf einem völlig kaputten Platz
       neuKosten:250000, heizungKosten:900000},
     event: {floh:{geld:25000, pause:3}, lauf:{geld:45000, rasen:4, familie:2, pause:6}, konzert:{geld:170000, rasen:28, pause:6, bis:7, ab:28}}},
+  vorstand: {             // Saisonziele, Vertrauen, Schulden (js/vorstand.js)
+    start: 60, kader: 0.6, stufe: {leicht:-1.5, mittel:0, schwer:1.5}, // Vertrauen zu Beginn; Erwartung: Anteil der Kaderstärke gegenüber dem Ansehen, Aufschlag in Plätzen je Schwierigkeit
+    pokal: {1:3, 3:2, 6:2, 9:1, 12:1, 15:0, 17:0}, tore: [52,42], fansZiel: 55, jungSpiele: 12, // Pokalziel (Runde ab 0) je Platzziel, Zusatzwünsche
+    zuschuss: 750000, praemie: {vor:0, normal:400000, kampf:1000000}, // € bei Ansehen 65: sofort bei der Kampfansage, nach erreichtem Platz
+    bitte: 1000000, bitteAb: 65, bitteKostet: 15, zielRunter: 8, zielRauf: 4, // einmal je Saison um Geld bitten; Ziel im Winter senken oder erhöhen
+    spiel: 6, jeStaerke: 0.04, heim: 0.06,           // Vertrauen je Spiel: Ergebnis gegen Erwartung
+    zug: 0.06, zugAb: 5, zielGut: 72, zielSchlecht: 60, // so stark zieht der Tabellenplatz, ab Spieltag, Vertrauen bei erfülltem und knapp verfehltem Ziel
+    pokalWeiter: 2, pokalsieg: 15, blamage: 5, kredit: 0.00625, // Kreditrahmen je Vertrauenspunkt über oder unter dem Start
+    zins: 0.006, schulden: [0,1,2,3.5], schuldenDeckel: [95,70,45,10], // Überziehungszins je Spieltag; Vertrauensverlust je Schuldenstufe und Wert, über den es dann nicht mehr gezogen wird
+    stufe2: [3,1500000], stufe3: [6,4000000], notPreis: 0.85, // ab so vielen Spieltagen im Minus oder so viel €; Erlös beim erzwungenen Verkauf
+    abzugAb: 2000000, abzug: 3,                      // Schulden beim Saisonwechsel, ab denen der Verband Punkte abzieht
+    ultUnter: 20, ultSpiele: 4, ultPunkte: 5, ultGeld: 6, ultDanach: 35, ultPause: 5, schonzeit: 8, sperreSpiele: 8, // Ultimatum; frühestens nach so vielen Spieltagen im Amt
+    ende: {platz:[10,5], jePlatz:2, max:20, pokal:[4,-3], kasse:[3,-8], wunsch:[4,-1]}, gewicht: {vor:0.7, normal:1, kampf:1.4}, // Wertung am Saisonende
+    gedaechtnis: 0.7, endeUnter: 12, abstieg: 10},   // so viel Vertrauen bleibt über den Sommer, Entlassung am Saisonende darunter, neue Vereine haben so viel weniger Ansehen
   managerMax: 6,          // Mitspieler an einem Gerät
   abschnitte: 6,          // Spiel in 6 Abschnitte zu 15 Minuten
   ausrichtung: {'-2':[0.85,1.15], '-1':[0.93,1.07], '0':[1,1], '1':[1.07,0.93], '2':[1.15,0.85]}

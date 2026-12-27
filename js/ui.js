@@ -153,10 +153,11 @@ function seiteBauen(){
   if(gefuehrt===liveSeite) ansicht = 'live'; // auch nach dem Laden eines Stands mitten im Spiel
   if(S.uebergabe) $('meldung').style.display = 'none'; // Meldungen gehören dem Vorgänger
   if(gefuehrt){ $('nav').hidden = true; main.innerHTML = probeBand() + gefuehrt(); return; }
+  if(vorstandVorrang()) ansicht = 'vorstand';
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = leisteTeil();
   const seiten = {buero, gespraeche:gespraecheSeite, medizin:medizinSeite, vertraege:vertraegeSeite, verkaufen:marktSeite, leihen:marktSeite, suche:sucheTeil, spiele:spieleSeite, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, anweisung:anweisungSeite, kader:kaderSeite, tabelle:tabellenSeite, geld:geldSeite, spieltag:spieltagSeite,
-    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, einzeln:einzelnSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, winter:winterSeite, heimspiele:heimspieleSeite, pokalspiel:pokalspielSeite};
+    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, einzeln:einzelnSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, winter:winterSeite, heimspiele:heimspieleSeite, pokalspiel:pokalspielSeite, vorstand:vorstandSeite};
   main.innerHTML = probeBand() + reiterTeil() + planungsRueckweg() + winterRueckweg() + wochenRueckweg() + zurueckTipp() + (seiten[ansicht]||buero)();
 }
 
@@ -783,7 +784,7 @@ function tabellenSeite(){
   return `<div class="karte" style="padding:6px 8px"><table class="liga"><thead><tr><th class="r">Pl.</th><th>Verein</th><th class="r">Sp</th><th class="r weg">S</th><th class="r weg">U</th><th class="r weg">N</th><th class="r weg">Tore</th><th class="r">Diff</th><th class="r">Pkt</th></tr></thead><tbody>
   ${tab.map((r,i)=>`<tr class="${r.id===S.eigen?'eigen':''}"><td class="r platz">${i+1}</td><td>${vereinKnopf(r.id)}${mensch(r.id)}</td><td class="r">${r.sp}</td><td class="r weg">${r.s}</td><td class="r weg">${r.u}</td><td class="r weg">${r.n}</td><td class="r weg">${r.tp}:${r.tm}</td><td class="r">${vz(r.tp-r.tm)}</td><td class="r"><b>${r.pkt}</b></td></tr>`).join('')}
   </tbody></table></div>
-  <p class="leise">Verein antippen für das ganze Profil.</p>
+  <p class="leise">Verein antippen für das ganze Profil.${S.vereine.filter(v=>abzugVon(S,v.id)).map(v=>` ${esc(v.name)}: ${abzugVon(S,v.id)} Punkte Abzug wegen Schulden.`).join('')}</p>
   <button class="knopf" data-besten="tore">Torjäger und beste Noten</button>`;
 }
 
@@ -911,7 +912,7 @@ document.addEventListener('click', async e=>{
   const d = b.dataset;
   if(probeSperre(d)) return;
   if(d.nav){ zeige(d.nav); return; }
-  if(saisonKlick(d) || winterKlick(d)) return;
+  if(saisonKlick(d) || winterKlick(d) || vorstandKlick(d)) return;
   if(raumKlick(d) || anwKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || einzelnKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
@@ -951,7 +952,7 @@ document.addEventListener('click', async e=>{
   if(d.annehmen!==undefined){ const r = angebotAnnehmen(S, +d.annehmen); speichern(); renderHalten(); melde(r); return; }
   if(d.ablehnen!==undefined){ S.angebote.splice(+d.ablehnen,1); speichern(); renderHalten(); melde('Gebot abgelehnt.'); return; }
   if(d.liste){ const [pid, f] = d.liste.split('|'), p = S.spieler.find(x=>x.id===pid); p.vk = +f ? Math.round(marktwert(p)*f/50000)*50000 : null; speichern(); renderHalten(); melde(p.vk ? `${p.name} steht für ${mio(p.vk)} auf der Liste. Gebote kommen nach den Spieltagen, solange das Fenster offen ist.` : `${p.name} ist nicht mehr auf der Liste.`); return; }
-  if(d.stab){ const [r, st] = d.stab.split('|'); stabVon(S)[r] = +st; if(r==='training' && !+st) S.stab.auto = false; speichern(); renderHalten(); melde(+st ? `${STAB[r].namen[st-1]} ist verpflichtet.` : `${STAB[r].titel} entlassen.`); return; }
+  if(d.stab){ const [r, st] = d.stab.split('|'); if(+st>stabVon(S)[r] && vorstandSperre(S)){ melde(vorstandSperre(S)); return; } stabVon(S)[r] = +st; if(r==='training' && !+st) S.stab.auto = false; speichern(); renderHalten(); melde(+st ? `${STAB[r].namen[st-1]} ist verpflichtet.` : `${STAB[r].titel} entlassen.`); return; }
   if(d.akt==='planUebernehmen'){ const v = planVorschlag(S); S.training.plan = v.plan; S.training.sf = v.sf; itBesetzen(S, true); speichern(); renderHalten(); melde('Plan übernommen.'); return; }
   if(d.akt==='planAuto'){ S.stab.auto = !S.stab.auto; if(S.stab.auto){ const v = planVorschlag(S); S.training.plan = v.plan; S.training.sf = v.sf; itBesetzen(S, true); } speichern(); renderHalten(); melde(S.stab.auto ? 'Der Assistent plant ab jetzt jede Woche.' : 'Du planst wieder selbst.'); return; }
   if(d.akt==='tkUebernehmen'){ const e = scoutEmpfehlung(S); if(e){ Object.assign(taktikVon(vereinVon(S,S.eigen)), e.tk); mdAufloesen(eigeneOrdnung(S)); speichern(); renderHalten(); melde('Taktik übernommen. Ändern kannst du sie im Bereich Taktik.'); } return; }
