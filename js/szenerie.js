@@ -1,9 +1,13 @@
 // ================= Szenerie: das laufende Spiel wie im Fernsehen =================
 // Reine Anzeige auf Grundlage von js/spielfeld.js: Dort laufen Spieler und Ball, hier entsteht daraus das Bild mit Figuren, Tribünen, Wetter und Kamera.
 // Stadion und Rasen werden je Spiel einmal gemalt (szBuehne), Figuren je Haltung und Richtung einmal (szFigur). Pro Bild wird nur noch kopiert, das hält alte Tablets flüssig.
-// Ruckelt es trotzdem, schaltet szTempo erst Feinheiten ab und danach auf die schlichte Ansicht von oben.
-const SICHTEN = {tv:'Fernsehkamera', ganz:'Ganzes Stadion', oben:'Von oben', aus:'Ohne Feld'};
-let feldSicht = (()=>{ try{ const x = localStorage.getItem('fm_feldsicht'); if(SICHTEN[x]) return x; }catch(e){} return vogelAn ? 'tv' : 'aus'; })();
+// Voreinstellung ist „mix“: das Spiel von oben, nur Tore und wichtige Szenen räumlich. Diese kurzen Szenen haben eine stehende Kamera und sind viel leichter (Abschnitt „Kurze Szenen in 3D“).
+// Läuft das ganze Spiel räumlich und ruckelt, schaltet szTempo erst Feinheiten ab und danach auf „mix“.
+const SICHTEN = {mix:'Tore in 3D', oben:'Nur von oben', tv:'Alles in 3D', ganz:'Ganzes Stadion', aus:'Ohne Feld'};
+let feldSicht = (()=>{ try{ let x = localStorage.getItem('fm_feldsicht');
+  // Einmalig: „oben“ kam bisher meist von der Bremse und nicht als Wunsch, solche Geräte bekommen die neue Mischung
+  if(!localStorage.getItem('fm_mix')){ localStorage.setItem('fm_mix','1'); if(x==='oben') localStorage.setItem('fm_feldsicht', x = 'mix'); }
+  if(SICHTEN[x]) return x; }catch(e){} return vogelAn ? 'mix' : 'aus'; })();
 function sichtSetzen(x){ if(!SICHTEN[x]) return; feldSicht = x; vogelSetzen(x!=='aus'); try{ localStorage.setItem('fm_feldsicht', x); }catch(e){} }
 vogelAn = feldSicht!=='aus';
 const raeumlich = () => feldSicht==='tv' || feldSicht==='ganz';
@@ -193,17 +197,20 @@ function szFigurMalen(c, u, richtung, h, look){
   if(sn>-.5){ haare(); gesicht(); if(look.haar!==look.haut){ c.fillStyle = look.haar; c.beginPath(); c.arc(kx-cs*.03*G, ky-.05*G, R*.96, Math.PI*1.03, Math.PI*1.97); c.fill(); } } else { gesicht(); haare(); }
   c.fillStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.arc(kx-.06*G, ky-.08*G, R*.4, 0, 6.3); c.fill();
 }
-function szFigur(B, look, richtung, h){
-  const k = look.k+richtung+'_'+h; let o = B.zellen.get(k); if(!o && B.zellen.size>900) B.zellen.clear(); // Speicher alter Geräte schonen
+function szFigur(B, look, richtung, h, p){
+  const k = look.k+richtung+'_'+h; let o = B.zellen.get(k);
+  if(!o && B.fest && p){ if(B.neu>=2 && p.zelle) return p.zelle; B.neu++; } // höchstens zwei neue Haltungen je Bild, sonst bleibt kurz die alte stehen
+  if(!o && B.zellen.size>900) B.zellen.clear(); // Speicher alter Geräte schonen
   if(!o){ o = document.createElement('canvas'); const u = B.fein; o.width = Math.ceil(SZ_ZELLE[0]*u); o.height = Math.ceil(SZ_ZELLE[1]*u); const c = o.getContext('2d'); c.translate(o.width/2, SZ_ZELLE[2]*u); szFigurMalen(c, u, richtung, h, look); B.zellen.set(k, o); }
+  if(p) p.zelle = o;
   return o;
 }
 // Aussehen je Spieler: Trikot des Vereins, Haut und Haare ähnlich dem Porträt, auf wenige Töne gerundet, damit sich Mitspieler die gemalten Figuren teilen
 const szHaar = h => h==='#8d8a84' ? h : HAARFARBE.hell.includes(h) ? HAARFARBE.hell[1] : HAARFARBE.braun.includes(h) ? HAARFARBE.braun[1] : HAARFARBE.dunkel[0];
 function szLook(B, p){
   if(p.look && p.lookVon===B) return p.look;
-  const q = spielerMap(S)[p.id], a = q ? aussehen(q) : {haut:HAUT[1], haar:'#3a2617', frisur:'kurz'}, tw = p.rolle==='TW', haut = HAUT[[0,0,2,3,4,4][Math.max(0, HAUT.indexOf(a.haut))]][0], [t,h] = tw ? B.torwart[p.s] : B.farben[p.s];
-  const look = {trikot:t, aermel:tw ? szTon(t,-.18) : szAbstand(t,h)<40 ? t : h, hose:tw ? szTon(t,-.45) : h, stutzen:tw ? szTon(t,-.45) : t, haut, haar:['glatze','kranz'].includes(a.frisur) ? haut : szHaar(a.haar), schuh:'#15191b', langarm:tw || B.lage.schnee, handschuh:tw};
+  const q = spielerMap(S)[p.id], a = q ? aussehen(q) : {haut:HAUT[1], haar:'#3a2617', frisur:'kurz'}, tw = p.rolle==='TW', haut = HAUT[(B.fest ? [0,0,2,2,4,4] : [0,0,2,3,4,4])[Math.max(0, HAUT.indexOf(a.haut))]][0], [t,h] = tw ? B.torwart[p.s] : B.farben[p.s];
+  const look = {trikot:t, aermel:tw ? szTon(t,-.18) : szAbstand(t,h)<40 ? t : h, hose:tw ? szTon(t,-.45) : h, stutzen:tw ? szTon(t,-.45) : t, haut, haar:['glatze','kranz'].includes(a.frisur) ? haut : B.fest ? (szHell(szHaar(a.haar)) ? HAARFARBE.hell[1] : HAARFARBE.braun[0]) : szHaar(a.haar), schuh:'#15191b', langarm:tw || B.lage.schnee, handschuh:tw};
   look.k = Object.values(look).join('|')+'|'; p.look = look; p.lookVon = B; return look;
 }
 const SZ_SCHIRI = [['#16191b','#16191b'],['#f2dc2e','#16191b'],['#f08bbd','#16191b'],['#5fd0e8','#16191b']], SZ_TW = ['#f2c21a','#ee6a2c','#3fa7dd','#9a5cc0','#37c27a','#c9ced1'];
@@ -216,7 +223,14 @@ function szAufbauen(cv, f, sparsam){
   const grund = handy ? SZ.handy : SZ.tv, ppu = Math.min(sparsam ? 9 : 15, breite*dpr/grund*1.1), schluessel = [vogel.spiel, Math.round(ppu*4), !!sparsam, lage.sp.z].join('|');
   if(!szLager || szLager.schluessel!==schluessel) szLager = Object.assign(szBuehne(ppu, lage, !sparsam), {schluessel, zellen:new Map()});
   const B = {cv, c:cv.getContext('2d'), breite, hoehe, dpr, handy, grund, sparsam, lage, farben:f, buehne:szLager, zellen:szLager.zellen, fein:Math.min(sparsam ? 9 : 19, breite*dpr/grund*1.15), schrift:handy ? 12 : 14};
-  const naehe = (x, zu) => Math.min(...zu.map(z=>szAbstand(Array.isArray(x) ? x[0] : x, z))), weit = (liste, zu) => liste.slice().sort((a,b)=>naehe(b,zu)-naehe(a,zu)); // die Farbe, die am wenigsten verwechselt wird, zuerst
+  const V = vogel; if(!V.cam) V.cam = {x:52.5, y:92, w:SZ.x1-SZ.x0-24}; // erstes Bild: Anflug aus der Totalen
+  B.tropfen = szTropfen(lage, sparsam ? 0 : 1);
+  return szAusstatten(B);
+}
+const szTropfen = (lage, anteil) => lage.wetter==='regen' || lage.wetter==='schnee' ? Array.from({length:Math.round(85*anteil)}, ()=>[Math.random(),Math.random(),.6+Math.random()*.8]) : [];
+// Trikots der Torhüter und Schiedsrichter, Trainer, Schatten
+function szAusstatten(B){
+  const f = B.farben, lage = B.lage, naehe = (x, zu) => Math.min(...zu.map(z=>szAbstand(Array.isArray(x) ? x[0] : x, z))), weit = (liste, zu) => liste.slice().sort((a,b)=>naehe(b,zu)-naehe(a,zu)); // die Farbe, die am wenigsten verwechselt wird, zuerst
   const tw0 = weit(SZ_TW, [f[0][0],f[1][0],'#2b8a4a'])[0], tw1 = weit(SZ_TW, [f[0][0],f[1][0],tw0,'#2b8a4a'])[0]; B.torwart = [[tw0,tw0],[tw1,tw1]];
   const sr = weit(SZ_SCHIRI, [f[0][0],f[1][0],tw0,tw1,'#2b8a4a'])[0]; B.schiriLook = {trikot:sr[0], aermel:sr[0], hose:sr[1], stutzen:sr[1], haut:HAUT[2][0], haar:'#17130f', schuh:'#111', langarm:false, k:'sr'+sr[0]};
   B.trainerLook = f.map((x,i)=>({trikot:'#22303a', aermel:'#22303a', hose:'#1a252d', stutzen:'#1a252d', bein:'#1a252d', haut:HAUT[1][0], haar:i ? '#3a2617' : '#8d8a84', schuh:'#111', langarm:true, k:'tr'+i}));
@@ -226,9 +240,7 @@ function szAufbauen(cv, f, sparsam){
   fleck(0,0,1,.42,0,.5);
   if(lage.nacht) [[1.2,.5,.42],[-1.2,.5,-.42],[1.2,-.5,-.42],[-1.2,-.5,.42]].forEach(([x,y,w])=>fleck(x,y,1.5,.24,w,.26)); else if(lage.wetter==='klar') fleck(1.3,.35,1.8,.34,.25,.42);
   B.schatten = o;
-  const V = vogel; if(!V.cam) V.cam = {x:52.5, y:92, w:SZ.x1-SZ.x0-24, wobbel:0}; // erstes Bild: Anflug aus der Totalen
-  V.sr = V.sr || {x:52.5, y:26, ph:0}; V.lr = V.lr || [{x:30,y:-1.6,ph:0},{x:75,y:69.8,ph:1}];
-  B.tropfen = lage.wetter==='regen' || lage.wetter==='schnee' ? Array.from({length:sparsam ? 0 : lage.wetter==='regen' ? 90 : 80}, ()=>[Math.random(),Math.random(),.6+Math.random()*.8]) : [];
+  const V = vogel; V.sr = V.sr || {x:52.5, y:26, ph:0}; V.lr = V.lr || [{x:30,y:-1.6,ph:0},{x:75,y:69.8,ph:1}];
   return B;
 }
 
@@ -241,21 +253,21 @@ const szRicht = w => ((Math.round(w/(Math.PI/4))%8)+8)%8;
 function szZeichnen(B, jetzt, dt){
   const V = vogel, c = B.c, b = V.ball, L = B.buehne, sicher = Math.min(dt,120), leute = Object.values(V.leute);
   // Jubel beginnt: Konfetti, Schriftzug, bebendes Bild
-  if(V.jubel && B.jubelVon!==V.jubel){ B.jubelVon = V.jubel; B.jubelAb = jetzt; const f = B.farben[V.jubel.s]; B.konfetti = B.sparsam ? [] : Array.from({length:90},()=>({x:Math.random(), y:-.15-Math.random()*.7, v:.25+Math.random()*.3, s:Math.random()*6, f:[f[0],f[1],'#fff','#f5cf6b'][Math.floor(Math.random()*4)]})); }
+  if(V.jubel && B.jubelVon!==V.jubel){ B.jubelVon = V.jubel; B.jubelAb = jetzt; const f = B.farben[V.jubel.s]; B.konfetti = Array.from({length:B.fest ? [30,14,0][B.stufe] : B.sparsam ? 0 : 90},()=>({x:Math.random(), y:-.15-Math.random()*.7, v:.25+Math.random()*.3, s:Math.random()*6, f:[f[0],f[1],'#fff','#f5cf6b'][Math.floor(Math.random()*4)]})); }
   if(!V.jubel) B.jubelVon = null;
   const jubelt = !!V.jubel, seit = jetzt-(B.jubelAb||0);
   // Kamera folgt dem Ball weich, bei Angriffen fährt sie heran
-  const bp = szP(b.x, b.y, 0), ganz = feldSicht==='ganz', K = V.cam, ziel = V.jubel ? szP(V.jubel.x, V.jubel.y, 0) : bp;
-  const wZ = ganz ? 136 : B.grund*(jubelt ? .66 : V.name ? .8 : 1), traege = 1-Math.exp(-sicher/(V.skript||jubelt ? 420 : 800)); K.w += (wZ-K.w)*traege;
-  const hK = K.w/1.6; K.x += ((ganz ? 52.5 : ziel[0])-K.x)*traege; K.y += ((ganz ? 86 : ziel[1]-hK*.13)-K.y)*traege;
-  const wackel = jubelt && seit<700 ? Math.sin(seit/28)*(1-seit/700)*.35 : 0, x0 = begrenzt(K.x-K.w/2, SZ.x0, SZ.x1-K.w)+wackel*0, y0 = begrenzt(K.y-hK/2, SZ.y0, SZ.y1-hK)+wackel, m = B.breite*B.dpr/K.w;
+  const bp = szP(b.x, b.y, 0), ganz = feldSicht==='ganz', K = B.fest || V.cam, form = B.breite/B.hoehe, ziel = V.jubel ? szP(V.jubel.x, V.jubel.y, 0) : bp;
+  if(!B.fest){ const wZ = ganz ? 136 : B.grund*(jubelt ? .66 : V.name ? .8 : 1), traege = 1-Math.exp(-sicher/(V.skript||jubelt ? 420 : 800)); K.w += (wZ-K.w)*traege;
+  const hK = K.w/form; K.x += ((ganz ? 52.5 : ziel[0])-K.x)*traege; K.y += ((ganz ? 86 : ziel[1]-hK*.13)-K.y)*traege; }
+  const hK = K.w/form, wackel = jubelt && !B.fest && seit<700 ? Math.sin(seit/28)*(1-seit/700)*.35 : 0, x0 = begrenzt(K.x-K.w/2, SZ.x0, SZ.x1-K.w)+wackel*0, y0 = begrenzt(K.y-hK/2, SZ.y0, SZ.y1-hK)+wackel, m = B.breite*B.dpr/K.w;
   c.setTransform(1,0,0,1,0,0); c.imageSmoothingEnabled = true;
   const blatt = (bild, bis) => { const p = L.ppu, h = Math.min(hK, bis===undefined ? hK : SZ.y0+bis-y0); if(h<=.1) return; c.drawImage(bild, (x0-SZ.x0)*p, Math.max(0,(y0-SZ.y0)*p), K.w*p, h*p, 0, 0, K.w*m, h*m); };
-  blatt(L.bild);
+  if(B.fest) c.clearRect(0, 0, B.cv.width, B.cv.height); else blatt(L.bild); // bei stehender Kamera liegt das Stadion als eigenes Blatt darunter
   // Publikum: sonst schunkelt es gemächlich, beim Tor springt es
-  if(L.jubel && Math.floor(jetzt/(jubelt && V.jubel.s===0 ? 170 : jubelt ? 700 : V.name ? 420 : 1500))%2) blatt(L.jubel.o, L.jubel.h);
+  if(L.jubel && !B.fest && Math.floor(jetzt/(jubelt && V.jubel.s===0 ? 170 : jubelt ? 700 : V.name ? 420 : 1500))%2) blatt(L.jubel.o, L.jubel.h);
   c.setTransform(m,0,0,m,-x0*m,-y0*m);
-  if(B.lage.nacht && !B.sparsam && Math.random()<(jubelt ? .9 : .12)){ const q = szP(Math.random()*105, -9-Math.random()*12, 2+Math.random()*10); c.fillStyle = '#fff'; c.beginPath(); c.arc(q[0],q[1],.35,0,6.3); c.fill(); } // Blitzlicht
+  if(B.lage.nacht && !B.sparsam && !B.fest && Math.random()<(jubelt ? .9 : .12)){ const q = szP(Math.random()*105, -9-Math.random()*12, 2+Math.random()*10); c.fillStyle = '#fff'; c.beginPath(); c.arc(q[0],q[1],.35,0,6.3); c.fill(); } // Blitzlicht
 
   // Schiedsrichter, Assistenten und Trainer spielen nur fürs Auge mit
   const zu = (p, x, y, t) => { const w = 1-Math.exp(-sicher/t); p.x += (x-p.x)*w; p.y += (y-p.y)*w; }, sr = V.sr, karte = V.karte;
@@ -280,21 +292,21 @@ function szZeichnen(B, jetzt, dt){
   let ballDa = false;
   alle.forEach(([,p,art])=>{
     if(!ballDa && p.y>b.y+.3){ ballBild(); ballDa = true; }
-    const s = szS(p.y), q = szP(p.x,p.y,0); let h = p.rennt ? Math.floor(p.schritt) : SZ_POSE.steht, w = p.rennt && p.w!==undefined ? p.w : Math.atan2(b.y-p.y, b.x-p.x), look, auf = 0;
+    const s = szS(p.y), q = szP(p.x,p.y,0); let h = p.rennt ? (B.fest ? Math.floor(p.schritt/1.5)*1.5 : Math.floor(p.schritt)) : SZ_POSE.steht, w = p.rennt && p.w!==undefined ? p.w : Math.atan2(b.y-p.y, b.x-p.x), look, auf = 0;
     if(art===0){ look = szLook(B, p);
       if(p.hecht && jetzt-p.hecht.t<p.hecht.ms){ const n = (jetzt-p.hecht.t)/p.hecht.ms; w = p.s ? Math.PI : 0; h = (p.hecht.y<0)===(p.s===0) ? SZ_POSE.hechtL : SZ_POSE.hechtR; auf = Math.sin(Math.min(1,n*1.4)*Math.PI)*1.1; }
       else if(p.kick && jetzt-p.kick<230) h = SZ_POSE.schuss;
       else if(jubelt && p.s===V.jubel.s && !p.rennt){ const n = Math.floor(jetzt/230+p.ph)%2; h = n ? SZ_POSE.jubel2 : SZ_POSE.jubel1; w = Math.PI/2; auf = n ? .5 : 0; }
-      else if(jubelt && p.s!==V.jubel.s){ if(!p.rennt){ h = SZ_POSE.frust; w = p.ph; } }
+      else if(jubelt && p.s!==V.jubel.s){ if(!p.rennt){ h = SZ_POSE.frust; w = B.fest ? Math.PI/2 : p.ph; } }
       else if(p.blass>jetzt) h = SZ_POSE.boden; }
     else if(art===1){ look = B.schiriLook; if(karte && Math.hypot(sr.x-karte.p.x, sr.y-karte.p.y)<4.5){ h = SZ_POSE.karte; w = .6; } }
     else if(art===2) look = B.schiriLook;
     else { const i = art-3; look = B.trainerLook[i]; w = jubelt && V.jubel.s===i ? Math.PI/2 : -Math.PI/2; if(jubelt) h = V.jubel.s===i ? (Math.floor(jetzt/230)%2 ? SZ_POSE.jubel1 : SZ_POSE.jubel2) : SZ_POSE.frust; else if(V.name && V.name.s===i) h = SZ_POSE.winkt; }
-    zeig(szFigur(B, look, szRicht(w), h), q[0], q[1]-auf*s, ...SZ_ZELLE, s);
+    zeig(szFigur(B, look, szRicht(w), h, p), q[0], q[1]-auf*s, ...SZ_ZELLE, s);
     if(art===1 && h===SZ_POSE.karte){ c.save(); c.translate(q[0]-.2*s, q[1]-4.5*s); c.rotate(-.12); c.fillStyle = '#0b2417'; c.fillRect(-.75,-1.05,1.5,2.1); c.fillStyle = karte.f; c.fillRect(-.63,-.93,1.26,1.86); c.restore(); }
   });
   if(!ballDa) ballBild();
-  L.netze.forEach(n=>c.drawImage(n.o, n.x, n.y, n.w, n.h));
+  L.netze.forEach((n,i)=>(!B.fest || i===K.seite) && c.drawImage(n.o, n.x, n.y, n.w, n.h));
 
   // Ab hier in Bildschirmpunkten: Schilder, Wetter, Schriftzug, Übersicht
   c.setTransform(B.dpr,0,0,B.dpr,0,0); const e = B.breite/K.w, bs = (x,y,z) => { const q = szP(x,y,z); return [(q[0]-x0)*e, (q[1]-y0)*e]; };
@@ -304,11 +316,11 @@ function szZeichnen(B, jetzt, dt){
   if(B.tropfen.length){ const schnee = B.lage.wetter==='schnee', t = jetzt/1000; c.beginPath();
     B.tropfen.forEach(([x,y,g],i)=>{ const yy = ((y+t*(schnee ? .09 : 1.5)*g)%1)*B.hoehe, xx = ((x+(schnee ? Math.sin(t*.8+i)*.02+t*.012 : -t*.12*g)-K.x*.004)%1+1)%1*B.breite; if(schnee){ c.moveTo(xx+2*g,yy); c.arc(xx,yy,1.7*g,0,6.3); } else { c.moveTo(xx,yy); c.lineTo(xx-2.4*g,yy+13*g); } });
     if(schnee){ c.fillStyle = 'rgba(255,255,255,.88)'; c.fill(); } else { c.strokeStyle = 'rgba(220,236,246,.42)'; c.lineWidth = 1.1; c.stroke(); } }
-  if(jubelt){ const f = B.farben[V.jubel.s], rein = Math.min(1, seit/240), a = Math.min(rein, begrenzt((2300-seit)/400,0,1)), gross = B.breite*(.3-.09*rein), y = B.hoehe*.17; (B.konfetti||[]).forEach(k=>{ const yy = (k.y+seit/1000*k.v)*B.hoehe; if(yy<0 || yy>B.hoehe) return; c.save(); c.translate(k.x*B.breite+Math.sin(seit/300+k.s)*9, yy); c.rotate(k.s+seit/260); c.fillStyle = k.f; c.fillRect(-4,-2.2,8,4.4); c.restore(); });
-    if(a>0){ c.globalAlpha = a; c.font = `700 ${gross}px "Barlow Condensed",sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = gross*.12; c.strokeStyle = szHell(f[0]) ? '#0b2417' : '#fff'; c.strokeText('TOR!', B.breite/2, y+gross*.25); c.fillStyle = f[0]; c.fillText('TOR!', B.breite/2, y+gross*.25); c.globalAlpha = 1; } }
+  if(jubelt){ const f = B.farben[V.jubel.s], rein = Math.min(1, seit/240), a = Math.min(rein, begrenzt((2300-seit)/400,0,1)), gross = B.breite*(.3-.09*rein), y = B.hoehe*.17; (B.konfetti||[]).forEach(k=>{ const yy = (k.y+seit/1000*k.v)*B.hoehe; if(yy<0 || yy>B.hoehe) return; c.save(); c.translate(k.x*B.breite+Math.sin(seit/300+k.s)*9, yy); if(!B.fest) c.rotate(k.s+seit/260); c.fillStyle = k.f; c.fillRect(-4,-2.2,8,4.4); c.restore(); });
+    if(a>0 && !B.fest){ c.globalAlpha = a; c.font = `700 ${gross}px "Barlow Condensed",sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = gross*.12; c.strokeStyle = szHell(f[0]) ? '#0b2417' : '#fff'; c.strokeText('TOR!', B.breite/2, y+gross*.25); c.fillStyle = f[0]; c.fillText('TOR!', B.breite/2, y+gross*.25); c.globalAlpha = 1; } }
   // Übersicht über das ganze Feld, damit trotz Kamerafahrt die Ordnung sichtbar bleibt
   if(bp[0]<44) B.rechts = true; else if(bp[0]>61) B.rechts = false; // liegt immer auf der Seite, auf der gerade nichts los ist
-  if(!ganz){ const w = B.handy ? 92 : 132, h = w*68/105, x = B.rechts ? B.breite-w-8 : 8, y = B.hoehe-h-8, punkt = B.handy ? 2.3 : 3; c.fillStyle = 'rgba(6,30,18,.66)'; c.fillRect(x-3,y-3,w+6,h+6); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1; c.strokeRect(x,y,w,h); c.beginPath(); c.moveTo(x+w/2,y); c.lineTo(x+w/2,y+h); c.stroke();
+  if(!ganz && !B.fest){ const w = B.handy ? 92 : 132, h = w*68/105, x = B.rechts ? B.breite-w-8 : 8, y = B.hoehe-h-8, punkt = B.handy ? 2.3 : 3; c.fillStyle = 'rgba(6,30,18,.66)'; c.fillRect(x-3,y-3,w+6,h+6); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1; c.strokeRect(x,y,w,h); c.beginPath(); c.moveTo(x+w/2,y); c.lineTo(x+w/2,y+h); c.stroke();
     [0,1].forEach(s=>{ [[punkt+1,szHell(B.farben[s][0]) ? '#0b2417' : '#e8f1ec'],[punkt,B.farben[s][0]]].forEach(([r,f])=>{ c.fillStyle = f; c.beginPath(); leute.forEach(p=>{ if(p.s!==s || p.ab) return; const px = x+p.x/105*w, py = y+p.y/68*h; c.moveTo(px+r,py); c.arc(px,py,r,0,6.3); }); c.fill(); }); });
     c.fillStyle = '#f5cf6b'; c.beginPath(); c.arc(x+begrenzt(b.x,0,105)/105*w, y+begrenzt(b.y,0,68)/68*h, punkt*.85, 0, 6.3); c.fill(); }
 }
@@ -320,7 +332,61 @@ function szTempo(dt){ // liefert true, wenn neu aufgebaut werden muss
   szMess.push(dt); if(szMess.length<90) return false;
   const mitte = szMess.sort((a,b)=>a-b)[60]; szMess = []; if(mitte<75) return false;
   if(!szSparsam){ szSparsam = true; return true; }
-  sichtSetzen('oben'); melde('Das Gerät kommt nicht hinterher, deshalb zeigt das Feld jetzt die Ansicht von oben. Umstellen geht jederzeit.'); return true;
+  sichtSetzen('mix'); melde('Ein ganzes Spiel in 3D ist zu viel für das Gerät. Jetzt gibt es nur noch Tore und wichtige Szenen in 3D.'); return true;
+}
+
+// ----- Kurze Szenen in 3D: Das Spiel läuft von oben, bei Toren und wichtigen Szenen blendet das Bild um -----
+// Drei Blätter liegen übereinander: Stadion (steht still), springendes Publikum (wird nur ein- und ausgeblendet) und die Figuren. Neu gezeichnet werden nur die Figuren.
+// Die Fahrt auf das Tor zu macht der Browser selbst über CSS. Figuren entstehen vorab in den ruhigen Minuten (szVorwaermen).
+const RAUM = {breite:[720,560,420], fein:[10,8,6.5], jeSpiel:5, langsam:80}; // Bildbreite und Figurengröße je Stufe, Szenen ohne Tor je Spiel, ab wann (ms je Bild) es eine Stufe einfacher wird
+let raumStufe = (()=>{ try{ return begrenzt(+localStorage.getItem('fm_raumstufe') || 0, 0, 2); }catch(e){ return 0; } })();
+const raumHtml = () => `<div id="raumSzene" class="raumszene" hidden aria-hidden="true"><div class="rfahrt"><canvas id="raumGrund"></canvas><canvas id="raumJubel"></canvas><canvas id="raumLeute"></canvas></div><b class="rtorruf">TOR!</b></div>`;
+function raumAufbauen(f){
+  const cv = $('raumLeute'); if(!cv) return null;
+  const lage = szLage(), feld = $('vogelBild'), breite = feld.clientWidth || 600, hoehe = Math.round(breite*74/111), handy = breite<480, w = handy ? 58 : 76, schluessel = ['mix', vogel.spiel, breite, lage.sp.z].join('|');
+  if(!szLager || szLager.schluessel!==schluessel){ // einmal je Spiel: Stadion malen, die beiden Torseiten ausschneiden, den Rest wegwerfen
+    const ppu = Math.min(9.5, Math.max(breite,480)/w), b = szBuehne(ppu, lage, true), h = w/1.5;
+    const seiten = [0,1].map(s=>{ const x0 = s ? -7 : 112-w, y0 = handy ? 70 : 61; // s: Tor rechts (0) oder links (1)
+      const schnitt = (q, hoch) => { const o = document.createElement('canvas'); o.width = Math.round(w*ppu); o.height = Math.round(hoch*ppu); o.getContext('2d').drawImage(q, -(x0-SZ.x0)*ppu, -(y0-SZ.y0)*ppu); return o; };
+      return {x0, y0, grund:schnitt(b.bild, h), jubel:schnitt(b.jubel.o, Math.max(1, b.jubel.h+SZ.y0-y0))}; });
+    szLager = {schluessel, seiten, netze:b.netze, ppu, zellen:new Map()}; }
+  const B = {cv, c:cv.getContext('2d'), breite, hoehe, handy, sparsam:true, stufe:raumStufe, lage, farben:f, buehne:szLager, zellen:szLager.zellen, schrift:handy ? 12 : 14, fest:{w, x:0, y:0, seite:0}, neu:0, reihe:null, zeiten:[]};
+  B.tropfen = szTropfen(lage, [.45,.2,0][raumStufe]); raumGroesse(B); return szAusstatten(B);
+}
+function raumGroesse(B){ B.dpr = Math.min(RAUM.breite[B.stufe]/B.breite, window.devicePixelRatio||1); B.cv.width = Math.round(B.breite*B.dpr); B.cv.height = Math.round(B.hoehe*B.dpr); const u = Math.min(RAUM.fein[B.stufe], B.breite*B.dpr/B.fest.w*1.1); if(szLager.fein!==u){ szLager.fein = u; B.zellen.clear(); B.reihe = null; } B.fein = u; }
+// Seite 0: Tor rechts, 1: Tor links
+function raumAn(seite){
+  const B = vogel.raum, e = $('raumSzene'); if(!B || !e) return;
+  const s = B.buehne.seiten[seite], legen = (id, bild) => { const o = $(id); o.width = bild.width; o.height = bild.height; o.getContext('2d').drawImage(bild,0,0); o.style.height = bild.height/s.grund.height*100+'%'; };
+  Object.assign(B.fest, {seite, x:s.x0+B.fest.w/2, y:s.y0+B.fest.w/1.5/2}); legen('raumGrund', s.grund); legen('raumJubel', s.jubel);
+  e.className = 'raumszene s'+seite; e.hidden = false; vogel.in3d = true; B.zeiten = [];
+  Object.values(vogel.leute).concat(vogel.sr, vogel.lr).forEach(p=>{ p.lx = p.x; p.ly = p.y; p.zelle = null; });
+  void e.offsetWidth; e.classList.add('nah');
+}
+function raumAus(){
+  if(!vogel || !vogel.in3d) return;
+  vogel.in3d = false; const e = $('raumSzene'), B = vogel.raum; if(e) e.hidden = true;
+  if(!B || B.zeiten.length<15) return;
+  const z = B.zeiten.slice(5).sort((a,b)=>a-b), mitte = z[z.length>>1]; B.zeiten = [];
+  if(mitte>RAUM.langsam && B.stufe<2){ B.stufe = ++raumStufe; try{ localStorage.setItem('fm_raumstufe', raumStufe); }catch(e){} B.tropfen = szTropfen(B.lage, [.45,.2,0][raumStufe]); raumGroesse(B); szAusstatten(B); Object.values(vogel.leute).forEach(p=>{ p.zelle = null; }); }
+}
+function raumZeichnen(B, jetzt, dt){
+  B.neu = 0; if(dt<600) B.zeiten.push(dt); szZeichnen(B, jetzt, dt);
+  if(vogel.jubel){ const e = $('raumSzene'), v = vogel.jubel.s; if(!e.classList.contains('tor')){ const f = B.farben[v]; e.style.setProperty('--f', f[0]); e.style.setProperty('--r', szHell(f[0]) ? '#0b2417' : '#fff'); e.classList.add('tor'); if(!v) e.classList.add('heim'); } }
+}
+// In den ruhigen Minuten je Bild ein paar Figuren auf Vorrat malen, damit die Szene selbst nur noch kopieren muss
+function szVorwaermen(B){
+  if(!B.reihe){ const gesehen = {}, r = []; Object.values(vogel.leute).forEach(p=>{ const l = szLook(B, p); if(gesehen[l.k]) return; gesehen[l.k] = 1;
+      [0,1.5,3,4.5,SZ_POSE.steht].forEach(h=>{ for(let d=0;d<8;d++) r.push([l,d,h]); }); [SZ_POSE.jubel1,SZ_POSE.jubel2,SZ_POSE.frust].forEach(h=>r.push([l,2,h])); if(p.rolle==='TW') [0,4].forEach(d=>r.push([l,d,SZ_POSE.hechtL],[l,d,SZ_POSE.hechtR])); else for(let d=0;d<8;d++) r.push([l,d,SZ_POSE.schuss]); });
+    [0,1.5,3,4.5,SZ_POSE.steht].forEach(h=>{ for(let d=0;d<8;d++) r.push([B.schiriLook,d,h]); }); B.reihe = r.reverse(); }
+  const ab = performance.now(); while(B.reihe.length && performance.now()-ab<4){ const [l,d,h] = B.reihe.pop(); szFigur(B, l, d, h); }
+}
+// Was räumlich gezeigt wird: Tore, Elfmeter, aberkannte Tore, Platzverweise, dazu ein paar Paraden und Pfostentreffer
+function raumWichtig(e){
+  if(feldSicht!=='mix' || !vogel.raum) return false;
+  if(['tor','elfer','aberkannt'].includes(e[1]) || (e[1]==='karte' && e[4]!=='g')) return true;
+  if(e[1]!=='chance' || !['gehalten','pfosten'].includes(VOGEL_CHANCE[e[4]]) || (vogel.zahl3d||0)>=RAUM.jeSpiel) return false;
+  vogel.zahl3d = (vogel.zahl3d||0)+1; return true;
 }
 
 // ----- Standbild des Stadions für Büro, Spielbericht, Stadionseite und Startseite: dieselbe Bühne, kleiner gemalt und gemerkt -----

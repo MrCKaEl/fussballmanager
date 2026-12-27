@@ -25,7 +25,7 @@ function vogelHtml(){
   if(raeumlich()) return `<div class="vogel raum"><div class="vogelfeld tv"><canvas id="vogelBild" role="img" aria-label="Spielfeld aus Sicht der Fernsehkamera"></canvas></div><div class="vogelkopf"><span>${punkt(0)}${esc(v[0].kurz)} ▸</span><span class="leise">${szLageText()}</span><span>◂ ${esc(v[1].kurz)}${punkt(1)}</span></div><p class="vogeltext leise" id="vogelText"></p></div>`;
   return `<div class="vogel"><div class="vogelkopf"><span>${punkt(0)}${esc(v[0].kurz)} ▸</span><span>◂ ${esc(v[1].kurz)}${punkt(1)}</span></div>
     <div class="vogelfeld"><svg viewBox="-3 -3 111 74" aria-hidden="true"><rect x="-3" y="-3" width="111" height="74" fill="#1d7f49"/>${[0,1,2,3,4,5].map(i=>`<rect x="${i*17.5}" y="-3" width="8.75" height="74" fill="#23884f"/>`).join('')}
-    <g fill="none" stroke="#ffffffb0" stroke-width=".4"><path d="M0 0H105V68H0ZM52.5 0V68M0 13.8H16.5V54.2H0M105 13.8H88.5V54.2H105M0 24.8H5.5V43.2H0M105 24.8H99.5V43.2H105"/><circle cx="52.5" cy="34" r="9.15"/><path d="M16.5 26.7A9.15 9.15 0 0 1 16.5 41.3M88.5 26.7A9.15 9.15 0 0 0 88.5 41.3"/><path d="M0 30.3H-2V37.7H0M105 30.3H107V37.7H105" stroke="#fff" stroke-width=".6"/></g></svg><canvas id="vogelBild" role="img" aria-label="Spielfeld von oben"></canvas></div><p class="vogeltext leise" id="vogelText"></p></div>`;
+    <g fill="none" stroke="#ffffffb0" stroke-width=".4"><path d="M0 0H105V68H0ZM52.5 0V68M0 13.8H16.5V54.2H0M105 13.8H88.5V54.2H105M0 24.8H5.5V43.2H0M105 24.8H99.5V43.2H105"/><circle cx="52.5" cy="34" r="9.15"/><path d="M16.5 26.7A9.15 9.15 0 0 1 16.5 41.3M88.5 26.7A9.15 9.15 0 0 0 88.5 41.3"/><path d="M0 30.3H-2V37.7H0M105 30.3H107V37.7H105" stroke="#fff" stroke-width=".6"/></g></svg><canvas id="vogelBild" role="img" aria-label="Spielfeld von oben"></canvas>${feldSicht==='mix' ? raumHtml() : ''}</div><p class="vogeltext leise" id="vogelText"></p></div>`;
 }
 
 // ----- Orte: Tiefe 0 (eigenes Tor) bis 100 (gegnerisches Tor), q 0 (links) bis 1 (rechts). Heim spielt nach rechts -----
@@ -135,12 +135,13 @@ function vogelSzene(neu){
     const st = vogelTeam(1-anstoss.s).sort((a,b)=>b.tiefe-a.tiefe)[0]; if(st) vogelPass(st, 200); }
   let warten = 0; const T = vogelDauer('szene'), skript = [];
   neu.forEach(e=>{
-    if(['tor','chance','elfer','aberkannt'].includes(e[1])){ const start = warten; zug = vogelAngriff(e, T); zug.forEach(([t,f])=> skript.push([start+t, f])); if(zug.length) warten = start+T; }
+    if(['tor','chance','elfer','aberkannt'].includes(e[1])){ const start = warten, in3d = raumWichtig(e), dauer = in3d ? T*1.35 : T, zug = vogelAngriff(e, dauer);
+      if(zug.length){ skript.push([start, ()=>{ if(in3d) raumAn(e[2]); else raumAus(); }]); zug.forEach(([t,f])=> skript.push([start+t, f])); warten = start+dauer; } }
     else if(e[1]==='szene'){ const p = vogel.leute[e[3]]; if(p && !p.ab) skript.push([warten, ()=>{
       if(e[4]===2){ vogelPass(vogelOrt(p.s, 100, Math.random()<0.5?0.01:0.99), T*0.3); return; } // Ecke
       if(e[4]===5 || e[4]===10) vogel.lauf[p.id] = vogelOrt(p.s, 88, e[4]===5 ? 0.5 : p.q<0.5 ? 0.08 : 0.92);
       vogelPass(p, T*0.25); }]); }
-    else if(e[1]==='karte'){ const p = vogel.leute[e[3]]; if(p) skript.push([warten, ()=>{ vogel.karte = {p, f:e[4]==='g'?'#f2c21a':'#d62f22'}; }]); }
+    else if(e[1]==='karte'){ const p = vogel.leute[e[3]]; if(p) skript.push([warten, ()=>{ if(raumWichtig(e)) raumAn(p.x>52.5 ? 0 : 1); vogel.karte = {p, f:e[4]==='g'?'#f2c21a':'#d62f22'}; }]); if(p && e[4]!=='g' && feldSicht==='mix') warten += T*0.8; }
   });
   // In ruhigen Minuten ein Zweikampf, wenn der letzte schon vorbei ist
   if(!skript.length && !anstoss){ const z = (S.live.L.zkNeu||[]).find(z=>!z[4]);
@@ -148,7 +149,7 @@ function vogelSzene(neu){
   if(skript.length) vogel.skript = {start:performance.now(), schritte:skript, ende:Math.max(warten, warten ? 0 : vogelDauer('duell')), duell:!warten && skript.length===3};
   return warten;
 }
-function vogelRuhe(){ Object.assign(vogel, {skript:null, lauf:{}, jubel:null, name:null, karte:null, elfer:null, anstoss:0}); }
+function vogelRuhe(){ raumAus(); Object.assign(vogel, {skript:null, lauf:{}, jubel:null, name:null, karte:null, elfer:null, anstoss:0}); }
 
 // ----- Bewegung und Zeichnen -----
 function vogelBewegen(jetzt, dt){
@@ -201,6 +202,7 @@ function vogelStart(){
     B.r = Math.max(5, B.breite*0.0125); B.schrift = B.breite<500 ? 12 : 14;
     B.punkt = f.map(([innen,rand])=>{ const o = document.createElement('canvas'), g = o.getContext('2d'), m = B.r+2; o.width = o.height = Math.ceil(2*m*dpr); g.scale(dpr,dpr);
       [[B.r+1,'#0b2417'],[B.r,rand],[B.r*0.72,innen]].forEach(([q,x])=>{ g.beginPath(); g.arc(m,m,q,0,6.3); g.fillStyle = x; g.fill(); }); return o; }); };
+  vogel.in3d = false; vogel.raum = feldSicht==='mix' ? raumAufbauen(f) : null;
   let B3 = raeumlich() ? szAufbauen(cv, f, szSparsam) : null; if(!B3) messen();
   let zuletzt = performance.now(), breit = window.innerWidth;
   const bild = jetzt => {
@@ -208,9 +210,10 @@ function vogelStart(){
     requestAnimationFrame(bild);
     const dt = jetzt-zuletzt; if(dt < 1000/VOGEL.bilder-4) return;
     zuletzt = jetzt;
-    if(window.innerWidth!==breit){ breit = window.innerWidth; if(B3) B3 = szAufbauen(cv, f, szSparsam); else messen(); }
+    if(window.innerWidth!==breit){ breit = window.innerWidth; if(B3) B3 = szAufbauen(cv, f, szSparsam); else { messen(); raumAus(); vogel.raum = feldSicht==='mix' ? raumAufbauen(f) : null; } }
     vogelBewegen(jetzt, Math.min(dt,120));
-    if(!B3){ vogelZeichnen(c, B, jetzt); return; }
+    if(vogel.in3d && vogel.raum){ raumZeichnen(vogel.raum, jetzt, dt); return; }
+    if(!B3){ vogelZeichnen(c, B, jetzt); if(vogel.raum) szVorwaermen(vogel.raum); return; }
     szZeichnen(B3, jetzt, dt);
     if(szTempo(dt)){ if(raeumlich()) B3 = szAufbauen(cv, f, szSparsam); else { uhrStop(); uhrStart(); } }
   };
