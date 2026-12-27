@@ -295,6 +295,7 @@ function szZeichnen(B, jetzt, dt){
     const s = szS(p.y), q = szP(p.x,p.y,0); let h = p.rennt ? (B.fest ? Math.floor(p.schritt/1.5)*1.5 : Math.floor(p.schritt)) : SZ_POSE.steht, w = p.rennt && p.w!==undefined ? p.w : Math.atan2(b.y-p.y, b.x-p.x), look, auf = 0;
     if(art===0){ look = szLook(B, p);
       if(p.hecht && jetzt-p.hecht.t<p.hecht.ms){ const n = (jetzt-p.hecht.t)/p.hecht.ms; w = p.s ? Math.PI : 0; h = (p.hecht.y<0)===(p.s===0) ? SZ_POSE.hechtL : SZ_POSE.hechtR; auf = Math.sin(Math.min(1,n*1.4)*Math.PI)*1.1; }
+      else if(p.sprung && jetzt-p.sprung<420){ auf = Math.sin((jetzt-p.sprung)/420*Math.PI)*.9; } // Kopfball
       else if(p.kick && jetzt-p.kick<230) h = SZ_POSE.schuss;
       else if(jubelt && p.s===V.jubel.s && !p.rennt){ const n = Math.floor(jetzt/230+p.ph)%2; h = n ? SZ_POSE.jubel2 : SZ_POSE.jubel1; w = Math.PI/2; auf = n ? .5 : 0; }
       else if(jubelt && p.s!==V.jubel.s){ if(!p.rennt){ h = SZ_POSE.frust; w = B.fest ? Math.PI/2 : p.ph; } }
@@ -355,13 +356,13 @@ function raumAufbauen(f){
 }
 function raumGroesse(B){ B.dpr = Math.min(RAUM.breite[B.stufe]/B.breite, window.devicePixelRatio||1); B.cv.width = Math.round(B.breite*B.dpr); B.cv.height = Math.round(B.hoehe*B.dpr); const u = Math.min(RAUM.fein[B.stufe], B.breite*B.dpr/B.fest.w*1.1); if(szLager.fein!==u){ szLager.fein = u; B.zellen.clear(); B.reihe = null; } B.fein = u; }
 // Seite 0: Tor rechts, 1: Tor links
-function raumAn(seite){
+function raumAn(seite, weit){ // weit: erst die ganze Ecke zeigen, die Fahrt beginnt mit der Flanke
   const B = vogel.raum, e = $('raumSzene'); if(!B || !e) return;
   const s = B.buehne.seiten[seite], legen = (id, bild) => { const o = $(id); o.width = bild.width; o.height = bild.height; o.getContext('2d').drawImage(bild,0,0); o.style.height = bild.height/s.grund.height*100+'%'; };
   Object.assign(B.fest, {seite, x:s.x0+B.fest.w/2, y:s.y0+B.fest.w/1.5/2}); legen('raumGrund', s.grund); legen('raumJubel', s.jubel);
   e.className = 'raumszene s'+seite; e.hidden = false; vogel.in3d = true; B.zeiten = [];
   Object.values(vogel.leute).concat(vogel.sr, vogel.lr).forEach(p=>{ p.lx = p.x; p.ly = p.y; p.zelle = null; });
-  void e.offsetWidth; e.classList.add('nah');
+  void e.offsetWidth; if(!weit) e.classList.add('nah');
 }
 function raumAus(){
   if(!vogel || !vogel.in3d) return;
@@ -385,7 +386,7 @@ function szVorwaermen(B){
 function raumWichtig(e){
   if(feldSicht!=='mix' || !vogel.raum) return false;
   if(['tor','elfer','aberkannt'].includes(e[1]) || (e[1]==='karte' && e[4]!=='g')) return true;
-  if(e[1]!=='chance' || !['gehalten','pfosten'].includes(VOGEL_CHANCE[e[4]]) || (vogel.zahl3d||0)>=RAUM.jeSpiel) return false;
+  if(e[1]!=='chance' || !['gehalten','pfosten'].includes(vogelAusgang(e)) || (vogel.zahl3d||0)>=RAUM.jeSpiel) return false;
   vogel.zahl3d = (vogel.zahl3d||0)+1; return true;
 }
 

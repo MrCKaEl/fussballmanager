@@ -13,6 +13,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/engine.js` | Spiellogik ohne Oberfläche: Spielerzeugung, Spielberechnung, Training, Transfers, Finanzen |
 | `js/randnotiz.js` | Randnotizen ohne Auswirkung: Texte, Auswahl, Fortsetzungsgeschichten |
 | `js/raum.js` | Freie Positionen, Freiraum, Raum- und Manndeckung ohne Oberfläche |
+| `js/standard.js` | Ecken, Freistöße, Elfmeter: Schützen und ihre Wirkung, ohne Oberfläche |
+| `js/ui-standard.js` | Karte „Standardschützen“ in der Taktik und in der Spielpause |
 | `js/anweisung.js` | Anweisungen je Spieler ohne Oberfläche: Laufwege, Einsatz, Spiel am Ball |
 | `js/ui-anweisung.js` | Seite „Anweisungen“ und der gleichnamige Reiter im laufenden Spiel |
 | `js/leihe.js` | Leihen ohne Oberfläche: Leihliste, Holen, Verleihen, Kaufoption, Rückkehr |
@@ -274,6 +276,12 @@ Den Ablauf liefert `winterSchritte` an den Zeitraffer, das Protokoll steht danac
 Testspiele rechnet `testspielAustragen` in `js/saison.js` für Sommer und Winter, auch die Nachwirkung beider Trainingslager steht dort (`lagerStand`).
 Gespräche finden in der Pause sofort statt, höchstens `BALANCE.gespraeche.winter` (`pauseJetzt`, `x.wp` am Termin).
 Neue Geschichten kommen in `WINTERGESCHICHTE`. Werte in `BALANCE.winter`.
+
+## Standards
+
+Die Schützen stehen in `v.taktik.std` `{ecke, frei, elfer}`, im laufenden Spiel in `L.tk[Seite].std`, ohne neue Formatnummer. Fehlt einer, sucht `stdLage` den Besten auf dem Platz, so auch bei Computervereinen.
+`stdTeile` verteilt die erwarteten Tore auf das freie Spiel und die Standards, durchschnittliche Schützen lassen die Torzahl unverändert (`BALANCE.standard`, `norm…`). Tickermeldungen nach Standards haben Textnummern ab 20 (Ecke) und ab 40 (Freistoß) in `e[4]`, der Schütze steht in `e[7]`.
+Neue Texte in `TEXTE.standard` für `chance` und `szene` brauchen einen Eintrag in `STD_AUSGANG` (`js/spielfeld.js`).
 
 ## Vorstand
 

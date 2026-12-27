@@ -109,6 +109,7 @@ function eigeneOrdnung(S, bericht){
   const T = taktikVon(v); // Reste aufräumen: Zonen von Spielern, die nicht mehr spielen, und Manndeckungen gegen den letzten Gegner
   for(const id in T.zone||{}) if(!v.elf.includes(id)) delete T.zone[id];
   for(const id in T.anw||{}) if(!m[id] || m[id].verein!==v.id) delete T.anw[id]; // Anweisungen behalten auch die Spieler auf der Bank
+  for(const a in T.std||{}) if(!m[T.std[a]] || m[T.std[a]].verein!==v.id) delete T.std[a];
   if(r) for(const id in T.mann||{}) if(!v.elf.includes(id) || !r.G.elf.some(p=>p.id===T.mann[id])) delete T.mann[id];
   if(r && T.md && !r.G.elf.some(p=>p.id===T.md)) T.md = null;
   return fertig({v, ids:v.elf, rolle:v.rolle, ort:v.ort, T:taktikVon(v), geg:r ? {elf:r.G.elf, rolle:r.G.rolle, ort:{}, tk:null, plan:r.tk, v:r.g} : null});
