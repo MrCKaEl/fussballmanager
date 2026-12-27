@@ -2,13 +2,13 @@
 // Feste Plätze: Entscheidungen in aufgaben(), Ereignisse als Meldung (nachrichtAn), neue Seiten als Reiter in BEREICHE (js/ui-aufbau.js).
 // Art der Meldung → Symbol und Seite beim Antippen
 const MELDUNG = {verletzt:['verletzt','medizin'], medizin:['verletzt','medizin'], krank:['verletzt','elf'], gesperrt:['wechsel','elf'], elf:['elf','elf'], markt:['markt','markt'], gebot:['markt','verkaufen'],
-  fans:['fans','fans'], post:['post','fans'], gespraech:['leute','gespraeche'], plus:['bericht','kader'], minus:['training','kader'], stab:['stab','training'],
+  fans:['fans','fans'], shop:['fans','shop'], post:['post','fans'], gespraech:['leute','gespraeche'], plus:['bericht','kader'], minus:['training','kader'], stab:['stab','training'],
   jugend:['jugend','jugend'], jugendgebot:['jugend','jugend'], abschied:['vertrag','kader'], pokal:['pokal','pokal'], stadion:['stadion','stadion'], planung:['plan','planung'], winter:['plan','winter'], vorstand:['vorstand','vorstand'], notiz:['tasse']};
 const MELDUNG_AUFGABE = ['post','gebot','jugendgebot']; // stehen im Büro schon als Aufgabe
 
 function meldungZeile(n, alt){
   const [sym, ziel] = MELDUNG[n.typ] || ['bericht'], text = `${symbol(sym)}<span>${n.tag!==undefined?`<b>${WTAGE[n.tag]}</b> `:''}${n.typ==='notiz'?'<em class="rand">Am Rande:</em> ':''}${esc(n.text)}</span>`;
-  return ziel ? `<button class="mzeile ${alt?'alt':''}" data-nav="${ziel}">${text}<i class="pfeil"></i></button>` : `<div class="mzeile ${alt?'alt':''}">${text}</div>`;
+  return ziel ? `<button class="mzeile ${alt?'alt':''}" ${ziel==='shop'?'data-fanakt':'data-nav'}="${ziel}">${text}<i class="pfeil"></i></button>` : `<div class="mzeile ${alt?'alt':''}">${text}</div>`;
 }
 // Alle Meldungen eines Spieltags, für den Spielbericht
 function nachrichtenKarte(t, pokal){ // pokal: nur die Meldungen zum Pokalspiel in der Woche vor diesem Spieltag

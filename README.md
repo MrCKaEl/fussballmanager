@@ -34,6 +34,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/bilanz.js` | Bilanz der Spieltage ohne Oberfläche: Ergebnis, Vergleich mit gleichartigen Spielen, Ausschläge |
 | `js/ui-bilanz.js` | Säulen, Ausschläge und Einzelheiten je Spieltag im Reiter „Finanzen“ |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
+| `js/artikel.js` | Neue Fanartikel ohne Oberfläche: Ideen (`NEUHEIT`), Entwicklung, Reiz des Neuen, Auslauf |
+| `js/ui-artikel.js` | Karte „Neue Artikel“ im Fanshop |
 | `js/pokal.js` | Pokal ohne Oberfläche: Klubs aus den unteren Ligen, Auslosung, Runden, Elfmeterschießen, Prämien |
 | `js/stadion.js` | Stadionausbau ohne Oberfläche: Tribünen, Einrichtungen, Baustellen, Nachfrage |
 | `js/gelaende.js` | Stadiongelände ohne Oberfläche: Bauplätze, Gebäude, Rasen, Angestellte, Veranstaltungen |
@@ -134,7 +136,7 @@ Die Plätze der Einzelbetreuung (`S.betreut`) gehören dem Manager, ihre Zahl h�
 ## Individualtraining
 
 `p.it` ist das Programm eines Spielers: Stärke, eine Fähigkeit (`sf:tempo`) oder eine neue Nebenposition (`pos:LM`). `einzelnTag` rechnet es am Ende von `trainingstag`, nur an Tagen mit Spielform, Athletik oder Spezialtraining. Verletzte, müde Spieler und Spieler in der Einzelbetreuung setzen aus.
-Fähigkeiten zählen auf denselben Fortschritt (`p.sfp`) wie das Spezialtraining der Mannschaft, Stärke auf dieselben Trainingspunkte (`p.tp`) wie Athletik, Umschulungen auf `p.npp`. Computervereine trainieren nicht individuell.
+Fähigkeiten zählen auf denselben Fortschritt (`p.sfp`) wie das Spezialtraining der Mannschaft, Stärke auf dieselben Trainingspunkte (`p.tp`) wie Athletik, Umschulungen auf `p.npp`. Computervereine trainieren nicht individuell. Statt einer Trainingswoche rechnet `aufAbwertung` ihren Spielern pauschal Trainingspunkte an (`BALANCE.training.computer`).
 Ein Programm gilt dauerhaft, außer es trägt `p.it.auto`: Dann hat die Automatik den Spieler gezogen (`itBesetzen`), verteilt nach den Belastungstagen im Wochenplan. Montags zieht `itWoche` neu, unter der Woche rücken nur Spieler nach. Einschalten und Mindestfrische stehen in `S.training.it`. Setzt ein dauerhafter Spieler aus, darf solange ein automatisch gezogener auf seinen Platz.
 Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.einzeln`.
 
@@ -191,6 +193,7 @@ Den Wunsch des Spielers liefert `laufzeitWunsch(p)`, fest aus Spieler-ID und Alt
 Ab dem Winterfenster (`BALANCE.frei.ab`) verhandeln Manager direkt mit Spielern von Computervereinen, deren Vertrag im Sommer endet (`freiBeginnen`, `freiBieten`). Wer unterschreibt, trägt `p.frei` und wechselt in `neueSaison` (`freieVollziehen`), bis dahin spielt er für seinen alten Verein.
 Öffnet das Winterfenster, verlängern viele Vereine auf einen Schlag (`freieWelle`), danach verlängern oder wechseln jede Woche weitere (`freieWoche`). Wer übrig bleibt, verlängert beim Saisonwechsel wie bisher.
 Sobald ein Wechsel erst im Sommer möglich wäre, sagt `nurAbloesefrei` wahr: Der Spieler verschwindet vom Transfermarkt, Kaufanfragen gegen Ablöse gibt es nicht mehr. Solange das Winterfenster offen ist, geht beides.
+Das Handgeld verteilt sich auf die Vertragsjahre (`handRate`): erste Rate bei der Unterschrift, die weiteren bucht `handratenZahlen` in `neueSaison`. Offene Raten stehen je Manager in `S.handraten` und laufen weiter, auch wenn der Spieler geht.
 Laufende Gespräche (`S.freigespraeche`) gehören dem Manager. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 
 ## Zeitpunkt des Wechsels
@@ -206,6 +209,7 @@ Vereinbarte Zugänge (`S.vorvertraege`) tragen das Fenster in `ab` (Saison mal 1
 
 Alle Fandaten hängen am Verein (`v.fans`) und werden bei Bedarf angelegt, ältere Spielstände laufen deshalb weiter. Bei mehreren Managern hat so jeder seine eigenen Fans.
 Die Stimmung besteht aus drei Gruppen: Kurve (Heimvorteil), Stammpublikum (Zuschauer, Dauerkarten), Familien (Fanshop). Alle Werte stehen in `BALANCE.fans`.
+Neue Fanartikel: Ein Eintrag in `NEUHEIT` (Texte) und einer mit demselben Schlüssel in `BALANCE.fans.neuheit` (Zahlen) genügen.
 
 ## Stadion
 
