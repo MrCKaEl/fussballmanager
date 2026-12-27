@@ -20,7 +20,7 @@ function fremdTeil(p){
     : nein || `Er steht nicht zum Verkauf. Du kannst trotzdem anfragen: Als ${anfrageRolle(p,kader)} dürfte er etwa ${mio(aufHalbe(preis*(1-b)))} bis ${mio(aufHalbe(preis*(1+b)))} kosten${p.vertragBis<=S.saison?', weil sein Vertrag ausläuft, weniger als sonst':''}.`;
   const wahl_ = !!wechselOptionen(S,p).length, zeit = wechselZeit(S,p), ohne = !!p.frei || (wahl_ && (!zeit || wechselFrei(S,p))); // ohne: Anfrage gegen Ablöse passt nicht zum gewählten Zeitpunkt
   const hinweis = !freiZeit(S) || p.frei || wechselFrei(S,p) ? freiTeil(p) : '';
-  return `<div class="fremd">${zeitWahl(p)}${hinweis}${ohne ? '' : `<p>${esc(text)}</p>`}${p.frei ? '' : `<p>Wechselwille ${prozent(interesse(S,p))}.</p>`}<div class="reihe">
+  return `<div class="fremd">${zeitWahl(p)}${hinweis}${ohne ? '' : `<p>${esc(text)}</p>`}${klauselKnopf(p)}${p.frei ? '' : `<p>Wechselwille ${prozent(interesse(S,p))}.</p>`}<div class="reihe">
     ${ohne ? '' : e && !aus ? `<button class="knopf voll" data-smarkt="${p.id}">Zur Verhandlung</button>` : !e && !nein ? `<button class="knopf voll" data-sanfrage="${p.id}">Beim Verein anfragen</button>` : ''}
     ${leih && !e ? '<button class="knopf" data-leihauf="1">Er ist auch zu leihen</button>' : ''}
     <button class="knopf" data-smerken="${p.id}">${gemerkt(S,p.id)?'Von der Merkliste nehmen':'Auf die Merkliste'}</button></div></div>`;
@@ -44,10 +44,12 @@ const statDetail = p => `<div class="detail">${naechsterKnopf}${(x=>x?`<div styl
   <div><b>Form, Moral, Frische</b>${vz(p.form)}, ${MORAL[p.moral]}, ${Math.round(p.frische)}</div>
   <div><b>Vertrag</b>bis ${vertragJahr(p.vertragBis)}, ${euro(p.gehalt)} im Jahr. Marktwert ${mio(marktwert(p))}</div>
   <div><b>Saison</b>${statText(p)}${p.gelb?` · ${p.gelb} Gelbe`:''}${statusText(p)}</div>${laufbahnTeil(p)}</div>`;
-// Zeile einer Spielerliste, Antippen klappt sie auf. klein: kleine Zeile unter der Stärke
-function statZeile(p, klein, zusatz, rechts){
+// Zeile einer Spielerliste, Antippen klappt sie auf. klein: kleine Zeile unter der Stärke, mein: als eigener Spieler hervorheben
+const istMeiner = p => p.verein===S.eigen;
+const vereinMarke = p => `<span class="${istMeiner(p)?'vmarke':''}">${esc(kurzname(vereinVon(S,p.verein), S.vereine))}</span>`;
+function statZeile(p, klein, zusatz, rechts, mein){
   const auf = offen===p.id;
-  return `<button class="zeile ${auf?'an':''}" data-sspieler="${p.id}" aria-expanded="${auf}">${posTafel(p.pos)}<span>${spielerName(p)}${gemerkt(S,p.id)?' <span class="U" title="auf der Merkliste">★</span>':''}<br><span class="info">${auchText(p)}${p.alter} J · ${zusatz||''}${statusText(p)}</span></span>
+  return `<button class="zeile ${auf?'an':''} ${mein?'mein':''}" data-sspieler="${p.id}" aria-expanded="${auf}">${posTafel(p.pos)}<span>${spielerName(p)}${gemerkt(S,p.id)?' <span class="U" title="auf der Merkliste">★</span>':''}<br><span class="info">${auchText(p)}${p.alter} J · ${zusatz||''}${statusText(p)}</span></span>
     <span class="st">${rechts===undefined?sk(p.staerke):rechts}<small>${klein}</small></span><span>${auf?'▴':'▾'}</span></button>${auf?statDetail(p):''}`;
 }
 
@@ -77,7 +79,7 @@ function sucheTeil(){
     ${wahlFeld('preis', [['','Preis: alle'],['frei','bezahlbar'],['500000','bis 0,5 Mio. €'],['1000000','bis 1 Mio. €'],['2000000','bis 2 Mio. €'],['4000000','bis 4 Mio. €'],['8000000','bis 8 Mio. €']], f.preis, 'Preis')}${wahlFeld('alter', [['','Alter: alle'],['21','bis 21'],['24','bis 24'],['28','bis 28'],['31','bis 31']], f.alter, 'Alter')}
     ${wahlFeld('verein', [['','Alle anderen Vereine'], ...S.vereine.slice().sort((a,b)=>a.name.localeCompare(b.name,'de')).map(v=>[v.id, v.name])], f.verein, 'Verein')}<input type="text" data-ssel="name" value="${esc(f.name)}" placeholder="Name suchen" aria-label="Name suchen" enterkeyhint="search"></div>
   <div class="reihe" style="justify-content:space-between;margin-bottom:8px"><span class="leise">${liste.length===1?'Ein Spieler':liste.length+' Spieler'}${f.vor==='besser'?', stärker als der schwächste Stammspieler auf ihrer Position':''}</span>${anders?'<button class="knopf" data-akt="suchLeer">Filter löschen</button>':''}</div>
-  <div class="karte liste">${zeigen.map(x=>statZeile(x.p, klein(x), `${esc(kurzname(vereinVon(S,x.p.verein), S.vereine))} · ${sterne(x.p)}<br>${x.p.verein===S.eigen ? `Marktwert ${mio(marktwert(x.p))}` : x.p.frei ? `wechselt im Sommer zu ${esc(kurzname(vereinVon(S,x.p.frei.nach), S.vereine))}` : x.frei ? `<span class="plus">im Sommer ablösefrei</span>, Handgeld etwa ${mio(x.preis)}` : !x.preis ? 'nicht zu kaufen' : x.e ? `<span class="plus">auf dem Markt für ${mio(x.preis)}</span>` : `etwa ${mio(x.preis)}`}${vertragEndet(S,x.p) && !x.frei && !x.p.frei?' · Vertrag läuft aus':''}`)).join('') || `<p class="leise" style="padding:12px">${f.vor==='merk' && !(S.merkliste||[]).length ? 'Deine Merkliste ist leer. Spieler setzt du im aufgeklappten Profil darauf und bekommst eine Meldung, sobald ihr Verein sie abgeben will.' : 'Niemand passt zu diesen Filtern.'}</p>`}</div>
+  <div class="karte liste">${zeigen.map(x=>statZeile(x.p, klein(x), `${vereinMarke(x.p)} · ${sterne(x.p)}<br>${x.p.verein===S.eigen ? `Marktwert ${mio(marktwert(x.p))}` : x.p.frei ? `wechselt im Sommer zu ${esc(kurzname(vereinVon(S,x.p.frei.nach), S.vereine))}` : x.frei ? `<span class="plus">im Sommer ablösefrei</span>, Handgeld etwa ${mio(x.preis)}` : !x.preis ? 'nicht zu kaufen' : x.e ? `<span class="plus">auf dem Markt für ${mio(x.preis)}</span>` : `etwa ${mio(x.preis)}`}${vertragEndet(S,x.p) && !x.frei && !x.p.frei?' · Vertrag läuft aus':''}`, undefined, istMeiner(x.p))).join('') || `<p class="leise" style="padding:12px">${f.vor==='merk' && !(S.merkliste||[]).length ? 'Deine Merkliste ist leer. Spieler setzt du im aufgeklappten Profil darauf und bekommst eine Meldung, sobald ihr Verein sie abgeben will.' : 'Niemand passt zu diesen Filtern.'}</p>`}</div>
   ${liste.length>statZahl?`<button class="knopf" style="width:100%;margin-bottom:12px" data-akt="suchMehr">Weitere ${Math.min(BALANCE.statistik.zeilen, liste.length-statZahl)} zeigen</button>`:''}
   <p class="leise">Antippen zeigt Vergleich, Preis und Knöpfe. „Etwa“ ist eine Schätzung: Für Leistungsträger verlangen Vereine fast das Doppelte des Marktwerts, für Ergänzungsspieler den Marktwert.</p>`;
 }
@@ -136,10 +138,10 @@ function bestenTeil(){
   const kopf = `<div class="suchfelder zwei">${wahlFeld('besten', Object.entries(BESTEN).map(([k,x])=>[k,x[0]]), statBest, 'Liste')}</div>`, leer = t => `${kopf}<div class="karte"><p class="leise">${t}</p></div>`;
   if(statBest==='chronik') return (S.chronik||[]).length ? `${kopf}<div class="karte">${S.chronik.slice().reverse().map(c=>`<p><b>${saisonText(c.saison)}</b><br>Meister ${esc(vereinVon(S,c.tab[0][0]).name)} mit ${c.tab[0][1]} Punkten${c.tor?`, Torjäger ${esc(c.tor[0])} (${esc(vereinVon(S,c.tor[1]).kurz)}) mit ${c.tor[2]} Toren`:''}</p>`).join('')}</div>` : leer('Die erste Saison läuft noch. Nach dem letzten Spieltag steht sie hier.');
   if(statBest==='elf'){ const e = elfDerSaison(S); if(!e.elf.length) return leer('Noch keine Spiele in dieser Saison.');
-    return `${kopf}<div class="karte">${feldAufstellung(e.elf, e.rolle, p=>`data-sid="${p.id}"`, null)}<p class="leise mitte">Die besten Noten je Position ab ${e.mind===1?'einem Einsatz':e.mind+' Einsätzen'}. Die Zahl auf dem Trikot ist die Stärke heute. Langes Drücken zeigt das Profil.</p></div>`; }
+    return `${kopf}<div class="karte">${feldAufstellung(e.elf, e.rolle, p=>`data-sid="${p.id}"`, e.elf.filter(istMeiner).map(p=>p.id))}<p class="leise mitte">${e.elf.some(istMeiner)?'Gelb markiert sind deine Spieler. ':''}Die besten Noten je Position ab ${e.mind===1?'einem Einsatz':e.mind+' Einsätzen'}. Die Zahl auf dem Trikot ist die Stärke heute. Langes Drücken zeigt das Profil.</p></div>`; }
   const [, dabei, wert, zahl, klein] = BESTEN[statBest], liste = S.spieler.filter(dabei).map(p=>[wert(p),p]).sort((a,b)=>b[0]-a[0]).slice(0,25);
   if(!liste.length) return leer('Noch keine Einträge in dieser Saison.');
-  return `${kopf}<div class="karte liste">${liste.map(([,p],i)=>statZeile(p, klein(p), `<span class="${p.verein===S.eigen?'plus':''}">${esc(kurzname(vereinVon(S,p.verein), S.vereine))}</span> · Platz ${i+1}`, zahl(p))).join('')}</div>${statBest==='note'?`<p class="leise">Ab ${mindestSpiele(S)===1?'einem Einsatz':mindestSpiele(S)+' Einsätzen'}.</p>`:''}`;
+  return `${kopf}<div class="karte liste">${liste.map(([,p],i)=>statZeile(p, klein(p), `${vereinMarke(p)} · Platz ${i+1}`, zahl(p), istMeiner(p))).join('')}</div>${statBest==='note'?`<p class="leise">Ab ${mindestSpiele(S)===1?'einem Einsatz':mindestSpiele(S)+' Einsätzen'}.</p>`:''}`;
 }
 
 // ----- Bedienung -----

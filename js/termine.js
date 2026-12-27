@@ -108,7 +108,7 @@ function gespraechWirkung(S, p){
   return nteWirkung(b.wirkung, n) * (p.gz!==undefined && zeitNr(S)-p.gz<b.abstand ? b.wiederholt : 1);
 }
 // Führt das Gespräch am fälligen Termin. Lehnt der Spieler einen Vertrag ab, braucht der nächste Versuch einen neuen Termin
-function gespraech(S, pid, art, jahre, gehalt){
+function gespraech(S, pid, art, jahre, gehalt, kl){
   const p = S.spieler.find(x=>x.id===pid), x = terminFaellig(S), da = x && x.pid===pid ? x : null;
   if(!p || p.verein!==S.eigen) return 'Spieler nicht gefunden.';
   if(S.live) return 'Während des Spiels geht das nicht.';
@@ -116,7 +116,7 @@ function gespraech(S, pid, art, jahre, gehalt){
     if(p.ende) return `${nm} hört nach dieser Saison auf und braucht keinen neuen Vertrag.`;
     if(p.frei) return `${nm} hat schon bei ${vereinVon(S,p.frei.nach).name} unterschrieben.`;
     if(p.leihe) return `${nm} ist nur geliehen, über seinen Vertrag entscheidet ${vereinVon(S,p.leihe.von).name}.`; }
-  const r = gespraechFuehren(S, p, art, jahre, gehalt);
+  const r = gespraechFuehren(S, p, art, jahre, gehalt, kl);
   if(art!=='vertrag'){ p.gz = zeitNr(S); if(da) da.moral = 1; }
   if(da){ S.nachrichten.push({t:S.spieltag, text:r, typ:'gespraech', ...(da.tag>=0 ? {tag:da.tag} : {})}); terminAbschliessen(S, da, r); }
   return r;

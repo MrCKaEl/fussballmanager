@@ -721,6 +721,8 @@ function spielEnde(S, sp, L){
   rueckSammeln(S, sp, L, rueck);
   nachSpiel(S, sp.h, d, L.gespielt[0]);
   nachSpiel(S, sp.g, -d, L.gespielt[1]);
+  klauselSpiel(S, sp, sp.h, L.gespielt[0]);
+  klauselSpiel(S, sp, sp.g, L.gespielt[1]);
   fansNachSpiel(S, sp, L);
 }
 
@@ -996,7 +998,12 @@ function transferTipps(S){
     return plus>0 ? {e, p, plus, w:plus/(e.preis/1e6+0.5)} : null; }).filter(Boolean).sort((a,c)=>c.w-a.w).slice(0, st+1);
 }
 // ----- Spielergespräche: Ablauf und Termine in js/termine.js -----
-function gespraechFuehren(S, p, art, jahre, gehalt){
+// Chance, dass er dieses Angebot zur Verlängerung annimmt
+function vertragWille(S, p, jahre, gehalt, kl){
+  const ford = vertragForderung(S,p);
+  return begrenzt(0.6 + p.moral*0.08 - (p.bank>=3?0.15:0) + (gehalt/ford-1 + klSumme(S, p, kl, ford, jahre))*1.8 - laufzeitAbzug(p, jahre, verlaengerungWunsch(S,p))*1.5, 0.03, 0.97);
+}
+function gespraechFuehren(S, p, art, jahre, gehalt, kl){
   const nm = `${p.vorname} ${p.name}`, w = gespraechWirkung(S, p);
   if(art==='loben'){ const ok = Math.random() < (p.moral>=2 ? 0.3 : 0.65) * (p.charakter==='Egoist' ? 1.2 : 1) * w;
     if(ok){ p.moral = Math.min(3, p.moral+1); return `${nm} freut sich über das Lob. Moral jetzt ${MORAL[p.moral]}.`; } return `${nm} nimmt das Lob zur Kenntnis.`; }
@@ -1009,9 +1016,10 @@ function gespraechFuehren(S, p, art, jahre, gehalt){
     if(Math.random()>=w) return `${nm} nimmt dich beim Wort, wirkt aber wenig beeindruckt. Er rechnet mit seinem Einsatz am ${S.spieltag}. Spieltag.`;
     p.moral = Math.min(3, p.moral+plus); return `${nm} ist erleichtert. Er rechnet fest damit, am ${S.spieltag}. Spieltag zu spielen.`; }
   if(art==='vertrag'){
-    const forderung = vertragForderung(S,p), wunsch = verlaengerungWunsch(S,p), wille = begrenzt(0.6 + p.moral*0.08 - (p.bank>=3?0.15:0) + (gehalt/forderung-1)*1.8 - laufzeitAbzug(p, jahre, wunsch)*1.5, 0.03, 0.97);
-    if(Math.random() < wille){ p.vertragBis = S.saison + jahre; p.gehalt = gehalt; return `${nm} verlängert bis ${vertragJahr(p.vertragBis)} für ${(gehalt/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.`; }
-    return `${nm} lehnt ab. ${gehalt<forderung ? `Er möchte etwa ${(forderung/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.` : laufzeitAbzug(p, jahre, wunsch) ? `Bei der Laufzeit denkt er an ${jahreText(wunsch)}.` : 'Er will sich noch nicht festlegen, vielleicht hilft bessere Stimmung.'}`;
+    const forderung = vertragForderung(S,p), wunsch = verlaengerungWunsch(S,p), wille = vertragWille(S, p, jahre, gehalt, kl);
+    if(Math.random() < wille){ p.vertragBis = S.saison + jahre; p.gehalt = gehalt; klAnlegen(p, kl, p.verein, klSaison(S), p.einsaetze-(p.sn ? p.sn[0] : 0));
+      return `${nm} verlängert bis ${vertragJahr(p.vertragBis)} für ${(gehalt/1e3).toLocaleString('de-DE')} Tsd. € im Jahr${klLeer(kl) ? '' : `, dazu ${klListe(p, kl).join(', ')}`}.`; }
+    return `${nm} lehnt ab. ${klLeer(kl) && gehalt>=forderung ? klWunschText(p)+' ' : ''}${gehalt<forderung ? `Er möchte etwa ${(forderung/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.` : laufzeitAbzug(p, jahre, wunsch) ? `Bei der Laufzeit denkt er an ${jahreText(wunsch)}.` : 'Er will sich noch nicht festlegen, vielleicht hilft bessere Stimmung.'}`;
   }
   return '';
 }
@@ -1119,7 +1127,7 @@ function tagAbschliessen(S){
   rueckBauen(S, S.spiele.filter(sp=>sp.t===t), false);
   S.spieler.forEach(p=> p.frische = Math.min(100, Math.round(p.frische + BALANCE.frischeErholung + (100-p.frische)*BALANCE.erholungMuede)));
   jugendSpieltag(S, t);
-  jederManager(S, ()=> kasseAbrechnen(S, t));
+  jederManager(S, ()=>{ kasseAbrechnen(S, t); klauselSaisonende(S, t); });
   if(t===17) karriereEnden(S);
   // KI-Vereine: grobe Kasse, damit sie Gebote bezahlen können
   const tab = tabelle(S);
@@ -1127,7 +1135,8 @@ function tagAbschliessen(S){
   S.vereine.forEach(v=>stadionTag(S, v));
   S.letzterSpieltag = t;
   S.spieltag++;
-  jederManager(S, ()=>{ vorvertraegeVollziehen(S); gebote(S); notverkaufPruefen(S); });
+  jederManager(S, ()=>{ vorvertraegeVollziehen(S); gebote(S); ausstiegPruefen(S); notverkaufPruefen(S); });
+  if(t===17 || t===SPIELTAGE) weiterMarkt(S);
   freieWoche(S);
   marktAuffrischen(S);
   if(t===17){ aufAbwertung(S,'Auf- und Abwertungen zur Winterpause'); winterLiga(S); }
@@ -1263,6 +1272,8 @@ function neueSaison(S){
   karriereEnden(S); // nur falls es in der Winterpause noch nicht lief (ältere Spielstände)
   S.saison++;
   const abgang = {}, schluss = new Set(); S.manager.forEach(m=> abgang[m.verein] = {ende:[], weg:[]});
+  klauselJahr(S);
+  jederManager(S, m=> abgang[m.verein].weg.push(...rueckkaeufe(S)));
   const frei = freieVollziehen(S);
   S.spieler.forEach((p,i)=>{
     p.alter++;
@@ -1381,16 +1392,17 @@ function kreditAufnehmen(S, summe){
   return `${mioT(summe)} gutgeschrieben. Rate ${tsdT(Math.ceil(rest/SPIELTAGE/1000)*1000)} je Spieltag.`;
 }
 // ----- Vorverträge: Einigung bei geschlossenem Fenster, Wechsel zur nächsten Wechselphase -----
-const gebunden = S => (S.vorvertraege||[]).reduce((a,x)=>a+x.abl,0);
+const gebunden = S => (S.vorvertraege||[]).reduce((a,x)=>a+ersteRate(x.abl, x.deal && x.deal.raten),0); // beim Wechsel fällig, spätere Raten nicht
 const freiesGeld = S => vereinVon(S,S.eigen).konto - gebunden(S) - pausenReserve(S); // Was die laufende Pause noch kostet, ist verplant
-function transferVollziehen(S, p, abl, gehalt, jahre){
-  const ich = vereinVon(S,S.eigen), alt = vereinVon(S,p.verein);
-  ich.konto -= abl;
-  S.buchungen.push({t:S.spieltag, text:`Kauf ${p.vorname} ${p.name} von ${alt.kurz}`, betrag:-abl, k:'Transfers'});
-  alt.konto += abl; alt.elf = alt.elf.filter(id=>id!==p.id);
+function transferVollziehen(S, p, abl, gehalt, jahre, deal, kl){ // deal: Bedingungen des Vereins, kl: Klauseln im Vertrag, siehe js/klausel.js
+  const ich = vereinVon(S,S.eigen), alt = vereinVon(S,p.verein), erste = ersteRate(abl, deal && deal.raten);
+  ich.konto -= erste;
+  if(erste) S.buchungen.push({t:S.spieltag, text:`Kauf ${p.vorname} ${p.name} von ${alt.kurz}${erste<abl?', erste Rate':''}`, betrag:-erste, k:'Transfers'});
+  alt.konto += erste; weiterverkauf(S, p, alt.id, abl); alt.elf = alt.elf.filter(id=>id!==p.id);
   const ersatz = neuerSpieler(S, p.pos, alt.niveau-5, ganz(18,20), alt.id); ersatz.vertragBis = S.saison+3; S.spieler.push(ersatz);
   Object.assign(p, {verein:S.eigen, gehalt, vertragBis:vertragEnde(S, jahre), stamm:0, bank:0, vk:null, moral:Math.min(3,p.moral+1)});
-  S.nachrichten.push({t:S.spieltag-1, text:`Neuzugang: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt für ${mioT(abl)} von ${alt.name}.`, typ:'markt'});
+  klAnlegen(p, kl, S.eigen, klSaison(S)); dealAnlegen(S, p, alt, abl, deal);
+  S.nachrichten.push({t:S.spieltag-1, text:`Neuzugang: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt von ${alt.name}. Vereinbart: ${gebotText(S, p, {...deal, abl, tausch:null})}.`, typ:'markt'});
   fansZugang(S, ich, p);
 }
 function vorvertraegeVollziehen(S){
@@ -1399,19 +1411,19 @@ function vorvertraegeVollziehen(S){
   S.vorvertraege = S.vorvertraege.filter(x=>!dran.includes(x));
   dran.forEach(x=>{ const p = S.spieler.find(q=>q.id===x.pid), ich = vereinVon(S,S.eigen);
     if(!p) return;
-    if(ich.konto < x.abl){ S.nachrichten.push({t:S.spieltag-1, text:`Transfer geplatzt: Für ${p.vorname} ${p.name} fehlt die Ablöse von ${mioT(x.abl)}. Das Handgeld ist verloren.`, typ:'markt'}); return; }
-    transferVollziehen(S, p, x.abl, x.gehalt, x.jahre); });
+    if(ich.konto < ersteRate(x.abl, x.deal && x.deal.raten)){ S.nachrichten.push({t:S.spieltag-1, text:`Transfer geplatzt: Für ${p.vorname} ${p.name} fehlt die Ablöse von ${mioT(x.abl)}. Das Handgeld ist verloren.`, typ:'markt'}); return; }
+    transferVollziehen(S, p, x.abl, x.gehalt, x.jahre, x.deal, x.kl); });
 }
 // ----- Verhandlung in Runden: erst der Verein (Ablöse), dann der Berater (Gehalt, Laufzeit, Handgeld) -----
 const mioT = x => (x/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})+' Mio. €', tsdT = x => x>=1e6 ? mioT(x) : (x/1e3).toLocaleString('de-DE')+' Tsd. €';
 function verhandlungVon(S, e){
   const p = S.spieler.find(x=>x.id===e.id);
   if(!e.vh){ const konk = Math.random() < BALANCE.konkurrenzChance;
-    e.vh = {phase:'verein', ask:e.preis, geduld:BALANCE.verhandlungen-(konk?1:0), konk, log:[]};
-    e.vh.log.push(['v', konk ? `${vereinVon(S,p.verein).kurz}: „Für ${p.name} wollen wir ${mioT(e.preis)}. Ein anderer Verein ist auch dran, lassen Sie sich nicht zu viel Zeit.“` : `${vereinVon(S,p.verein).kurz}: „Für ${p.name} wollen wir ${mioT(e.preis)}.“`]); }
+    e.vh = {phase:'verein', ask:e.preis, geduld:BALANCE.verhandlungen-(konk?1:0), konk, art:vereinsArt(S, p), log:[]};
+    e.vh.log.push(['v', konk ? `${vereinVon(S,p.verein).kurz}: „Für ${p.name} wollen wir ${mioT(e.preis)}. ${VEREINSART[e.vh.art]} Ein anderer Verein ist auch dran, lassen Sie sich nicht zu viel Zeit.“` : `${vereinVon(S,p.verein).kurz}: „Für ${p.name} wollen wir ${mioT(e.preis)}. ${VEREINSART[e.vh.art]}“`]); }
   return e.vh;
 }
-function verhandelnVerein(S, pid, betrag){
+function verhandelnVerein(S, pid, gebot){ // gebot: Betrag oder {abl, raten, weiter, einsatz, erfolg, rueck, tausch}
   const e = (S.markt||[]).find(x=>x.id===pid), p = S.spieler.find(x=>x.id===pid), ich = vereinVon(S,S.eigen);
   if(!e || !p || istMensch(S,p.verein)) return 'Der Spieler steht nicht mehr auf der Liste.';
   if(vorstandSperre(S)) return vorstandSperre(S);
@@ -1420,46 +1432,51 @@ function verhandelnVerein(S, pid, betrag){
   if(wechselFrei(S,p)) return 'Im Sommer kostet er keine Ablöse. Verhandle direkt mit seinem Berater.';
   const v = verhandlungVon(S,e), kurz = vereinVon(S,p.verein).kurz;
   if(v.phase!=='verein') return '';
-  if(betrag>freiesGeld(S)) return 'Dafür reicht das Geld nicht, vereinbarte Ablösen sind schon eingeplant.';
-  v.log.push(['i', `Du bietest ${mioT(betrag)}.`]);
-  if(betrag>=v.ask){ v.phase = 'spieler'; v.abl = betrag; v.log.push(['v', `${kurz}: „Einverstanden. Reden Sie mit seinem Berater.“`]); beraterStart(S, e, p); return `${kurz} ist einverstanden.`; }
+  const d = typeof gebot==='object' ? gebot : {abl:gebot}, art = v.art || (v.art = vereinsArt(S, p));
+  if(ersteRate(d.abl, d.raten)>freiesGeld(S)) return 'Dafür reicht das Geld nicht, vereinbarte Ablösen sind schon eingeplant.';
+  if(d.tausch && wechselZeit(S,p)!=='sofort') return 'Ein Tausch geht nur, wenn beide sofort wechseln.';
+  if(!tauschGilt(S, p, d)) return 'Dieser Tausch geht nicht mehr.';
+  const betrag = Math.round(vereinsWert(S, p, d, art)); // was das Paket dem Verein heute wert ist
+  v.log.push(['i', `Du bietest ${gebotText(S, p, d)}.`]);
+  if(betrag>=v.ask){ v.phase = 'spieler'; v.abl = d.abl; v.deal = {...d}; v.log.push(['v', `${kurz}: „Einverstanden. Reden Sie mit seinem Berater.“`]); beraterStart(S, e, p); return `${kurz} ist einverstanden.`; }
   const r = betrag/v.ask;
   v.geduld -= r<0.75 ? 2 : 1;
   if(v.konk && Math.random()<0.2){ v.phase = 'aus'; v.log.push(['x', `Zu spät: ${p.name} unterschreibt bei einem anderen Verein.`]); return 'Die Konkurrenz war schneller.'; }
   if(v.geduld<=0){ v.phase = 'aus'; v.log.push(['v', `${kurz}: „So kommen wir nicht zusammen. Die Gespräche sind beendet.“`]);
     if(v.konk) v.log.push(['x', `${p.name} wechselt zu einem anderen Verein.`]); return `${kurz} bricht die Verhandlung ab.`; }
-  if(r<0.75){ v.log.push(['v', `${kurz}: „Das ist kein ernsthaftes Angebot. Wir bleiben bei ${mioT(v.ask)}.“`]); return `${kurz} ist verärgert.`; }
+  if(r<0.75){ v.log.push(['v', `${kurz}: „Das ist für uns kein ernsthaftes Angebot. Wir bleiben bei ${mioT(v.ask)}.“`]); return `${kurz} ist verärgert.`; }
   v.ask = Math.max(Math.round(e.preis*0.85/50000)*50000, Math.round((v.ask - (v.ask-betrag)*zufall(0.25,0.55))/50000)*50000);
-  v.log.push(['v', `${kurz}: „Wir kommen Ihnen entgegen: ${mioT(v.ask)}.${v.geduld===1?' Das ist unser letztes Wort.':''}“`]);
+  v.log.push(['v', `${kurz}: „Wir kommen Ihnen entgegen: ${mioT(v.ask)}.${betrag<v.ask ? vereinsTipp(S, p, d, v) : ''}${v.geduld===1?' Das ist unser letztes Wort.':''}“`]);
   return `Gegenangebot: ${mioT(v.ask)}.`;
 }
 function beraterStart(S, e, p){
   const v = e.vh, i = interesse(S,p);
   v.forderung = Math.round(gehaltFuer(p.staerke)*(1.05+0.45*(1-i))*zufall(0.95,1.1)/5000)*5000;
   v.bGeduld = BALANCE.beraterGeduld + (i>0.6 ? 1 : 0);
-  v.log.push(['b', `Berater: „Mein Mandant will ${tsdT(v.forderung)} im Jahr und einen Vertrag über ${jahreText(laufzeitWunsch(p))}.${i<0.4?' Ehrlich gesagt zögert er noch.':''}“`]);
+  v.log.push(['b', `Berater: „Mein Mandant will ${tsdT(v.forderung)} im Jahr und einen Vertrag über ${jahreText(laufzeitWunsch(p))}. ${klWunschText(p)}${i<0.4?' Ehrlich gesagt zögert er noch.':''}“`]);
 }
-function verhandelnSpieler(S, pid, gehalt, jahre, handgeld){
+function verhandelnSpieler(S, pid, gehalt, jahre, handgeld, kl){
   const e = (S.markt||[]).find(x=>x.id===pid), p = S.spieler.find(x=>x.id===pid), ich = vereinVon(S,S.eigen);
   if(!e || !p || !e.vh || e.vh.phase!=='spieler') return '';
   if(vorstandSperre(S)) return vorstandSperre(S);
   const v = e.vh, alt = vereinVon(S,p.verein), zeit = wechselZeit(S,p), ab = naechstesFenster(S);
   if(!zeit) return 'Wähle zuerst, wann er kommen soll.';
   if(wechselFrei(S,p)) return 'Im Sommer kostet er keine Ablöse. Verhandle direkt mit seinem Berater.';
-  if(v.abl+handgeld>freiesGeld(S)) return 'Ablöse und Handgeld übersteigen das freie Geld.';
-  v.log.push(['i', `Du bietest ${tsdT(gehalt)} im Jahr, ${jahreText(jahre)}${handgeld?`, dazu ${tsdT(handgeld)} Handgeld`:''}.`]);
-  const abzug = laufzeitAbzug(p, jahre, laufzeitWunsch(p)), wert = gehalt/v.forderung + handgeld/v.forderung*0.6 - abzug;
+  if(!tauschGilt(S, p, v.deal)){ v.phase = 'verein'; delete v.deal; v.log.push(['v', `${alt.kurz}: „Der Tausch ist geplatzt, also reden wir noch einmal über die Ablöse.“`]); return 'Der Tausch ist geplatzt. Der Verein will neu verhandeln.'; }
+  if(ersteRate(v.abl, v.deal && v.deal.raten)+handgeld>freiesGeld(S)) return 'Ablöse und Handgeld übersteigen das freie Geld.';
+  v.log.push(['i', `Du bietest ${tsdT(gehalt)} im Jahr, ${jahreText(jahre)}${handgeld?`, dazu ${tsdT(handgeld)} Handgeld`:''}${klLeer(kl)?'':`, ${klListe(p, kl).join(', ')}`}.`]);
+  const abzug = laufzeitAbzug(p, jahre, laufzeitWunsch(p)), wert = gehalt/v.forderung + handgeld/v.forderung*0.6 - abzug + klSumme(S, p, kl, v.forderung, jahre);
   if(wert >= 1 - zufall(0,0.03)){
     S.manager.forEach((x,i)=>{ const o = i!==S.aktiv && x.daten.vhs[pid]; // Mitspieler, die auch verhandelt haben
       if(o && o.phase!=='aus') nachrichtAn(S, x.verein, `${p.vorname} ${p.name} hat sich für ${ich.name} entschieden. Deine Verhandlung ist beendet.`, 'markt'); });
     S.markt = S.markt.filter(x=>x.id!==pid);
     if(handgeld){ ich.konto -= handgeld; S.buchungen.push({t:S.spieltag, text:`Handgeld ${p.name}`, betrag:-handgeld, k:'Transfers'}); }
     if(zeit==='spaeter'){
-      (S.vorvertraege = S.vorvertraege||[]).push({pid, abl:v.abl, gehalt, jahre, von:alt.id, ab});
+      (S.vorvertraege = S.vorvertraege||[]).push({pid, abl:v.abl, gehalt, jahre, von:alt.id, ab, ...(v.deal ? {deal:v.deal} : {}), ...(klLeer(kl) ? {} : {kl})});
       S.nachrichten.push({t:S.spieltag-1, text:`Vorvertrag: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt ${fensterText(S,ab)} für ${mioT(v.abl)} von ${alt.name}.`, typ:'markt'});
       return `Einigung! ${p.vorname} ${p.name} wechselt ${fensterText(S,ab)}.`;
     }
-    transferVollziehen(S, p, v.abl, gehalt, jahre);
+    transferVollziehen(S, p, v.abl, gehalt, jahre, v.deal, kl);
     return `${p.vorname} ${p.name} unterschreibt bis ${vertragJahr(p.vertragBis)}!`;
   }
   v.bGeduld -= wert<0.85 ? 2 : 1;
@@ -1485,6 +1502,14 @@ function gebote(S){
     S.nachrichten.push({t:S.spieltag-1, text:`${v.name} bietet ${(betrag/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})} Mio. € für ${p.vorname} ${p.name}. Annehmen oder ablehnen im Markt.`, typ:'gebot'});
   });
 }
+// Statt mehr Geld eine Beteiligung am nächsten Verkauf fordern. Sagt der Verein nein, bleibt sein Gebot stehen
+function beteiligungFordern(S, i, pct){
+  const a = (S.angebote||[])[i]; if(!a) return 'Das Angebot gilt nicht mehr.';
+  const p = S.spieler.find(x=>x.id===a.pid), v = vereinVon(S,a.vid); if(a.nach) return `${v.kurz} hat schon einmal nachgegeben.`;
+  a.nach = 1;
+  if(Math.random() < 0.95 - pct*3 - (p.alter<=23 ? 0.1 : 0)){ a.wv = pct; return `${v.name} ist einverstanden: Beim nächsten Verkauf von ${p.name} bekommst du ${anteilText(pct)}.`; }
+  return `${v.name} will dich nicht beteiligen. Das Gebot über ${mioT(a.betrag)} steht noch.`;
+}
 function nachverhandeln(S, i){
   const a = (S.angebote||[])[i]; if(!a) return 'Das Angebot gilt nicht mehr.';
   const p = S.spieler.find(x=>x.id===a.pid), v = vereinVon(S,a.vid);
@@ -1502,6 +1527,7 @@ function angebotAnnehmen(S, i){
   const echo = fansAbgang(S, ich, p, v);
   ich.konto += a.betrag; v.konto -= a.betrag;
   S.buchungen.push({t:S.spieltag, text:`Verkauf ${p.vorname} ${p.name} an ${v.kurz}`, betrag:a.betrag, k:'Transfers'});
+  weiterverkauf(S, p, ich.id, a.betrag); if(a.wv) p.wv = {v:v.id, von:ich.id, pct:a.wv};
   ich.elf = ich.elf.filter(id=>id!==p.id);
   Object.assign(p, {verein:v.id, vk:null, gehalt:gehaltFuer(p.staerke), vertragBis:vertragEnde(S, computerJahre(p)), stamm:0, bank:0});
   S.angebote = S.angebote.filter(x=>x.pid!==p.id);
