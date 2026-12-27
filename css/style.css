@@ -201,7 +201,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 /* Jugend */
 .jangebot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-bottom:8px}
 .zeile.jwahl{grid-template-columns:minmax(0,1fr)}
-#profil{position:fixed;inset:0;z-index:20;background:#000a;overflow-y:auto;padding:12px 10px 90px}
+#profil,#rueck{position:fixed;inset:0;z-index:20;background:#000a;overflow-y:auto;padding:12px 10px 90px}
 .pkarte{max-width:640px;margin:0 auto;background:var(--bg);border-radius:14px;padding:14px;border:1px solid var(--linie)}
 .pleiste{position:sticky;top:-12px;z-index:1;display:flex;justify-content:space-between;gap:8px;background:var(--bg);margin:-14px -14px 0;padding:14px;border-radius:14px 14px 0 0}
 .pkopf{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;margin:12px 0}
@@ -453,3 +453,11 @@ body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung
 .ptitel{display:flex;gap:8px;align-items:center;margin:2px 0 6px}.ptitel .sym{flex:none;color:var(--gtext)}.ptitel.minus .sym{color:inherit}
 .pwahl{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 14px;height:auto;white-space:normal}.pwahl small{display:block;font-weight:400;color:var(--leise);margin-top:2px;font-size:14px}
 .pneben{margin-top:12px}
+
+/* Fenster nach dem Spieltag */
+#rueck{z-index:19;padding-bottom:16px}.pkarte.rueck{max-width:1060px}.rueck .pleiste{align-items:center;margin-bottom:0}.rueck .tafel{padding:12px 14px}.rueck .paar .zahl{font-size:44px}
+.rueckfeld .mk small{font-size:11px;line-height:1.2;text-shadow:0 1px 2px #000}.rtor{position:absolute;top:-3px;right:8px;display:flex;align-items:center;gap:1px;background:#fff;color:#11201a;border-radius:9px;padding:1px 4px;font-size:12px;font-weight:700}.rtor .sym{width:14px;height:14px;margin:0}
+.rliste{list-style:none;margin:0 0 10px;padding:0}.rliste li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;padding:9px 0;border-top:1px solid var(--linie)}.rliste li:first-child{border-top:0}.rliste .sym,.rliste .tkarte{margin:2px 0 0}.rliste .an{font-weight:600}
+@media(min-width:760px){.rspalten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:start}}
+.rueck .erg .lang{display:none}.rueck .erg .kurz{display:inline}.rueckfeld .mk small{max-width:82px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:360px){.rueckfeld .mk small{max-width:64px}}

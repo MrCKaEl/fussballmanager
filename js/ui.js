@@ -116,7 +116,7 @@ function profilZeigen(pid, reihe){
 function profilSchliessen(){
   if(!profilAuf) return;
   ausProfil = {pid:profilAuf, reihe:profilListe}; setTimeout(()=>{ ausProfil = null; }, 0); // führt der Knopf im Profil woandershin, kommt man per Zurück wieder ins Profil
-  profilAuf = null; $('profil').hidden = true; $('profil').innerHTML = ''; document.body.classList.remove('gesperrt');
+  profilAuf = null; $('profil').hidden = true; $('profil').innerHTML = ''; document.body.classList.toggle('gesperrt', !!rueckAuf);
   wegAngleichen();
   if(profilUhr){ profilUhr = false; uhrStart(); }
 }
@@ -141,7 +141,7 @@ function themaSetzen(x){ thema = x; try{ localStorage.setItem('fm_thema', x); }c
   const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = x==='dunkel' ? '#0a2a1a' : '#0c3d24'; }
 themaSetzen(thema);
 const istDunkel = () => thema==='dunkel' || (thema==='auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-function ansichtSetzen(a){ szeneWeg(); wochenUhrStop(); pausenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = heimAuf = null; spieleTag = bilanzTag = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; anwWahl = null; anwModus = false; }
+function ansichtSetzen(a){ szeneWeg(); rueckSchliessen(); wochenUhrStop(); pausenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = heimAuf = null; spieleTag = bilanzTag = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; anwWahl = null; anwModus = false; }
 function zeige(a){ ansichtSetzen(a); render(); window.scrollTo(0,0); }
 function renderHalten(){ const y = window.scrollY; render(); window.scrollTo(0,y); }
 
@@ -524,7 +524,7 @@ function uhrStop(){ uhr = null; clearTimeout(uhrT); clearInterval(tippT); uhrT =
 function uhrTick(){
   if(!uhr || !S.live) return;
   const vor = S.live.L.ticker.length, ende = liveMinute(S);
-  if(ende){ uhrStop(); speichern(); zeige(berichtNach()); return; }
+  if(ende){ uhrStop(); speichern(); zeige(berichtNach()); rueckMelden(); return; }
   const warten = vogelSzene(S.live.L.ticker.slice(vor)); // Spielfeld: erst die Szene, dann Anzeigetafel und Ticker
   if(warten) uhrT = setTimeout(()=>uhrZeigen(vor), warten); else uhrZeigen(vor);
 }
@@ -563,8 +563,8 @@ function spieltagSeite(pokal){
   return `<h2>${pokal ? `Pokal, ${POKALRUNDE[meins.pk]}` : `${t}. Spieltag`}</h2>
   <div class="tafel ${{S:'sieg',U:'remis',N:'nied'}[ausgang(meins)]}">${stadionbild(ort, Math.min(1, meins.z/platzBeim(meins, ort)), monatVon(t))}<div class="paar"><div>${wp(meins.h,'gross-w')}<b>${vname(meins.h)}</b>${mensch(meins.h)}</div><div class="zahl">${meins.th}:${meins.tg}</div><div>${wp(meins.g,'gross-w')}<b>${vname(meins.g)}</b>${mensch(meins.g)}</div></div>
   ${meins.nv ? `<p class="mitte"><b>${meins.elf ? `${meins.elf[0]}:${meins.elf[1]} im Elfmeterschießen` : 'nach Verlängerung'}</b></p>` : ''}<p class="leise" style="text-align:center">Schiedsrichter ${esc(schiriVon(S,meins).name)} · ${meins.z.toLocaleString('de-DE')} Zuschauer${meins.stat?` · Ballbesitz ${meins.stat[0]} : ${100-meins.stat[0]} % · Torschüsse ${meins.stat[1]} : ${meins.stat[2]}${meins.stat[3]!==undefined?` · xG ${xgText(meins.stat[3]/100)} : ${xgText(meins.stat[4]/100)}`:''}`:''}<br>${kulisseText(meins)}</p>
-  </div><div class="karte" style="padding:6px 12px">${zeilen?`<table class="ticker">${zeilen}</table>`:'<p class="mitte">Keine Tore, keine Wechsel.</p>'}</div>
-  ${meins.h===S.eigen && meins.hb ? `<h3>Rund ums Heimspiel</h3>${heimKarte(meins)}` : ''}
+  </div>${rueckZu(t, pokal) && !zwischen ? `<button class="knopf" data-rueck="${pokal?'pokal':'liga'}" style="width:100%;margin-bottom:12px">${symbol('elf')}${rueckZu(t, pokal).elf.length ? `${pokal?'Elf der Pokalrunde':'Elf des Spieltags'} und Besonderheiten` : 'Besonderheiten der Runde'}</button>` : ''}<div class="karte" style="padding:6px 12px">${zeilen?`<table class="ticker">${zeilen}</table>`:'<p class="mitte">Keine Tore, keine Wechsel.</p>'}</div>
+  ${meins.h===S.eigen && meins.hb ? `<h3 id="heimbilanz">Rund ums Heimspiel</h3>${heimKarte(meins)}` : ''}
   ${meins.hm ? heatKarte(meins.h===S.eigen ? meins.hm : [meins.hm[1],meins.hm[0]], 'Wir', esc(vereinVon(S, meins.h===S.eigen ? meins.g : meins.h).kurz), 'des Spiels') : ''}
   ${meins.noten?`<h3>Noten</h3><div class="karte" style="padding:6px 12px"><table>${meins.noten.filter(x=>x[2]===undefined || x[2]===(meins.h===S.eigen?0:1)).sort((a,c)=>a[1]-c[1]).map(([pid,n])=>`<tr><td>${m[pid]?m[pid].pos:''}</td><td>${pname(m[pid])}</td><td class="r"><b>${noteText(n)}</b></td></tr>`).join('')}</table></div>`:''}
   ${b&&b.neu&&!S.nachspiel?`<button class="gross dunkel" data-nav="bericht">${esc(b.titel)}</button>`:''}
@@ -912,7 +912,7 @@ document.addEventListener('click', async e=>{
   const d = b.dataset;
   if(probeSperre(d)) return;
   if(d.nav){ zeige(d.nav); return; }
-  if(pausenKlick(d) || saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d)) return;
+  if(rueckKlick(d) || pausenKlick(d) || saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d)) return;
   if(raumKlick(d) || anwKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || einzelnKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
@@ -985,24 +985,24 @@ document.addEventListener('click', async e=>{
   if(akt==='mehrStart'){ S = neuesSpiel(neuListe); S.uebergabe = true; mehrModus = false; neuListe = []; ansicht = 'buero'; speichern(); render(); window.scrollTo(0,0); return; }
   if(akt==='mHinzu'){ const name = $('mName').value.trim(); if(!S.manager[S.aktiv].name || !name){ melde('Bitte erst beide Namen eintragen.'); return; }
     const r = managerHinzu(S, $('mVerein').value, name, $('mStufe').value); speichern(); renderHalten(); melde(r || `${name} ist dabei und kommt dran, sobald du im Büro fertig bist.`); return; }
-  if(akt==='uebernehmen'){ S.uebergabe = false; gWahl = null; vh = null; speichern(); zeige(S.live ? 'live' : startOrt()); return; }
-  if(akt==='zugFertig' || akt==='zugOhne'){ if(terminHalt()) return; zugBeenden(S, akt==='zugOhne'); speichern(); zeige(S.live ? 'live' : startOrt()); return; }
-  if(akt==='weitergeben'){ weitergeben(S); speichern(); zeige(S.live ? 'live' : startOrt()); return; }
+  if(akt==='uebernehmen'){ S.uebergabe = false; gWahl = null; vh = null; speichern(); zeige(S.live ? 'live' : startOrt()); rueckMelden(); return; }
+  if(akt==='zugFertig' || akt==='zugOhne'){ if(terminHalt()) return; zugBeenden(S, akt==='zugOhne'); speichern(); zeige(S.live ? 'live' : startOrt()); rueckMelden(); return; }
+  if(akt==='weitergeben'){ weitergeben(S); speichern(); zeige(S.live ? 'live' : startOrt()); rueckMelden(); return; }
   if(akt==='woche' && winterOffen(S)){ zeige('winter'); return; }
   if(akt==='woche'){ zeige('woche'); wochenUhrStart(); return; }
   if(akt==='wochePause'){ wochenPause(); window.scrollTo(0,0); return; }
   if(akt==='wocheRest'){ wochenUhrStop(); wocheSpielen(S, true); speichern(); render(); window.scrollTo(0,0); return; }
   if(akt==='anpfiff'){ const r = spieltagStarten(S); speichern(); zeige('live'); if(r&&r.aufgefuellt) melde('Aufstellung war unvollständig, die beste Elf in deiner Formation spielt.'); return; }
-  if(akt==='sofort'){ if(terminHalt()) return; const r = spieltagSpielen(S); speichern(); zeige(berichtNach()); if(r&&r.aufgefuellt) melde('Aufstellung war unvollständig, die beste Elf in deiner Formation hat gespielt.'); return; }
+  if(akt==='sofort'){ if(terminHalt()) return; const r = spieltagSpielen(S); speichern(); zeige(berichtNach()); rueckMelden(); if(r&&r.aufgefuellt) melde('Aufstellung war unvollständig, die beste Elf in deiner Formation hat gespielt.'); return; }
   if(akt==='vogel'){ vogelSetzen(!vogelAn); uhrStop(); uhrStart(); return; }
   if(akt==='uhrStart'){ uhrStart(); return; }
   if(akt==='uhrPause'){ uhrStop(); speichern(); render(); window.scrollTo(0,0); return; }
   if(akt==='naechster' || akt==='bisEnde'){
-    if(!S.live){ zeige(berichtNach()); return; }
+    if(!S.live){ zeige(berichtNach()); rueckMelden(); return; }
     uhrStop(); wechselRaus = null;
     liveBis(S, akt==='bisEnde' ? Infinity : Math.min(spielLaenge(S.live.L),(Math.floor(S.live.L.min/15)+1)*15));
     speichern();
-    if(!S.live) zeige(berichtNach()); else { render(); window.scrollTo(0,0); }
+    if(!S.live){ zeige(berichtNach()); rueckMelden(); } else { render(); window.scrollTo(0,0); }
     return;
   }
   if(akt==='aufdecken'){ S.bericht.gezeigt = (S.bericht.gezeigt||0)+1; if(S.bericht.gezeigt>=S.bericht.liste.length) S.bericht.neu = false; speichern(); render(); window.scrollTo(0,0); return; }

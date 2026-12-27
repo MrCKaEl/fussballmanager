@@ -37,6 +37,7 @@ function ortMerken(){
 // Einen Schritt zurück. Liefert false, wenn es hier keinen gibt.
 function zurueck(){
   if(profilAuf){ profilSchliessen(); return true; }
+  if(rueckAuf){ rueckSchliessen(); return true; }
   if(!S) return false;
   const oben = weg[weg.length-1];
   if(gefuehrtJetzt() && !(oben && oben.a==='live' && hier && hier.a==='live')) return false;
@@ -53,7 +54,7 @@ function zurueck(){
 
 // ----- Zurück-Geste und Zurück-Taste des Geräts: im Browserverlauf liegen so viele Einträge, wie es Schritte zurück gibt -----
 let tiefeIst = (history.state && history.state.tiefe) || 0, tiefeUhr = null, tiefeWartet = null;
-const tiefeSoll = () => (S ? Math.max(weg.length, ansicht==='buero' && !gefuehrtJetzt() ? 0 : 1) : 0) + (profilAuf ? 1 : 0);
+const tiefeSoll = () => (S ? Math.max(weg.length, ansicht==='buero' && !gefuehrtJetzt() ? 0 : 1) : 0) + (rueckAuf ? 1 : 0) + (profilAuf ? 1 : 0);
 if('scrollRestoration' in history) history.scrollRestoration = 'manual'; // die Stelle auf der Seite stellt zurueck() selbst her
 function wegAngleichen(){ if(!tiefeUhr) tiefeUhr = setTimeout(()=>{ tiefeUhr = null; tiefeStellen(); }, 0); }
 function tiefeStellen(){
@@ -81,7 +82,7 @@ const DRUCK_DAUER = 600, DRUCK_NICHT = 'button,a,input,select,textarea,summary,l
     ab(); if((e.button||0)!==0 || !S || !e.target.closest || e.target.closest(DRUCK_NICHT)) return;
     if(!profilAuf && e.target.closest(PID_ATTR.map(a=>`[data-${a}]`).join())) return;
     druck = {x:e.clientX, y:e.clientY, uhr:setTimeout(()=>{ druck.uhr = null; druck.fertig = true;
-      const imProfil = !!profilAuf; if(!zurueck()) return;
+      const imProfil = !!(profilAuf || rueckAuf); if(!zurueck()) return;
       if(navigator.vibrate) navigator.vibrate(15);
       hinweisGelernt(); if(!imProfil && !profilAuf) melde(`Zurück: ${ortName(hier.a)}`);
     }, DRUCK_DAUER)};
