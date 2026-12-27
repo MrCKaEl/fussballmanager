@@ -197,7 +197,7 @@ const BALANCE = {
       {bis:32, wunsch:{1:35, 2:55, 3:10}, computer:[1,2]}, {bis:99, wunsch:{1:75, 2:25}, computer:[1,2]}],
     torwart: 2,           // Torwarte gelten hier als so viele Jahre jünger
     kurz: 0.04, lang: 0.04, sicherheitAb: 29}, // Abzug je Jahr zu wenig oder zu viel (Anteil am Gehaltswunsch); ab diesem Alter stört ein längerer Vertrag nicht mehr
-  frei: {ab: 18,          // Ablösefreie Wechsel: ab der Woche vor diesem Spieltag darf man mit Spielern reden, deren Vertrag im Sommer endet
+  frei: {ab: 17,          // Ablösefreie Wechsel: ab der Woche vor diesem Spieltag darf man mit Spielern reden, deren Vertrag im Sommer endet
     winter: {'Leistungsträger':0.6, Stammspieler:0.5, Rotation:0.4, 'Ergänzung':0.25},     // Anteil, der zur Winterpause noch schnell verlängert
     woche: {'Leistungsträger':0.035, Stammspieler:0.03, Rotation:0.025, 'Ergänzung':0.015}, // danach je Spieltag
     abwerben: 0.015, abwerbenKonkurrenz: 0.15, // Chance je Spieltag, dass er woanders unterschreibt; höher, wenn du verhandelst und jemand mitbietet

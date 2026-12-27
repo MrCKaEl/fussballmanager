@@ -76,7 +76,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','vorb','zuschlag','plan','betreut'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','vorb','zuschlag','plan','betreut'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -181,7 +181,7 @@ function neuesSpiel(wer){
 
 // Alte Spielstände um die neuen Felder ergänzen
 function migrieren(S){
-  if(S.format>=10) freieWelle(S, true); // Spielstände aus einer Rückrunde vor Einführung der ablösefreien Wechsel
+  if(S.format>=10) freieWelle(S); // Spielstände, die beim Update schon im Winterfenster oder in der Rückrunde waren
   if(S.format>=FORMAT) return S;
   if(S.format<10){ S.manager = [{name:'', verein:S.eigen}]; S.aktiv = 0; S.schlange = []; } // Format 10: Einzelspieler ist ein Spiel mit einem Manager
   if(S.format<9) vorFormat9(S);
@@ -1387,11 +1387,12 @@ function transferVollziehen(S, p, abl, gehalt, jahre){
 }
 function vorvertraegeVollziehen(S){
   if(!(S.vorvertraege||[]).length || !fensterOffen(S)) return;
-  S.vorvertraege.forEach(x=>{ const p = S.spieler.find(q=>q.id===x.pid), ich = vereinVon(S,S.eigen);
+  const jetzt = S.saison*100+S.spieltag, dran = S.vorvertraege.filter(x=>!x.ab || x.ab<=jetzt); // ab: vereinbartes Fenster, fehlt in älteren Spielständen
+  S.vorvertraege = S.vorvertraege.filter(x=>!dran.includes(x));
+  dran.forEach(x=>{ const p = S.spieler.find(q=>q.id===x.pid), ich = vereinVon(S,S.eigen);
     if(!p) return;
     if(ich.konto < x.abl){ S.nachrichten.push({t:S.spieltag-1, text:`Transfer geplatzt: Für ${p.vorname} ${p.name} fehlt die Ablöse von ${mioT(x.abl)}. Das Handgeld ist verloren.`, typ:'markt'}); return; }
     transferVollziehen(S, p, x.abl, x.gehalt, x.jahre); });
-  S.vorvertraege = [];
 }
 // ----- Verhandlung in Runden: erst der Verein (Ablöse), dann der Berater (Gehalt, Laufzeit, Handgeld) -----
 const mioT = x => (x/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})+' Mio. €', tsdT = x => x>=1e6 ? mioT(x) : (x/1e3).toLocaleString('de-DE')+' Tsd. €';
@@ -1406,6 +1407,8 @@ function verhandelnVerein(S, pid, betrag){
   const e = (S.markt||[]).find(x=>x.id===pid), p = S.spieler.find(x=>x.id===pid), ich = vereinVon(S,S.eigen);
   if(!e || !p || istMensch(S,p.verein)) return 'Der Spieler steht nicht mehr auf der Liste.';
   if(spielerVon(S,S.eigen).length+(S.vorvertraege||[]).length>=BALANCE.kaderMax) return `Der Kader ist voll (${BALANCE.kaderMax} Spieler, vereinbarte Zugänge mitgezählt).`;
+  if(!wechselZeit(S,p)) return 'Wähle zuerst, wann er kommen soll.';
+  if(wechselFrei(S,p)) return 'Im Sommer kostet er keine Ablöse. Verhandle direkt mit seinem Berater.';
   const v = verhandlungVon(S,e), kurz = vereinVon(S,p.verein).kurz;
   if(v.phase!=='verein') return '';
   if(betrag>freiesGeld(S)) return 'Dafür reicht das Geld nicht, vereinbarte Ablösen sind schon eingeplant.';
@@ -1430,7 +1433,9 @@ function beraterStart(S, e, p){
 function verhandelnSpieler(S, pid, gehalt, jahre, handgeld){
   const e = (S.markt||[]).find(x=>x.id===pid), p = S.spieler.find(x=>x.id===pid), ich = vereinVon(S,S.eigen);
   if(!e || !p || !e.vh || e.vh.phase!=='spieler') return '';
-  const v = e.vh, alt = vereinVon(S,p.verein);
+  const v = e.vh, alt = vereinVon(S,p.verein), zeit = wechselZeit(S,p), ab = naechstesFenster(S);
+  if(!zeit) return 'Wähle zuerst, wann er kommen soll.';
+  if(wechselFrei(S,p)) return 'Im Sommer kostet er keine Ablöse. Verhandle direkt mit seinem Berater.';
   if(v.abl+handgeld>freiesGeld(S)) return 'Ablöse und Handgeld übersteigen das freie Geld.';
   v.log.push(['i', `Du bietest ${tsdT(gehalt)} im Jahr, ${jahreText(jahre)}${handgeld?`, dazu ${tsdT(handgeld)} Handgeld`:''}.`]);
   const abzug = laufzeitAbzug(p, jahre, laufzeitWunsch(p)), wert = gehalt/v.forderung + handgeld/v.forderung*0.6 - abzug;
@@ -1439,10 +1444,10 @@ function verhandelnSpieler(S, pid, gehalt, jahre, handgeld){
       if(o && o.phase!=='aus') nachrichtAn(S, x.verein, `${p.vorname} ${p.name} hat sich für ${ich.name} entschieden. Deine Verhandlung ist beendet.`, 'markt'); });
     S.markt = S.markt.filter(x=>x.id!==pid);
     if(handgeld){ ich.konto -= handgeld; S.buchungen.push({t:S.spieltag, text:`Handgeld ${p.name}`, betrag:-handgeld, k:'Transfers'}); }
-    if(!fensterOffen(S)){
-      (S.vorvertraege = S.vorvertraege||[]).push({pid, abl:v.abl, gehalt, jahre, von:alt.id});
-      S.nachrichten.push({t:S.spieltag-1, text:`Vorvertrag: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt ${fensterWieder(S)} für ${mioT(v.abl)} von ${alt.name}.`, typ:'markt'});
-      return `Einigung! ${p.vorname} ${p.name} wechselt ${fensterWieder(S)}.`;
+    if(zeit==='spaeter'){
+      (S.vorvertraege = S.vorvertraege||[]).push({pid, abl:v.abl, gehalt, jahre, von:alt.id, ab});
+      S.nachrichten.push({t:S.spieltag-1, text:`Vorvertrag: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt ${fensterText(S,ab)} für ${mioT(v.abl)} von ${alt.name}.`, typ:'markt'});
+      return `Einigung! ${p.vorname} ${p.name} wechselt ${fensterText(S,ab)}.`;
     }
     transferVollziehen(S, p, v.abl, gehalt, jahre);
     return `${p.vorname} ${p.name} unterschreibt bis ${vertragJahr(p.vertragBis)}!`;

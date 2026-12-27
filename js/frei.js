@@ -1,8 +1,8 @@
 // ================= Ablösefreie Wechsel zum Vertragsende, ohne Oberfläche =================
-// Nach dem 17. Spieltag darf jeder mit Spielern von Computervereinen verhandeln, deren Vertrag im Sommer endet. Wer unterschreibt,
+// Mit dem Winterfenster, also nach dem 16. Spieltag, darf jeder mit Spielern von Computervereinen verhandeln, deren Vertrag im Sommer endet. Wer unterschreibt,
 // trägt p.frei = {nach: Verein, gehalt, bis: Vertragsende, hand} und wechselt in neueSaison. Bis dahin spielt er weiter für seinen Verein.
 // Die Gespräche gehören dem Manager (S.freigespraeche, je Spieler-ID), p.frei hängt am Spieler und gilt für alle.
-// Computervereine verlängern oder werben ab, einmal gehäuft zur Winterpause (freieWelle) und danach jede Woche (freieWoche).
+// Computervereine verlängern oder werben ab, einmal gehäuft zu Beginn des Winterfensters (freieWelle) und danach jede Woche (freieWoche).
 const freiZeit = S => S.spieltag>=BALANCE.frei.ab;
 const vertragEndet = (S, p) => p.vertragBis<=S.saison && !p.ende;
 // Ist der nächste mögliche Wechsel erst im Sommer, ergibt eine Ablöse keinen Sinn mehr
@@ -20,10 +20,11 @@ function freiHindernis(S, p){
   const b = BALANCE.frei, g = freiGespraech(S, p.id);
   if(p.frei) return p.frei.nach===S.eigen ? `Er hat bei dir unterschrieben und kommt zur neuen Saison ablösefrei.` : `Er hat bei ${vereinVon(S,p.frei.nach).name} unterschrieben und wechselt im Sommer ablösefrei.`;
   if(istMensch(S, p.verein)) return 'Transfers zwischen Mitspielern gibt es nicht.';
+  if(p.ende) return 'Er beendet nach der Saison seine Karriere.';
   if(!vertragEndet(S, p)) return 'Sein Vertrag läuft weiter.';
   if(alleVorvertraege(S).some(x=>x.pid===p.id)) return 'Er hat schon bei einem anderen Verein unterschrieben.';
   if(p.leihe) return 'Er ist gerade ausgeliehen. Über seine Zukunft spricht er erst nach der Leihe.';
-  if(!freiZeit(S)) return `Sein Vertrag endet im Sommer. Ab der Winterpause kannst du mit ihm über einen ablösefreien Wechsel verhandeln, falls er bis dahin nicht verlängert.`;
+  if(!freiZeit(S)) return `Sein Vertrag endet im Sommer. Sobald das Winterfenster öffnet (nach dem ${b.ab-1}. Spieltag), kannst du mit ihm über einen ablösefreien Wechsel verhandeln, falls er bis dahin nicht verlängert.`;
   if(g && g.phase==='aus') return 'Sein Berater will in dieser Saison nicht mehr mit dir reden.';
   if(kaderImSommer(S)>=BALANCE.kaderMax) return `Dein Kader für die neue Saison ist schon voll (${BALANCE.kaderMax} Spieler).`;
   if(interesse(S, p)<b.interesseMin) return `Er will sich deinem Verein nicht anschließen (Wechselwille ${Math.round(interesse(S,p)*100)} %).`;
@@ -87,17 +88,17 @@ function freiVerlaengern(S, p){
   freiMelden(S, p, `${p.vorname} ${p.name} verlängert bei ${vereinVon(S,p.verein).name}.`);
   p.vertragBis = S.saison+computerJahre(p); p.gehalt = gehaltFuer(p.staerke);
 }
-// Einmal je Saison zur Winterpause: Viele Vereine binden ihre Spieler noch schnell. still: ohne Meldungen, für ältere Spielstände
-function freieWelle(S, still){
+// Einmal je Saison, wenn das Winterfenster öffnet: Viele Vereine binden ihre Spieler noch schnell
+function freieWelle(S){
   if(!freiZeit(S) || S.freiWelle===S.saison) return;
   S.freiWelle = S.saison;
   const kader = kaderListen(S), vv = new Set(alleVorvertraege(S).map(x=>x.pid));
   S.spieler.filter(p=>freiZuHaben(S, p) && !vv.has(p.id)).forEach(p=>{ if(Math.random()<BALANCE.frei.winter[anfrageRolle(p, kader[p.verein])]) freiVerlaengern(S, p);
     else S.manager.forEach(m=>{ if((feldVon(S, m.verein, 'merkliste')||[]).includes(p.id)) nachrichtAn(S, m.verein, `Von deiner Merkliste: ${p.vorname} ${p.name} hat bei ${vereinVon(S,p.verein).name} nicht verlängert. Du kannst jetzt über einen ablösefreien Wechsel im Sommer verhandeln.`, 'markt'); }); });
   const n = S.spieler.filter(p=>freiZuHaben(S, p)).length;
-  if(!still && n) S.manager.forEach(m=> nachrichtAn(S, m.verein, `Die Verträge von ${n} Spielern anderer Vereine enden im Sommer. Ab sofort darfst du mit ihnen über einen ablösefreien Wechsel verhandeln.`, 'markt'));
+  if(n) S.manager.forEach(m=> nachrichtAn(S, m.verein, `Die Verträge von ${n} Spielern anderer Vereine enden im Sommer. Ab sofort darfst du mit ihnen über einen ablösefreien Wechsel verhandeln.`, 'markt'));
 }
-// Nach jedem Spieltag ab der Winterpause, vor marktAuffrischen
+// Nach jedem Spieltag ab dem Winterfenster, vor marktAuffrischen
 function freieWoche(S){
   if(!freiZeit(S)) return;
   if(S.freiWelle!==S.saison){ freieWelle(S); return; }
@@ -123,4 +124,33 @@ function freieVollziehen(S){
     if(k.filter(p=>p.pos===pos).length<BALANCE.kaderPlan[pos] || k.length<soll){ const n = neuerSpieler(S, pos, v.niveau-5, ganz(18,20), v.id); n.vertragBis = S.saison+3; S.spieler.push(n); } });
   jederManager(S, ()=>{ delete S.freigespraeche; });
   return zugang;
+}
+
+// ----- Zeitpunkt des Wechsels: sofort oder zum nächsten Transferfenster. Gewählt wird vor dem ersten Gespräch -----
+// S.wechselwahl = {Spieler-ID: {k:'sofort'|'spaeter', ab}} gehört dem Manager. ab ist das Fenster, das bei der Wahl das nächste war
+// (Saison*100+Spieltag, 35 = Sommerpause). Öffnet es, gilt die Wahl nicht mehr. Gelesen wird sie nur über wechselZeit.
+const naechstesFenster = S => { const n = BALANCE.transferFenster.find(([a])=>a>S.spieltag);
+  return S.spieltag>SPIELTAGE ? (S.saison+1)*100+BALANCE.transferFenster[1][0] : S.saison*100+(n ? n[0] : SPIELTAGE+1); };
+const fensterText = (S, ab) => { const t = ab%100, neu = Math.floor(ab/100)>S.saison; return t>SPIELTAGE ? `nach dem ${SPIELTAGE}. Spieltag in der Sommerpause` : `nach dem ${t-1}. Spieltag${neu?' der neuen Saison':''}`; };
+const fensterName = ab => ab%100>SPIELTAGE ? 'im Sommer' : 'im Winter';
+// Letzte Vertragssaison, wenn der Vertrag erst mit diesem Fenster beginnt
+const vertragEndeAb = (ab, jahre) => Math.floor(ab/100)+jahre; // wie vertragEnde: nach dem ersten Fenster zählt die laufende Saison nicht mit
+// Was bei diesem Spieler gerade möglich ist: [{k, frei}], frei heißt ohne Ablöse
+function wechselOptionen(S, p){
+  if(p.frei || p.leihe || p.ende || istMensch(S, p.verein) || alleVorvertraege(S).some(x=>x.pid===p.id)) return [];
+  if(nurAbloesefrei(S, p)) return [{k:'spaeter', frei:true}];
+  return [...(fensterOffen(S) ? [{k:'sofort', frei:false}] : []), {k:'spaeter', frei:freiZuHaben(S, p)}];
+}
+// 'sofort', 'spaeter' oder null, solange noch zu wählen ist
+function wechselZeit(S, p){
+  const o = wechselOptionen(S, p), w = (S.wechselwahl||{})[p.id]; if(o.length<2) return o.length ? o[0].k : null;
+  if(w) return w.ab===naechstesFenster(S) ? w.k : null;
+  if((freiGespraech(S, p.id)||{}).phase==='offen') return 'spaeter'; // Gespräche, die vor dem Update begonnen haben
+  const e = (S.markt||[]).find(x=>x.id===p.id); return e && e.vh ? 'sofort' : null;
+}
+const wechselFrei = (S, p) => { const k = wechselZeit(S, p), o = wechselOptionen(S, p).find(x=>x.k===k); return !!(o && o.frei); };
+function wechselWaehlen(S, pid, k){
+  const p = S.spieler.find(x=>x.id===pid); if(!p || !wechselOptionen(S, p).some(o=>o.k===k)) return false;
+  const W = S.wechselwahl || (S.wechselwahl = {}), ab = naechstesFenster(S); for(const id in W) if(W[id].ab!==ab) delete W[id];
+  W[pid] = {k, ab}; return true;
 }

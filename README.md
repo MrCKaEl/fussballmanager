@@ -168,10 +168,15 @@ Den Wunsch des Spielers liefert `laufzeitWunsch(p)`, fest aus Spieler-ID und Alt
 
 ## Ablösefreie Wechsel
 
-Ab der Winterpause (`BALANCE.frei.ab`) verhandeln Manager direkt mit Spielern von Computervereinen, deren Vertrag im Sommer endet (`freiBeginnen`, `freiBieten`). Wer unterschreibt, trägt `p.frei` und wechselt in `neueSaison` (`freieVollziehen`), bis dahin spielt er für seinen alten Verein.
-Zur Winterpause verlängern viele Vereine auf einen Schlag (`freieWelle`), danach verlängern oder wechseln jede Woche weitere (`freieWoche`). Wer übrig bleibt, verlängert beim Saisonwechsel wie bisher.
+Ab dem Winterfenster (`BALANCE.frei.ab`) verhandeln Manager direkt mit Spielern von Computervereinen, deren Vertrag im Sommer endet (`freiBeginnen`, `freiBieten`). Wer unterschreibt, trägt `p.frei` und wechselt in `neueSaison` (`freieVollziehen`), bis dahin spielt er für seinen alten Verein.
+Öffnet das Winterfenster, verlängern viele Vereine auf einen Schlag (`freieWelle`), danach verlängern oder wechseln jede Woche weitere (`freieWoche`). Wer übrig bleibt, verlängert beim Saisonwechsel wie bisher.
 Sobald ein Wechsel erst im Sommer möglich wäre, sagt `nurAbloesefrei` wahr: Der Spieler verschwindet vom Transfermarkt, Kaufanfragen gegen Ablöse gibt es nicht mehr. Solange das Winterfenster offen ist, geht beides.
 Laufende Gespräche (`S.freigespraeche`) gehören dem Manager. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
+
+## Zeitpunkt des Wechsels
+
+Vor jedem Angebot wählt der Manager, ob ein Spieler sofort oder zum nächsten Transferfenster kommt (`zeitWahl` in `js/ui-frei.js`). Die Wahl steht in `S.wechselwahl` und wird nur über `wechselZeit` gelesen: `'sofort'`, `'spaeter'` oder `null`, solange noch zu wählen ist. `wechselFrei` sagt, ob dieser Zeitpunkt ohne Ablöse möglich ist, dann läuft das Gespräch über `freiBeginnen` statt über `anfragen` und `verhandelnVerein`.
+Vereinbarte Zugänge (`S.vorvertraege`) tragen das Fenster in `ab` (Saison mal 100 plus Spieltag, 35 ist die Sommerpause). Einträge ohne `ab` stammen aus älteren Spielständen und werden beim nächsten offenen Fenster vollzogen.
 
 ## Zweikämpfe im Liveticker-Spiel
 
