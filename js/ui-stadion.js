@@ -150,7 +150,7 @@ function stadionSeite(){
   if(stadionTab==='ausbau') return `${wahl}<div class="planer">${ansichtTeil(v)}<div>${tribuenenKarte(v)}${einrichtungenKarte(v)}</div></div>`;
   if(stadionTab==='gelaende') return `${wahl}<div class="planer">${ansichtTeil(v)}<div>${platzKarte(v)}${gebaeudeKarte(v)}${einrichtungenKarte(v,'gelaende')}${eventKarte(v)}</div></div>`;
   if(stadionTab==='team') return `${wahl}${rasenKarte(v)}<p class="leise">Die Gehälter werden jeden Spieltag fällig, Wechsel und Entlassung sind jederzeit möglich.</p>${STADION_STELLEN.map(stellenKarte).join('')}`;
-  return wahl + ueberblickTeil(v);
+  return `${wahl}<button class="knopf" data-nav="heimspiele" style="width:100%;margin-bottom:12px">${symbol('stadion')}Vorverkauf und Heimspiele</button>${ueberblickTeil(v)}`;
 }
 // ----- Drehen: mit den Pfeilen als kurze Fahrt, mit dem Finger stufenlos. Ein langsames Gerät zeigt weniger Zwischenbilder, dreht aber gleich schnell -----
 let drehFahrt = 0, wisch = null, wischEnde = 0;

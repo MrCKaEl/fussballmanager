@@ -9,7 +9,7 @@ const EREIGNIS = {
   verletzt:{s:'verletzt', k:e=>medOffen(S).some(p=>p.id===e.pid) ? '<button class="knopf" data-nav="medizin">Reha</button>' : vereinVon(S,S.eigen).elf.includes(e.pid) ? '<button class="knopf" data-nav="elf">Umstellen</button>' : ''},
   medizin:{s:'verletzt'},
   markt:{s:'markt', k:()=>'<button class="knopf" data-nav="markt">Zum Markt</button>'},
-  termin:{s:'leute'}, krank:{s:'verletzt'}, plus:{s:'bericht'}, minus:{s:'training'}, stab:{s:'stab'}, fans:{s:'fans'}};
+  termin:{s:'leute'}, krank:{s:'verletzt'}, stadion:{s:'stadion'}, plus:{s:'bericht'}, minus:{s:'training'}, stab:{s:'stab'}, fans:{s:'fans'}};
 
 function wochenStartKnopf(){
   const f = terminFaellig(S);
@@ -24,7 +24,7 @@ function wochenKopf(){
   const tage = wocheDa(S) ? S.woche.tage : [], wartet = wochenUhr || terminFaellig(S), halt = pokalHalt(S) && !wartet, fertig = wocheFertig(S) && !wartet, i = halt ? 2 : fertig ? 5 : Math.max(0, tage.length-1), d = plusTage(datumVon(S,S.spieltag), i-5), x = tage[i];
   return `<p class="leise mitte">Woche vor dem ${S.spieltag}. Spieltag</p><h2 class="mitte" style="margin:4px 0 0">${WOCHENTAG[i]}, ${d.getUTCDate()}. ${MONATE[d.getUTCMonth()]}</h2>
     <p class="mitte" style="margin:4px 0 0">${halt ? 'Pokalabend. Das Training geht am Donnerstag weiter' : fertig ? 'Die Trainingswoche ist gelaufen' : x ? EINHEIT[x.e] : 'Gleich geht es los'}</p>
-    <div class="wlauf">${planJetzt(S).map((e,k)=>`<span class="${k===i?'an':k<i?'vorbei':''}"><b>${WTAGE[k]}</b><i>${EINHEIT[tage[k] ? tage[k].e : e]}</i></span>`).join('')}<span class="${fertig?'an':''}"><b>Sa</b><i>Spiel</i></span></div>`;
+    <div class="wlauf">${planJetzt(S).map((e,k)=>`<span class="${k===i?'an':k<i?'vorbei':''}"><b>${WTAGE[k]}</b><i>${EINHEIT[tage[k] ? tage[k].e : e]}</i></span>`).join('')}<span class="${fertig?'an':''}"><b>Sa</b><i>Spiel</i></span></div>${vorverkaufZeile()}`;
 }
 function wochenLog(){ // neuester Tag oben, damit er auf dem Handy ohne Scrollen zu sehen ist
   const tage = wocheDa(S) ? S.woche.tage||[] : [];

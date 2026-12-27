@@ -10,14 +10,14 @@ const ORT_TEIL = {
   plan:[()=>[kTab], w=>{ [kTab] = w; }],
   planung:[()=>[(S.vorb||{}).schritt||0], w=>{ if(S.vorb) S.vorb.schritt = w[0]; }],
   live:[()=>[deckModus,anwModus], w=>{ [deckModus,anwModus] = w; }]};
-const ORT_NAME = {optionen:'Optionen', bericht:'Bericht', planung:'Saisonplanung', anweisung:'Anweisungen', spieltag:'Spielbericht', pokalspiel:'Pokalspiel', woche:'Trainingswoche', live:'Spiel'};
+const ORT_NAME = {optionen:'Optionen', bericht:'Bericht', planung:'Saisonplanung', anweisung:'Anweisungen', spieltag:'Spielbericht', pokalspiel:'Pokalspiel', woche:'Trainingswoche', live:'Spiel', heimspiele:'Heimspiele'};
 const ortName = a => ORT_NAME[a] || bereichVon(a).reiter.find(([k])=>k===a)[1];
 const WEG_MAX = 40;
 let weg = [], hier = null, wegFuer = null, rueckwaerts = false, ausProfil = null;
 const gefuehrtJetzt = () => !!(S && (S.uebergabe || S.nachspiel || S.live));
 
 // Was zum Ort gehört, ohne ein eigener Schritt zu sein: aufgeklappter Spieler, Filter, gewählter Spieltag
-const beiwerk = () => ({offen, gWahl, spieleTag, bilanzTag, marktFilter, marktMax, marktAlter, statZahl, statSuche:{...statSuche}});
+const beiwerk = () => ({heimAuf, offen, gWahl, spieleTag, bilanzTag, marktFilter, marktMax, marktAlter, statZahl, statSuche:{...statSuche}});
 const ortGilt = o => o.a==='live' ? !!S.live : o.a==='planung' ? planungOffen(S) : true;
 function ortMerken(){
   if(!S){ weg = []; hier = null; wegAngleichen(); return; }
@@ -42,7 +42,7 @@ function zurueck(){
   const o = weg.pop() || {a:'buero', y:0}, uhrLief = o.a==='live' && uhr;
   if(o.a!=='live') ansichtSetzen(o.a);
   if(o.teil && ORT_TEIL[o.a]) ORT_TEIL[o.a][1](o.teil);
-  if(o.mit){ ({offen, gWahl, spieleTag, bilanzTag, marktFilter, marktMax, marktAlter, statZahl} = o.mit); statSuche = {...o.mit.statSuche}; }
+  if(o.mit){ ({heimAuf, offen, gWahl, spieleTag, bilanzTag, marktFilter, marktMax, marktAlter, statZahl} = o.mit); statSuche = {...o.mit.statSuche}; }
   rueckwaerts = true; try{ render(); } finally{ rueckwaerts = false; }
   if(!uhrLief) window.scrollTo(0, o.y||0);
   if(o.profil) profilZeigen(o.profil.pid, o.profil.reihe);

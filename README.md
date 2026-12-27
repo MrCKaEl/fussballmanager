@@ -22,6 +22,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-statistik.js` | Seite „Statistik“ mit Vereinsprofilen und Bestenlisten, Spielersuche im Markt |
 | `js/saison.js` | Saisonplanung ohne Oberfläche: Preise je Gegnerart, Sponsoren, Stadionname, Haushaltsplan, Trainingslager, Testspiele |
 | `js/ui-saison.js` | Geführte Saisonplanung, Preise und Sponsor in den Finanzen, Probelauf |
+| `js/vorverkauf.js` | Vorverkauf je Trainingstag und Bilanz der Heimspiele ohne Oberfläche |
+| `js/ui-vorverkauf.js` | Seite „Heimspiele“, Vorverkaufszeile in Büro und Trainingswoche, Bilanz im Spielbericht |
 | `js/bilanz.js` | Bilanz der Spieltage ohne Oberfläche: Ergebnis, Vergleich mit gleichartigen Spielen, Ausschläge |
 | `js/ui-bilanz.js` | Säulen, Ausschläge und Einzelheiten je Spieltag im Reiter „Finanzen“ |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
@@ -186,6 +188,11 @@ Zuschauer eines Heimspiels liefert `stadionBesuch` aus der Auslastung. Neue Plä
 Gelände, Rasen und Veranstaltungen liegen ebenfalls in `v.stadion` (`haus`, `land`, `rasen`, `maehen`, `heizung`, `event`) und werden in `gelaendeErgaenzen` angelegt. Greenkeeper, Bauleiter, Ordnungsdienst und Vertrieb stehen wie das übrige Personal in `S.stab` und gehören dem Manager. Wirkungen auf andere Teile laufen über `hausWirkung(v, gebäude)` und `stelle(S, v, posten)`. Der Rasen verändert das Kurzpassspiel beider Mannschaften und das Verletzungsrisiko, nur auf Plätzen mit `v.stadion`. Werte in `BALANCE.gelaende`.
 Einrichtungen (`EINRICHTUNG`) haben je nach Art ein bis vier Stufen in `st.stufe`, dazu bei Dach, Flutlicht, Fassade und Vorplatz eine Bauart (`FORM`) in `st.form`. Ein Angebot mit `umbau:true` wechselt nur die Bauart. Gebäude tragen ihren Baustil in `h.s`, er ist reine Optik. Preise und Wirkungen der Bauarten stehen in `BALANCE.stadion.form`.
 Die Ansicht (`stadion3d`) rechnet jede Fläche in ein SVG um, ohne WebGL. Alles Geplante und alles im Bau erscheint gelb. Neu gezeichnet wird nur beim Tippen und während des Drehens (`blickDrehen`, Wischen), danach steht das Bild. `BLICK.drehung` zählt in Achteln, Zwischenwerte sind erlaubt.
+
+## Vorverkauf und Heimspielbilanz
+
+Für Vereine mit menschlichem Manager verkauft jeder Trainingstag (`vorverkaufTag`) einen Teil der Einzelkarten für die nächsten Heimspiele, auch im Pokal. Der Stand liegt am Spiel (`sp.vv`), der Rest geht beim Abpfiff an die Tageskasse (`vorverkaufEnde`). Jeder Tag rechnet mit dem Preis und der Stimmung dieses Tages, Änderungen wirken also nur auf unverkaufte Karten. Bleibt alles gleich, kommen so viele Zuschauer wie ohne Vorverkauf.
+Nach der Abrechnung ersetzt `heimBilanz` den Stand durch `sp.hb` (Karten, Umsatz je Posten, Vorschläge aus `heimTipps`). Neue Einnahmen, die nur beim Heimspiel anfallen, in `HEIMPOSTEN` eintragen. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.vorverkauf`.
 
 ## Saisonplanung
 

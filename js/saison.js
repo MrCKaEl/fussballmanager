@@ -38,7 +38,7 @@ const preisMittel = (S, v) => { const gs = S.vereine.filter(g=>g.id!==v.id); ret
 // Faktor auf die Auslastung: Zugkraft des Gegners und Eintrittspreis
 const preisAndrang = (S, v, g, preis) => { const a = gegnerArt(S,v,g), b = BALANCE.preise; return b.andrang[a]*Math.pow(BALANCE.ticketpreis/preis, b.elastizitaet[a]); };
 // Leere Ränge kosten Heimvorteil, volle bringen welchen: verglichen mit dem üblichen Preis
-const preisLaut = (S, v, g) => istMensch(S, v.id) ? begrenzt((preisAndrang(S,v,g,preisGegen(S,v,g))/preisAndrang(S,v,g,BALANCE.ticketpreis) - 1)*BALANCE.preise.laut, -BALANCE.preise.lautMax, BALANCE.preise.lautMax) : 0;
+const preisLaut = (S, v, g, preis) => istMensch(S, v.id) ? begrenzt((preisAndrang(S,v,g,preis || preisGegen(S,v,g))/preisAndrang(S,v,g,BALANCE.ticketpreis) - 1)*BALANCE.preise.laut, -BALANCE.preise.lautMax, BALANCE.preise.lautMax) : 0;
 function auslastungGegen(S, v, g, preis, platz){
   return (0.5 + 0.35*v.ansehen/100 + 0.15*g.ansehen/100 + (platz<=4 ? 0.08 : platz>=15 ? -0.08 : 0))*preisAndrang(S,v,g,preis)*fanAndrang(S, {h:v.id, g:g.id});
 }
