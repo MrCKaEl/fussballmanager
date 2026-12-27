@@ -321,6 +321,14 @@ p.gelb{color:var(--gelb);font-weight:600}
 .vogeltext{margin:6px 0 0;min-height:21px;text-align:center}
 .vogelfeld{position:relative;aspect-ratio:111/74;border-radius:8px;overflow:hidden}
 .vogelfeld.tv{aspect-ratio:16/10;border-radius:12px;background:#12293a;box-shadow:0 6px 18px #06231447}.vogel.raum{max-width:none}.raum .vogelkopf{margin:8px 2px 0;gap:10px}
+/* Kurze Szenen in 3D: drei Blätter, bewegt werden nur Figuren, Fahrt und Einblendung macht der Browser */
+.vogelfeld>.raumszene{overflow:hidden;background:#1d7f49;animation:r-rein .22s ease-out}.vogelfeld>.raumszene[hidden]{display:none}
+@keyframes r-rein{from{opacity:0}}
+.rfahrt{position:absolute;inset:0;will-change:transform;transition:transform 1.5s ease-in-out}.s0 .rfahrt{transform-origin:88% 62%}.s1 .rfahrt{transform-origin:12% 62%}.nah .rfahrt{transform:scale(1.3)}.tor .rfahrt{transition-duration:.9s}.tor.s0 .rfahrt{transform-origin:78% 26%}.tor.s1 .rfahrt{transform-origin:16% 96%}
+.rfahrt canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}#raumJubel{visibility:hidden}
+.tor #raumJubel{animation:r-springt 1.1s steps(1) infinite}.tor.heim #raumJubel{animation-duration:.36s}@keyframes r-springt{0%{visibility:visible}50%,100%{visibility:hidden}}
+.rtorruf{display:none;position:absolute;left:0;right:0;top:3%;text-align:center;font:700 clamp(64px,15vw,120px)/1 "Barlow Condensed",sans-serif;color:var(--f);-webkit-text-stroke:.14em var(--r);paint-order:stroke fill;text-shadow:0 4px 0 #0005}
+.tor .rtorruf{display:block;animation:r-ruf 2.3s ease-out both}@keyframes r-ruf{0%{transform:scale(1.9);opacity:0}12%{transform:none;opacity:1}82%{opacity:1}100%{opacity:0}}
 .vogelfeld>*{position:absolute;inset:0;width:100%;height:100%;display:block}
 @media(min-width:900px){.mitvogel{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:0 12px;align-items:start}.vogel{margin:0}}
 /* Leihen */

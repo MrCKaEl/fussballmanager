@@ -63,7 +63,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
 | `js/ui-raum.js` | Spieler auf dem Feld ziehen, Ansicht „Deckung“, Ersatzbank im laufenden Spiel |
 | `js/spielfeld.js` | Das laufende Spiel auf dem Feld: Laufwege, Pässe, Szenen, dazu die schlichte Ansicht von oben. Reine Anzeige, wie man es ausbaut, steht am Dateianfang |
-| `js/szenerie.js` | Dasselbe Spiel wie im Fernsehen: Stadion, Publikum, Wetter, Spielerfiguren, Kamera, dazu das Stadionbild auf den Seiten und die Bremse für langsame Geräte |
+| `js/szenerie.js` | Dasselbe Spiel wie im Fernsehen: Stadion, Publikum, Wetter, Spielerfiguren, Kamera, entweder durchgehend oder nur für kurze Szenen (Voreinstellung „Tore in 3D“), dazu das Stadionbild auf den Seiten und die Bremse für langsame Geräte |
 | `js/ui-zurueck.js` | Zurück per langem Druck und Zurück-Geste, einmaliger Hinweis |
 | `js/ui.js` | Speichern, alle Seiten, Bedienung |
 | `fonts/` | Schriften Barlow und Barlow Condensed (SIL Open Font License) |
