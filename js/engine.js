@@ -614,7 +614,8 @@ function phase(S, sp, L, bis){
   if(L.ticker && H.elf.length && G.elf.length && Math.random() < b.szenenRate*len){
     const s = Math.random() < xH/(xH+xG) ? 0 : 1, W = s ? G : H;
     const n = TEXTE.szene.length, tr = TEXTE.trocken; L.sz = Math.random() < BALANCE.notizen.ticker ? n + ganz(0,tr.length-1) : ((L.sz ?? -1)%n + ganz(1,n-1) + n) % n; // nie zweimal dieselbe Szene hintereinander, ab n die trockenen
-    ev.push([minute(), 'szene', s, wahl(W.elf).id, L.sz]);
+    const feld = W.elf.filter(p=>((L.rolle[s]&&L.rolle[s][p.id])||p.pos)!=='TW'); // Flanken und Dribblings sind nichts für den Torwart
+    ev.push([minute(), 'szene', s, wahl(feld.length ? feld : W.elf).id, L.sz]);
   }
   if(L.ticker) zweikaempfe(L, [H.elf,G.elf], begrenzt(0.5+0.8*(xH/(xH+xG)-0.5), 0.25, 0.75), len, ev.filter(e=>e[1]==='tor'||e[1]==='chance').map(e=>e[2]));
   // Karten und Verletzungen: mehr bei strengem Schiri, hohem Einsatz und hohem Pressing
