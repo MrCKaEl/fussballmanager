@@ -76,7 +76,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','vorb','zuschlag','plan','betreut','notizen'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','vorb','zuschlag','plan','betreut','winter','notizen'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -181,6 +181,7 @@ function neuesSpiel(wer){
 
 // Alte Spielstände um die neuen Felder ergänzen
 function migrieren(S){
+  if(S.format>=FORMAT) winterLiga(S); // Stände, die beim Update schon vor dem 18. Spieltag waren
   if(S.format>=10) freieWelle(S); // Spielstände, die beim Update schon im Winterfenster oder in der Rückrunde waren
   if(S.format>=FORMAT) return S;
   if(S.format<10){ S.manager = [{name:'', verein:S.eigen}]; S.aktiv = 0; S.schlange = []; } // Format 10: Einzelspieler ist ein Spiel mit einem Manager
@@ -248,6 +249,9 @@ function nachFuss(ps, wunsch){
 }
 
 // Rundenturnier nach der Kreismethode, Rückrunde gespiegelt
+// Kalender: Samstage als Spieltage, Hinrunde ab Mitte August, Rückrunde ab Mitte Januar. Dazwischen liegt die Winterpause (js/winter.js)
+function samstagAb(y, m, d){ const x = new Date(Date.UTC(y, m, d)); while(x.getUTCDay()!==6) x.setUTCDate(x.getUTCDate()+1); return x; }
+function datumVon(S, t){ const s = t<=17 ? samstagAb(S.saison,7,10) : samstagAb(S.saison+1,0,15); s.setUTCDate(s.getUTCDate() + (t<=17 ? t-1 : t-18)*7); return s; }
 function spielplan(ids){
   ids = ids.slice().sort(()=>Math.random()-0.5);
   const n = ids.length, runden = [], t = ids.slice(1), fest = ids[0];
@@ -789,6 +793,13 @@ function wocheBeginnen(S){
 const nteWirkung = (liste, n) => liste ? liste[Math.min(n, liste.length-1)] : 0;
 const wirkungBis = (liste, n) => { let x = 0; for(let i=0;i<n;i++) x += nteWirkung(liste, i); return x; };
 const spielformBonus = n => wirkungBis(BALANCE.training.spielformBonus, n);
+// Spezialtraining eines Spielers, f: wie viele Einheiten. Liefert true, wenn er eine Stufe aufsteigt
+function spezialLernen(p, k, f){
+  const stufe = sfStufe(p,k); if(stufe>=3) return false;
+  p.sfp = p.sfp || {}; p.sfp[k] = (p.sfp[k]||0) + (0.5 + p.talent*0.25)*(p.charakter==='Ehrgeizig'?1.3:1)*(p.alter>=31?0.6:1)*f;
+  if(p.sfp[k] < BALANCE.spezial.schwelle*(stufe+1)) return false;
+  p.sfp[k] = 0; p.sf = p.sf||{}; p.sf[k] = stufe+1; return true;
+}
 function trainingstag(S, e, melden){
   const T = S.training, b = BALANCE.training, st = stabVon(S).training, tf = 1 + BALANCE.stab.trainerBonus*st + hausWirkung(vereinVon(S,S.eigen),'training');
   const kader = spielerVon(S,S.eigen), elf = vereinVon(S,S.eigen).elf, nm = p => `${p.vorname} ${p.name}`;
@@ -806,9 +817,7 @@ function trainingstag(S, e, melden){
         melden('verletzt', `${nm(p)} hat sich bei der Athletik leicht verletzt (${art}) und fällt ${spieleText(p.verl)} aus.`, p); } }
     if(e==='frei' && p.moral<3 && Math.random() < nteWirkung(b.moral, nr)*(p.moral<0 ? b.moralSauer : 1)){ p.moral++; froh++; }
     if(e==='spezial' && SF[T.sf][1].includes(GRUPPE[p.pos])){
-      const stufe = sfStufe(p,T.sf); if(stufe>=3) return;
-      p.sfp = p.sfp || {}; p.sfp[T.sf] = (p.sfp[T.sf]||0) + (0.5 + p.talent*0.25)*(p.charakter==='Ehrgeizig'?1.3:1)*(p.alter>=31?0.6:1)*tf;
-      if(p.sfp[T.sf] >= BALANCE.spezial.schwelle*(stufe+1)){ p.sfp[T.sf] = 0; p.sf = p.sf||{}; p.sf[T.sf] = stufe+1; melden('plus', `${nm(p)} verbessert ${SF[T.sf][0]} auf Stufe ${p.sf[T.sf]}.`, p); }
+      if(spezialLernen(p, T.sf, tf)){ melden('plus', `${nm(p)} verbessert ${SF[T.sf][0]} auf Stufe ${p.sf[T.sf]}.`, p); }
     }
   });
   einzelnTag(S, e, ((S.woche && S.woche.tage)||[]).filter(x=>itHarterTag(x.e)).length, p=>!(p.verl>0) && !einzel.has(p.id), schutz, melden);
@@ -817,7 +826,7 @@ function trainingstag(S, e, melden){
 // Rechnet den nächsten Tag der Woche; gibt ihn zurück oder null, wenn die Woche vorbei ist
 function wochenTag(S){
   if(S.spieltag>SPIELTAGE || S.live || wocheFertig(S) || pokalHalt(S)) return null;
-  planungNachholen(S);
+  planungNachholen(S); winterNachholen(S);
   if(wocheDa(S)) termineAufraeumen(S);
   const start = wocheDa(S) ? [] : wocheBeginnen(S), W = S.woche, i = W.tage.length, e = planJetzt(S)[i], v = vereinVon(S,S.eigen), ev = start.slice();
   start.forEach(x=> S.nachrichten.push({t:S.spieltag, text:x.text, typ:x.typ, tag:i}));
@@ -1089,7 +1098,7 @@ function tagAbschliessen(S){
   jederManager(S, ()=>{ vorvertraegeVollziehen(S); gebote(S); });
   freieWoche(S);
   marktAuffrischen(S);
-  if(t===17) aufAbwertung(S,'Auf- und Abwertungen zur Winterpause');
+  if(t===17){ aufAbwertung(S,'Auf- und Abwertungen zur Winterpause'); winterLiga(S); }
   if(t===SPIELTAGE) aufAbwertung(S,'Auf- und Abwertungen zum Saisonende');
   if(S.pokal) delete S.pokal.zuletzt;
   pokalPruefen(S);

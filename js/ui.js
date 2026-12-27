@@ -146,7 +146,7 @@ function renderHalten(){ const y = window.scrollY; render(); window.scrollTo(0,y
 
 function render(){ ortMerken(); seiteBauen(); raumBinden(); }
 function seiteBauen(){
-  const main = $('inhalt'); document.body.classList.remove('mitnav'); document.body.classList.toggle('plant', ansicht==='planung');
+  const main = $('inhalt'); document.body.classList.remove('mitnav'); document.body.classList.toggle('plant', ansicht==='planung' || ansicht==='winter');
   if(!S){ $('nav').hidden = true; main.innerHTML = startSeite(); return; }
   // Während eines laufenden Spiels, bei der Übergabe und beim Spielbericht im Mehrspieler gibt es keine Navigation
   const gefuehrt = S.uebergabe ? uebergabeSeite : S.nachspiel ? (berichtNach()==='pokalspiel' ? pokalspielSeite : spieltagSeite) : S.live ? liveSeite : null;
@@ -156,8 +156,8 @@ function seiteBauen(){
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = leisteTeil();
   const seiten = {buero, gespraeche:gespraecheSeite, medizin:medizinSeite, vertraege:vertraegeSeite, verkaufen:marktSeite, leihen:marktSeite, suche:sucheTeil, spiele:spieleSeite, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, anweisung:anweisungSeite, kader:kaderSeite, tabelle:tabellenSeite, geld:geldSeite, spieltag:spieltagSeite,
-    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, einzeln:einzelnSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, heimspiele:heimspieleSeite, pokalspiel:pokalspielSeite};
-  main.innerHTML = probeBand() + reiterTeil() + planungsRueckweg() + wochenRueckweg() + zurueckTipp() + (seiten[ansicht]||buero)();
+    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, einzeln:einzelnSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, winter:winterSeite, heimspiele:heimspieleSeite, pokalspiel:pokalspielSeite};
+  main.innerHTML = probeBand() + reiterTeil() + planungsRueckweg() + winterRueckweg() + wochenRueckweg() + zurueckTipp() + (seiten[ansicht]||buero)();
 }
 
 function startSeite(){
@@ -199,7 +199,7 @@ function uebergabeSeite(){
   const sp = liveSpiel(S), duell = duellLive(S), name = esc(managerName(S,S.aktiv)), v = vereinVon(S,S.eigen);
   const was = duell ? `${anlass()}, direktes Duell: ${vname(sp.h)} gegen ${vname(sp.g)}. Setzt euch zusammen, ihr coacht beide an diesem Gerät.`
     : sp ? `Dein Spiel, ${anlass()}: ${vname(sp.h)} gegen ${vname(sp.g)}.`
-    : pokalDran(S) ? `Dein Büro vor dem Pokalspiel (${POKALRUNDE[S.pokal.runde]}).` : S.spieltag>SPIELTAGE ? 'Die Saison ist beendet. Zeit für Verträge und Transfers in der Sommerpause.' : `Dein Büro vor dem ${S.spieltag}. Spieltag.`;
+    : pokalDran(S) ? `Dein Büro vor dem Pokalspiel (${POKALRUNDE[S.pokal.runde]}).` : S.spieltag>SPIELTAGE ? 'Die Saison ist beendet. Zeit für Verträge und Transfers in der Sommerpause.' : winterOffen(S) ? 'Winterpause: Urlaub, Trainingslager und Testspiele planen.' : `Dein Büro vor dem ${S.spieltag}. Spieltag.`;
   return `<div class="uebergabe tafel">${duell ? wp(sp.h)+wp(sp.g) : wappen(v)}<p class="leise">Gerät weitergeben an</p><h1>${duell ? werSpielt(sp) : name}</h1>${duell?'':`<p><b>${esc(v.name)}</b></p>`}<p>${was}</p>
     <button class="gross" data-akt="uebernehmen">${duell ? 'Wir sind bereit' : `Ich bin ${name}`}</button></div>`;
 }
@@ -239,6 +239,7 @@ function ausfallTeil(){
 }
 // Woche starten, Spiel anpfeifen oder das Gerät weitergeben, je nachdem, was als Nächstes dran ist
 function spielKnoepfe(){
+  if(winterOffen(S)) return winterKnoepfe();
   if(mehrere(S)) return zugKnoepfe();
   return wocheBereit(S) ? `<button class="gross" data-akt="anpfiff">Anpfiff</button>
       <button class="knopf" data-akt="sofort" style="width:100%">Ohne Liveticker sofort spielen</button>` : `${wochenStartKnopf()}
@@ -787,8 +788,6 @@ function tabellenSeite(){
 }
 
 // ----- Kalender: Samstage als Spieltage, Hinrunde ab Mitte August, Rückrunde ab Mitte Januar -----
-function samstagAb(y, m, d){ const x = new Date(Date.UTC(y, m, d)); while(x.getUTCDay()!==6) x.setUTCDate(x.getUTCDate()+1); return x; }
-function datumVon(S, t){ const s = t<=17 ? samstagAb(S.saison,7,10) : samstagAb(S.saison+1,0,15); s.setUTCDate(s.getUTCDate() + (t<=17 ? t-1 : t-18)*7); return s; }
 const tagKey = d => d.toISOString().slice(0,10), plusTage = (d, n) => { const x = new Date(d); x.setUTCDate(x.getUTCDate()+n); return x; };
 const MONATE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'], WTAGE = ['Mo','Di','Mi','Do','Fr','Sa','So'];
 // Alle Termine der Saison als Tabelle Tag → Liste
@@ -807,7 +806,7 @@ function termine(){
   (S.vorvertraege||[]).forEach(x=>{ const p = S.spieler.find(q=>q.id===x.pid), n = BALANCE.transferFenster.find(([a])=>a>S.spieltag), z = n ? n[0]-1 : SPIELTAGE;
     if(p && (!x.ab || Math.floor(x.ab/100)===S.saison)) add(plusTage(datumVon(S,x.ab ? x.ab%100-1 : z),1), 'termin', `Wechsel ${p.vorname} ${p.name}, Ablöse ${mio(x.abl)} fällig`); });
   [...geliehenVon(S,S.eigen), ...verliehenVon(S,S.eigen)].filter(p=>p.leihe.bis.saison===S.saison).forEach(p=> add(plusTage(datumVon(S,p.leihe.bis.t),1), 'termin', `Leihe von ${p.vorname} ${p.name} endet`));
-  add(plusTage(datumVon(S,17),1), 'termin', 'Auf- und Abwertungen zur Winterpause, danach Winterpause');
+  winterTermine().forEach(x=> add(...x));
   add(plusTage(datumVon(S,BALANCE.frei.ab),-6), 'termin', 'Ab jetzt sind ablösefreie Wechsel für den Sommer verhandelbar');
   termineOffen(S).filter(x=>x.t<=SPIELTAGE).forEach(x=> add(plusTage(datumVon(S,x.t), x.tag-5), 'termin', terminName(S, x)));
   freiZugaenge(S,S.eigen).forEach(p=> add(new Date(Date.UTC(S.saison+1,6,1)), 'termin', `${p.vorname} ${p.name} kommt ablösefrei`));
@@ -817,7 +816,7 @@ function termine(){
 }
 const fensterAm = d => { const k = tagKey(d); return BALANCE.transferFenster.some(([a,c])=> k>=tagKey(plusTage(datumVon(S,a),-6)) && k<=tagKey(datumVon(S,c))) || k<tagKey(plusTage(datumVon(S,1),-6)) || k>tagKey(datumVon(S,SPIELTAGE)); };
 function kalenderSeite(){
-  const T = termine(), heuteD = datumVon(S, Math.min(S.spieltag, SPIELTAGE));
+  const T = termine(), heuteD = winterOffen(S) ? plusTage(datumVon(S,17), 7) : datumVon(S, Math.min(S.spieltag, SPIELTAGE));
   const tabs = `<div class="reiter">${[['woche','Woche'],['monat','Monat'],['liste','Spielplan']].map(([k,tx])=>`<button class="knopf ${kTab===k?'voll':''}" data-ktab="${k}" style="flex:1">${tx}</button>`).join('')}</div>`;
   const zeileTag = (d, kurz) => { const ts = T[tagKey(d)]||[];
     return ts.map(x=>`<div class="ktermin ${x.typ} ${x.erg||''}">${esc(x.text)}</div>`).join('') || (kurz?'':'<div class="leise">frei</div>'); };
@@ -911,7 +910,7 @@ document.addEventListener('click', async e=>{
   const d = b.dataset;
   if(probeSperre(d)) return;
   if(d.nav){ zeige(d.nav); return; }
-  if(saisonKlick(d)) return;
+  if(saisonKlick(d) || winterKlick(d)) return;
   if(raumKlick(d) || anwKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || einzelnKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
@@ -987,6 +986,7 @@ document.addEventListener('click', async e=>{
   if(akt==='uebernehmen'){ S.uebergabe = false; gWahl = null; vh = null; speichern(); zeige(S.live ? 'live' : startOrt()); return; }
   if(akt==='zugFertig' || akt==='zugOhne'){ if(terminHalt()) return; zugBeenden(S, akt==='zugOhne'); speichern(); zeige(S.live ? 'live' : startOrt()); return; }
   if(akt==='weitergeben'){ weitergeben(S); speichern(); zeige(S.live ? 'live' : startOrt()); return; }
+  if(akt==='woche' && winterOffen(S)){ zeige('winter'); return; }
   if(akt==='woche'){ zeige('woche'); wochenUhrStart(); return; }
   if(akt==='wochePause'){ wochenPause(); window.scrollTo(0,0); return; }
   if(akt==='wocheRest'){ wochenUhrStop(); wocheSpielen(S, true); speichern(); render(); window.scrollTo(0,0); return; }
@@ -1044,6 +1044,7 @@ document.addEventListener('change', e=>{
   if(t.id==='mAlter'){ marktAlter = t.value; renderHalten(); return; }
   if(t.dataset && t.dataset.zuschlag){ S.zuschlag = {...S.zuschlag, [t.dataset.zuschlag]:+t.value}; speichern(); renderHalten(); return; }
   if(t.dataset && t.dataset.test){ planungVon(S).tests[+t.dataset.test] = t.value; speichern(); renderHalten(); return; }
+  if(t.dataset && t.dataset.wtest){ winterVon(S).tests[+t.dataset.wtest] = t.value; speichern(); renderHalten(); return; }
   if(t.id==='preisWahl'){ S.ticketpreis = +t.value; speichern(); renderHalten(); melde(`Eintritt jetzt ${t.value} €.`); return; }
   if(t.id==='stufeStart'){ stufeStart = t.value; return; }
   if(t.id==='stufeWahl'){ S.stufe = t.value; speichern(); melde(`Schwierigkeit: ${STUFE[t.value]}.`); return; }

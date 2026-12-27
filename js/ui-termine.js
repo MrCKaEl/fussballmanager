@@ -8,11 +8,11 @@ const terminText = x => x.t>SPIELTAGE ? 'jetzt in der Sommerpause' : heuteText(x
 const terminKnopf = {einzel:'Einzelgespräch vereinbaren', vertrag:'Vertragsgespräch vereinbaren', verein:'Termin mit dem Verein vereinbaren', berater:'Termin mit dem Berater vereinbaren', frei:'Termin mit dem Berater vereinbaren', leihe:'Leihgespräch vereinbaren', gebot:'Termin zum Nachverhandeln'};
 // Knopf zum Vereinbaren, aufgeklappt die freien Tage. Steht schon ein Termin, lässt er sich verschieben oder absagen
 function terminWahl(p, art){
-  const k = `${p.id}|${art}`, x = terminVon(S, p.id, art), tage = terminTage(S).filter(d=>terminPasst(S, p.id, art, d)), sommer = S.spieltag>SPIELTAGE;
+  const k = `${p.id}|${art}`, x = terminVon(S, p.id, art), tage = terminTage(S).filter(d=>terminPasst(S, p.id, art, d)), pause = pauseJetzt(S);
   if(amSpieltag(S)) return '<p class="leise">Am Spieltag gibt es keine Gespräche.</p>';
   if(x && x===terminFaellig(S)) return `<div class="terminwahl"><p><b>${TERMINART[art].name}:</b> steht jetzt an.</p><button class="knopf voll" data-nav="woche">Zum Gespräch</button></div>`;
-  if(!tage.length) return `<p class="leise">${sommer ? 'In dieser Sommerpause ist kein Tag mehr für Gespräche übrig.' : art==='leihe' ? `Leihen lassen sich nur bei offenem Transferfenster besprechen, wieder ${fensterWieder(S)}.` : 'Gerade ist kein Tag für ein Gespräch frei.'}</p>`;
-  if(sommer) return `<div class="terminwahl"><button class="knopf voll" data-tsetzen="${k}|${tage[0].t}|-1">${TERMINART[art].name} führen</button><p class="leise">Sommerpause: Gespräche gehen sofort, noch ${sommerTage(S)===1?'eines':sommerTage(S)}.</p></div>`;
+  if(!tage.length) return `<p class="leise">${pause ? `In dieser ${pausenName(S)} ist kein Tag mehr für Gespräche übrig.` : art==='leihe' ? `Leihen lassen sich nur bei offenem Transferfenster besprechen, wieder ${fensterWieder(S)}.` : 'Gerade ist kein Tag für ein Gespräch frei.'}</p>`;
+  if(pause) return `<div class="terminwahl"><button class="knopf voll" data-tsetzen="${k}|${tage[0].t}|-1">${TERMINART[art].name} führen</button><p class="leise">${pausenName(S)}: Gespräche gehen sofort, noch ${pausenTage(S)===1?'eines':pausenTage(S)}.</p></div>`;
   if(terminAuf!==k) return `<div class="terminwahl">${x ? `<p><b>${TERMINART[art].name}:</b> ${terminText(x)}</p>` : ''}<div class="reihe"><button class="knopf ${x?'':'voll'}" data-tauf="${k}">${x ? 'Verschieben' : terminKnopf[art]}</button>${x?`<button class="knopf" data-tweg="${k}">Absagen</button>`:''}</div></div>`;
   const m = spielerMap(S), kauf = art==='verein' || art==='berater', knopf = d => { const eigen = d.x===x && !!x, zu = kauf && fensterOffen(S) && !fensterAmTag(d.t);
     return `<button class="tagknopf ${eigen?'an':''}" data-tsetzen="${k}|${d.t}|${d.tag}" ${d.x && !eigen?'disabled':''}><b>${heuteText(d) ? 'Heute' : WTAGE[(d.tag+7)%7]}</b><span>${d.x && !eigen ? esc((m[d.x.pid]||{name:'belegt'}).name) : zu ? 'Fenster zu' : terminDatum(d.t, d.tag)}</span></button>`; };
@@ -60,19 +60,20 @@ function gespraechSeite(f){
 }
 // Was beim letzten Gespräch von heute herausgekommen ist und wie es weitergeht
 function gespraechErgebnis(){
-  const x = termineVon(S).filter(y=>y.ok && y.r && y.t===S.spieltag && y.tag===heuteTag(S)).pop(), p = x && spielerMap(S)[x.pid]; if(!p) return '';
+  const x = termineVon(S).filter(y=>y.ok && y.r && y.t===S.spieltag && y.tag===heuteTag(S) && !y.wp===!winterOffen(S)).pop(), p = x && spielerMap(S)[x.pid]; if(!p) return '';
   const art = terminArt(x), weiter = art==='verein' && terminGilt(S, {...x, art:'berater'}, p) ? 'berater' : art==='vertrag' && laeuftAus(S, p) && terminGilt(S, x, p) ? 'vertrag'
     : x.vertagt && terminGilt(S, x, p) ? art : null;
   return `<div class="karte"><h3 style="margin-top:0">${esc(terminName(S, x))}</h3><p>${esc(x.r)}</p>${weiter ? terminWahl(p, weiter) : ''}</div>`;
 }
-function sommerGespraech(f){
-  return `<div class="tafel"><p class="leise mitte">Sommerpause</p><h2 class="mitte" style="margin:4px 0 0">${f ? 'Zeit für ein Gespräch' : 'Das Gespräch ist geführt'}</h2></div>${f ? gespraechSeite(f) : gespraechErgebnis()}
+function pausenGespraech(f){
+  return `<div class="tafel"><p class="leise mitte">${pausenName(S)}</p><h2 class="mitte" style="margin:4px 0 0">${f ? 'Zeit für ein Gespräch' : 'Das Gespräch ist geführt'}</h2></div>${f ? gespraechSeite(f) : gespraechErgebnis()}
     ${f ? '' : '<div class="reihe"><button class="knopf voll" data-nav="markt">Zum Markt</button><button class="knopf" data-nav="gespraeche">Gespräche</button><button class="knopf" data-nav="buero">Büro</button></div>'}`;
 }
 
 // ----- Training, Reiter „Gespräche“: Terminkalender und Spieler mit Sorgen -----
 function terminKalender(){
-  if(S.spieltag>SPIELTAGE) return `<div class="karte"><p>In der Sommerpause führst du Gespräche sofort. Noch ${sommerTage(S)} sind möglich.</p></div>`;
+  if(pauseJetzt(S)){ const l = termineOffen(S), m = spielerMap(S);
+    return `<div class="karte"><p>In der ${pausenName(S)} führst du Gespräche sofort. Noch ${pausenTage(S)} sind möglich.</p>${l.map(x=>`<div class="reihe" style="justify-content:space-between;margin-top:8px"><span>${esc(terminName(S, x))}, ${terminText(x)}</span>${x===terminFaellig(S) ? '<button class="knopf voll" data-nav="woche">Führen</button>' : `<button class="knopf" data-tweg="${x.pid}|${terminArt(x)}">Absagen</button>`}</div>`).join('')}</div>`; }
   const tage = terminTage(S), m = spielerMap(S);
   if(!tage.length) return '<div class="karte"><p class="leise">Am Spieltag gibt es keine Gespräche.</p></div>';
   return [S.spieltag, S.spieltag+1].map(t=>{ const l = tage.filter(d=>d.t===t); return l.length ? `<h4>Vor dem ${t}. Spieltag</h4><div class="karte liste">${l.map(d=>{ const x = d.x;

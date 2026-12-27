@@ -37,22 +37,25 @@ const terminFaellig = S => termineOffen(S).find(x=>x.t===S.spieltag && x.tag<tag
 const terminNaechster = S => termineOffen(S).find(x=>x.t===S.spieltag && x.tag>=tageGelaufen(S) && !(pokalDran(S) && x.tag>=2));
 // Welcher Tag ist heute? Vor dem ersten Training der Woche ist Sonntag
 const heuteTag = S => !wocheDa(S) || S.spieltag>SPIELTAGE ? -1 : S.woche.tage ? S.woche.tage.length-1 : 4;
-const sommerTage = S => BALANCE.gespraeche.sommer - termineVon(S).filter(x=>x.t===S.spieltag).length;
+// Sommer- und Winterpause: Gespräche finden sofort statt, nur ihre Zahl ist begrenzt. x.wp: Termin aus der Winterpause, belegt keinen Tag der Woche danach
+const pauseJetzt = S => S.spieltag>SPIELTAGE || winterOffen(S);
+const pausenName = S => S.spieltag>SPIELTAGE ? 'Sommerpause' : 'Winterpause';
+const pausenTage = S => S.spieltag>SPIELTAGE ? BALANCE.gespraeche.sommer - termineVon(S).filter(x=>x.t===S.spieltag).length : BALANCE.gespraeche.winter - termineVon(S).filter(x=>x.wp).length;
 // Alle Tage dieser und der nächsten Woche, an denen Gespräche möglich sind: [{t, tag, heute, x: Termin, der den Tag belegt}]
-// In der Sommerpause gibt es keine Wochen: Dort findet jedes Gespräch sofort statt und kostet einen der Ferientage
+// In den Pausen gibt es keine Wochen: Dort findet jedes Gespräch sofort statt und kostet einen der Ferientage
 function terminTage(S){
   if(amSpieltag(S)) return [];
-  if(S.spieltag>SPIELTAGE) return sommerTage(S)>0 ? [{t:S.spieltag, tag:-1, heute:true}] : [];
+  if(pauseJetzt(S)) return pausenTage(S)>0 ? [{t:S.spieltag, tag:-1, heute:true}] : [];
   const h = heuteTag(S), T = termineVon(S), l = [];
   for(const t of [S.spieltag, S.spieltag+1]) for(let tag = t===S.spieltag ? h : -1; tag<=4 && t<=SPIELTAGE; tag++)
-    if(!(tag===2 && pokalSpielAm(S, S.eigen, t))) l.push({t, tag, heute:t===S.spieltag && tag===h, x:T.find(x=>x.t===t && x.tag===tag)});
+    if(!(tag===2 && pokalSpielAm(S, S.eigen, t))) l.push({t, tag, heute:t===S.spieltag && tag===h, x:T.find(x=>x.t===t && x.tag===tag && !x.wp)});
   return l;
 }
 const terminHeuteFrei = S => terminTage(S).some(d=>d.heute && !d.x);
 // Leihen gehen nur bei offenem Fenster, ein Gebot muss am Termin noch gelten
 const terminPasst = (S, pid, art, d) => art==='leihe' ? fensterAmTag(d.t) : art==='gebot' ? d.t===S.spieltag || fensterAmTag(d.t) && (S.angebote||[]).some(a=>a.pid===pid && d.t-1-a.t<2) : true;
 function terminVereinbaren(S, pid, art, t, tag){
-  const d = terminTage(S).find(x=>x.t===t && x.tag===tag), p = S.spieler.find(x=>x.id===pid), x = {pid, t, tag, art};
+  const d = terminTage(S).find(x=>x.t===t && x.tag===tag), p = S.spieler.find(x=>x.id===pid), x = {pid, t, tag, art, ...(winterOffen(S) ? {wp:1} : {})};
   if(!d || !terminPasst(S, pid, art, d) || !terminGilt(S, x, p)) return 'Dieser Termin geht nicht mehr.';
   if(d.x && !(d.x.pid===pid && terminArt(d.x)===art && !d.x.ok)) return 'An diesem Tag hast du schon ein Gespräch.';
   terminAbsagen(S, pid, art);
@@ -99,7 +102,7 @@ const hatTermin = (S, pid) => S.manager.some(m=>(feldVon(S, m.verein, 'termine')
 // ----- Gespräche mit eigenen Spielern -----
 // Lob, Kritik und Versprechen nutzen sich ab: das wievielte Einzelgespräch der Woche, und wie lange das letzte mit ihm her ist
 function gespraechWirkung(S, p){
-  const b = BALANCE.gespraeche, n = termineVon(S).filter(x=>x.ok && x.moral && x.t===S.spieltag).length;
+  const b = BALANCE.gespraeche, n = termineVon(S).filter(x=>x.ok && x.moral && x.t===S.spieltag && !x.wp===!winterOffen(S)).length;
   return nteWirkung(b.wirkung, n) * (p.gz!==undefined && zeitNr(S)-p.gz<b.abstand ? b.wiederholt : 1);
 }
 // Führt das Gespräch am fälligen Termin. Lehnt der Spieler einen Vertrag ab, braucht der nächste Versuch einen neuen Termin
