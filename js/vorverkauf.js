@@ -99,7 +99,7 @@ function heimTipps(S, v, sp, h){
   // Fanshop: was fehlte, obwohl jemand danach gefragt hat
   const shop = v.fans && v.fans.shop && v.fans.shop.letzter;
   if(shop && shop.t===sp.t){ let fehlt = 0; const leer = [];
-    for(const k in shop.zeilen){ const [n, gefragt] = shop.zeilen[k], x = gefragt-n; if(x>20){ fehlt += x*(v.fans.shop.preis[k]-BALANCE.fans.artikel[k].einkauf); leer.push([x, ARTIKEL[k]]); } }
+    for(const k in shop.zeilen){ if(!v.fans.shop.preis[k]) continue; const [n, gefragt] = shop.zeilen[k], x = gefragt-n; if(x>20){ fehlt += x*(v.fans.shop.preis[k]-artWert(k).einkauf); leer.push([x, artName(k)]); } }
     if(fehlt>=b.tippAb/2) l.push({k:'shop', geld:fehlt, text:`Im Fanshop war zu wenig Ware da: ${leer.sort((a,c)=>c[0]-a[0]).slice(0,3).map(([x,n])=>`${x.toLocaleString('de-DE')} × ${n}`).join(', ')} hätten noch Käufer gefunden.`}); }
   const leerstand = h.kap-sp.z, F = BALANCE.fans, f = fansVon(S,v);
   if(leerstand>h.kap*0.05){

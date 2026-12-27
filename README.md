@@ -29,6 +29,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/bilanz.js` | Bilanz der Spieltage ohne Oberfläche: Ergebnis, Vergleich mit gleichartigen Spielen, Ausschläge |
 | `js/ui-bilanz.js` | Säulen, Ausschläge und Einzelheiten je Spieltag im Reiter „Finanzen“ |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
+| `js/artikel.js` | Neue Fanartikel ohne Oberfläche: Ideen (`NEUHEIT`), Entwicklung, Reiz des Neuen, Auslauf |
+| `js/ui-artikel.js` | Karte „Neue Artikel“ im Fanshop |
 | `js/pokal.js` | Pokal ohne Oberfläche: Klubs aus den unteren Ligen, Auslosung, Runden, Elfmeterschießen, Prämien |
 | `js/stadion.js` | Stadionausbau ohne Oberfläche: Tribünen, Einrichtungen, Baustellen, Nachfrage |
 | `js/gelaende.js` | Stadiongelände ohne Oberfläche: Bauplätze, Gebäude, Rasen, Angestellte, Veranstaltungen |
@@ -195,6 +197,7 @@ Vereinbarte Zugänge (`S.vorvertraege`) tragen das Fenster in `ab` (Saison mal 1
 
 Alle Fandaten hängen am Verein (`v.fans`) und werden bei Bedarf angelegt, ältere Spielstände laufen deshalb weiter. Bei mehreren Managern hat so jeder seine eigenen Fans.
 Die Stimmung besteht aus drei Gruppen: Kurve (Heimvorteil), Stammpublikum (Zuschauer, Dauerkarten), Familien (Fanshop). Alle Werte stehen in `BALANCE.fans`.
+Neue Fanartikel: Ein Eintrag in `NEUHEIT` (Texte) und einer mit demselben Schlüssel in `BALANCE.fans.neuheit` (Zahlen) genügen.
 
 ## Stadion
 
