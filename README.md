@@ -13,6 +13,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/engine.js` | Spiellogik ohne Oberfläche: Spielerzeugung, Spielberechnung, Training, Transfers, Finanzen |
 | `js/ansehen.js` | Ansehen und Niveau der Vereine ohne Oberfläche: Entwicklung nach jeder Saison, Bericht |
 | `js/randnotiz.js` | Randnotizen ohne Auswirkung: Texte, Auswahl, Fortsetzungsgeschichten |
+| `js/privat.js` | Zuhause ohne Oberfläche: freier Abend des Trainers, Vorhaben, Entscheidungen, alle Texte |
+| `js/ui-privat.js` | Seite „Zuhause“ (Sofa neben dem Zahnrad) mit dem gezeichneten Wohnzimmer |
 | `js/raum.js` | Freie Positionen, Freiraum, Raum- und Manndeckung ohne Oberfläche |
 | `js/standard.js` | Ecken, Freistöße, Elfmeter: Schützen und ihre Wirkung, ohne Oberfläche |
 | `js/ui-standard.js` | Karte „Standardschützen“ in der Taktik und in der Spielpause |
@@ -127,6 +129,14 @@ Meldungen schreibt `nachrichtAn(S, vereinsId, text, typ)`. `typ` bestimmt Symbol
 Kleine Meldungen zum Schmunzeln, die nichts bewirken (`typ` `notiz`, Tassensymbol, „Am Rande“). Texte und Bedingungen stehen in `js/randnotiz.js`: `NOTIZ_TAG` für die Trainingswoche, `NOTIZ_SPIEL` nach dem Ligaspiel, `NOTIZ_REIHE` für Geschichten in mehreren Teilen. Ein neuer Text ist eine Zeile.
 Ausgewählt wird, was am längsten nicht dran war. Der Stand liegt in `S.notizen` und gehört dem Manager, ohne neue Formatnummer. Wie oft etwas kommt, steht in `BALANCE.notizen`, dort auch der Anteil trockener Bemerkungen im Liveticker (`TEXTE.trocken`).
 Ton: trocken und beiläufig, die Pointe nie erklären, keine Wortspiele um ihrer selbst willen, keine Witze über Herkunft oder schwere Verletzungen.
+
+## Zuhause
+
+Die Seite hat im Büro keinen Reiter, sondern das Sofa neben dem Zahnrad, weil fünf Reiter auf dem Handy nicht passen.
+`S.privat` gehört dem Manager, wird bei Bedarf angelegt (ohne neue Formatnummer) und bleibt bei einem Vereinswechsel. Drei Bedürfnisse (`ruhe`, `leute`, `kopf`) sinken jede Woche, der freie Abend am Donnerstag (`privatAbend`) hebt eines davon. Ohne Wahl des Managers ist es das niedrigste, Pflicht ist hier nichts.
+Der Abend erzählt den nächsten Teil eines Vorhabens (`VORHABEN`) oder einen einzelnen Text (`ABEND`), dazwischen kommt der Kater. Montags stellt `privatWoche` ab und zu eine Frage (`HEIMFALL`), unbeantwortet entscheidet `heimEntscheiden` nach dem Spieltag selbst.
+Auf den Fußball wirkt nur `privatFaktor` in `gespraechFuehren` (Lob, Kritik, Versprechen, nicht Verträge), bei zwei Antworten dazu ein Punkt Fanstimmung. Werte in `BALANCE.privat`.
+Ein neues Andenken braucht einen Eintrag in `ANDENKEN`, den Schlüssel in `HEIMFALL` und eine Zeichnung in `zimmerBild`.
 
 ## Trainingswoche
 

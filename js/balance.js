@@ -57,6 +57,11 @@ const BALANCE = {
   notizen: {tag:[0.75,0.2], spiel:0.35, // Randnotizen ohne Auswirkung (js/randnotiz.js): Chance auf die erste und eine zweite je Trainingswoche, Chance nach dem Spiel
     reihe:0.4, teilAbstand:2, reihenAbstand:4, ruhe:34, // Chance auf eine Fortsetzungsgeschichte, Spieltage zwischen zwei Teilen und zwischen zwei Geschichten, so lange kommt kein Text doppelt
     ticker:0.12}, // Anteil der trockenen Bemerkungen an den Spielszenen im Liveticker
+  privat: {               // Leben des Trainers neben dem Fußball (js/privat.js)
+    tag: 3, start: 50, abend: 22, schwund: 0.13, // freier Abend am Donnerstag, Startwert der Bedürfnisse, Plus durch den Abend, wöchentlicher Verlust
+    sieg: 3, niederlage: 5, jeGespraech: 1.5, sommer: 20, // Ergebnis wirkt auf „Kopf frei“, jedes Gespräch der Woche kostet Ruhe, Erholung zur neuen Saison
+    gespraech: 0.1, mitte: 55, spanne: 25, // Lob, Kritik und Versprechen wirken höchstens so viel besser oder schlechter; volle Wirkung bei mitte ± spanne
+    fall: 0.3, fallAbstand: 4, ruhe: 40, einzeln: 0.25, kater: [4,9,15,22,30], log: 30}, // Entscheidungen zu Hause: Chance je Woche, Mindestabstand, so lange keine doppelt; Anteil einzelner Abende; Abende bis zum nächsten Teil mit dem Kater
   rueck: {formationen:['4-4-2','4-3-3','3-5-2'], jeVerein:4, minuten:45, zuNull:0.2, staerke:0.6, // Elf des Spieltags: höchstens so viele je Verein, Mindestspielzeit, Notenbonus für Torwart und Abwehr ohne Gegentor, Anteil der Grundstärke, der nicht zählt
     texte:6, jeArt:2, tabelleAb:5, ueberraschung:8, kantersieg:4, torreich:6, spaet:86, frueh:3, // Besonderheiten: Anzahl, davon je Art, ab wann Tabellenplätze zählen, Platzunterschied, Tore Abstand, Tore gesamt, Minuten
     serie:4, ungeschlagen:8, sieglos:6, verletzt:5}, // Spiele am Stück, Verletzungen ab so vielen Spielen Pause

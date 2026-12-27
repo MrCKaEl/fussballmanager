@@ -76,7 +76,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand','presse','vorfall'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand','presse','vorfall','privat'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -868,6 +868,7 @@ function wochenTag(S){
     else if(BALANCE.transferFenster.some(([,c])=>c===S.spieltag)) melden('markt', 'Letzte Woche im Transferfenster. Nach dem Spieltag schließt es, und für einen Kauf brauchst du zwei Gespräche an zwei Tagen.');
     fangen('fans', ()=>fansWochenstart(S, v));
     const presse = presseWoche(S); if(presse) melden('presseruf', presse);
+    privatWoche(S, melden);
   }
   if(i===W.wurf.post) fangen('post', ()=>fanpostWuerfeln(S, v));
   trainingstag(S, e, melden);
@@ -883,6 +884,7 @@ function wochenTag(S){
   if(!termineVon(S).some(x=>x.t===S.spieltag && x.tag===i)) zufallsfall('wunsch', BALANCE.gespraechswunsch, kader.filter(p=>p.moral<=-2 && !terminVon(S,p.id,'einzel')), p=> melden('gespraech', `${nm(p)} ist ${MORAL[p.moral]} und möchte mit dir reden.`, p));
   vorverkaufTag(S, v, i).forEach(sp=> melden('stadion', `Ausverkauft! Für das ${istPokal(sp) ? 'Pokalspiel' : istDerby(v, vereinVon(S,sp.g)) ? 'Derby' : 'Heimspiel'} gegen ${vereinVon(S,sp.g).name} gibt es keine Karten mehr.`));
   if((W.wurf.notiz||[]).includes(i)){ const text = notizTag(S, e); if(text) melden('notiz', text); }
+  if(i===BALANCE.privat.tag) melden('privat', privatAbend(S));
   if(i===W.wurf.vorfall){ const x = vorfallEintritt(S); if(x) melden('vorfall', `${x.titel}. Das musst du entscheiden.`); }
   const m = spielerMap(S), elf = v.elf.map(id=>m[id]).filter(Boolean);
   termineOffen(S).filter(x=>x.t===S.spieltag && x.tag===i).forEach(x=> ev.push({typ:'termin', text:`${terminName(S, x)}.`, pid:x.pid, art:terminArt(x)}));
@@ -1006,7 +1008,7 @@ function vertragWille(S, p, jahre, gehalt, kl){
   return begrenzt(0.6 + p.moral*0.08 - (p.bank>=3?0.15:0) + (gehalt/ford-1 + klSumme(S, p, kl, ford, jahre))*1.8 - laufzeitAbzug(p, jahre, verlaengerungWunsch(S,p))*1.5, 0.03, 0.97);
 }
 function gespraechFuehren(S, p, art, jahre, gehalt, kl){
-  const nm = `${p.vorname} ${p.name}`, w = gespraechWirkung(S, p);
+  const nm = `${p.vorname} ${p.name}`, w = gespraechWirkung(S, p)*privatFaktor(S);
   if(art==='loben'){ const ok = Math.random() < (p.moral>=2 ? 0.3 : 0.65) * (p.charakter==='Egoist' ? 1.2 : 1) * w;
     if(ok){ p.moral = Math.min(3, p.moral+1); return `${nm} freut sich über das Lob. Moral jetzt ${MORAL[p.moral]}.`; } return `${nm} nimmt das Lob zur Kenntnis.`; }
   if(art==='kritik'){ const r = Math.random(), gut = p.charakter==='Ehrgeizig' || p.charakter==='Führungsspieler' ? 0.6 : 0.35, sauer = gut+0.35;

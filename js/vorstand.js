@@ -196,10 +196,10 @@ function vereinWechseln(S, vid){
   if(!x.entlassen.vids.includes(vid) || istMensch(S,vid)) return 'Dieser Verein hat keinen Platz mehr für dich.';
   spielerVon(S,alt.id).forEach(p=>{ p.vk = null; p.versprechen = null; });
   delete alt.jugend; alt.konto = Math.max(alt.konto, BALANCE.startkapitalMin); // der Computer beginnt mit geordneten Finanzen
-  const bleibt = {historie:S.historie, notizen:S.notizen}, daten = managerDaten(S, vid, S.stufe); delete daten.vhs;
+  const bleibt = {historie:S.historie, notizen:S.notizen, privat:S.privat}, daten = managerDaten(S, vid, S.stufe); delete daten.vhs;
   (S.markt||[]).forEach(e=>{ delete e.vh; });
   MANAGER_FELDER.forEach(k=>{ delete S[k]; }); Object.assign(S, daten);
-  S.historie = bleibt.historie; if(bleibt.notizen) S.notizen = bleibt.notizen;
+  S.historie = bleibt.historie; if(bleibt.notizen) S.notizen = bleibt.notizen; if(bleibt.privat) S.privat = bleibt.privat;
   S.manager[S.aktiv].verein = vid; neu.konto = Math.max(neu.konto, BALANCE.startkapitalMin); delete neu.jugend;
   aufstellen(S, neu, neu.stil.formation, true);
   S.manager.forEach((m,i)=>{ if(i!==S.aktiv && m.daten.angebote) m.daten.angebote = m.daten.angebote.filter(a=>a.vid!==vid); });

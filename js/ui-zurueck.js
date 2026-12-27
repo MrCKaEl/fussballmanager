@@ -12,7 +12,7 @@ const ORT_TEIL = {
   sommer:[()=>[(S.sommer||{}).schritt||0], w=>{ if(S.sommer) S.sommer.schritt = w[0]; }],
   winter:[()=>[(S.winter||{}).schritt||0], w=>{ if(S.winter) S.winter.schritt = w[0]; }],
   live:[()=>[deckModus,anwModus], w=>{ [deckModus,anwModus] = w; }]};
-const ORT_NAME = {optionen:'Optionen', bericht:'Bericht', planung:'Saisonplanung', winter:'Winterpause', sommer:'Sommerpause', anweisung:'Anweisungen', spieltag:'Spielbericht', pokalspiel:'Pokalspiel', woche:'Trainingswoche', live:'Spiel', heimspiele:'Heimspiele'};
+const ORT_NAME = {optionen:'Optionen', privat:'Zuhause', bericht:'Bericht', planung:'Saisonplanung', winter:'Winterpause', sommer:'Sommerpause', anweisung:'Anweisungen', spieltag:'Spielbericht', pokalspiel:'Pokalspiel', woche:'Trainingswoche', live:'Spiel', heimspiele:'Heimspiele'};
 const ortName = a => ORT_NAME[a] || bereichVon(a).reiter.find(([k])=>k===a)[1];
 const WEG_MAX = 40;
 let weg = [], hier = null, wegFuer = null, rueckwaerts = false, ausProfil = null;
