@@ -76,7 +76,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','vorb','zuschlag','plan','betreut'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','vorb','zuschlag','plan','betreut','notizen'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -609,7 +609,7 @@ function phase(S, sp, L, bis){
   // Spielszenen für die Stimmung: die überlegene Seite hat öfter den Ball
   if(L.ticker && H.elf.length && G.elf.length && Math.random() < b.szenenRate*len){
     const s = Math.random() < xH/(xH+xG) ? 0 : 1, W = s ? G : H;
-    const n = TEXTE.szene.length; L.sz = ((L.sz ?? -1) + ganz(1,n-1) + n) % n; // nie zweimal dieselbe Szene hintereinander
+    const n = TEXTE.szene.length, tr = TEXTE.trocken; L.sz = Math.random() < BALANCE.notizen.ticker ? n + ganz(0,tr.length-1) : ((L.sz ?? -1)%n + ganz(1,n-1) + n) % n; // nie zweimal dieselbe Szene hintereinander, ab n die trockenen
     ev.push([minute(), 'szene', s, wahl(W.elf).id, L.sz]);
   }
   if(L.ticker) zweikaempfe(L, [H.elf,G.elf], begrenzt(0.5+0.8*(xH/(xH+xG)-0.5), 0.25, 0.75), len, ev.filter(e=>e[1]==='tor'||e[1]==='chance').map(e=>e[2]));
@@ -772,6 +772,7 @@ const wocheLaeuft = S => wocheDa(S) && !wocheFertig(S);
 // Plan mit den Einheiten, die an den gelaufenen Tagen wirklich dran waren
 const planJetzt = S => S.training.plan.map((e,i)=> wocheLaeuft(S) && S.woche.tage[i] ? S.woche.tage[i].e : i===2 && !wocheFertig(S) && pokalSpielAm(S, S.eigen, S.spieltag) ? 'pokal' : e);
 const trainingVon = S => S.training || (S.training = {plan:['erholung','spielform','athletik','spezial','erholung'], sf:'tempo'});
+const notizTage = () => { const [a,b] = BALANCE.notizen.tag, i = ganz(0,4); return Math.random()<a ? Math.random()<b ? [i, (i+ganz(2,3))%5] : [i] : []; }; // Tage mit einer Randnotiz
 function wocheBeginnen(S){
   meldungenAblegen(S);
   const T = trainingVon(S), st = stabVon(S).training, ev = [];
@@ -781,7 +782,7 @@ function wocheBeginnen(S){
   ev.push(...medWoche(S), ...itWoche(S));
   spielerVon(S,S.eigen).forEach(p=>{ if(p.verl>0) p.frische = Math.min(100, p.frische + BALANCE.training.frische.erholung[0]); });
   // An welchem Tag etwas passieren kann, steht am Montag fest, ob es passiert, entscheidet sich am Tag selbst
-  S.woche = {t:S.spieltag, wurf:{post:ganz(1,3), krank:ganz(0,4), knoechel:ganz(0,4), glanz:ganz(0,4), spaet:ganz(0,4), wunsch:ganz(1,4)}, tage:[]};
+  S.woche = {t:S.spieltag, wurf:{post:ganz(1,3), krank:ganz(0,4), knoechel:ganz(0,4), glanz:ganz(0,4), spaet:ganz(0,4), wunsch:ganz(1,4), notiz:notizTage()}, tage:[]};
   return ev;
 }
 // Die gleiche Einheit wirkt in einer Woche jedes weitere Mal schwächer: Wert der n-ten (ab 0) und Summe der ersten n
@@ -833,12 +834,13 @@ function wochenTag(S){
   const zufallsfall = (k, chance, wer, f, training) => { if(i!==W.wurf[k]) return;
     if(training && (e==='frei' || e==='pokal')){ if(i<4) W.wurf[k]++; return; } // am freien Tag trainiert niemand, dann vielleicht morgen
     if(Math.random()<chance && wer.length) f(wahl(wer)); };
-  zufallsfall('krank', 0.15, kader, p=>{ p.frische = Math.max(0, p.frische-15); melden('krank', `${nm(p)} ist erkältet und angeschlagen (Frische ${Math.round(p.frische)}).`, p); });
-  zufallsfall('knoechel', 0.06, kader, p=>{ verletzen(S, p, 1); p.vl.a = 'Knöchelprellung'; melden('verletzt', `${nm(p)} hat sich beim Freizeitkick am Knöchel verletzt und fällt für das Spiel aus.`, p); });
-  zufallsfall('glanz', 0.12, kader.filter(p=>p.form<3), p=>{ p.form++; melden('plus', `${nm(p)} glänzt im Training (Form ${vz(p.form)}).`, p); }, true);
-  zufallsfall('spaet', 0.08, kader.filter(p=>['Launisch','Egoist'].includes(p.charakter) && p.form>-3), p=>{ p.form--; melden('minus', `${nm(p)} kommt zu spät zum Training und wirkt lustlos (Form ${vz(p.form)}).`, p); }, true);
+  zufallsfall('krank', 0.15, kader, p=>{ p.frische = Math.max(0, p.frische-15); melden('krank', `${wahl([`${nm(p)} ist erkältet und angeschlagen`,`${nm(p)} niest seit dem Frühstück und trainiert mit Schal`,`${nm(p)} hat Schnupfen. Der Rest der Kabine rückt einen Spind weiter`])} (Frische ${Math.round(p.frische)}).`, p); });
+  zufallsfall('knoechel', 0.06, kader, p=>{ verletzen(S, p, 1); p.vl.a = 'Knöchelprellung'; melden('verletzt', `${nm(p)} ${wahl(['hat sich beim Freizeitkick am Knöchel verletzt','ist auf der Kellertreppe umgeknickt','ist beim Aussteigen aus dem Auto umgeknickt, es stand noch','wollte dem Nachbarskind einen Trick zeigen und ist umgeknickt'])} und fällt für das Spiel aus.`, p); });
+  zufallsfall('glanz', 0.12, kader.filter(p=>p.form<3), p=>{ p.form++; melden('plus', `${nm(p)} ${wahl(['glänzt im Training','trifft im Training alles, auch das, was er gar nicht wollte','spielt im Training so gut, dass die anderen nach den Schuhen fragen'])} (Form ${vz(p.form)}).`, p); }, true);
+  zufallsfall('spaet', 0.08, kader.filter(p=>['Launisch','Egoist'].includes(p.charakter) && p.form>-3), p=>{ p.form--; melden('minus', `${nm(p)} ${wahl(['kommt zu spät zum Training und wirkt lustlos','kommt zu spät zum Training. Schuld war der Wecker, dann der Verkehr, dann die Uhr in der Kabine','trabt beim Warmlaufen so gemütlich, dass ihn der Rasenmäher überholt'])} (Form ${vz(p.form)}).`, p); }, true);
   if(!termineVon(S).some(x=>x.t===S.spieltag && x.tag===i)) zufallsfall('wunsch', BALANCE.gespraechswunsch, kader.filter(p=>p.moral<=-2 && !terminVon(S,p.id,'einzel')), p=> melden('gespraech', `${nm(p)} ist ${MORAL[p.moral]} und möchte mit dir reden.`, p));
   vorverkaufTag(S, v, i).forEach(sp=> melden('stadion', `Ausverkauft! Für das ${istPokal(sp) ? 'Pokalspiel' : istDerby(v, vereinVon(S,sp.g)) ? 'Derby' : 'Heimspiel'} gegen ${vereinVon(S,sp.g).name} gibt es keine Karten mehr.`));
+  if((W.wurf.notiz||[]).includes(i)){ const text = notizTag(S, e); if(text) melden('notiz', text); }
   const m = spielerMap(S), elf = v.elf.map(id=>m[id]).filter(Boolean);
   termineOffen(S).filter(x=>x.t===S.spieltag && x.tag===i).forEach(x=> ev.push({typ:'termin', text:`${terminName(S, x)}.`, pid:x.pid, art:terminArt(x)}));
   const tag = {e, text:wahl(TRAININGSTEXT[e]), fr:Math.round(elf.reduce((a,p)=>a+p.frische,0)/Math.max(1,elf.length)), ev};
@@ -1108,6 +1110,7 @@ function kasseAbrechnen(S, t){
   stadionAbrechnung(S, eigen, meins, buch);
   fansAbrechnung(S, eigen, meins, buch);
   if(meins.h===S.eigen){ const neu = S.buchungen.slice(davor); heimBilanz(S, eigen, meins, neu, neu[0].betrag); }
+  const notiz = notizSpiel(S, meins); if(notiz) S.nachrichten.push({t, text:notiz, typ:'notiz'});
   const platz = platzVon(tabelle(S), S.eigen);
   buch(`Fernsehgeld (Platz ${platz})`, tvGeldFuer(S, platz), 'Fernsehen');
   if(S.sponsor){ buch(`Sponsor ${S.sponsor.name}`, S.sponsor.fix, 'Sponsor');

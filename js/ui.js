@@ -348,10 +348,10 @@ const schiriText = r => `<b>${esc(r.name)}</b>: Strenge ${punkte(r.strenge)} (${
 const statusText = p => p.sperre>0 ? ` · <span class="minus">gesperrt (${p.sperre} Sp.)</span>` : p.verl>0 ? ` · <span class="minus">verletzt (${p.verl} Sp.)</span>` : p.rf ? ` · <span class="${p.rf.r>=0.15?'minus':'U'}">Rückfallgefahr</span>` : (p.gelb||0)%BALANCE.gelbSperre===BALANCE.gelbSperre-1 ? ` · <span class="U">${p.gelb} Gelbe</span>` : '';
 function tickerText(e, sp, m){
   const [min, typ, s] = e, kurz = esc(vereinVon(S, s ? sp.g : sp.h).kurz);
-  const fuell = (t, p) => esc(t).replace('{P}', pname(m[p])).replace('{T}', kurz).replace('{S}', `${e[5]}:${e[6]}`);
+  const fuell = (t, p) => esc(t).replace(/\{P\}/g, pname(m[p])).replace('{T}', kurz).replace('{S}', `${e[5]}:${e[6]}`);
   if(typ==='tor') return `<b>${fuell(TEXTE.tor[e[4]||0], e[3])}</b> <span class="leise">(${kurz})</span>`;
   if(typ==='chance') return `${fuell(TEXTE.chance[e[4]||0], e[3])} <span class="leise">(${kurz})</span>`;
-  if(typ==='szene') return `<span class="leise">${fuell(TEXTE.szene[e[4]||0], e[3])}</span>`;
+  if(typ==='szene') return `<span class="leise">${fuell([...TEXTE.szene, ...TEXTE.trocken][e[4]||0], e[3])}</span>`;
   if(typ==='taktik') return `${kurz} stellt um auf ${AUSRICHTUNG[e[3]]}.`;
   if(typ==='formation') return `${kurz} stellt die Formation um: ${esc(e[3])}.`;
   if(typ==='tk') return `${kurz} ${esc(e[3])}.`;
