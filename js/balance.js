@@ -49,6 +49,9 @@ const BALANCE = {
     wirkung: [1,1,0.6,0.4,0.3,0.2], // Einzelgespräche nutzen sich ab: Wirkung des ersten, zweiten, dritten … einer Woche
     abstand: 3, wiederholt: 0.5},   // so viele Spieltage lang wirkt das nächste Gespräch mit demselben Spieler nur halb
   gespraechswunsch: 0.35, // Chance je Woche, dass ein unzufriedener Spieler von sich aus reden will
+  notizen: {tag:[0.75,0.2], spiel:0.35, // Randnotizen ohne Auswirkung (js/randnotiz.js): Chance auf die erste und eine zweite je Trainingswoche, Chance nach dem Spiel
+    reihe:0.4, teilAbstand:2, reihenAbstand:4, ruhe:34, // Chance auf eine Fortsetzungsgeschichte, Spieltage zwischen zwei Teilen und zwischen zwei Geschichten, so lange kommt kein Text doppelt
+    ticker:0.12}, // Anteil der trockenen Bemerkungen an den Spielszenen im Liveticker
   wochenTempo: {ruhig:3600, normal:2400, schnell:1200}, // Trainingswoche: Millisekunden je Tag und je Ereignis
   stab: {training:[0,20000,40000,70000], scout:[0,15000,30000,55000], fanartikel:[0,6000,12000,22000], jugend:[0,8000,18000,35000], medizin:[0,6000,13000,25000],
     greenkeeper:[0,4000,8000,15000], bauleiter:[0,3000,6000,11000], ordnung:[0,3000,6000,10000], vertrieb:[0,4000,9000,16000], // Gehalt je Spieltag für Stufe 0 bis 3

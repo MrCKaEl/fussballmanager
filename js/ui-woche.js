@@ -9,7 +9,7 @@ const EREIGNIS = {
   verletzt:{s:'verletzt', k:e=>medOffen(S).some(p=>p.id===e.pid) ? '<button class="knopf" data-nav="medizin">Reha</button>' : vereinVon(S,S.eigen).elf.includes(e.pid) ? '<button class="knopf" data-nav="elf">Umstellen</button>' : ''},
   medizin:{s:'verletzt'},
   markt:{s:'markt', k:()=>'<button class="knopf" data-nav="markt">Zum Markt</button>'},
-  termin:{s:'leute'}, krank:{s:'verletzt'}, stadion:{s:'stadion'}, plus:{s:'bericht'}, minus:{s:'training'}, stab:{s:'stab'}, fans:{s:'fans'}};
+  termin:{s:'leute'}, krank:{s:'verletzt'}, stadion:{s:'stadion'}, plus:{s:'bericht'}, minus:{s:'training'}, stab:{s:'stab'}, fans:{s:'fans'}, notiz:{s:'tasse'}};
 
 function wochenStartKnopf(){
   const f = terminFaellig(S);
@@ -31,7 +31,7 @@ function wochenLog(){ // neuester Tag oben, damit er auf dem Handy ohne Scrollen
   return tage.map((x,i)=>{
     const ev = i===tage.length-1 && wSicht!==null ? x.ev.slice(0,wSicht) : x.ev, vor = i ? x.fr-tage[i-1].fr : 0;
     return `<div class="karte wtag"><div class="reihe" style="justify-content:space-between"><b>${WOCHENTAG[i]}: ${EINHEIT[x.e]}</b><span class="leise">Frische der Elf ${x.fr}${vor?` (${vz(vor)})`:''}</span></div><p class="leise">${esc(x.text)}</p>
-      ${ev.map(e=>{ const E = EREIGNIS[e.typ], k = E.k ? E.k(e) : ''; return `<div class="wereignis">${symbol(E.s)}<span>${esc(e.text)}</span>${wocheDa(S)?k:''}</div>`; }).join('')}</div>`; }).reverse().join('');
+      ${ev.map(e=>{ const E = EREIGNIS[e.typ], k = E.k ? E.k(e) : ''; return `<div class="wereignis ${e.typ==='notiz'?'rand':''}">${symbol(E.s)}<span>${esc(e.text)}</span>${wocheDa(S)?k:''}</div>`; }).join('')}</div>`; }).reverse().join('');
 }
 function wochenSeite(){
   const f = !wochenUhr && terminFaellig(S);

@@ -11,6 +11,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/balance.js` | Alle Stellschrauben (BALANCE) und feste Tabellen wie Taktiken, Spezialfähigkeiten, Assistenten |
 | `js/daten.js` | Vereine, Nationen, Namenspools, Charaktere, Reportertexte |
 | `js/engine.js` | Spiellogik ohne Oberfläche: Spielerzeugung, Spielberechnung, Training, Transfers, Finanzen |
+| `js/randnotiz.js` | Randnotizen ohne Auswirkung: Texte, Auswahl, Fortsetzungsgeschichten |
 | `js/raum.js` | Freie Positionen, Freiraum, Raum- und Manndeckung ohne Oberfläche |
 | `js/anweisung.js` | Anweisungen je Spieler ohne Oberfläche: Laufwege, Einsatz, Spiel am Ball |
 | `js/ui-anweisung.js` | Seite „Anweisungen“ und der gleichnamige Reiter im laufenden Spiel |
@@ -97,6 +98,12 @@ Den Browserverlauf (`history`) fasst nur `tiefeStellen` an. Im laufenden Spiel, 
 
 Das Büro hat feste Plätze: Was eine Entscheidung braucht, ist eine Zeile in `aufgaben()`, was nur passiert ist, eine Meldung, beides in `js/ui-buero.js`. Neue Seiten bekommen einen Reiter (siehe Aufbau der Seiten). Eigene Karten im Büro bitte vermeiden.
 Meldungen schreibt `nachrichtAn(S, vereinsId, text, typ)`. `typ` bestimmt Symbol und Ziel beim Antippen (`MELDUNG`). Neu bleiben sie, bis die nächste Woche oder das nächste Spiel beginnt (`meldungenAblegen`), danach stehen sie eingeklappt unter „Ältere Meldungen“.
+
+## Randnotizen
+
+Kleine Meldungen zum Schmunzeln, die nichts bewirken (`typ` `notiz`, Tassensymbol, „Am Rande“). Texte und Bedingungen stehen in `js/randnotiz.js`: `NOTIZ_TAG` für die Trainingswoche, `NOTIZ_SPIEL` nach dem Ligaspiel, `NOTIZ_REIHE` für Geschichten in mehreren Teilen. Ein neuer Text ist eine Zeile.
+Ausgewählt wird, was am längsten nicht dran war. Der Stand liegt in `S.notizen` und gehört dem Manager, ohne neue Formatnummer. Wie oft etwas kommt, steht in `BALANCE.notizen`, dort auch der Anteil trockener Bemerkungen im Liveticker (`TEXTE.trocken`).
+Ton: trocken und beiläufig, die Pointe nie erklären, keine Wortspiele um ihrer selbst willen, keine Witze über Herkunft oder schwere Verletzungen.
 
 ## Trainingswoche
 
