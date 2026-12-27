@@ -29,6 +29,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-winter.js` | Geführte Planung der Winterpause und Bericht danach |
 | `js/sommer.js` | Sommerpause bis zum 30. Juni ohne Oberfläche: Abschlussfahrt, Urlaub, kleine Geschichten |
 | `js/ui-sommer.js` | Geführter erster Teil der Sommerpause, Kalendereinträge |
+| `js/pause.js` | Zeitraffer beider Pausen ohne Oberfläche: rechnet Tag für Tag, besondere Fälle mit Entscheidung |
+| `js/ui-pause.js` | Anzeige des Zeitraffers: Kalender, Protokoll, Anhalten, Entscheidungen |
 | `js/vorstand.js` | Vorstand ohne Oberfläche: Saisonziele, Vertrauen, Folgen bei Schulden, Entlassung und Vereinswechsel |
 | `js/ui-vorstand.js` | Reiter „Vorstand“ im Büro, dazu Zielwahl und Saisonurteil als Bausteine für andere Seiten |
 | `js/vorverkauf.js` | Vorverkauf je Trainingstag und Bilanz der Heimspiele ohne Oberfläche |
@@ -231,21 +233,27 @@ Nach der Abrechnung ersetzt `heimBilanz` den Stand durch `sp.hb` (Karten, Umsatz
 
 Vor dem ersten Spieltag führt die Seite „planung“ durch sieben Schritte. Der Stand liegt in `S.vorb` und gehört dem Manager, ebenso `S.zuschlag` (Auf- und Abschlag je Gegnerart) und `S.plan` (Haushaltsplan für den Vergleich in den Finanzen). Der verkaufte Stadionname hängt am Verein (`v.arena`). Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 `gegnerArt` teilt die Gegner vor der Saison nach Derby und Ansehen ein, `preisGegen` liefert den Eintritt für ein Spiel. Preise in Liga und Kasse immer darüber holen, der Pokal nimmt den normalen Preis.
-`vorbereiten` rechnet Trainingslager, Testspiele und Fanfeste auf einmal und schreibt das Protokoll `S.vorb.log`. Wer nicht plant, bekommt am ersten Montag eine einfache Vorbereitung (`planungNachholen`). Verletzungen laufen nur über `vorbVerletzung`. Das Trainingslager wirkt danach über `lagerSchub` und `kondFaktor` in den ersten Spieltagen nach.
+Trainingslager, Testspiele und Fanfeste laufen im Zeitraffer (`juliSchritte`, siehe unten), das Protokoll steht danach in `S.vorb.log`. Wer nicht plant, bekommt am ersten Montag eine einfache Vorbereitung (`planungNachholen`). Verletzungen laufen nur über `vorbVerletzung`. Das Trainingslager wirkt danach über `lagerSchub` und `kondFaktor` in den ersten Spieltagen nach.
 Der Probelauf (Optionen) rechnet auf einer Kopie bis zum letzten Spieltag. Solange `probe` gesetzt ist, speichert `speichern` nichts.
 Werte in `BALANCE.preise` und `BALANCE.saison`.
 
 ## Sommerpause
 
 Teil 1 ist die Seite „sommer“, solange `sommerOffen` gilt (`S.spieltag` hinter dem letzten Spieltag, Pokal beendet): Rückblick, Abschlussfahrt, Urlaub, Kader. Teil 2 ist die Saisonplanung nach `neueSaison`. Was in Teil 1 gefragt wird, fragt Teil 2 nicht noch einmal.
-Der Stand liegt in `S.sommer` und gehört dem Manager, `saison` ist die abgelaufene Saison. `sommerWechsel` rechnet Fahrt und Urlaub beim Saisonwechsel ab, wer nicht plant, bekommt die Vorgaben. Der Urlaub bestimmt in Teil 2 über `vorbTests` und `vorbTage` die Termine. Fehlt `S.sommer` (ältere Spielstände, erste Saison), gilt der normale Urlaub.
+Der Stand liegt in `S.sommer` und gehört dem Manager, `saison` ist die abgelaufene Saison. Der Juni läuft im Zeitraffer (`juniSchritte`), `log` ist da, sobald er vorbei ist. `sommerWechsel` rechnet beim Saisonwechsel die Folgen des Urlaubs ab. Wer nicht plant oder mittendrin aufhört, bekommt den Rest in `juniNachholen`. Der Urlaub bestimmt in Teil 2 über `vorbTests` und `vorbTage` die Termine. Fehlt `S.sommer` (ältere Spielstände, erste Saison), gilt der normale Urlaub.
 Gespräche gehen auch in Teil 2 sofort, höchstens `BALANCE.gespraeche.juli` (`pauseVorSpieltag`, `x.wp` am Termin). Der Probelauf endet am letzten Spieltag und zeigt beide Teile.
 Neue Geschichten kommen in `SOMMERGESCHICHTE`. Werte in `BALANCE.sommer`, Blitzturnier in `BALANCE.saison.blitz`.
+
+## Zeitraffer der Pausen
+
+`js/pause.js` rechnet Winter, Juni und Vorbereitung mit derselben Maschine. Solange ein Abschnitt läuft, hat sein Plan ein Feld `lauf`, es steht im Spielstand und übersteht das Schließen der App. `pausenTick` geht einen Tag oder einen Schritt weiter, `pausenRest` rechnet ohne Halt zu Ende (Überspringen, Nachholen, Simulation).
+Die Schritte leiten sich jedes Mal neu aus dem Plan ab, deshalb darf sich ein Plan während des Laufs nicht ändern und die Reihenfolge muss gleich bleiben. Was unterwegs anders kommt, steht in `lauf.z`. Den Kader liest jeder Schritt frisch, Transfers während der Pause wirken also mit. Was der Plan noch kostet, zieht `freiesGeld` über `pausenReserve` ab.
+Besondere Fälle stehen in `PAUSENFALL` und halten den Zeitraffer an, bis entschieden ist. Neue Fälle brauchen `wo`, `tage`, `such`, `text`, `wahl` und `egal`. Werte in `BALANCE.pause`.
 
 ## Winterpause
 
 Zwischen dem 17. und 18. Spieltag führt die Seite „winter“ durch die Pause. Offen ist sie (`winterOffen`), solange `S.spieltag` 18 ist und die Trainingswoche noch nicht läuft. Der Stand liegt in `S.winter` und gehört dem Manager, ohne neue Formatnummer.
-`winterDurchfuehren` rechnet alles auf einmal und schreibt das Protokoll `S.winter.log`. Wer nicht plant, bekommt am Montag eine einfache Pause (`winterNachholen`). `winterLiga` gibt den Computervereinen einmal je Saison dieselbe Erholung.
+Den Ablauf liefert `winterSchritte` an den Zeitraffer, das Protokoll steht danach in `S.winter.log`. Wer nicht plant, bekommt am Montag eine einfache Pause (`winterNachholen`). `winterLiga` gibt den Computervereinen einmal je Saison dieselbe Erholung.
 Testspiele rechnet `testspielAustragen` in `js/saison.js` für Sommer und Winter, auch die Nachwirkung beider Trainingslager steht dort (`lagerStand`).
 Gespräche finden in der Pause sofort statt, höchstens `BALANCE.gespraeche.winter` (`pauseJetzt`, `x.wp` am Termin).
 Neue Geschichten kommen in `WINTERGESCHICHTE`. Werte in `BALANCE.winter`.

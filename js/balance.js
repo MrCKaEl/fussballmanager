@@ -206,6 +206,15 @@ const BALANCE = {
     fans: {singen:{kosten:20000, wirkung:{kurve:2, stamm:3, familie:6}}, klinik:{kosten:0, wirkung:{stamm:2, familie:2}}, kalender:{kosten:8000, wirkung:{kurve:4}}},
     ereignisse: 3,        // so viele kleine Geschichten erzählt der Bericht
     schnellAb: 1500000},  // „Vorschläge übernehmen“: Trainingslager in der Sonne nur ab diesem Kontostand
+  pause: {                // Zeitraffer der Sommer- und Winterpause (js/pause.js)
+    leer: {ruhig:320, normal:170, schnell:80},          // Millisekunden je Tag, an dem nichts passiert
+    ereignis: {ruhig:6000, normal:4000, schnell:2000},  // und je Ereignis, damit man es lesen kann
+    faelle: {winter:3, juni:2, juli:3}, // so viele besondere Fälle, dazu im Juni die auslaufenden Verträge
+    markt: 4,             // so viele neue Spieler kommen unterwegs auf die Transferliste
+    gebot: [0.95,1.3],    // Gebot für einen eigenen Spieler, Anteil am Marktwert
+    strafe: 5000, arzt: 8000, halle: 6000, stadtfest: 5000, // € für einzelne Entscheidungen
+    durchziehen: 0.35,    // Chance auf eine Verletzung, wenn ein Angeschlagener weitertrainiert
+    talent: 0.9},         // Stärkepunkte für den Jugendspieler, der mit ins Trainingslager darf
   marktwertBasis: 400000, // € Marktwert bei Stärke 60, 25 Jahre
   marktwertSteigung: 1.13,// Faktor je Stärkepunkt
   marktGroesse: 45,       // Spieler auf der Transferliste der Liga

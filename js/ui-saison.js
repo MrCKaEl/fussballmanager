@@ -92,21 +92,18 @@ function schrittHaushalt(v, x){
     <div class="karte"><h3>Haushaltsplan ${saisonText(S.saison)} bei Platz ${x.platz}</h3>${postenTabelle(h.posten)}
       <p>Überschuss ohne Transfers: <b class="${h.summe<0?'minus':'plus'}">${mio(h.summe)}</b>. Jetzt auf dem Konto: <b>${mio(v.konto)}</b>.</p>
       <p class="leise">Fanartikel und Zuschauer sind geschätzt, der Pokal ist nur mit der ersten Runde eingerechnet. In den Finanzen siehst du während der Saison, wie weit Plan und Wirklichkeit auseinanderliegen.</p></div>
-    <div class="karte"><h3>Kader</h3><p>${spielerVon(S,v.id).length} Spieler. Das Transferfenster ist offen und schließt nach dem ${BALANCE.transferFenster[0][1]}. Spieltag. Bis zum Trainingsstart gehen Gespräche sofort, ${frei>0 ? `noch ${frei===1?'eines ist':frei+' sind'} möglich` : 'mehr sind aber nicht drin'}.</p>
+    <div class="karte"><h3>Kader</h3><p>${spielerVon(S,v.id).length} Spieler. Das Transferfenster ist offen und schließt nach dem ${BALANCE.transferFenster[0][1]}. Spieltag. Bis zum ersten Spieltag gehen Gespräche sofort, auch wenn du den Zeitraffer unterwegs anhältst, ${frei>0 ? `noch ${frei===1?'eines ist':frei+' sind'} möglich` : 'mehr sind aber nicht drin'}.</p>
       <div class="reihe"><button class="knopf" data-nav="markt">Kaufen</button><button class="knopf" data-nav="verkaufen">Verkaufen</button><button class="knopf" data-nav="leihen">Leihen</button><button class="knopf" data-nav="kader">Kader</button></div></div>
     <div class="karte"><h3>Eure Vorbereitung</h3><p>${LAGER[x.lager].name}. Testspiele: ${vorbTests(S).filter(t=>t.art!=='frei').map(t=>TESTGEGNER[t.art].name).join(', ')||'keine'}. ${x.blitz?'Dazu das Blitzturnier. ':''} ${fansGeplant(x).length?`Für die Fans: ${fansGeplant(x).map(f=>FANSAISON[f].name).join(', ')}.`:'Für die Fans ist nichts geplant.'}</p></div>${lastKarte()}
     ${zuTeuer?`<p class="minus">Die Vorbereitung kostet ${tsdT(k.aus)}, so viel ist nicht frei. Streich etwas.</p>`:''}
     ${f ? `<p class="gelb">Vorher steht noch ein Gespräch an: ${esc(terminName(S, f))}.</p><button class="gross" data-nav="woche">Zum Gespräch</button>` : `<button class="gross" data-akt="planStart" ${zuTeuer?'disabled':''}>Vorbereitung starten</button>`}`;
 }
-function planungBericht(x){
-  return `<div class="tafel"><p class="leise mitte">Saison ${saisonText(S.saison)}</p><h2 class="mitte" style="margin:4px 0">Die Vorbereitung ist gelaufen</h2></div>
-    ${(x.log||[]).map(l=>`<div class="karte wtag"><p class="leise">${tagVorStart(l.tag)}</p><h3 class="${l.art==='minus'?'minus':''}" style="margin:2px 0 6px">${esc(l.titel)}</h3>${l.texte.map(t=>`<p>${esc(t)}</p>`).join('')}</div>`).join('')}
-    <button class="gross" data-nav="buero">Ins Büro, die Saison beginnt</button>`;
-}
+const planungBericht = x => pausenBericht('juli', `Saison ${saisonText(S.saison)}`, 'Die Vorbereitung ist gelaufen', x, '<button class="gross" data-nav="buero">Ins Büro, die Saison beginnt</button>');
 function planungSeite(){
   const v = vereinVon(S,S.eigen), x = planungVon(S);
   if(x.fertig) return planungBericht(x);
   if(!planungOffen(S)) return buero();
+  const P = pausenStand(S); if(P) return pausenSeite(P);
   const i = begrenzt(x.schritt, 0, PLANSCHRITT.length-1), seite = [schrittAusblick, schrittEintritt, schrittSponsoren, schrittLager, schrittTests, schrittFans, schrittHaushalt][i](v, x);
   return `<div class="tafel"><p class="leise mitte">${sommerVorher(S) ? 'Sommerpause, Teil 2 von 2: ' : ''}Saisonplanung ${saisonText(S.saison)} · ${esc(v.name)}</p><h2 class="mitte" style="margin:4px 0 12px">${PLANSCHRITT[i]}</h2>
       <div class="schritte">${PLANSCHRITT.map((t,k)=>`<button data-planschritt="${k}" class="${k===i?'an':k<i?'vorbei':''}" ${k===i?'aria-current="step"':''} aria-label="${t}"><b>${k+1}</b><i>${t}</i></button>`).join('')}</div></div>
@@ -114,7 +111,7 @@ function planungSeite(){
     <div class="planfuss">${i?`<button class="knopf" data-planschritt="${i-1}">‹ Zurück</button>`:'<button class="knopf" data-nav="buero">Später</button>'}${i<PLANSCHRITT.length-1?`<button class="knopf voll" data-planschritt="${i+1}">Weiter: ${PLANSCHRITT[i+1]} ›</button>`:''}</div>`;
 }
 // Wer zwischendurch auf den Markt geht, findet zurück
-const planungsRueckweg = () => ansicht==='planung' || ansicht==='buero' || S.live || !planungOffen(S) || !(S.vorb && S.vorb.schritt) ? '' : '<button class="knopf voll" data-nav="planung" style="width:100%;margin-bottom:12px">‹ Zurück zur Saisonplanung</button>';
+const planungsRueckweg = () => ansicht==='planung' || ansicht==='buero' || S.live || !planungOffen(S) || !(S.vorb && (S.vorb.schritt || S.vorb.lauf)) ? '' : '<button class="knopf voll" data-nav="planung" style="width:100%;margin-bottom:12px">‹ Zurück zur Saisonplanung</button>';
 
 function saisonKlick(d){
   if(!S) return false; // Startseite
@@ -125,7 +122,7 @@ function saisonKlick(d){
   if(d.sponsor!==undefined){ const r = sponsorUnterschreiben(S, +d.sponsor, sponsorJahre); sponsorOffen = null; sponsorJahre = 1; return fertig(r); }
   if(d.akt==='probeEnde'){ probeBeenden(); return true; }
   if(d.akt==='probeStart'){ probeStarten(); return true; }
-  if(!planungOffen(S)) return false;
+  if(!planungOffen(S) || pausenStand(S)) return false;
   const x = planungVon(S);
   if(d.planschritt!==undefined){ x.schritt = +d.planschritt; sponsorOffen = null; return oben(); }
   if(d.planplatz){ x.platz = +d.planplatz; return fertig(); }
@@ -136,8 +133,8 @@ function saisonKlick(d){
   if((d.akt==='planStart' || d.akt==='planSchnell') && terminFaellig(S)){ zeige('woche'); melde('Hier steht noch ein Gespräch an.'); return true; }
   if(d.arena!==undefined) return fertig(arenaEntscheiden(S, v, d.arena==='1'));
   if(d.akt==='preisVorschlag'){ S.zuschlag = PREISVORSCHLAG(); return fertig('Derbys und Spitzenspiele kosten jetzt mehr, Spiele gegen Abstiegskandidaten weniger.'); }
-  if(d.akt==='planStart'){ if(vorbKosten(S,v).aus > Math.max(0, freiesGeld(S))) return true; vorbereiten(S, v); return oben(); }
-  if(d.akt==='planSchnell'){ planungSchnell(S, v); return oben(); }
+  if(d.akt==='planStart'){ if(vorbKosten(S,v).aus > Math.max(0, freiesGeld(S))) return true; return pausenBeginnen('juli'); }
+  if(d.akt==='planSchnell'){ planungVorschlag(S, v); return pausenBeginnen('juli'); }
   return false;
 }
 

@@ -101,6 +101,7 @@ function profilZeigen(pid, reihe){
   const p = S && spielerMap(S)[pid]; if(!p) return;
   profilListe = reihe && reihe.length>1 ? reihe : kaderReihe(p.verein);
   if(wochenUhr) wochenPause();
+  if(pausenUhr) pausenHalt();
   if(uhr){ profilUhr = true; uhrStop(); speichern(); }
   const v = vereinVon(S,p.verein), eigen = p.verein===S.eigen;
   $('profil').innerHTML = `<div class="pkarte" role="dialog" aria-modal="true" aria-label="Profil ${esc(p.vorname)} ${esc(p.name)}">
@@ -140,7 +141,7 @@ function themaSetzen(x){ thema = x; try{ localStorage.setItem('fm_thema', x); }c
   const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = x==='dunkel' ? '#0a2a1a' : '#0c3d24'; }
 themaSetzen(thema);
 const istDunkel = () => thema==='dunkel' || (thema==='auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-function ansichtSetzen(a){ szeneWeg(); wochenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = heimAuf = null; spieleTag = bilanzTag = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; anwWahl = null; anwModus = false; }
+function ansichtSetzen(a){ szeneWeg(); wochenUhrStop(); pausenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = heimAuf = null; spieleTag = bilanzTag = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; anwWahl = null; anwModus = false; }
 function zeige(a){ ansichtSetzen(a); render(); window.scrollTo(0,0); }
 function renderHalten(){ const y = window.scrollY; render(); window.scrollTo(0,y); }
 
@@ -762,7 +763,7 @@ function kaufTeil(v_, m, kader, offen_){ const v = v_;
 // tisch: am Tag des Termins darf nachverhandelt werden, sonst nur annehmen oder ablehnen
 function gebotKarte(i, tisch){
   const a = S.angebote[i], p = spielerMap(S)[a.pid];
-  return `<p><b>${esc(vereinVon(S,a.vid).name)}</b> bietet <b>${mio(a.betrag)}</b> für ${esc(p.vorname)} ${esc(p.name)} (${p.pos}, ${sk(p.staerke)}, Marktwert ${mio(marktwert(p))}, dein Preis ${mio(p.vk||0)}).</p>
+  return `<p><b>${esc(vereinVon(S,a.vid).name)}</b> bietet <b>${mio(a.betrag)}</b> für ${esc(p.vorname)} ${esc(p.name)} (${p.pos}, ${sk(p.staerke)}, Marktwert ${mio(marktwert(p))}, ${p.vk ? `dein Preis ${mio(p.vk)}` : 'nicht auf deiner Liste'}).</p>
     ${fansVon(S,vereinVon(S,S.eigen)).liebling===p.id?'<p class="minus">Publikumsliebling: Ein Verkauf würde die Fans entsetzen.</p>':''}
     <div class="reihe"><button class="knopf voll" data-annehmen="${i}">Annehmen</button>${tisch?`<button class="knopf" data-nachverh="${i}">Mehr fordern</button>`:''}<button class="knopf" data-ablehnen="${i}">Ablehnen</button></div>${tisch || a.nach ? '' : terminWahl(p, 'gebot')}`;
 }
@@ -911,7 +912,7 @@ document.addEventListener('click', async e=>{
   const d = b.dataset;
   if(probeSperre(d)) return;
   if(d.nav){ zeige(d.nav); return; }
-  if(saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d)) return;
+  if(pausenKlick(d) || saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d)) return;
   if(raumKlick(d) || anwKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || einzelnKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }

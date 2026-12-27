@@ -445,3 +445,11 @@ body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung
 .zielzeile{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--linie)}.zielzeile:first-of-type{border-top:0}
 .zielzeile .haken{font-weight:700;color:var(--leise)}.zielzeile .haken.plus{color:var(--gruen)}
 .zeile.zielwahl{grid-template-columns:minmax(0,1fr) 14px}.zlog{justify-content:space-between;flex-wrap:nowrap;padding:5px 0}
+/* Zeitraffer der Sommer- und Winterpause */
+.pstreif{display:flex;gap:2px;align-items:flex-end;height:20px;margin-top:10px}
+.pstreif i{flex:1 1 0;min-width:2px;height:8px;border-radius:2px;background:#ffffff40}.pstreif .ev{height:15px;background:#ffb14a}
+.pstreif .vorbei{opacity:.4}.pstreif .an{height:20px;background:#fff}
+.pnaechst{margin:4px 0 0;font-size:14px;min-height:20px}
+.ptitel{display:flex;gap:8px;align-items:center;margin:2px 0 6px}.ptitel .sym{flex:none;color:var(--gtext)}.ptitel.minus .sym{color:inherit}
+.pwahl{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 14px;height:auto;white-space:normal}.pwahl small{display:block;font-weight:400;color:var(--leise);margin-top:2px;font-size:14px}
+.pneben{margin-top:12px}
