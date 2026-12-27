@@ -89,7 +89,7 @@ function pokaltagAbschliessen(S){
   } else { P.runde++; pokalAuslosen(S); }
   // Ausgeschiedene Kleine: Nur wer in einem Spielbericht vorkommt, bleibt gespeichert
   const noch = new Set(pokalSpiele(S, P.runde).flatMap(sp=>[sp.h,sp.g])), genannt = new Set();
-  P.spiele.forEach(sp=>{ (sp.tore||[]).forEach(x=>genannt.add(x[1])); (sp.ticker||[]).forEach(e=>e.slice(3,5).forEach(x=>genannt.add(x))); });
+  P.spiele.forEach(sp=>{ (sp.tore||[]).forEach(x=>genannt.add(x[1])); (sp.ticker||[]).forEach(e=>e.slice(3,8).forEach(x=>genannt.add(x))); });
   P.spieler = P.spieler.filter(p=> (noch.has(p.verein) && !P.sieger) || genannt.has(p.id));
   if(S.spieltag>SPIELTAGE) leihenBeenden(S, SPIELTAGE); // Leihspieler bleiben bis nach dem Finale
 }

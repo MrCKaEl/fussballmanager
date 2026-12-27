@@ -350,10 +350,10 @@ const schiriText = r => `<b>${esc(r.name)}</b>: Strenge ${punkte(r.strenge)} (${
 const statusText = p => p.sperre>0 ? ` · <span class="minus">gesperrt (${p.sperre} Sp.)</span>` : p.verl>0 ? ` · <span class="minus">verletzt (${p.verl} Sp.)</span>` : p.rf ? ` · <span class="${p.rf.r>=0.15?'minus':'U'}">Rückfallgefahr</span>` : (p.gelb||0)%BALANCE.gelbSperre===BALANCE.gelbSperre-1 ? ` · <span class="U">${p.gelb} Gelbe</span>` : '';
 function tickerText(e, sp, m){
   const [min, typ, s] = e, kurz = esc(vereinVon(S, s ? sp.g : sp.h).kurz);
-  const fuell = (t, p) => esc(t).replace(/\{P\}/g, pname(m[p])).replace('{T}', kurz).replace('{S}', `${e[5]}:${e[6]}`);
-  if(typ==='tor') return `<b>${fuell(TEXTE.tor[e[4]||0], e[3])}</b> <span class="leise">(${kurz})</span>`;
-  if(typ==='chance') return `${fuell(TEXTE.chance[e[4]||0], e[3])} <span class="leise">(${kurz})</span>`;
-  if(typ==='szene') return `<span class="leise">${fuell([...TEXTE.szene, ...TEXTE.trocken][e[4]||0], e[3])}</span>`;
+  const fuell = (t, p) => esc(t).replace(/\{P\}/g, pname(m[p])).replace('{Q}', pname(m[e[7]])).replace('{T}', kurz).replace('{S}', `${e[5]}:${e[6]}`);
+  if(typ==='tor') return `<b>${fuell(stdText(e) || TEXTE.tor[e[4]||0], e[3])}</b> <span class="leise">(${kurz})</span>`;
+  if(typ==='chance') return `${fuell(stdText(e) || TEXTE.chance[e[4]||0], e[3])} <span class="leise">(${kurz})</span>`;
+  if(typ==='szene') return `<span class="leise">${fuell(stdText(e) || [...TEXTE.szene, ...TEXTE.trocken][e[4]||0], e[3])}</span>`;
   if(typ==='taktik') return `${kurz} stellt um auf ${AUSRICHTUNG[e[3]]}.`;
   if(typ==='formation') return `${kurz} stellt die Formation um: ${esc(e[3])}.`;
   if(typ==='tk') return `${kurz} ${esc(e[3])}.`;
@@ -362,6 +362,7 @@ function tickerText(e, sp, m){
     : `<b class="N">Glatt Rot</b> für ${pname(m[e[3]])}! Eine Notbremse, der Schiedsrichter zögert keine Sekunde.`;
   if(typ==='verl') return `${pname(m[e[3]])} ${e[5]?'greift sich an die alte Verletzung':'bleibt verletzt liegen'} und muss raus. <span class="leise">(${kurz}, fällt ${e[4]===1?'ein Spiel':e[4]+' Spiele'} aus)</span>`;
   if(typ==='aberkannt') return `${pname(m[e[3]])} trifft, doch der Schiedsrichter nimmt das Tor zurück. Eine fragwürdige Entscheidung! <span class="leise">(${kurz})</span>`;
+  if(typ==='elfer' && e[7]==='foul') return e[4] ? `<b>Foul im Strafraum, Elfmeter! ${pname(m[e[3]])} verwandelt zum ${e[5]}:${e[6]}.</b> <span class="leise">(${kurz})</span>` : `Elfmeter für ${kurz} nach einem klaren Foul, doch ${pname(m[e[3]])} scheitert!`;
   if(typ==='elfer') return e[4] ? `<b>Elfmeter nach einem Fall im Strafraum, sehr umstritten. ${pname(m[e[3]])} verwandelt zum ${e[5]}:${e[6]}.</b> <span class="leise">(${kurz})</span>` : `Umstrittener Elfmeter für ${kurz}, doch ${pname(m[e[3]])} scheitert vom Punkt!`;
   if(typ==='elfmeter') return e[4] ? `<b>${pname(m[e[3]])} trifft, ${e[5]}:${e[6]}.</b> <span class="leise">(${kurz})</span>` : `${pname(m[e[3]])} verschießt! Es bleibt beim ${e[5]}:${e[6]}. <span class="leise">(${kurz})</span>`;
   if(typ==='wechsel') return `Wechsel ${kurz}: ${pname(m[e[4]])} kommt für ${pname(m[e[3]])}.`;
@@ -413,7 +414,7 @@ function liveKopf(){
   return `<div class="paar ${uhr&&tor?'jubel':''}"><div>${wp(sp.h,'gross-w')}<b>${vname(sp.h,1)}</b></div><div class="zahl">${sp.th}:${sp.tg}</div><div>${wp(sp.g,'gross-w')}<b>${vname(sp.g,1)}</b></div></div>
     <p class="minute">${stand || min+"'"}${L.es ? ` ${L.es.stand[0]}:${L.es.stand[1]}` : ''}</p>${L.es ? elferPunkte(L) : ''}
     <div class="balken"><i style="width:${Math.round(min/spielLaenge(L)*100)}%"></i></div>
-    ${L.st && min>0 ? `<p class="leise mitte" style="margin:6px 0 0">Schüsse ${L.st.sch[0]}:${L.st.sch[1]} · Ballbesitz ${bb}:${100-bb} % · xG ${xgText((L.st.xg||[0,0])[0])}:${xgText((L.st.xg||[0,0])[1])}</p>` : ''}`;
+    ${L.st && min>0 ? `<p class="leise mitte" style="margin:6px 0 0">Schüsse ${L.st.sch[0]}:${L.st.sch[1]} · ${L.st.eck ? `Ecken ${L.st.eck[0]}:${L.st.eck[1]} · ` : ''}Ballbesitz ${bb}:${100-bb} % · xG ${xgText((L.st.xg||[0,0])[0])}:${xgText((L.st.xg||[0,0])[1])}</p>` : ''}`;
 }
 // Tore hervorheben: eigene grün, gegnerische neutral
 const torZeile = (e, sp) => e[1]==='tor' || (e[1]==='elfer' && e[4]) ? 'tor'+((e[2] ? sp.g : sp.h)===S.eigen ? '' : ' gegner') : '';
@@ -498,7 +499,7 @@ function liveSeite(){
     <select id="liveForm" aria-label="Formation" style="flex:1 1 160px"><option value="">Umstellen auf …</option>${Object.keys(FORMATIONEN).filter(f=>f!==form).map(f=>`<option value="${f}">Umstellen auf ${f}</option>`).join('')}</select></div>
     ${anwModus ? `<div class="karte">${anwTeil(k)}</div>` : deckModus ? deckTeil(k) : `${feldAufstellung(k.elf, L.rolle[s], p=>`data-raus="${p.id}"`, wechselRaus, null, k)}${wechselRaus===null ? ordnungHilfe(k) : wechselTeil}`}
     ${wechselRaus===null ? bankTeil(k) : ''}
-    ${taktikWahl(T)}
+    ${taktikWahl(T)}<div style="height:12px"></div>${standardKarte(k)}
     <p class="leise">Noten erscheinen ab der 15. Minute und verraten, wer einen guten oder schlechten Tag hat. Beim Umstellen schlägt das Spiel eine Verteilung vor, danach kannst du jeden verschieben oder tauschen. Der Balken unter dem Trikot zeigt die Frische, gelb unter 70, rot unter 50. Ein oranges Kürzel heißt fremde Position. ${MALUS_HILFE}</p>
     ${deckModus || anwModus || wechselRaus!==null ? '' : wechselTeil}
     ${L.st && L.st.hm && L.min>=15 ? heatKarte(s ? [L.st.hm[1],L.st.hm[0]] : L.st.hm, 'Wir', esc(vereinVon(S, s ? sp.h : sp.g).kurz), `bis zur ${L.min}. Minute`) : ''}
@@ -673,7 +674,7 @@ function trainingSeite(){
   ${belastungKarte()}
   <div class="karte"><h3 style="margin-top:0">Fähigkeiten im Kader</h3>${Object.entries(SF).map(([k,[n]])=>{ const ps = kader.filter(p=>sfStufe(p,k)).sort((a,c)=>sfStufe(c,k)-sfStufe(a,k));
     return `<p style="margin:4px 0"><b>${n}:</b> ${ps.length ? ps.map(p=>`${pname(p)} ${'★'.repeat(sfStufe(p,k))}`).join(', ') : '<span class="leise">niemand</span>'}</p>`; }).join('')}
-    <p class="leise">Jede Stufe macht den Spieler in seinem Bereich 2 % stärker. Tempo stärkt Konter, Passspiel Kurzpassspiel, Kopfball Flügelspiel, Zweikampf das Pressing. Der beste Freistoßschütze bringt 3 % Torgefahr je Stufe, Reflexe helfen dem Torwart auch beim Elfmeter.</p></div>`;
+    <p class="leise">Jede Stufe macht den Spieler in seinem Bereich 2 % stärker. Tempo stärkt Konter, Passspiel Kurzpassspiel, Kopfball Flügelspiel, Zweikampf das Pressing. Der Freistoßschütze bringt 3 % Torgefahr je Stufe, wer schießt, legst du in der Taktik fest, Reflexe helfen dem Torwart auch beim Elfmeter.</p></div>`;
 }
 
 function stabSeite(){
@@ -1025,6 +1026,7 @@ document.addEventListener('click', async e=>{
 });
 document.addEventListener('change', e=>{
   const t = e.target;
+  if(t.dataset && t.dataset.std){ standardSetzen(t.dataset.std, t.value); return; }
   if(t.dataset && t.dataset.tk){
     const key = t.dataset.tk, wert = key==='sw' ? t.value : +t.value;
     if(S.live && ansicht==='live') liveTk(S, key, wert); else taktikVon(vereinVon(S,S.eigen))[key] = wert;
