@@ -48,6 +48,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/jugend.js` | Jugend ohne Oberfläche: U19, Prognosen, Profiverträge, Karriereende, neuer Jahrgang |
 | `js/medizin.js` | Medizinische Abteilung ohne Oberfläche: Verletzungen, Reha, Rückfälle, Einzelbetreuung |
 | `js/einzeln.js` | Individualtraining ohne Oberfläche: Programme, Fortschritt, Vorschlag des Assistenten |
+| `js/belastung.js` | Belastung je Spieler ohne Oberfläche: voll, dosiert, geschont, Automatik nach Frische |
+| `js/ui-belastung.js` | Karte „Belastung je Spieler“ im Wochenplan, Auswahl im Spielerprofil |
 | `js/ui-einzeln.js` | Reiter „Individuell“ im Bereich Training, Auswahl im Spielerprofil |
 | `js/ui-medizin.js` | Reiter „Medizin“ im Bereich Training |
 | `js/ui-jugend.js` | Seite „Jugend“ |
@@ -146,6 +148,12 @@ Die Plätze der Einzelbetreuung (`S.betreut`) gehören dem Manager, ihre Zahl h�
 Fähigkeiten zählen auf denselben Fortschritt (`p.sfp`) wie das Spezialtraining der Mannschaft, Stärke auf dieselben Trainingspunkte (`p.tp`) wie Athletik, Umschulungen auf `p.npp`. Computervereine trainieren nicht individuell. Statt einer Trainingswoche rechnet `aufAbwertung` ihren Spielern pauschal Trainingspunkte an (`BALANCE.training.computer`).
 Ein Programm gilt dauerhaft, außer es trägt `p.it.auto`: Dann hat die Automatik den Spieler gezogen (`itBesetzen`), verteilt nach den Belastungstagen im Wochenplan. Montags zieht `itWoche` neu, unter der Woche rücken nur Spieler nach. Einschalten und Mindestfrische stehen in `S.training.it`. Setzt ein dauerhafter Spieler aus, darf solange ein automatisch gezogener auf seinen Platz.
 Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.einzeln`.
+
+## Belastung je Spieler
+
+An Tagen mit Spielform, Athletik oder Spezialtraining trainiert jeder Spieler voll, dosiert oder geschont (`belastungVon`). Eine feste Vorgabe steht in `p.bl`, sonst entscheidet die Automatik nach Frische (`S.training.bl`), ist sie aus, gilt „voll“. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
+Wer weniger trainiert, bekommt entsprechend weniger Eingespieltheit, Fähigkeiten und Entwicklung. Spielform und Kondition der Mannschaft zählen anteilig nach der Elf (`belElfAnteil`), `S.tw.sp` und `S.tw.at` können deshalb Brüche sein. Geschonte Spieler setzen auch im Individualtraining aus, die Einzelbetreuung geht vor.
+Torhüter verbrauchen im Spiel nur `BALANCE.frischeTorwart` der üblichen Frische, Pressing und Einsatz zählen für sie nicht. Werte in `BALANCE.belastung`.
 
 ## Pokal
 

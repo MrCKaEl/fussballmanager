@@ -612,7 +612,7 @@ function elfSeite(){
 
 const entwText = p => { const r = p.potenzial-p.staerke; return p.alter>=30 ? 'hat den Zenit überschritten' : r>=10 ? 'kann sich noch deutlich steigern' : r>=4 ? 'hat noch Luft nach oben' : 'ist weitgehend ausgereizt'; };
 function profilDetail(p, eigen){ const entw = entwText;
-  return `<div class="detail">${eigen?naechsterKnopf:''}${terminTeil(p)}${itProfil(p)}
+  return `<div class="detail">${eigen?naechsterKnopf:''}${terminTeil(p)}${belProfil(p)}${itProfil(p)}
         <div><b>Position</b>${posText(p)}</div><div><b>Nationalität</b>${esc(NATIONEN[p.nat][0])}</div><div><b>Sprachen</b>${spricht(p).map(s=>SPRACHE[s]).join(', ')}</div>
         <div><b>Charakter</b>${esc(p.charakter)}: ${esc(CHARAKTER[p.charakter][2])}</div><div><b>Starker Fuß</b>${p.fuss}</div>
         <div><b>Stärke</b>${sk1(p.staerke)} genau, heute ${sk1(heute(p))}. Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}.</div>
@@ -655,9 +655,9 @@ function trainingSeite(){
   const T = trainingVon(S), plan = planJetzt(S), vorbei = wocheLaeuft(S) ? S.woche.tage.length : 0, b = BALANCE.training, kader = spielerVon(S,S.eigen);
   const tage = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag'], z = {}; plan.forEach(e=>z[e]=(z[e]||0)+1);
   const fr = Object.entries(z).reduce((a,[e,n])=>a+wirkungBis(b.frische[e],n),0); // Frischeänderung der Woche
-  const wirkung = [`Frische ${fr>=0?'+':''}${fr} pro Woche zusätzlich`];
-  if(z.spielform) wirkung.push(`nächstes Spiel +${(spielformBonus(z.spielform)*100).toLocaleString('de-DE')} % Angriff und Abwehr, die Elf spielt sich ein`);
-  if(z.athletik) wirkung.push(`${Math.round(b.kondition*z.athletik*100)} % weniger Frischeverbrauch im Spiel, Entwicklungsschub zur Auf- und Abwertung, kleines Verletzungsrisiko`);
+  const mit = belElfAnteil(S), wirkung = [`Frische ${fr>=0?'+':''}${fr} pro Woche zusätzlich, wenn jemand alles voll mitmacht`]; // mit: so viel vom Training macht die Elf mit
+  if(z.spielform) wirkung.push(`nächstes Spiel +${(spielformBonus(z.spielform*mit)*100).toLocaleString('de-DE',{maximumFractionDigits:1})} % Angriff und Abwehr, die Elf spielt sich ein`);
+  if(z.athletik) wirkung.push(`${Math.round(b.kondition*z.athletik*mit*100)} % weniger Frischeverbrauch im Spiel, Entwicklungsschub zur Auf- und Abwertung, kleines Verletzungsrisiko`);
   if(z.spezial) wirkung.push(`${SF[T.sf][0]} für ${gruppenText(SF[T.sf][1])}`);
   if(z.frei) wirkung.push(z.frei>1 ? 'bessere Moral, vor allem durch den ersten freien Tag' : 'bessere Moral, vor allem bei schlecht gelaunten Spielern');
   const stT = stabVon(S).training, vs = stT ? planVorschlag(S) : null;
@@ -670,6 +670,7 @@ function trainingSeite(){
     <div class="reihe" style="align-items:center"><span style="width:90px">Spezial</span><select id="sfWahl" style="flex:1">${Object.entries(SF).map(([k,[n,pos]])=>`<option value="${k}" ${T.sf===k?'selected':''}>${n} (${gruppenText(pos)})</option>`).join('')}</select></div>
     <p style="margin-top:8px"><b>Wirkung:</b> ${wirkung.join('; ')}.</p>
     <p class="leise">Jede Einheit wirkt an ihrem Tag. Verletzte machen nur Erholung. Die gleiche Einheit bringt bei Erholung, Spielform und freien Tagen jedes weitere Mal in der Woche weniger.</p></div>
+  ${belastungKarte()}
   <div class="karte"><h3 style="margin-top:0">Fähigkeiten im Kader</h3>${Object.entries(SF).map(([k,[n]])=>{ const ps = kader.filter(p=>sfStufe(p,k)).sort((a,c)=>sfStufe(c,k)-sfStufe(a,k));
     return `<p style="margin:4px 0"><b>${n}:</b> ${ps.length ? ps.map(p=>`${pname(p)} ${'★'.repeat(sfStufe(p,k))}`).join(', ') : '<span class="leise">niemand</span>'}</p>`; }).join('')}
     <p class="leise">Jede Stufe macht den Spieler in seinem Bereich 2 % stärker. Tempo stärkt Konter, Passspiel Kurzpassspiel, Kopfball Flügelspiel, Zweikampf das Pressing. Der beste Freistoßschütze bringt 3 % Torgefahr je Stufe, Reflexe helfen dem Torwart auch beim Elfmeter.</p></div>`;
@@ -913,7 +914,7 @@ document.addEventListener('click', async e=>{
   if(probeSperre(d)) return;
   if(d.nav){ zeige(d.nav); return; }
   if(rueckKlick(d) || pausenKlick(d) || saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d)) return;
-  if(raumKlick(d) || anwKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || einzelnKlick(d)) return;
+  if(raumKlick(d) || anwKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || belKlick(d) || einzelnKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
   if(d.mraus!==undefined){ neuListe.splice(+d.mraus,1); renderHalten(); return; }
@@ -1031,7 +1032,7 @@ document.addEventListener('change', e=>{
   }
   if(t.dataset && t.dataset.vh){ const pid = offen; vh = vh && vh.pid===pid ? vh : {pid, abl:$('vAbl')?$('vAbl').value:0, geh:$('vGeh').value, jahre:$('vJahre').value}; vh[t.dataset.vh] = t.value; renderHalten(); return; }
   if(t.dataset && t.dataset.mannwahl){ ordnungSichern(mannSetzen(eigeneOrdnung(S), t.dataset.mannwahl, t.value)); return; }
-  if(t.dataset && (leihAuswahl(t) || statAuswahl(t) || einzelnWahl(t))) return;
+  if(t.dataset && (leihAuswahl(t) || statAuswahl(t) || belWahl(t) || einzelnWahl(t))) return;
   if(t.dataset && t.dataset.vk){ const p = S.spieler.find(x=>x.id===t.dataset.vk); p.vk = +t.value || null; speichern(); renderHalten(); melde(p.vk ? `${p.name} steht für ${mio(p.vk)} auf der Liste.` : `${p.name} ist nicht mehr auf der Liste.`); return; }
   if(t.dataset && t.dataset.tag!==undefined){ S.training.plan[+t.dataset.tag] = t.value; itBesetzen(S, true); speichern(); renderHalten(); return; }
   if(t.id==='neuStufe'){ neuStufe = t.value; return; }
