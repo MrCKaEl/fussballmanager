@@ -582,7 +582,8 @@ function phase(S, sp, L, bis){
   const [hA,hD] = b.ausrichtung[L.aus[0]], [gA,gD] = b.ausrichtung[L.aus[1]];
   const tH = taktikWirkung(L.tk[0], L.tk[1], H.eing.abwehr.wert, abwehrZahl(G.elf,L.rolle[1]), L.aus[1], H.sf, G.sf);
   const tG = taktikWirkung(L.tk[1], L.tk[0], G.eing.abwehr.wert, abwehrZahl(H.elf,L.rolle[0]), L.aus[0], G.sf, H.sf);
-  tH.a *= 1 + b.spezial.freistoss*H.sf.freistoss; tG.a *= 1 + b.spezial.freistoss*G.sf.freistoss;
+  const std = [stdLage(H.elf, L.rolle[0], L.tk[0], stdTorwart(G.elf, L.rolle[1])), stdLage(G.elf, L.rolle[1], L.tk[1], stdTorwart(H.elf, L.rolle[0]))];
+  [tH,tG].forEach((t,s)=>{ if(std[s]) t.a *= 1 + b.spezial.freistoss*std[s].freiStufe; });
   if(!sp.neutral){ const r = rasenKurzpass(vs[0]); [tH,tG].forEach((x,s)=>{ if(L.tk[s].sw==='kurzpass') x.a *= r; }); }
   const mensch = ids.map(id=>istMensch(S,id)), tw = ids.map((id,s)=>(mensch[s] && feldVon(S,id,'tw')) || {sp:0, at:0});
   const [kH, kG] = ids.map((id,s)=> mensch[s] ? (b.schwierigkeit[feldVon(S,id,'stufe')||'mittel']||1)*(1 + spielformBonus(tw[s].sp))*lagerSchub(S, id, von) : 1);
@@ -590,18 +591,25 @@ function phase(S, sp, L, bis){
   const xH = b.torBasis*anteil*Math.pow((H.A*L.f[0]*hA*tH.a*kAlleH)/(G.D*L.f[1]*gD*tG.d*kAlleG), b.staerkeExponent)*heim;
   const xG = b.torBasis*anteil*Math.pow((G.A*L.f[1]*gA*tG.a*kAlleG)/(H.D*L.f[0]*hD*tH.d*kAlleH), b.staerkeExponent)/heim*(sp.neutral ? 1 : 0.98);
   const ev = [], minute = () => ganz(von+1, bis);
+  const teile = [stdTeile(xH, std[0]), stdTeile(xG, std[1])];
   [[xH,H,0],[xG,G,1]].forEach(([x,W,s])=>{
-    const md = lage[s].gedeckt, tore = poisson(x);
+    const md = lage[s].gedeckt, t = teile[s], l = std[s], tore = poisson(t.offen); let schuesse = 0, ecken = 0;
+    for(let i=poisson(t.ecke); i>0; i--){ ev.push(stdEreignis(minute(), 'tor', s, 'ecke', l)); schuesse++; ecken++; }
+    for(let i=poisson(t.frei); i>0; i--){ ev.push(stdEreignis(minute(), 'tor', s, 'frei', l)); schuesse++; }
+    for(let i=poisson(t.elfer); i>0; i--){ const e = [minute(), 'elfer', s, l.elfer.id, Math.random()<l.quote ? 1 : 0]; e.q = 'foul'; ev.push(e); schuesse++; }
     for(let i=0;i<tore;i++) ev.push([minute(), 'tor', s, torschuetze(W.elf,L.rolle[s],md,lage[s].anw).id, ganz(0,TEXTE.tor.length-1)]);
     if(L.ticker){
       const ch = poisson(x*b.chancenFaktor);
-      for(let i=0;i<ch;i++) ev.push([minute(), 'chance', s, torschuetze(W.elf,L.rolle[s],md,lage[s].anw).id, ganz(0,TEXTE.chance.length-1)]);
-      if(L.st) L.st.sch[s] += tore + ch;
+      for(let i=0;i<ch;i++){ const w = Math.random(), art = !l ? null : w<b.standard.chancen.ecke ? 'ecke' : w<b.standard.chancen.ecke+b.standard.chancen.frei ? 'frei' : null;
+        if(art==='ecke') ecken++;
+        ev.push(art ? stdEreignis(minute(), 'chance', s, art, l) : [minute(), 'chance', s, torschuetze(W.elf,L.rolle[s],md,lage[s].anw).id, wahl([0,1,2,4,5,7])]); } // 3 und 6 sind die alten Texte für Ecke und Freistoß
+      if(l) for(let i=poisson(b.standard.eckenRate*len*x/(xH+xG)); i>0; i--){ ev.push(stdEreignis(minute(), 'szene', s, 'ecke', l)); ecken++; }
+      if(L.st){ L.st.sch[s] += tore + ch + schuesse; (L.st.eck = L.st.eck||[0,0])[s] += ecken; }
     }
   });
   if(L.st){ const p0 = begrenzt(0.5 + 0.5*(xH/(xH+xG)-0.5) + BALLBESITZ[L.tk[0].sw] - BALLBESITZ[L.tk[1].sw] + 0.03*(L.tk[0].pr-L.tk[1].pr) + zufall(-0.12,0.12), 0.25, 0.75);
     L.st.bb[0] += p0*len; L.st.bb[1] += (1-p0)*len;
-    L.st.xg = L.st.xg || [0,0]; L.st.xg[0] += xH; L.st.xg[1] += xG;
+    L.st.xg = L.st.xg || [0,0]; L.st.xg[0] += teile[0].summe; L.st.xg[1] += teile[1].summe;
     // grobe Heatmap: 3 Drittel (hinten, Mitte, vorn) mal 3 Bahnen, aus Überlegenheit, Ballbesitz, Taktik
     const hm = L.st.hm || (L.st.hm = [[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0]]), seite = L.seite || (L.seite = [zufall(-0.07,0.07), zufall(-0.07,0.07)]);
     [[xH/(xH+xG), p0, 0], [xG/(xH+xG), 1-p0, 1]].forEach(([d, bb, s])=>{
@@ -613,11 +621,11 @@ function phase(S, sp, L, bis){
   // Spielszenen für die Stimmung: die überlegene Seite hat öfter den Ball
   if(L.ticker && H.elf.length && G.elf.length && Math.random() < b.szenenRate*len){
     const s = Math.random() < xH/(xH+xG) ? 0 : 1, W = s ? G : H;
-    const n = TEXTE.szene.length, tr = TEXTE.trocken; L.sz = Math.random() < BALANCE.notizen.ticker ? n + ganz(0,tr.length-1) : ((L.sz ?? -1)%n + ganz(1,n-1) + n) % n; // nie zweimal dieselbe Szene hintereinander, ab n die trockenen
+    const n = TEXTE.szene.length, tr = TEXTE.trocken; L.sz = Math.random() < BALANCE.notizen.ticker ? n + ganz(0,tr.length-1) : ((L.sz ?? -1)%n + ganz(1,n-1) + n) % n; if(L.sz===2) L.sz = 3; // Ecken kommen von oben; nie zweimal dieselbe Szene hintereinander, ab n die trockenen
     const feld = W.elf.filter(p=>((L.rolle[s]&&L.rolle[s][p.id])||p.pos)!=='TW'); // Flanken und Dribblings sind nichts für den Torwart
     ev.push([minute(), 'szene', s, wahl(feld.length ? feld : W.elf).id, L.sz]);
   }
-  if(L.ticker) zweikaempfe(L, [H.elf,G.elf], begrenzt(0.5+0.8*(xH/(xH+xG)-0.5), 0.25, 0.75), len, ev.filter(e=>e[1]==='tor'||e[1]==='chance').map(e=>e[2]));
+  if(L.ticker) zweikaempfe(L, [H.elf,G.elf], begrenzt(0.5+0.8*(xH/(xH+xG)-0.5), 0.25, 0.75), len, ev.filter(e=>(e[1]==='tor'||e[1]==='chance') && !stdArt(e)).map(e=>e[2]));
   // Karten und Verletzungen: mehr bei strengem Schiri, hohem Einsatz und hohem Pressing
   const sr = schiriVon(S, sp), streng = 0.6 + 0.2*(sr.strenge-1);
   L.gelb = L.gelb||{}; L.karten = L.karten||[];
@@ -631,13 +639,14 @@ function phase(S, sp, L, bis){
     for(let i=poisson(b.verletzungRate*anteil*fv*risiko*(sp.neutral ? 1 : rasenVerletzung(vs[0]))); i>0; i--) ev.push([minute(), 'verl', s, gewichtet(wv).id, gewichtet(b.verletzungDauer)]);
     W.elf.forEach(p=>{ if(p.rf && Math.random() < p.rf.r*anteil*(an && an[p.id] ? an[p.id].ve : 1)) ev.push([minute(), 'verl', s, p.id, rueckfallDauer(p), 1]); }); // 1: Rückfall
   });
-  if(Math.random() < b.schiriElfer*(5-sr.kompetenz)*len){ const s = Math.random()<0.6 ? 0 : 1; const sch = torschuetze((s?G:H).elf, L.rolle[s]), rf = (s?H:G).sf.reflexe; ev.push([minute(), 'elfer', s, sch.id, Math.random() < 0.76 + b.spezial.elfer*sfStufe(sch,'freistoss') - b.spezial.reflexe*rf ? 1 : 0]); }
+  if(Math.random() < b.schiriElfer*(5-sr.kompetenz)*len){ const s = Math.random()<0.6 ? 0 : 1; if(std[s]) ev.push([minute(), 'elfer', s, std[s].elfer.id, Math.random() < std[s].quote ? 1 : 0]); }
   const m2 = spielerMap(S), nm = p => `${p.vorname} ${p.name}`;
   const halt = (s, text) => { if(L.ticker && mensch[s]){ L.halt = (L.halt ? L.halt+' ' : '') + text; L.haltSeite = s; } };
   ev.sort((a,c)=>a[0]-c[0]).forEach(e=>{
     const s = e[2], pid = e[3];
     if(e[1]==='tor' && Math.random() < b.schiriFehler*(5-sr.kompetenz)) e[1] = 'aberkannt';
     if(e[1]==='tor' || (e[1]==='elfer' && e[4])){ s ? sp.tg++ : sp.th++; sp.tore.push([e[0], pid, s]); e.push(sp.th, sp.tg); }
+    if(e.q){ if(e.length<7) e.push(null, null); e[7] = e.q; delete e.q; }
     if(e[1]==='karte'){
       if(!L.elf[s].includes(pid)) return;
       if(e[4]==='g' && L.gelb[pid]){ if(Math.random()<0.7) return; e[4] = 'gr'; } // Vorbelastete halten sich meist zurück
@@ -1203,13 +1212,14 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
   let [iA,iD] = b.ausrichtung[taktikVon(ich).ausrichtung];
   const ga = mensch ? 0 : kiAusrichtung(G, W, 0, 0, plan), [gA,gD] = b.ausrichtung[ga];
   const wI = taktikWirkung(tI, tGg, W.eing.abwehr.wert, abwehrZahl(G.elf, auf.rolle), ga, W.sf, G.sf), wG = taktikWirkung(tGg, tI, G.eing.abwehr.wert, abwehrZahl(W.elf, meine), taktikVon(ich).ausrichtung, G.sf, W.sf);
-  wI.a *= 1 + b.spezial.freistoss*W.sf.freistoss; wG.a *= 1 + b.spezial.freistoss*G.sf.freistoss;
+  const stI = stdLage(W.elf, meine, tI, stdTorwart(G.elf, auf.rolle)), stG = stdLage(G.elf, auf.rolle, null, stdTorwart(W.elf, meine));
+  if(stI) wI.a *= 1 + b.spezial.freistoss*stI.freiStufe; if(stG) wG.a *= 1 + b.spezial.freistoss*stG.freiStufe;
   if(!sp.neutral){ const r = rasenKurzpass(heim ? ich : g); if(tI.sw==='kurzpass') wI.a *= r; if(tGg.sw==='kurzpass') wG.a *= r; }
   const k = (b.schwierigkeit[S.stufe||'mittel']||1)*lagerSchub(S, S.eigen), kG = (mensch ? (b.schwierigkeit[feldVon(S,gid,'stufe')||'mittel']||1)*lagerSchub(S, gid) : 1)*pokalFaktor(S, sp, heim ? 1 : 0);
   iA *= wI.a*k; iD *= wI.d*k; const gA2 = gA*wG.a*kG, gD2 = gD*wG.d*kG;
   const hv0 = heimFaktor(S,sp), hv = heim ? hv0 : 1/hv0, aus = sp.neutral ? 1 : 0.98;
-  const xIch = b.torBasis*Math.pow((W.A*iA)/(G.D*gD2), b.staerkeExponent)*hv*(heim?1:aus);
-  const xGeg = b.torBasis*Math.pow((G.A*gA2)/(W.D*iD), b.staerkeExponent)/hv*(heim?aus:1);
+  const xIch = b.torBasis*Math.pow((W.A*iA)/(G.D*gD2), b.staerkeExponent)*hv*(heim?1:aus)*stdTeile(1, stI).summe;
+  const xGeg = b.torBasis*Math.pow((G.A*gA2)/(W.D*iD), b.staerkeExponent)/hv*(heim?aus:1)*stdTeile(1, stG).summe;
   const pois = (l,k) => { let p = Math.exp(-l); for(let i=1;i<=k;i++) p*=l/i; return p; };
   let s=0,u=0,nn=0;
   for(let i=0;i<=10;i++) for(let j=0;j<=10;j++){ const p = pois(xIch,i)*pois(xGeg,j); if(i>j) s+=p; else if(i===j) u+=p; else nn+=p; }

@@ -86,6 +86,12 @@ const BALANCE = {
   erholungMuede: 0.1,     // zusätzliche Erholung je fehlendem Frischepunkt
   eingWirkung: 0.12,      // Eingespieltheit 0 kostet 12 % im Mannschaftsteil
   wechselMax: 5,          // Auswechslungen pro Spiel
+  standard: {              // Ecken, Freistöße, Elfmeter (js/standard.js)
+    anteil: {ecke:0.15, frei:0.03, freiStufe:0.025, freiMax:0.11, elfer:0.09}, // Anteil an den erwarteten Toren; Freistoß steigt je Stufe des Schützen
+    normElfer: 0.81, normFlanke: 7.5, normKopf: 6.5, // was ein durchschnittlicher Schütze bringt, damit die Torzahl der Liga gleich bleibt
+    passspiel: 4, technik: 3, kopfball: 5, gross: 3, // Stärkepunkte je Fähigkeitsstufe beim Flanken und Köpfen, Zuschlag für Innenverteidiger und Stürmer
+    wucht: 0.03, min: 0.6, max: 1.5, // Wirkung je Stärkepunkt auf die Tore nach Ecken und Grenzen
+    chancen: {ecke:0.22, frei:0.1}, eckenRate: 0.045}, // Anteil an den vergebenen Chancen und geklärte Ecken je Minute (nur Liveticker)
   chancenFaktor: 1.6,     // vergebene Chancen je erwartetem Tor (nur Liveticker)
   szenenRate: 0.18,       // Wahrscheinlichkeit einer Spielszene je Minute (nur Liveticker)
   malusNeben: 0.04,       // Stärkeverlust auf einer Nebenposition
@@ -470,7 +476,7 @@ const TEIL = {TW:'abwehr', AB:'abwehr', MF:'mittelfeld', ST:'angriff'}; // Schl�
 const TAKTIK = {sw:{normal:'Normal', kurzpass:'Kurzpassspiel', fluegel:'Flügelspiel', konter:'Konter'},
   pr:{'-1':'tief stehen','0':'normal','1':'hohes Pressing'}, af:{'0':'aus','1':'an'}, ei:{'0':'normal','1':'hoch'}};
 const TAKTIK_NAME = {sw:'Spielweise', pr:'Pressing', af:'Abseitsfalle', ei:'Einsatz'};
-const tkVon = x => Object.assign({sw:'normal', pr:0, af:0, ei:0, md:null}, x||{}, {zone:{...((x||{}).zone)}, mann:{...((x||{}).mann)}, anw:JSON.parse(JSON.stringify((x||{}).anw||{}))}); // eigene Kopie, im Spiel geänderte Deckung bleibt im Spiel
+const tkVon = x => Object.assign({sw:'normal', pr:0, af:0, ei:0, md:null}, x||{}, {zone:{...((x||{}).zone)}, mann:{...((x||{}).mann)}, anw:JSON.parse(JSON.stringify((x||{}).anw||{})), std:{...((x||{}).std)}}); // eigene Kopie, im Spiel geänderte Deckung bleibt im Spiel
 const BALLBESITZ = {normal:0, kurzpass:0.08, fluegel:0.02, konter:-0.08};
 const BAHNEN = {normal:[0.32,0.36,0.32], kurzpass:[0.27,0.46,0.27], fluegel:[0.39,0.22,0.39], konter:[0.3,0.4,0.3]}; // links, Mitte, rechts
 const STUFE = {leicht:'Leicht', mittel:'Mittel', schwer:'Schwer'};
