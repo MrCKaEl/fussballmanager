@@ -9,6 +9,7 @@ const EREIGNIS = {
   verletzt:{s:'verletzt', k:e=>medOffen(S).some(p=>p.id===e.pid) ? '<button class="knopf" data-nav="medizin">Reha</button>' : vereinVon(S,S.eigen).elf.includes(e.pid) ? '<button class="knopf" data-nav="elf">Umstellen</button>' : ''},
   medizin:{s:'verletzt'},
   markt:{s:'markt', k:()=>'<button class="knopf" data-nav="markt">Zum Markt</button>'},
+  jugend:{s:'jugend', k:()=>probeOffen(jugendHier()) ? '<button class="knopf" data-nav="jugend">Ansehen</button>' : ''},
   termin:{s:'leute'}, krank:{s:'verletzt'}, stadion:{s:'stadion'}, plus:{s:'bericht'}, minus:{s:'training'}, stab:{s:'stab'}, fans:{s:'fans'}, notiz:{s:'tasse'}};
 
 function wochenStartKnopf(){

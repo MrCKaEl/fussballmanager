@@ -56,6 +56,7 @@ const TRAININGSTEXT = { // Ein Satz je Trainingstag
  athletik:['Bergläufe und Medizinbälle. Heute wird geschwitzt.','Intervalle bis zum Umfallen, danach noch Kraftraum.','Sprints, Sprünge, Stabilität. Morgen gibt es Muskelkater.','Treppenläufe auf der Tribüne. Jetzt kennt jeder die Zahl der Stufen, nämlich zu viele.'],
  spezial:['Kleine Gruppen, viele Wiederholungen, jeder arbeitet an seinen Stärken.','Extraschicht mit dem Trainerteam, geübt wird bis ins Detail.','Übungen im Viertelstundentakt, die Fortschritte sind zu sehen.','Heute wird gefeilt. Manche nehmen die feine Feile, andere die grobe.'],
  frei:['Der Platz bleibt leer, die Mannschaft hat frei.','Freier Tag. Einige sind beim Angeln gesehen worden.','Kein Training heute, die Köpfe werden frei.','Frei. In der Kabine tropft ein Wasserhahn, sonst passiert nichts.'],
+ jugendtag:['Kein Training heute. Die Profis schreiben Autogramme und bauen Hütchen auf.','Die Profis dürfen heute nur zuschauen und Bälle aufpumpen.','Statt Training: Jugendtag. Der Torwart hält auf Wunsch auch daneben.'],
  pokal:['Pokalabend. Nach dem Duschen gab es Nudeln, danach die Rückfahrt durch die Nacht.','Flutlicht, Pokal, müde Beine. Am Samstag geht es schon weiter.','Mittwochabend im Pokal. Der Physiotherapeut macht Überstunden.']};
 const KULISSE = [ // Ein Satz unter dem Stadionbild nach dem Spiel, von ausverkauft bis leer
  ['Ausverkauft. Selbst der Zeugwart musste stehen.','Kein Platz mehr frei, die Bratwurst war zur Pause weg.','Volles Haus. Wer zu spät kam, sah nur Hinterköpfe.'],
