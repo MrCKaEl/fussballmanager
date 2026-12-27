@@ -76,7 +76,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -780,7 +780,7 @@ const planJetzt = S => S.training.plan.map((e,i)=> wocheLaeuft(S) && S.woche.tag
 const trainingVon = S => S.training || (S.training = {plan:['erholung','spielform','athletik','spezial','erholung'], sf:'tempo'});
 const notizTage = () => { const [a,b] = BALANCE.notizen.tag, i = ganz(0,4); return Math.random()<a ? Math.random()<b ? [i, (i+ganz(2,3))%5] : [i] : []; }; // Tage mit einer Randnotiz
 function wocheBeginnen(S){
-  meldungenAblegen(S);
+  meldungenAblegen(S); vorstandWoche(S);
   const T = trainingVon(S), st = stabVon(S).training, ev = [];
   delete S.gespraeche; S.tw = {sp:0, at:0};
   termineAufraeumen(S);
@@ -1097,7 +1097,7 @@ function tagAbschliessen(S){
   S.vereine.forEach(v=>stadionTag(S, v));
   S.letzterSpieltag = t;
   S.spieltag++;
-  jederManager(S, ()=>{ vorvertraegeVollziehen(S); gebote(S); });
+  jederManager(S, ()=>{ vorvertraegeVollziehen(S); gebote(S); notverkaufPruefen(S); });
   freieWoche(S);
   marktAuffrischen(S);
   if(t===17){ aufAbwertung(S,'Auf- und Abwertungen zur Winterpause'); winterLiga(S); }
@@ -1136,6 +1136,7 @@ function kasseAbrechnen(S, t){
   Object.keys(STAB).forEach(r=>{ const st = stabVon(S)[r]; if(st) buch(`${STAB[r].titel} ${STAB[r].namen[st-1]}`, -BALANCE.stab[r][st], 'Personal'); });
   (S.kredite||[]).forEach(k=>{ const r = Math.min(k.rate, k.rest); k.rest -= r; buch(k.bau?'Rate Baukredit':'Kreditrate', -r, 'Kredit'); });
   S.kredite = (S.kredite||[]).filter(k=>k.rest>0);
+  vorstandTag(S, meins, buch);
 }
 function spieltagSpielen(S){ // ohne Eingriffe, für Tests und „Sofort spielen“
   const r = spieltagStarten(S); if(!r) return null;
@@ -1151,6 +1152,7 @@ function tabelle(S){
     h.sp++; g.sp++; h.tp+=sp.th; h.tm+=sp.tg; g.tp+=sp.tg; g.tm+=sp.th;
     if(sp.th>sp.tg){h.s++;g.n++;h.pkt+=3;} else if(sp.th<sp.tg){g.s++;h.n++;g.pkt+=3;} else {h.u++;g.u++;h.pkt++;g.pkt++;}
   });
+  S.vereine.forEach(v=>{ z[v.id].pkt -= abzugVon(S, v.id); }); // Strafe für hohe Schulden, js/vorstand.js
   return Object.values(z).sort((a,b)=> b.pkt-a.pkt || (b.tp-b.tm)-(a.tp-a.tm) || b.tp-a.tp);
 }
 
@@ -1223,6 +1225,7 @@ function neueSaison(S){
   const tab = tabelle(S);
   saisonFesthalten(S); // nur für Spielstände, die beim Update schon in der Sommerpause waren
   jederManager(S, ()=> S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt, pokal:pokalWeg(S, S.eigen), ...saisonBilanz(S)}));
+  jederManager(S, ()=>vorstandSaisonende(S)); // vor der Wertung der Fans, deren Stimmung ein Ziel sein kann
   fansSaisonende(S, tab);
   const ruf = ansehenSaison(S, tab);
   karriereEnden(S); // nur falls es in der Winterpause noch nicht lief (ältere Spielstände)
@@ -1252,9 +1255,9 @@ function neueSaison(S){
   kaderStutzen(S);
   S.spiele = spielplan(S.vereine.map(v=>v.id));
   jederManager(S, m=>{ const a = abgang[m.verein], j = jugend[m.verein];
-    S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; planungSaisonwechsel(S); handratenZahlen(S);
+    S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; planungSaisonwechsel(S); handratenZahlen(S); const rat = vorstandSaisonstart(S);
     S.bericht = {titel:'Saisonwechsel: Abgänge und Jugend', liste:[], neu:true, gezeigt:0, jugend:1,
-      teile:[['Ansehen',[ansehenText(ruf[m.verein])]], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
+      teile:[['Der Vorstand',rat], ['Ansehen',[ansehenText(ruf[m.verein])]], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
   stadionSommer(S, tab);
   marktAuffrischen(S);
 }
@@ -1299,6 +1302,7 @@ function angebotMachen(S, pid, betrag, gehalt, jahre){
   const e = (S.markt||[]).find(x=>x.id===pid), p = S.spieler.find(x=>x.id===pid), ich = vereinVon(S,S.eigen);
   if(!e || !p) return {ok:false, text:'Der Spieler steht nicht mehr auf der Liste.'};
   if(!fensterOffen(S)) return {ok:false, text:'Das Transferfenster ist geschlossen.'};
+  if(vorstandSperre(S)) return {ok:false, text:vorstandSperre(S)};
   if(spielerVon(S,S.eigen).length>=BALANCE.kaderMax) return {ok:false, text:`Der Kader ist voll (${BALANCE.kaderMax} Spieler).`};
   gehalt = gehalt || wunschGehalt(S,p); jahre = jahre || laufzeitWunsch(p);
   if(e.vereinOk) betrag = e.vereinOk;
@@ -1329,7 +1333,7 @@ function angebotMachen(S, pid, betrag, gehalt, jahre){
   return {ok:true, text:`${p.vorname} ${p.name} unterschreibt bis ${vertragJahr(p.vertragBis)} für ${(gehalt/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.`};
 }
 // ----- Kredit: sofort Geld, Rückzahlung mit Zinsen in Raten je Spieltag -----
-const kreditRahmen = S => Math.round((BALANCE.kreditBasis + vereinVon(S,S.eigen).ansehen*BALANCE.kreditJeAnsehen)/500000)*500000;
+const kreditRahmen = S => Math.round((BALANCE.kreditBasis + vereinVon(S,S.eigen).ansehen*BALANCE.kreditJeAnsehen)*vertrauenKredit(S)/500000)*500000;
 const kreditOffen = S => (S.kredite||[]).filter(k=>!k.bau).reduce((a,k)=>a+k.rest,0); // Baukredite zählen extra
 function kreditAufnehmen(S, summe){
   const frei = kreditRahmen(S) - kreditOffen(S);
@@ -1374,6 +1378,7 @@ function verhandlungVon(S, e){
 function verhandelnVerein(S, pid, betrag){
   const e = (S.markt||[]).find(x=>x.id===pid), p = S.spieler.find(x=>x.id===pid), ich = vereinVon(S,S.eigen);
   if(!e || !p || istMensch(S,p.verein)) return 'Der Spieler steht nicht mehr auf der Liste.';
+  if(vorstandSperre(S)) return vorstandSperre(S);
   if(spielerVon(S,S.eigen).length+(S.vorvertraege||[]).length>=BALANCE.kaderMax) return `Der Kader ist voll (${BALANCE.kaderMax} Spieler, vereinbarte Zugänge mitgezählt).`;
   if(!wechselZeit(S,p)) return 'Wähle zuerst, wann er kommen soll.';
   if(wechselFrei(S,p)) return 'Im Sommer kostet er keine Ablöse. Verhandle direkt mit seinem Berater.';
@@ -1401,6 +1406,7 @@ function beraterStart(S, e, p){
 function verhandelnSpieler(S, pid, gehalt, jahre, handgeld){
   const e = (S.markt||[]).find(x=>x.id===pid), p = S.spieler.find(x=>x.id===pid), ich = vereinVon(S,S.eigen);
   if(!e || !p || !e.vh || e.vh.phase!=='spieler') return '';
+  if(vorstandSperre(S)) return vorstandSperre(S);
   const v = e.vh, alt = vereinVon(S,p.verein), zeit = wechselZeit(S,p), ab = naechstesFenster(S);
   if(!zeit) return 'Wähle zuerst, wann er kommen soll.';
   if(wechselFrei(S,p)) return 'Im Sommer kostet er keine Ablöse. Verhandle direkt mit seinem Berater.';

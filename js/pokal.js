@@ -75,6 +75,7 @@ function pokaltagAbschliessen(S){
   runde.forEach(sp=>{ const sieger = pokalSieger(sp), raus = sieger===sp.h ? sp.g : sp.h, vS = vereinVon(S,sieger), vR = vereinVon(S,raus);
     fanGefuehl(fansVon(S,vS), alleGruppen(r===4 ? b.fansTitel : b.fansWeiter));
     if(vS.liga && !vR.liga) fanGefuehl(fansVon(S,vR), alleGruppen(-b.fansBlamage));
+    [sieger,raus].forEach(id=>{ const i = managerIdx(S,id); if(i>=0) mitManager(S, i, ()=>vorstandPokal(S, sp, id===raus)); });
     if(r===4) return;
     pokalNachricht(S, sieger, `${POKALRUNDE[r]} überstanden, ${vS.name} steht im ${POKALRUNDE[r+1]}.`);
     pokalNachricht(S, raus, `Aus im Pokal: ${POKALRUNDE[r]} gegen ${vS.name}.${vS.liga && !vR.liga ? ` Ein Klub aus der ${vS.liga}. Die Zeitungen haben ihre Überschrift.` : ''}`); });

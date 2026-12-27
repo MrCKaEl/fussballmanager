@@ -32,7 +32,7 @@ function sponsorKarte(){
         <button class="knopf voll" data-sponsor="${i}" style="width:100%">Bei ${esc(o.name)} unterschreiben</button></div>`:''}`; }).join('')}</div>${arenaZeile()}</div>`;
 }
 const arenaZeile = () => { const v = vereinVon(S,S.eigen); return v.arena ? `<p>Stadionname: <b>${esc(arenaName(v))}</b>, ${euro(v.arena.fix)} je Spieltag bis ${saisonText(v.arena.bis)}.</p>` : ''; };
-const POSTENFOLGE = ['Zuschauer','Dauerkarten','Fernsehen','Sponsor','Fanartikel','Stadion','Pokal','Vorbereitung','Winterpause','Gehälter','Betrieb','Personal','Jugend','Kredit'];
+const POSTENFOLGE = ['Zuschauer','Dauerkarten','Fernsehen','Sponsor','Fanartikel','Stadion','Pokal','Vorstand','Vorbereitung','Winterpause','Gehälter','Betrieb','Personal','Jugend','Kredit'];
 const postenTabelle = (P, ist) => `<table>${ist?'<thead><tr><th></th><th class="r">Plan</th><th class="r">bisher</th></tr></thead>':''}${POSTENFOLGE.filter(k=>P[k] || (ist && ist[k])).map(k=>`<tr><td>${k}</td><td class="r ${!ist?(P[k]<0?'minus':'plus'):''}">${mio(P[k]||0)}</td>${ist?`<td class="r ${(ist[k]||0)<0?'minus':'plus'}">${mio(ist[k]||0)}</td>`:''}</tr>`).join('')}</table>`;
 function planVergleich(){
   const p = S.plan; if(!p || p.saison!==S.saison || S.spieltag<2) return '';

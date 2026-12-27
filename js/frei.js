@@ -28,6 +28,7 @@ const kaderImSommer = S => S.spieler.filter(p=>(p.leihe ? p.leihe.von : p.verein
 
 // Warum gerade keine Verhandlung möglich ist, sonst leer
 function freiHindernis(S, p){
+  if(!p.frei && vorstandSperre(S)) return vorstandSperre(S);
   const b = BALANCE.frei, g = freiGespraech(S, p.id);
   if(p.frei) return p.frei.nach===S.eigen ? `Er hat bei dir unterschrieben und kommt zur neuen Saison ablösefrei.` : `Er hat bei ${vereinVon(S,p.frei.nach).name} unterschrieben und wechselt im Sommer ablösefrei.`;
   if(istMensch(S, p.verein)) return 'Transfers zwischen Mitspielern gibt es nicht.';

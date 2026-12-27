@@ -79,6 +79,7 @@ function leiheHolen(S, pid, w){ // w: {ende, gebuehr, anteil, kauf}
   if(!e || !p || istMensch(S,p.verein) || !leihbar(S,p)) return nein('Der Spieler ist nicht mehr zu leihen.');
   if(!fensterOffen(S)) return nein(`Das Transferfenster ist zu. Leihen geht wieder ${fensterWieder(S)}.`);
   if(geliehenVon(S,S.eigen).length>=BALANCE.leihe.maxHolen) return nein(`Mehr als ${BALANCE.leihe.maxHolen} Leihspieler gleichzeitig sind nicht erlaubt.`);
+  if(vorstandSperre(S)) return nein(vorstandSperre(S));
   if(spielerVon(S,S.eigen).length+(S.vorvertraege||[]).length>=BALANCE.kaderMax) return nein(`Der Kader ist voll (${BALANCE.kaderMax} Spieler, vereinbarte Zugänge mitgezählt).`);
   if(w.gebuehr>freiesGeld(S)) return nein('Für die Leihgebühr reicht das freie Geld nicht.');
   if(!leihWille(S,p).ok) return nein(`${p.vorname} ${p.name} ${leihWille(S,p).text}.`);
@@ -102,6 +103,7 @@ function kaufoptionZiehen(S, pid){
   const p = S.spieler.find(x=>x.id===pid), ich = vereinVon(S,S.eigen);
   if(!p || p.verein!==S.eigen || !p.leihe || !p.leihe.kauf) return 'Für diesen Spieler gibt es keine Kaufoption.';
   const preis = p.leihe.kauf, von = vereinVon(S,p.leihe.von);
+  if(vorstandSperre(S)) return vorstandSperre(S);
   if(preis>freiesGeld(S)) return `Die Kaufoption kostet ${mioT(preis)}, so viel freies Geld hast du nicht.`;
   ich.konto -= preis; von.konto += preis;
   S.buchungen.push({t:S.spieltag, text:`Kauf ${p.vorname} ${p.name} von ${von.kurz} (Kaufoption)`, betrag:-preis, k:'Transfers'});
