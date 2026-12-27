@@ -3,7 +3,7 @@
 // Art der Meldung → Symbol und Seite beim Antippen
 const MELDUNG = {verletzt:['verletzt','medizin'], medizin:['verletzt','medizin'], krank:['verletzt','elf'], gesperrt:['wechsel','elf'], elf:['elf','elf'], markt:['markt','markt'], gebot:['markt','verkaufen'],
   fans:['fans','fans'], shop:['fans','shop'], post:['post','fans'], gespraech:['leute','gespraeche'], plus:['bericht','kader'], minus:['training','kader'], stab:['stab','training'],
-  jugend:['jugend','jugend'], jugendgebot:['jugend','jugend'], abschied:['vertrag','kader'], pokal:['pokal','pokal'], stadion:['stadion','stadion'], planung:['plan','planung'], winter:['plan','winter'], vorstand:['vorstand','vorstand'], notiz:['tasse']};
+  jugend:['jugend','jugend'], jugendgebot:['jugend','jugend'], abschied:['vertrag','kader'], pokal:['pokal','pokal'], stadion:['stadion','stadion'], planung:['plan','planung'], winter:['plan','winter'], vorstand:['vorstand','vorstand'], notiz:['tasse'], privat:['sofa','privat']};
 const MELDUNG_AUFGABE = ['post','gebot','jugendgebot']; // stehen im Büro schon als Aufgabe
 
 function meldungZeile(n, alt){
@@ -44,6 +44,7 @@ function aufgaben(){
     [lockt, 'jugend', lockt && `${esc(vereinVon(S,jug.angebot.vid).name)} lockt ${pname(lockt)} aus deiner Jugend`, 'data-nav="jugend"'],
     [probeOffen(jug), 'jugend', `${probeOffen(jug)===1?'Ein Talent wartet':probeOffen(jug)+' Talente warten'} auf deine Entscheidung`, 'data-nav="jugend"'],
     [alt18, 'jugend', `${alt18===1?'Ein Jugendspieler wird':alt18+' Jugendspieler werden'} zu alt: Profivertrag oder Abschied`, 'data-nav="jugend"'],
+    [heimFall(), 'sofa', heimFall() && `Zu Hause: ${HEIMFALL[S.privat.fall.k].titel}`, 'data-nav="privat"'],
     [fanpostKarte(), 'post', 'Fanpost beantworten', 'data-fanpostauf="1"'],
     [gebote, 'markt', `${gebote===1?'Ein Gebot':gebote+' Gebote'} für deine Spieler`, 'data-nav="verkaufen"'],
     ...leihAufgaben(),
