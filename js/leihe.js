@@ -102,7 +102,7 @@ const optionGehalt = p => Math.max(p.gehalt, rund(gehaltFuer(p.staerke)*1.1, 500
 function kaufoptionZiehen(S, pid){
   const p = S.spieler.find(x=>x.id===pid), ich = vereinVon(S,S.eigen);
   if(!p || p.verein!==S.eigen || !p.leihe || !p.leihe.kauf) return 'Für diesen Spieler gibt es keine Kaufoption.';
-  const preis = p.leihe.kauf, von = vereinVon(S,p.leihe.von);
+  const preis = p.leihe.kauf, von = vereinVon(S,p.leihe.von); // Beteiligungen und Klauseln des Stammvereins enden mit dem Kauf
   if(vorstandSperre(S)) return vorstandSperre(S);
   if(preis>freiesGeld(S)) return `Die Kaufoption kostet ${mioT(preis)}, so viel freies Geld hast du nicht.`;
   ich.konto -= preis; von.konto += preis;
@@ -110,6 +110,7 @@ function kaufoptionZiehen(S, pid){
   const j = managerIdx(S, von.id), ganzer = `${p.vorname} ${p.name}`;
   if(j<0){ const ersatz = neuerSpieler(S, p.pos, von.niveau-5, ganz(18,20), von.id); ersatz.vertragBis = S.saison+3; S.spieler.push(ersatz); }
   else mitManager(S, j, ()=>{ S.buchungen.push({t:S.spieltag, text:`Verkauf ${ganzer} an ${ich.kurz} (Kaufoption)`, betrag:preis, k:'Transfers'}); S.nachrichten.push({t:S.spieltag-1, text:`${ich.name} zieht die Kaufoption: ${ganzer} wechselt für ${mioT(preis)}.`, typ:'markt'}); });
+  weiterverkauf(S, p, von.id, preis); delete p.kl; delete p.nz;
   Object.assign(p, {gehalt:optionGehalt(p), vertragBis:vertragEnde(S, laufzeitWunsch(p)), moral:Math.min(3,p.moral+1), leihe:null});
   fansZugang(S, ich, p);
   return `${ganzer} gehört jetzt dir, Vertrag bis ${vertragJahr(p.vertragBis)} für ${tsdT(p.gehalt)} im Jahr.`;
@@ -164,6 +165,7 @@ function leihenBeenden(S, t){
       bei.konto -= L.kauf; von.konto += L.kauf;
       if(i>=0) mitManager(S, i, ()=>{ S.buchungen.push({t, text:`Verkauf ${name} an ${bei.kurz} (Kaufoption)`, betrag:L.kauf, k:'Transfers'});
         S.nachrichten.push({t, text:`${bei.name} zieht die Kaufoption: ${name} bleibt für ${mioT(L.kauf)} dort (${bilanz}).${fansAbgang(S,von,p,bei)}`, typ:'markt'}); });
+      weiterverkauf(S, p, von.id, L.kauf); delete p.kl; delete p.nz;
       Object.assign(p, {leihe:null, gehalt:Math.max(p.gehalt, gehaltFuer(p.staerke)), vertragBis:vertragEnde(S, computerJahre(p))}); return;
     }
     bei.elf = bei.elf.filter(id=>id!==p.id);
