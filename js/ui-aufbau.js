@@ -8,7 +8,7 @@ const BEREICHE = [
   {name:'Kader', bild:'kader', reiter:[['kader','Spieler'],['vertraege','Verträge'],['jugend','Jugend']]},
   {name:'Markt', bild:'markt', reiter:[['markt','Kaufen'],['verkaufen','Verkaufen'],['leihen','Leihen'],['suche','Suche']]},
   {name:'Liga', bild:'tabelle', reiter:[['tabelle','Tabelle'],['spiele','Spieltag'],['pokal','Pokal'],['statistik','Statistik']], ohne:{spieltag:'spiele', pokalspiel:'pokal'}},
-  {name:'Verein', bild:'stadion', reiter:[['geld','Finanzen'],['fans','Fans'],['stadion','Stadion'],['stab','Personal']]}];
+  {name:'Verein', bild:'stadion', reiter:[['geld','Finanzen'],['fans','Fans'],['stadion','Stadion'],['stab','Personal']], ohne:{heimspiele:'stadion'}}];
 const bereichVon = a => BEREICHE.find(b=>b.reiter.some(([k])=>k===a) || (b.ohne && a in b.ohne)) || BEREICHE[0];
 // Zahl am Reiter: dort wartet eine Entscheidung
 const REITER_ZAHL = {verkaufen:()=>(S.angebote||[]).length, vertraege:()=>S.spieltag>=17 ? auslaufende().length : 0, fans:()=>fanpostKarte() ? 1 : 0, medizin:()=>medOffen(S).length};

@@ -93,19 +93,20 @@ function pokaltagAbschliessen(S){
 }
 // Prämie je erreichter Runde, die Zuschauereinnahmen teilen sich beide Vereine
 function pokalKasse(S, sp){
-  const b = BALANCE.pokal, vH = vereinVon(S,sp.h), preis = sp.neutral ? b.finalpreis : eintrittVon(S, vH)*eintrittFaktor(vH), anteil = Math.round(sp.z*preis/2), r = POKALRUNDE[sp.pk];
+  const b = BALANCE.pokal, vH = vereinVon(S,sp.h), preis = sp.neutral ? b.finalpreis : eintrittVon(S, vH)*eintrittFaktor(vH), anteil = Math.round((sp.vv ? sp.vv.p*eintrittFaktor(vH) : sp.z*preis)/2), r = POKALRUNDE[sp.pk];
   [sp.h,sp.g].forEach(vid=>{ const v = vereinVon(S,vid), B = feldVon(S, vid, 'buchungen');
     const buch = (text, betrag)=>{ v.konto += betrag; if(B) B.push({t:S.spieltag, text, betrag, k:'Pokal'}); };
     buch(`Pokal, ${r}: Prämie`, b.praemie[sp.pk]);
     buch(`Pokal, ${r}: halbe Einnahmen (${sp.z.toLocaleString('de-DE')} Zuschauer)`, anteil);
     if(sp.pk===4 && vid===pokalSieger(sp)) buch('Prämie für den Pokalsieg', b.siegpraemie); });
+  if(istMensch(S, sp.h) && !sp.neutral) heimBilanz(S, vH, sp, [], anteil);
 }
 // Zuschauer: Der Pokal zieht, vor allem in den späten Runden. Kleine Plätze sind gegen einen Erstligisten fast immer voll
-function pokalAuslastung(S, sp){
+function pokalAuslastung(S, sp, r = zufall(-0.05,0.05)){
   if(sp.neutral) return 1;
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g);
   if(vH.liga) return zufall(0.98,1.1);
-  return (0.4 + 0.3*vH.ansehen/100 + 0.2*vG.ansehen/100 + 0.08*sp.pk + zufall(-0.05,0.05)) * Math.pow(BALANCE.ticketpreis/eintrittVon(S,vH), BALANCE.preisElastizitaet) * fanAndrang(S,sp);
+  return (0.4 + 0.3*vH.ansehen/100 + 0.2*vG.ansehen/100 + 0.08*sp.pk + r) * Math.pow(BALANCE.ticketpreis/eintrittVon(S,vH), BALANCE.preisElastizitaet) * fanAndrang(S,sp);
 }
 // Stellschraube für Sensationen: über 1 wachsen Unterklassige gegen Erstligisten über sich hinaus
 const pokalFaktor = (S, sp, s) => istPokal(sp) && pokalKlub(S, s ? sp.g : sp.h) && !pokalKlub(S, s ? sp.h : sp.g) ? BALANCE.pokal.kampfgeist : 1;

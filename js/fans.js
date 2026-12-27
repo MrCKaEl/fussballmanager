@@ -7,7 +7,7 @@ const FANAKTION = {
   stammtisch:{name:'Fanstammtisch', text:'Du stellst dich den Fragen. Hilft am meisten bei der Gruppe, die am unzufriedensten ist.'},
   training:  {name:'Öffentliches Training', text:'Kostet kein Geld, aber die Mannschaft verliert etwas Frische.'},
   choreo:    {name:'Choreo unterstützen', ort:'heim', text:'Die Kurve bekommt Geld für Stoff und Farbe. Mehr Heimvorteil in diesem Spiel.'},
-  familientag:{name:'Familientag', ort:'heim', text:'Hüpfburg und halbe Preise für Kinder. Mehr Zuschauer in diesem Spiel.'},
+  familientag:{name:'Familientag', ort:'heim', text:'Hüpfburg und halbe Preise für Kinder. Mehr Zuschauer in diesem Spiel, vor allem wenn er schon zu Wochenbeginn feststeht.'},
   sonderzug: {name:'Sonderzug zum Auswärtsspiel', ort:'aus', text:'Du bezuschusst die Fahrt. Der Heimvorteil des Gegners schrumpft.'}};
 const ARTIKEL = {trikot:'Trikot', schal:'Schal', muetze:'Mütze', becher:'Fanbecher', pluesch:'Plüschmaskottchen'};
 const BESTELLMENGEN = [100,250,500,1000,2500,5000,10000];
@@ -40,11 +40,11 @@ const aktionHeute = (S, v, id) => { const a = v.fans && v.fans.aktion; return !!
 // Faktor auf den Heimvorteil: Laune der Kurve, Choreo des Heimvereins, Sonderzug der Gäste
 function fanHeimFaktor(S, sp){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), b = BALANCE.fans;
-  return 1 + b.heimKurve*(fansVon(S,vH).kurve-50)/50 + (istPokal(sp) ? 0 : (aktionHeute(S,vH,'choreo') ? b.choreo : 0) - (aktionHeute(S,vG,'sonderzug') ? b.sonderzug : 0)) + (istPokal(sp) ? 0 : preisLaut(S,vH,vG)) + stadionLaut(vH); // Aktionen gelten dem Ligaspiel der Woche
+  return 1 + b.heimKurve*(fansVon(S,vH).kurve-50)/50 + (istPokal(sp) ? 0 : (aktionHeute(S,vH,'choreo') ? b.choreo : 0) - (aktionHeute(S,vG,'sonderzug') ? b.sonderzug : 0)) + (istPokal(sp) ? 0 : preisLaut(S,vH,vG,vvPreis(sp))) + stadionLaut(vH); // Aktionen gelten dem Ligaspiel der Woche
 }
 function fanAndrang(S, sp){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), b = BALANCE.fans, d = (fansVon(S,vH).stamm-50)/50;
-  return (1 + d*(d>0 ? b.andrangPlus : b.andrangMinus)) * (istDerby(vH,vG) ? b.derbyAndrang : 1) * (!istPokal(sp) && aktionHeute(S,vH,'familientag') ? b.familientagAndrang : 1);
+  return (1 + d*(d>0 ? b.andrangPlus : b.andrangMinus)) * (istDerby(vH,vG) ? b.derbyAndrang : 1) * (!istPokal(sp) && (sp.t===undefined || sp.t===S.spieltag) && aktionHeute(S,vH,'familientag') ? b.familientagAndrang : 1);
 }
 const dauerkartenVon = (S, v) => v.fans && v.fans.dk.saison===S.saison ? v.fans.dk.n : 0;
 
@@ -62,7 +62,7 @@ function fansNachSpiel(S, sp, L){
     if(!eigen) return;
     if(derby && diff) msg(diff>0 ? `Derbysieg! Vor dem Stadion singen die Fans noch eine Stunde nach dem Abpfiff.` : `Derby verloren. Die Kurve ist bedient.`);
     if(!s && !sp.neutral){ // Eintrittspreis beim Heimspiel
-      const fair = istPokal(sp) ? fairerPreis(v) : fairGegen(S, v, vs[1]), zu = (istPokal(sp) ? eintrittVon(S,v) : preisGegen(S, v, vs[1]))/fair - 1;
+      const fair = istPokal(sp) ? fairerPreis(v) : fairGegen(S, v, vs[1]), zu = (vvPreis(sp) || vvEintritt(S, v, sp))/fair - 1;
       fanGefuehl(f, zu>0 ? {kurve:-zu*b.preisAerger, stamm:-zu*b.preisAerger*1.2, familie:-zu*b.preisAerger*1.3} : {kurve:-zu*3, stamm:-zu*3, familie:-zu*4});
       if(zu>0.25 && Math.random()<0.4) msg(`In der Kurve hängt ein Spruchband: „Fußball muss bezahlbar sein“. Gegen ${vs[1].name} fänden die Fans etwa ${Math.round(fair)} € fair.`);
     }

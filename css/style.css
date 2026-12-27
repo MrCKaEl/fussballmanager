@@ -405,6 +405,18 @@ body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung
 .pzwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px;margin:14px 0}
 .pbalken>div{display:grid;grid-template-columns:minmax(0,1fr) auto;margin-top:9px;font-size:15px}.pbalken .balken{grid-column:1/-1}
 .bsicht .knopf{flex:1 1 auto}
+/* Vorverkauf und Heimspielbilanz (js/ui-vorverkauf.js) */
+.kbalken{display:flex;gap:2px;height:14px;border-radius:7px;background:var(--linie);overflow:hidden;margin:6px 0}.kbalken i{display:block;height:100%}
+.dk{background:var(--dunkel)}.vk{background:var(--gruen)}.tk{background:#e0a21c}.hr{background:repeating-linear-gradient(135deg,var(--gruen) 0 3px,transparent 3px 8px)}
+:root[data-theme=dark] .dk{background:#a9c4b5}@media(prefers-color-scheme:dark){:root:not([data-theme]) .dk{background:#a9c4b5}}
+.klegende{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:15px;margin:6px 0 10px}.klegende i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.vvzeile{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;width:100%;min-height:52px;margin-top:12px;padding:8px 12px;border-radius:8px;background:#ffffff1c;text-align:left;align-items:center}
+.vvzeile .kbalken{grid-column:1/-1;height:8px;background:#ffffff2e;margin:4px 0 0}.vvzeile .kbalken .dk{background:#fff}.vvzeile .kbalken .vk{background:#5fd195}
+.vvraster{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.hkopf{display:flex;gap:12px;align-items:center}.hkopf h3{margin:0}.vvraster .zahl small{font:400 16px Barlow,sans-serif}
+.vvtage{display:flex;gap:8px;align-items:flex-end;margin-top:14px}.vvtage div{flex:1 1 0;max-width:64px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}.vvtage i{display:block;background:var(--gruen);border-radius:3px 3px 0 0;margin:2px 0}.vvtage small{color:var(--leise)}
+.tipp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--linie)}
+.heimb h4{margin:18px 0 6px}.liste .heimb{border-radius:0;margin:0}
 /* Anweisungen je Spieler */
 .anwwahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px}
 .anwwahl .knopf{padding:4px 8px;min-height:50px;line-height:1.2}.anwwahl .knopf small{display:block;font-size:12px;font-weight:400}

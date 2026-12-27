@@ -206,6 +206,11 @@ const BALANCE = {
     geduld: 3, interesseMin: 0.25,             // Verhandlungsrunden, Wechselwille, unter dem er gar nicht redet
     konkurrenz: 0.35, konkurrenzJeStaerke: 0.02, konkurrenzSchnell: 0.2}, // Chance auf Mitbieter bei Stärke 65, Zuschlag je Punkt, Chance je Runde, dass sie schneller sind
   bilanz: {mindest: 150000, anteil: 0.3, vergleich: 3, gleich: 20000, zeilen: 4}, // Ausschlag ab diesem Betrag oder Anteil an den laufenden Ausgaben, Vergleich ab so vielen gleichartigen Spielen, gilt als gleich, Zeilen in der Liste
+  vorverkauf: {
+    tage: 17,             // so viele Trainings- und Spieltage vorher gehen Karten in den Verkauf (eine Woche hat sechs)
+    verlauf: {derby:[0.95,1.2], top:[0.92,1.4], normal:[0.8,2.2], keller:[0.7,3]}, // Anteil im Vorverkauf, Kurve (höher: die Leute kaufen später)
+    familientag: 0.08,    // zusätzliche Zuschauer, wenn der Familientag am Montag feststeht
+    tipps: 3, tippPause: 3, tippAb: 10000, tippSpiele: 68, preisRang: 4}, // Vorschläge je Heimspiel, Familientag und Ausbau frühestens nach so vielen Heimspielen wieder, ab so viel € je Spiel, Ausbau nur, wenn er sich in so vielen Heimspielen rechnet, Vorrang überhöhter Preise
   statistik: {jahre: 5, zeilen: 30}, // so viele Saisons bleiben je Spieler gespeichert, Zeilen je Seite in der Spielersuche
   gebotChance: 0.35,      // Chance je Spieltag auf ein Gebot für einen eigenen Listenspieler (bei Preis = Marktwert)
   tvGeld: 300000,         // € je Spieltag im Mittel aller Plätze (v11b: von 200.000 erhöht, kleine Vereine hatten kaum Spielraum)
@@ -229,7 +234,7 @@ const BALANCE = {
     beruhigung: 0.04,     // Anteil, um den sich die Stimmung je Spieltag der Mitte (50) nähert
     heimKurve: 0.08,      // Heimvorteil ±8 % bei bester oder schlechtester Laune der Kurve
     choreo: 0.05, sonderzug: 0.05, // Choreo: +5 % Heimvorteil, Sonderzug: −5 % für den Gastgeber
-    andrangPlus: 0.12, andrangMinus: 0.4, familientagAndrang: 1.08, // Zuschauer nach Laune des Stammpublikums
+    andrangPlus: 0.12, andrangMinus: 0.4, familientagAndrang: 1.11, // Zuschauer nach Laune des Stammpublikums. Der Familientag wirkt nur auf Karten, die noch nicht verkauft sind, zusammen etwa 8 %
     fairBasis: 14, fairJeAnsehen: 0.1, // fairer Eintritt in €: Basis plus Ansehen mal Faktor
     preisAerger: 8,       // Stimmungsverlust je Heimspiel bei doppeltem fairem Preis
     mitgliederWachstum: 0.006, // je Spieltag bei voller Begeisterung

@@ -55,10 +55,11 @@ function stadionAndrang(v, t){
   return (1 + b.anbindung*einrichtung(v,'anbindung'))*(winter ? 1 + b.dachWinter*einrichtung(v,'dach') : 1)*(v.stadion.neugier>0 ? 1 + b.neugier : 1)*(1 + hausWirkung(v,'parkhaus'));
 }
 // Zuschauer aus der Auslastung, die Ansehen, Preis und Stimmung ergeben
+const stadionWille = (v, ausl, t) => nachfrageBasis(v)*Math.max(ausl,0.3)*stadionAndrang(v, t); // so viele wollen kommen, auch wenn der Platz nicht reicht
 function stadionBesuch(S, v, ausl, sp){
-  const will = nachfrageBasis(v)*Math.max(ausl,0.3)*stadionAndrang(v, sp.t), kap = platzAngebot(v), st = v.stadion;
+  const kap = platzAngebot(v), st = v.stadion, [z, will] = sp.vv ? vorverkaufEnde(S, v, sp, stadionWille(v, ausl, sp.t), kap) : [null, stadionWille(v, ausl, sp.t)];
   if(st){ st.letzte = {t:sp.t, will:Math.round(will/100)*100, kap}; if(kap!==v.plaetze || st.sitz || st.steh || st.bau.length) sp.pl = kap; if(st.neugier>0) st.neugier--; rasenSpiel(v, sp); }
-  return Math.round(Math.min(will, kap)/10)*10;
+  return z===null ? Math.round(Math.min(will, kap)/10)*10 : z;
 }
 // Aufschlag auf den Heimvorteil: neue Stehplätze und Dach machen es lauter
 const stadionLaut = v => !v.stadion ? 0 : Math.min(BALANCE.stadion.lautSteh*v.stadion.steh/1000, BALANCE.stadion.lautMax) + BALANCE.stadion.lautDach*einrichtung(v,'dach')*BALANCE.stadion.form.dach[formVon(v,'dach')].laut + BALANCE.stadion.lautEcken*einrichtung(v,'ecken');

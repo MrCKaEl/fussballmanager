@@ -662,12 +662,17 @@ function phase(S, sp, L, bis){
   if(L.ticker && bis===120) L.ticker.push([120,'info',sp.th===sp.tg ? 'Abpfiff. Jetzt entscheiden die Elfmeter' : 'Abpfiff nach Verlängerung']);
 }
 
+// Auslastung eines Ligaspiels, r: Zufall von Spiel zu Spiel
+function ligaAuslastung(S, sp, r){
+  const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), platz = tabelle(S).findIndex(x=>x.id===sp.h)+1;
+  return (0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>=15?-0.08:0) + r)*preisAndrang(S, vH, vG, preisGegen(S,vH,vG))*fanAndrang(S,sp);
+}
 function spielEnde(S, sp, L){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), pk = istPokal(sp), d = heimDiff(sp);
   sp.tore.sort((x,y)=>x[0]-y[0]);
-  const platz = tabelle(S).findIndex(r=>r.id===sp.h)+1;
   const duell_ = istMensch(S,sp.h) && istMensch(S,sp.g);
-  const ausl = pk ? pokalAuslastung(S,sp) : (0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>=15?-0.08:0) + zufall(-0.05,0.05))*preisAndrang(S, vH, vG, preisGegen(S,vH,vG))*fanAndrang(S,sp);
+  const zufallZ = sp.vv ? sp.vv.r : zufall(-0.05,0.05); // mit Vorverkauf steht der Andrang schon fest
+  const ausl = pk ? pokalAuslastung(S, sp, zufallZ) : ligaAuslastung(S, sp, zufallZ);
   sp.z = sp.neutral ? Math.round(POKALSTADION.plaetze*begrenzt(ausl,0.3,1)/10)*10 : Math.max(pk ? 0 : dauerkartenVon(S,vH), stadionBesuch(S, vH, ausl, sp));
   if(L.ticker) sp.ticker = L.ticker.filter(e=>e[1]!=='chance' && e[1]!=='szene');
   if(L.st){ sp.stat = [Math.round(L.st.bb[0]/L.min*100), L.st.sch[0], L.st.sch[1], Math.round((L.st.xg||[0,0])[0]*100), Math.round((L.st.xg||[0,0])[1]*100)];
@@ -832,6 +837,7 @@ function wochenTag(S){
   zufallsfall('glanz', 0.12, kader.filter(p=>p.form<3), p=>{ p.form++; melden('plus', `${nm(p)} glänzt im Training (Form ${vz(p.form)}).`, p); }, true);
   zufallsfall('spaet', 0.08, kader.filter(p=>['Launisch','Egoist'].includes(p.charakter) && p.form>-3), p=>{ p.form--; melden('minus', `${nm(p)} kommt zu spät zum Training und wirkt lustlos (Form ${vz(p.form)}).`, p); }, true);
   if(gespraecheFrei(S)>0) zufallsfall('wunsch', BALANCE.gespraechswunsch, kader.filter(p=>p.moral<=-2 && !terminVon(S,p.id)), p=> melden('gespraech', `${nm(p)} ist ${MORAL[p.moral]} und möchte mit dir reden.`, p));
+  vorverkaufTag(S, v, i).forEach(sp=> melden('stadion', `Ausverkauft! Für das ${istPokal(sp) ? 'Pokalspiel' : istDerby(v, vereinVon(S,sp.g)) ? 'Derby' : 'Heimspiel'} gegen ${vereinVon(S,sp.g).name} gibt es keine Karten mehr.`));
   const m = spielerMap(S), elf = v.elf.map(id=>m[id]).filter(Boolean);
   termineVon(S).filter(x=>x.t===S.spieltag && x.tag===i).forEach(x=> ev.push({typ:'termin', text:`Einzelgespräch mit ${nm(m[x.pid])}.`, pid:x.pid}));
   const tag = {e, text:wahl(TRAININGSTEXT[e]), fr:Math.round(elf.reduce((a,p)=>a+p.frische,0)/Math.max(1,elf.length)), ev};
@@ -1057,6 +1063,7 @@ function elfFertigstellen(S){
   wocheSpielen(S);
   const t = S.spieltag, eigen = vereinVon(S,S.eigen), m = spielerMap(S);
   if(dauerkartenOffen(S,eigen)) S.nachrichten.push({t, text:dauerkartenVerkaufen(S,eigen,'fair'), typ:'fans'});
+  vorverkaufTag(S, eigen, pokalDran(S) ? 1 : 4); // holt nur nach, was die Woche ausgelassen hat
   const ersetzt = [], vergeben = new Set();
   rollenVon(S, eigen, m);
   eigen.elf = eigen.elf.map(id=>{ const p = m[id]; if(!p || !fehltHeute(p)) return id;
@@ -1141,12 +1148,13 @@ const platzVon = (tab, vid) => tab.findIndex(r=>r.id===vid)+1;
 function kasseAbrechnen(S, t){
   const eigen = vereinVon(S,S.eigen), meins = S.spiele.find(sp=>sp.t===t && (sp.h===S.eigen || sp.g===S.eigen));
   spielerVon(S,S.eigen).filter(p=>p.bank===0 && p.frische<50).forEach(p=> S.nachrichten.push({t, text:`${p.vorname} ${p.name} wirkt ausgelaugt (Frische ${p.frische}). Eine Pause hilft.`, typ:'elf'}));
-  const buch = (text,betrag,k)=>{ S.buchungen.push({t, text, betrag, k}); eigen.konto += betrag; };
+  const buch = (text,betrag,k)=>{ S.buchungen.push({t, text, betrag, k}); eigen.konto += betrag; }, davor = S.buchungen.length;
   const preis = preisGegen(S, eigen, vereinVon(S, meins.h===S.eigen ? meins.g : meins.h));
   const dk = dauerkartenVon(S,eigen), kasse = meins.z-dk; // Dauerkarten sind schon bezahlt
-  if(meins.h===S.eigen) buch(`Zuschauer gegen ${vereinVon(S,meins.g).kurz} (${kasse.toLocaleString('de-DE')} zu ${preis} €${dk?`, dazu ${dk.toLocaleString('de-DE')} Dauerkarten`:''})`, Math.round(kasse*preis*eintrittFaktor(eigen)), 'Zuschauer');
+  if(meins.h===S.eigen) buch(`Zuschauer gegen ${vereinVon(S,meins.g).kurz} (${kasse.toLocaleString('de-DE')} zu ${Math.round(vvPreis(meins) || preis)} €${dk?`, dazu ${dk.toLocaleString('de-DE')} Dauerkarten`:''})`, Math.round((meins.vv ? meins.vv.p : kasse*preis)*eintrittFaktor(eigen)), 'Zuschauer');
   stadionAbrechnung(S, eigen, meins, buch);
   fansAbrechnung(S, eigen, meins, buch);
+  if(meins.h===S.eigen){ const neu = S.buchungen.slice(davor); heimBilanz(S, eigen, meins, neu, neu[0].betrag); }
   const platz = platzVon(tabelle(S), S.eigen);
   buch(`Fernsehgeld (Platz ${platz})`, tvGeldFuer(S, platz), 'Fernsehen');
   if(S.sponsor){ buch(`Sponsor ${S.sponsor.name}`, S.sponsor.fix, 'Sponsor');
