@@ -384,13 +384,14 @@ function feldSVG(strecken){
     <rect x="15" y="2" width="38" height="14"/><rect x="25" y="2" width="18" height="5"/><rect x="15" y="74" width="38" height="14"/><rect x="25" y="83" width="18" height="5"/></g><g fill="#ffffffb0"><circle cx="34" cy="45" r=".7"/><circle cx="34" cy="12" r=".6"/><circle cx="34" cy="78" r=".6"/></g></svg>`;
 }
 // Elf als Spielfeld: Torwart unten, Sturm oben; attr(p) liefert das Tipp-Attribut, der Balken zeigt die Frische, das Schild den Platz
+// gewaehlt: ID oder Liste von IDs, die gelb markiert werden
 // k: eigene Ordnung (js/raum.js), dann lassen sich die Spieler verschieben. ort: verschobene Spieler einer fremden Elf, nur zur Anzeige
 function feldAufstellung(elf, rolle, attr, gewaehlt, frei, k, ort){
   ort = k ? k.ort : ort || {};
   const orte = {...grundOrte([...elf.map(p=>[p.id, stammplatz(rolle, ort, p)]), ...(frei||[]).map((r,i)=>['platz:'+i, r])])}; elf.forEach(p=>{ if(ort[p.id]) orte[p.id] = ort[p.id]; });
   const leer = (frei||[]).map((r,i)=>`<button class="mk leer ${gewaehlt==='platz:'+r?'an':''}" ${ortStil(orte['platz:'+i])} data-platz="${r}" aria-label="Freier Platz: ${POSITION[r]}"><b>+</b><span class="schild"><i>${r}</i></span></button>`).join('');
   const mk = elf.map(p=>{ const mix = mischungVon(p, rolle, ort), r = platzName(mix), e = eignungFeld(p, rolle, ort), fr = fehltHeute(p) ? 'l' : p.frische>=70 ? '' : p.frische>=50 ? 'm' : 'l';
-    return `<button class="mk ${p.id===gewaehlt?'an':''}" ${ortStil(orte[p.id])} ${attr(p)} ${k && !imTor(k,p.id) ? `data-zieh="${p.id}"` : ''} aria-label="${esc(p.vorname)} ${esc(p.name)}, ${mix[0][0]===r ? POSITION[r] : r}${e<1?`, gelernt ${POSITION[p.pos]}`:''}">${trikot(vereinVon(S,p.verein), fehltHeute(p)?'–':sk(heute(p)*e))}<span class="schild"><i class="${e<1-BALANCE.malusNeben-0.001?'fremd':''}">${r}</i><span>${esc(p.name)}</span></span><span class="fr ${fr}"><i style="width:${fehltHeute(p)?100:Math.round(p.frische)}%"></i></span>${k ? anwMarke(k, p) : ''}</button>`; }).join('');
+    return `<button class="mk ${[].concat(gewaehlt).includes(p.id)?'an':''}" ${ortStil(orte[p.id])} ${attr(p)} ${k && !imTor(k,p.id) ? `data-zieh="${p.id}"` : ''} aria-label="${esc(p.vorname)} ${esc(p.name)}, ${mix[0][0]===r ? POSITION[r] : r}${e<1?`, gelernt ${POSITION[p.pos]}`:''}">${trikot(vereinVon(S,p.verein), fehltHeute(p)?'–':sk(heute(p)*e))}<span class="schild"><i class="${e<1-BALANCE.malusNeben-0.001?'fremd':''}">${r}</i><span>${esc(p.name)}</span></span><span class="fr ${fr}"><i style="width:${fehltHeute(p)?100:Math.round(p.frische)}%"></i></span>${k ? anwMarke(k, p) : ''}</button>`; }).join('');
   return `<div class="feld">${feldSVG()}${k && raumZeigen ? raumBild(k) : ''}${leer}${mk}</div>`;
 }
 const malusText = (p, r) => { const e = eignung(p,r); return e===1 ? '' : `<span class="${e<1-BALANCE.malusNeben-0.001?'U':''}">als ${r} −${Math.round((1-e)*100)} %</span> · `; };
