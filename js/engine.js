@@ -404,11 +404,11 @@ function taktikWirkung(T, G, eingAbwehr, gegnerAB, gegnerAus, sf, gsf){
 }
 const abwehrZahl = (elf, rolle) => elf.filter(p=>GRUPPE[(rolle&&rolle[p.id])||p.pos]==='AB').length;
 // Note 1 bis 6 aus Leistung (mit Tagesform), Toren, Ergebnis und Gegentoren
-function noteVon(p, tf, tore, diff, gegen){
+function noteRoh(p, tf, tore, diff, gegen){
   const l = p.staerke + p.form*BALANCE.formWert + p.moral*BALANCE.moralWert;
-  const n = 3.6 - (l-66)/11 - (tf||0)*15 - tore*0.6 - begrenzt(diff,-3,3)*0.25 + (['TW','AB'].includes(GRUPPE[p.pos]) ? Math.max(0,gegen-1)*0.3 : 0);
-  return begrenzt(Math.round(n*2)/2, 1, 6);
+  return 3.6 - (l-66)/11 - (tf||0)*15 - tore*0.6 - begrenzt(diff,-3,3)*0.25 + (['TW','AB'].includes(GRUPPE[p.pos]) ? Math.max(0,gegen-1)*0.3 : 0);
 }
+const noteVon = (...x) => begrenzt(Math.round(noteRoh(...x)*2)/2, 1, 6);
 function formationVon(elf, rolle){ const z = {TW:0,AB:0,MF:0,ST:0}; elf.forEach(p=>z[GRUPPE[(rolle&&rolle[p.id])||p.pos]]++); return `${z.AB}-${z.MF}-${z.ST}`; }
 
 function torschuetze(elf, rolle, gedeckt, anw){
@@ -681,11 +681,12 @@ function spielEnde(S, sp, L){
   if(L.ticker) sp.ticker = L.ticker.filter(e=>e[1]!=='chance' && e[1]!=='szene');
   if(L.st){ sp.stat = [Math.round(L.st.bb[0]/L.min*100), L.st.sch[0], L.st.sch[1], Math.round((L.st.xg||[0,0])[0]*100), Math.round((L.st.xg||[0,0])[1]*100)];
     if(L.st.hm) sp.hm = L.st.hm.map(r=>r.map(x=>Math.round(x*10))); }
-  const m = spielerMap(S), noten = [];
+  const m = spielerMap(S), noten = [], rueck = {};
   [0,1].forEach(s=>{
     const diff = s ? -d : d, gegen = s ? sp.th : sp.tg;
     L.gespielt[s].forEach(pid=>{ const p = m[pid]; if(!p) return;
       const tore = sp.tore.filter(x=>x[1]===pid).length, n = noteVon(p, L.tf&&L.tf[pid], tore, diff, gegen);
+      rueck[pid] = {n, roh:noteRoh(p, L.tf&&L.tf[pid], tore, diff, gegen)};
       if(!pk){ const sn = p.sn || (p.sn = [0,0,0]); sn[0]++; sn[1] += tore; sn[2] += n*2; } // Torjägerliste und Notenschnitt gehören der Liga
       if(L.ticker && istMensch(S, s ? sp.g : sp.h)) noten.push(duell_ ? [pid, n, s] : [pid, n]);
     });
@@ -697,6 +698,7 @@ function spielEnde(S, sp, L){
       nachrichtAn(S, p.verein, `${nm} ist nach ${typ==='r'?'der Roten':'Gelb-Rot'} für ${n===1?'ein Spiel':n+' Spiele'} gesperrt.`, 'gesperrt'); }
   });
   if(L.ticker) sp.karten = (L.karten||[]).length;
+  rueckSammeln(S, sp, L, rueck);
   nachSpiel(S, sp.h, d, L.gespielt[0]);
   nachSpiel(S, sp.g, -d, L.gespielt[1]);
   fansNachSpiel(S, sp, L);
@@ -1087,6 +1089,7 @@ function spieltagAbschliessen(S){
 }
 function tagAbschliessen(S){
   const t = S.spieltag;
+  rueckBauen(S, S.spiele.filter(sp=>sp.t===t), false);
   S.spieler.forEach(p=> p.frische = Math.min(100, Math.round(p.frische + BALANCE.frischeErholung + (100-p.frische)*BALANCE.erholungMuede)));
   jugendSpieltag(S, t);
   jederManager(S, ()=> kasseAbrechnen(S, t));

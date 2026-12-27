@@ -53,6 +53,9 @@ const BALANCE = {
   notizen: {tag:[0.75,0.2], spiel:0.35, // Randnotizen ohne Auswirkung (js/randnotiz.js): Chance auf die erste und eine zweite je Trainingswoche, Chance nach dem Spiel
     reihe:0.4, teilAbstand:2, reihenAbstand:4, ruhe:34, // Chance auf eine Fortsetzungsgeschichte, Spieltage zwischen zwei Teilen und zwischen zwei Geschichten, so lange kommt kein Text doppelt
     ticker:0.12}, // Anteil der trockenen Bemerkungen an den Spielszenen im Liveticker
+  rueck: {formationen:['4-4-2','4-3-3','3-5-2'], jeVerein:4, minuten:45, zuNull:0.2, staerke:0.6, // Elf des Spieltags: höchstens so viele je Verein, Mindestspielzeit, Notenbonus für Torwart und Abwehr ohne Gegentor, Anteil der Grundstärke, der nicht zählt
+    texte:6, jeArt:2, tabelleAb:5, ueberraschung:8, kantersieg:4, torreich:6, spaet:86, frueh:3, // Besonderheiten: Anzahl, davon je Art, ab wann Tabellenplätze zählen, Platzunterschied, Tore Abstand, Tore gesamt, Minuten
+    serie:4, ungeschlagen:8, sieglos:6, verletzt:5}, // Spiele am Stück, Verletzungen ab so vielen Spielen Pause
   wochenTempo: {ruhig:3600, normal:2400, schnell:1200}, // Trainingswoche: Millisekunden je Tag und je Ereignis
   stab: {training:[0,20000,40000,70000], scout:[0,15000,30000,55000], fanartikel:[0,6000,12000,22000], jugend:[0,8000,18000,35000], medizin:[0,6000,13000,25000],
     greenkeeper:[0,4000,8000,15000], bauleiter:[0,3000,6000,11000], ordnung:[0,3000,6000,10000], vertrieb:[0,4000,9000,16000], // Gehalt je Spieltag für Stufe 0 bis 3

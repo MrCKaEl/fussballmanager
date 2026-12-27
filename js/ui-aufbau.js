@@ -52,7 +52,7 @@ function spieleSeite(){
   const fertig = s => s.th!==null && !(amSpieltag(S) && !pokalDran(S) && s.t===S.spieltag);
   return `<div class="reihe" style="justify-content:space-between;margin-bottom:8px"><button class="knopf" data-stag="${t-1}" ${t<=1?'disabled':''} aria-label="Vorheriger Spieltag">‹</button><span class="mitte"><b style="font-size:20px">${t}. Spieltag</b><br><span class="leise">${d.getUTCDate()}. ${MONATE[d.getUTCMonth()]}</span></span><button class="knopf" data-stag="${t+1}" ${t>=SPIELTAGE?'disabled':''} aria-label="Nächster Spieltag">›</button></div>
   <div class="karte" style="padding:6px 8px"><table class="erg">${runde.map(s=>`<tr class="${s.h===S.eigen||s.g===S.eigen?'eigen':''}"><td>${vname(s.h,1)}${mensch(s.h)}${wp(s.h)}</td><td>${fertig(s)?`${s.th}:${s.tg}`:'–'}</td><td>${wp(s.g)}${vname(s.g,1)}${mensch(s.g)}</td></tr>`).join('')}</table></div>
-  <div class="reihe">${t===S.letzterSpieltag?'<button class="knopf voll" data-nav="spieltag">Mein Spielbericht</button>':''}${t!==jetzt?`<button class="knopf" data-stag="${jetzt}">Zum ${jetzt}. Spieltag</button>`:''}</div>`;
+  <div class="reihe">${t===S.letzterSpieltag?'<button class="knopf voll" data-nav="spieltag">Mein Spielbericht</button>'+(rueckZu(t) ? '<button class="knopf" data-rueck="liga">Elf des Spieltags</button>' : ''):''}${t!==jetzt?`<button class="knopf" data-stag="${jetzt}">Zum ${jetzt}. Spieltag</button>`:''}</div>`;
 }
 function aufbauKlick(d){
   if(d.vwahl){ gWahl = gWahl===d.vwahl ? null : d.vwahl; renderHalten(); return true; }
