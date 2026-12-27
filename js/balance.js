@@ -283,7 +283,7 @@ const BALANCE = {
   // Beitrag je Platz auf dem Feld zu Angriff und Abwehr, Gewicht als Torschütze
   gewichtAngriff: {TW:0, LV:0.15, IV:0.05, RV:0.15, DM:0.3, LM:0.5, RM:0.5, OM:0.7, LA:0.9, RA:0.9, ST:1},
   gewichtAbwehr:  {TW:2, LV:0.95, IV:1.05, RV:0.95, DM:0.7, LM:0.5, RM:0.5, OM:0.3, LA:0.15, RA:0.15, ST:0.1},
-  torGewicht: {TW:0.02, LV:0.6, IV:0.8, RV:0.6, DM:1.5, LM:2.5, RM:2.5, OM:3.5, LA:5, RA:5, ST:6},
+  torGewicht: {TW:0, LV:0.6, IV:0.8, RV:0.6, DM:1.5, LM:2.5, RM:2.5, OM:3.5, LA:5, RA:5, ST:6},
   kaderPlan: {TW:2, LV:2, IV:4, RV:2, DM:2, LM:2, RM:2, OM:2, ST:4}, // Kader zu Spielbeginn
   fans: {
     ergebnis: 8,          // Stimmungspunkte zwischen Sieg und Niederlage, gemessen an der Erwartung

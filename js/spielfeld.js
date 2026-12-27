@@ -203,6 +203,7 @@ function vogelBewegen(jetzt, dt){
     if(jagd[p.s]===p){ z.x += (b.x-z.x)*0.6; z.y += (b.y-z.y)*0.6; }
     if(V.jubel && V.jubel.s===p.s && p.rolle!=='TW'){ const w = p.ph, e = vogelOrt(p.s, 93, 0.14); z = p===V.jubel ? e : {x:e.x+Math.cos(w)*6, y:e.y+Math.sin(w)*5}; }
     else if(V.lauf[id]) z = V.lauf[id];
+    if(p.rolle==='TW' && vogelTiefe(p.s, z.x)>16) z = {x:vogelOrt(p.s, 16, 0).x, y:z.y}; // der Torwart verlässt seinen Strafraum nie
     const w = zug*p.tempo; p.x += (z.x+Math.sin(jetzt/900+p.ph)*0.9-p.x)*w; p.y += (z.y+Math.cos(jetzt/1100+p.ph)*0.9-p.y)*w;
   }
 }
