@@ -37,25 +37,12 @@ function vertraegeSeite(){
   const kader = spielerVon(S,S.eigen).filter(p=>!p.leihe), endet = auslaufende(), rest = kader.filter(p=>!endet.includes(p)).sort((a,c)=>a.vertragBis-c.vertragBis || c.staerke-a.staerke);
   const zeile = p => { const auf = p.id===gWahl, fest = p.ende || p.frei;
     return `<button class="zeile ${auf?'an':''}" data-vwahl="${p.id}" aria-expanded="${auf}">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${p.alter} J · Moral ${MORAL[p.moral]} · ${euro(p.gehalt)} im Jahr</span>${fest?`<br><span class="info minus">${p.ende?'hört nach dieser Saison auf':'wechselt im Sommer ablösefrei'}</span>`:''}</span>
-      <span class="st">${vertragJahr(p.vertragBis)}<small>Stärke ${sk(p.staerke)}</small></span><span>${auf?'▴':'▾'}</span></button>${auf?`<div style="padding:4px 10px 14px">${fest?'<p class="leise">Hier gibt es nichts mehr zu verhandeln.</p>':vertragTeil(p)}</div>`:''}`; };
+      <span class="st">${vertragJahr(p.vertragBis)}<small>Stärke ${sk(p.staerke)}</small></span><span>${auf?'▴':'▾'}</span></button>${auf?`<div style="padding:4px 10px 14px">${fest?'<p class="leise">Hier gibt es nichts mehr zu verhandeln.</p>':`<p class="leise">Er fordert etwa ${euro(vertragForderung(S,p))} im Jahr und denkt an ${jahreText(verlaengerungWunsch(S,p))} ab Sommer.</p>${terminWahl(p,'vertrag')}`}</div>`:''}`; };
   return `<div class="raster wert"><div class="karte"><p class="leise">Laufen im Sommer aus</p><p class="zahl ${endet.length?'minus':''}">${endet.length}</p></div>
     <div class="karte"><p class="leise">Gehälter pro Saison</p><p class="zahl">${mio(gehaltKader(S,S.eigen)+gehaltVerliehen(S,S.eigen))}</p></div></div>
-  <p class="leise">Spieler antippen und ein Angebot machen. Jedes Angebot zählt als Gespräch, ${S.gespraeche||0} von ${BALANCE.gespraeche} sind diese Woche geführt.</p>
+  <p class="leise">Spieler antippen und ein Vertragsgespräch vereinbaren. Je Gespräch machst du ein Angebot, lehnt er ab, braucht ihr einen neuen Termin.</p>
   ${endet.length?`<h3>Laufen zum Saisonende aus</h3><div class="karte liste">${endet.map(zeile).join('')}</div><p class="leise">Ohne Verlängerung gehen sie am 30. Juni ablösefrei.</p>`:''}
   <h3>${endet.length?'Alle anderen':'Alle Verträge'}</h3><div class="karte liste">${rest.map(zeile).join('')}</div>`;
-}
-
-// ----- Training, Reiter „Gespräche“ -----
-function gespraecheSeite(){
-  const kader = spielerVon(S,S.eigen), wahl = kader.find(p=>p.id===gWahl), termine = termineVon(S).filter(x=>x.t>=S.spieltag).sort((a,c)=>a.t-c.t || a.tag-c.tag);
-  const grund = p => [p.moral<0 && `Moral ${MORAL[p.moral]}`, laeuftAus(S,p) && 'Vertrag läuft aus', p.bank>=3 && `${p.bank} Spiele auf der Bank`].filter(Boolean).join(' · ');
-  const sorgen = kader.filter(grund).sort((a,c)=>a.moral-c.moral || c.staerke-a.staerke).slice(0,6);
-  return `<h3 id="gespraeche" style="margin-top:0">Gespräche <span class="leise">${S.gespraeche||0} von ${BALANCE.gespraeche} diese Woche</span></h3>
-  ${termine.map(x=>`<div class="wereignis" style="margin:0 0 8px">${symbol('leute')}<span>${terminText(x)}: ${pname(kader.find(p=>p.id===x.pid))}</span><button class="knopf" data-tweg="${x.pid}">Absagen</button></div>`).join('')}
-  <select id="gWahl" aria-label="Spieler" style="width:100%;margin-bottom:8px"><option value="">Spieler fürs Gespräch wählen …</option>${kader.slice().sort((a,c)=>a.moral-c.moral || a.vertragBis-c.vertragBis).map(p=>`<option value="${p.id}" ${p.id===gWahl?'selected':''}>${pname(p)} · ${p.pos} · Moral ${MORAL[p.moral]} · Vertrag bis ${p.vertragBis}</option>`).join('')}</select>
-  ${wahl ? gespraechKarte(wahl) : ''}
-  ${sorgen.length?`<h3>Hier drückt der Schuh</h3><div class="karte liste">${sorgen.map(p=>`<button class="zeile ${p.id===gWahl?'an':''}" data-gwahl="${p.id}" style="grid-template-columns:40px minmax(0,1fr) 12px">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${grund(p)}</span></span><i class="pfeil"></i></button>`).join('')}</div>`:'<p class="leise">Gerade hat niemand Gesprächsbedarf.</p>'}
-  <p class="leise">Ein Gespräch lässt sich auch auf einen festen Tag legen: im Profil des Spielers, mit langem Druck auf seinen Namen.</p>`;
 }
 
 // ----- Liga, Reiter „Spieltag“: alle Ergebnisse zum Blättern -----

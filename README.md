@@ -18,6 +18,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-leihe.js` | Reiter „Leihen“ im Markt, dazu Hinweise in Kader und Profil |
 | `js/frei.js` | Ablösefreie Wechsel zum Vertragsende ohne Oberfläche |
 | `js/ui-frei.js` | Verhandlung über ablösefreie Wechsel im Spielerprofil, Karte im Markt |
+| `js/termine.js` | Gesprächstermine ohne Oberfläche: ein Gespräch am Tag, Vereinbaren, Führen, Verfallen |
+| `js/ui-termine.js` | Tagesauswahl, Terminkalender im Reiter „Gespräche“, das Gespräch am Tag des Termins |
 | `js/statistik.js` | Statistik ohne Oberfläche: Vereinszahlen, Rückblick auf Saisons, Merkliste, Kaufanfragen |
 | `js/ui-statistik.js` | Seite „Statistik“ mit Vereinsprofilen und Bestenlisten, Spielersuche im Markt |
 | `js/saison.js` | Saisonplanung ohne Oberfläche: Preise je Gegnerart, Sponsoren, Stadionname, Haushaltsplan, Trainingslager, Testspiele |
@@ -103,7 +105,14 @@ Erholung, Spielform und freie Tage wirken jedes weitere Mal in derselben Woche s
 
 Den Vorschlag des Trainingsassistenten macht `planVorschlag`: Jeder offene Tag geht an die Einheit mit dem höchsten Nutzen, gerechnet aus Frische, Moral, Gegner, Pokal, ab Stufe 2 Eingespieltheit und Fähigkeiten, ab Stufe 3 schlecht gelaunten Spielern und Talenten. Zufall ist keiner dabei. Die Gewichte stehen in `BALANCE.trainer`, das Spezialtraining wählt `spezialWahl` nach der Wirkung auf die Elf.
 
-Einzelgespräche lassen sich im Spielerprofil auf einen Tag legen (`S.termine`, je Manager, fehlt in älteren Spielständen und gilt dann als leer). Ist der Tag gelaufen, liefert `terminFaellig` den Termin, `wocheBereit` ist falsch und die Woche wartet, bis das Gespräch geführt oder abgesagt ist. Termine zählen zu `BALANCE.gespraeche`.
+Gespräche stehen im eigenen Abschnitt „Gesprächstermine“. Steht einer an (`terminFaellig`), ist `wocheBereit` falsch und die Woche wartet.
+
+## Gesprächstermine
+
+Höchstens ein Gespräch am Tag, für alle Arten zusammen (`TERMINART` in `js/termine.js`): Einzel- und Vertragsgespräche mit eigenen Spielern, Vereins-, Berater- und Leihgespräche, Nachverhandeln von Geboten. Möglich sind Sonntag bis Freitag dieser und der nächsten Woche, nicht der Pokalmittwoch. Sonntag heißt: Die Trainingswoche hat noch nicht begonnen. In der Sommerpause gehen Gespräche sofort, höchstens `BALANCE.gespraeche.sommer`.
+`S.termine` gehört dem Manager. Geführte Termine bleiben mit `ok` stehen, damit ihr Tag belegt ist. Einträge ohne `art` stammen aus älteren Spielständen und sind Einzelgespräche. Laufende Verhandlungen behalten ihren Stand und brauchen nur den nächsten Termin.
+Die Funktionen für die Verhandlungen prüfen selbst keinen Termin. Die Oberfläche ruft sie nur über `terminFuehren` auf, das den Termin abschließt, sobald `terminGilt` nicht mehr zutrifft. Wo ein Gespräch beginnen soll, steht `terminWahl(p, art)`, geführt wird es auf der Seite „woche“ (`gespraechSeite`).
+Lob, Kritik und Versprechen nutzen sich je Woche und je Spieler ab (`gespraechWirkung`, Werte in `BALANCE.gespraeche`), sonst wären sechs Gespräche je Woche zu stark.
 
 ## Medizinische Abteilung
 

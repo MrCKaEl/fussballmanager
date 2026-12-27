@@ -430,3 +430,13 @@ body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung
 
 /* Langer Druck heißt Zurück: auf Touchgeräten keine Textauswahl, außer in Eingabefeldern */
 @media(pointer:coarse){body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-select:text;user-select:text}}
+
+/* Gesprächstermine */
+.terminwahl{margin:8px 0}.terminwahl p{margin:4px 0 6px}
+.tagwahl{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-bottom:8px}
+.tagknopf{min-height:56px;padding:6px 4px;border:1px solid var(--linie);border-radius:10px;background:var(--hell);color:var(--gtext);font:inherit;text-align:center;overflow:hidden}
+.tagknopf b{display:block;font-size:17px}.tagknopf span{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tagknopf.an{background:var(--knopf);color:#fff}.tagknopf:disabled{background:none;color:var(--leise)}
+.tzeile{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px;padding:6px 8px;border-bottom:1px solid var(--linie)}.tzeile:last-child{border-bottom:0}
+.tzeile small{display:block;color:var(--leise)}.tzeile.frei>span:nth-child(2){color:var(--leise)}
+.wlauf em{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffb14a;margin-left:5px;vertical-align:middle}

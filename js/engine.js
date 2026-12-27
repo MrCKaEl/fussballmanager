@@ -775,8 +775,8 @@ const trainingVon = S => S.training || (S.training = {plan:['erholung','spielfor
 function wocheBeginnen(S){
   meldungenAblegen(S);
   const T = trainingVon(S), st = stabVon(S).training, ev = [];
-  S.gespraeche = 0; S.tw = {sp:0, at:0};
-  S.termine = termineVon(S).filter(x=>x.t>=S.spieltag);
+  delete S.gespraeche; S.tw = {sp:0, at:0};
+  termineAufraeumen(S);
   if(st && S.stab.auto){ const v = planVorschlag(S); T.plan = v.plan; T.sf = v.sf; ev.push({typ:'stab', text:`${STAB.training.namen[st-1]} hat die Woche geplant: ${v.tage.map(e=>EINHEIT[e]).join(', ')}.`}); }
   ev.push(...medWoche(S), ...itWoche(S));
   spielerVon(S,S.eigen).forEach(p=>{ if(p.verl>0) p.frische = Math.min(100, p.frische + BALANCE.training.frische.erholung[0]); });
@@ -817,13 +817,14 @@ function trainingstag(S, e, melden){
 function wochenTag(S){
   if(S.spieltag>SPIELTAGE || S.live || wocheFertig(S) || pokalHalt(S)) return null;
   planungNachholen(S);
+  if(wocheDa(S)) termineAufraeumen(S);
   const start = wocheDa(S) ? [] : wocheBeginnen(S), W = S.woche, i = W.tage.length, e = planJetzt(S)[i], v = vereinVon(S,S.eigen), ev = start.slice();
   start.forEach(x=> S.nachrichten.push({t:S.spieltag, text:x.text, typ:x.typ, tag:i}));
   const melden = (typ, text, p) => { ev.push({typ, text, pid:p && p.id}); S.nachrichten.push({t:S.spieltag, text, typ, tag:i}); };
   const fangen = (typ, f) => { const n = S.nachrichten.length; f(); S.nachrichten.slice(n).forEach(x=>{ x.typ = typ; x.tag = i; ev.push({typ, text:x.text}); }); };
   if(i===0){
     if(BALANCE.transferFenster.some(([a])=>a===S.spieltag)) melden('markt', 'Das Transferfenster ist jetzt offen.');
-    else if(BALANCE.transferFenster.some(([,c])=>c===S.spieltag)) melden('markt', 'Letzte Woche im Transferfenster. Nach dem Spieltag schließt es.');
+    else if(BALANCE.transferFenster.some(([,c])=>c===S.spieltag)) melden('markt', 'Letzte Woche im Transferfenster. Nach dem Spieltag schließt es, und für einen Kauf brauchst du zwei Gespräche an zwei Tagen.');
     fangen('fans', ()=>fansWochenstart(S, v));
   }
   if(i===W.wurf.post) fangen('post', ()=>fanpostWuerfeln(S, v));
@@ -836,10 +837,10 @@ function wochenTag(S){
   zufallsfall('knoechel', 0.06, kader, p=>{ verletzen(S, p, 1); p.vl.a = 'Knöchelprellung'; melden('verletzt', `${nm(p)} hat sich beim Freizeitkick am Knöchel verletzt und fällt für das Spiel aus.`, p); });
   zufallsfall('glanz', 0.12, kader.filter(p=>p.form<3), p=>{ p.form++; melden('plus', `${nm(p)} glänzt im Training (Form ${vz(p.form)}).`, p); }, true);
   zufallsfall('spaet', 0.08, kader.filter(p=>['Launisch','Egoist'].includes(p.charakter) && p.form>-3), p=>{ p.form--; melden('minus', `${nm(p)} kommt zu spät zum Training und wirkt lustlos (Form ${vz(p.form)}).`, p); }, true);
-  if(gespraecheFrei(S)>0) zufallsfall('wunsch', BALANCE.gespraechswunsch, kader.filter(p=>p.moral<=-2 && !terminVon(S,p.id)), p=> melden('gespraech', `${nm(p)} ist ${MORAL[p.moral]} und möchte mit dir reden.`, p));
+  if(!termineVon(S).some(x=>x.t===S.spieltag && x.tag===i)) zufallsfall('wunsch', BALANCE.gespraechswunsch, kader.filter(p=>p.moral<=-2 && !terminVon(S,p.id,'einzel')), p=> melden('gespraech', `${nm(p)} ist ${MORAL[p.moral]} und möchte mit dir reden.`, p));
   vorverkaufTag(S, v, i).forEach(sp=> melden('stadion', `Ausverkauft! Für das ${istPokal(sp) ? 'Pokalspiel' : istDerby(v, vereinVon(S,sp.g)) ? 'Derby' : 'Heimspiel'} gegen ${vereinVon(S,sp.g).name} gibt es keine Karten mehr.`));
   const m = spielerMap(S), elf = v.elf.map(id=>m[id]).filter(Boolean);
-  termineVon(S).filter(x=>x.t===S.spieltag && x.tag===i).forEach(x=> ev.push({typ:'termin', text:`Einzelgespräch mit ${nm(m[x.pid])}.`, pid:x.pid}));
+  termineOffen(S).filter(x=>x.t===S.spieltag && x.tag===i).forEach(x=> ev.push({typ:'termin', text:`${terminName(S, x)}.`, pid:x.pid, art:terminArt(x)}));
   const tag = {e, text:wahl(TRAININGSTEXT[e]), fr:Math.round(elf.reduce((a,p)=>a+p.frische,0)/Math.max(1,elf.length)), ev};
   W.tage.push(tag);
   return tag;
@@ -953,67 +954,19 @@ function transferTipps(S){
     const plus = p.staerke-ref + (st>=3 ? Math.max(0,p.potenzial-p.staerke)*0.3 : 0);
     return plus>0 ? {e, p, plus, w:plus/(e.preis/1e6+0.5)} : null; }).filter(Boolean).sort((a,c)=>c.w-a.w).slice(0, st+1);
 }
-// ----- Gesprächstermine: S.termine = [{pid, t: Spieltag, tag: 0 Montag bis 4 Freitag}] -----
-// Ein Termin belegt eines der Gespräche seiner Woche. Fällig ist er, sobald sein Tag gelaufen ist, dann wartet die Woche auf das Gespräch.
-// Spieler, die den Verein verlassen haben, fallen heraus.
-function termineVon(S){ const T = S.termine||[]; if(!T.length) return T; const m = spielerMap(S); return T.filter(x=>m[x.pid] && m[x.pid].verein===S.eigen); }
-const terminVon = (S, pid) => termineVon(S).find(x=>x.pid===pid && x.t>=S.spieltag);
-const tageGelaufen = S => wocheDa(S) && S.woche.tage ? S.woche.tage.length : 0;
-const terminFaellig = S => termineVon(S).find(x=>x.t===S.spieltag && x.tag<tageGelaufen(S));
-// Der nächste Termin, der noch vor dem nächsten Spiel liegt
-const terminNaechster = S => termineVon(S).filter(x=>x.t===S.spieltag && x.tag>=tageGelaufen(S) && !(pokalDran(S) && x.tag>=2)).sort((a,b)=>a.tag-b.tag)[0];
-// Neue Termine gelten für die laufende Woche, nach deren Ende für die nächste
-const terminWoche = S => wocheFertig(S) ? S.spieltag+1 : S.spieltag;
-function terminTage(S){ const t = terminWoche(S), ab = wocheLaeuft(S) ? tageGelaufen(S) : 0;
-  return t>SPIELTAGE ? [] : [0,1,2,3,4].filter(i=>i>=ab && !(i===2 && pokalSpielAm(S, S.eigen, t))); }
-const termineBelegt = (S, t, ohne) => termineVon(S).filter(x=>x.t===t && x.pid!==ohne).length;
-const termineFrei = (S, pid) => BALANCE.gespraeche - (wocheLaeuft(S) ? S.gespraeche||0 : 0) - termineBelegt(S, terminWoche(S), pid);
-const gespraecheFrei = (S, pid) => BALANCE.gespraeche - (S.gespraeche||0) - (wocheDa(S) ? termineBelegt(S, S.spieltag, pid) : 0);
-function terminVereinbaren(S, pid, tag){
-  const p = S.spieler.find(x=>x.id===pid);
-  if(!p || p.verein!==S.eigen || !terminTage(S).includes(tag)) return 'Dieser Termin geht nicht mehr.';
-  if(termineFrei(S, pid)<=0) return 'In dieser Woche ist kein Gespräch mehr frei.';
-  terminAbsagen(S, pid);
-  S.termine.push({pid, t:terminWoche(S), tag});
-  return null;
-}
-function terminAbsagen(S, pid){
-  const f = terminFaellig(S);
-  if(f && f.pid===pid) terminEreignis(S, f, 'Einzelgespräch abgesagt: ');
-  S.termine = termineVon(S).filter(x=>x.pid!==pid);
-}
-// Schreibt in den Tagesablauf, was aus dem Termin geworden ist
-function terminEreignis(S, x, vorn, text){
-  const e = S.woche.tage[x.tag].ev.find(y=>y.typ==='termin' && y.pid===x.pid), p = S.spieler.find(y=>y.id===x.pid);
-  if(e) e.text = vorn + (text || `${p.vorname} ${p.name}.`);
-}
-// Spielergespräche: höchstens BALANCE.gespraeche je Woche
-function gespraech(S, pid, art, jahre, gehalt){
-  const vorher = S.gespraeche||0, r = gespraechFuehren(S, pid, art, jahre, gehalt);
-  if((S.gespraeche||0)>vorher && wocheDa(S)){ // geführt: Ein Termin dieser Woche ist damit erledigt, auch wenn er erst später gewesen wäre
-    const x = termineVon(S).find(y=>y.pid===pid && y.t===S.spieltag);
-    if(x && x.tag<tageGelaufen(S)){ terminEreignis(S, x, 'Einzelgespräch: ', r); S.nachrichten.push({t:S.spieltag, text:r, typ:'gespraech', tag:x.tag}); }
-    if(x) S.termine = S.termine.filter(y=>y!==x);
-  }
-  return r;
-}
-function gespraechFuehren(S, pid, art, jahre, gehalt){
-  const p = S.spieler.find(x=>x.id===pid), nm = p ? `${p.vorname} ${p.name}` : '';
-  if(!p || p.verein!==S.eigen) return 'Spieler nicht gefunden.';
-  if((S.gespraeche||0) >= BALANCE.gespraeche) return `Diese Woche sind schon ${BALANCE.gespraeche} Gespräche geführt. Nach dem nächsten Spieltag wieder.`;
-  if(gespraecheFrei(S, pid)<=0) return 'Das letzte Gespräch dieser Woche ist für einen Termin reserviert.';
-  if(S.live) return 'Während des Spiels geht das nicht.';
-  S.gespraeche = (S.gespraeche||0) + 1;
-  if(art==='loben'){ const ok = Math.random() < (p.moral>=2 ? 0.3 : 0.65) * (p.charakter==='Egoist' ? 1.2 : 1);
+// ----- Spielergespräche: Ablauf und Termine in js/termine.js -----
+function gespraechFuehren(S, p, art, jahre, gehalt){
+  const nm = `${p.vorname} ${p.name}`, w = gespraechWirkung(S, p);
+  if(art==='loben'){ const ok = Math.random() < (p.moral>=2 ? 0.3 : 0.65) * (p.charakter==='Egoist' ? 1.2 : 1) * w;
     if(ok){ p.moral = Math.min(3, p.moral+1); return `${nm} freut sich über das Lob. Moral jetzt ${MORAL[p.moral]}.`; } return `${nm} nimmt das Lob zur Kenntnis.`; }
-  if(art==='kritik'){ const r = Math.random(), gut = p.charakter==='Ehrgeizig' || p.charakter==='Führungsspieler' ? 0.6 : 0.35;
-    if(r < gut){ p.form = Math.min(3, p.form+1); return `${nm} nimmt die Kritik an und will es zeigen (Form ${vz(p.form)}).`; }
-    if(r < gut+0.35){ p.moral = Math.max(-3, p.moral-1); return `${nm} ist beleidigt (Moral ${MORAL[p.moral]}).`; } return `${nm} hört zu, ohne Reaktion.`; }
-  if(art==='einsatz'){ p.moral = Math.min(3, p.moral+2); p.versprechen = S.spieltag; return `${nm} ist erleichtert. Er rechnet fest damit, am ${S.spieltag}. Spieltag zu spielen.`; }
-  if(art==='vertrag' && p.ende){ S.gespraeche--; return `${nm} hört nach dieser Saison auf und braucht keinen neuen Vertrag.`; }
-  if(art==='vertrag' && p.frei){ S.gespraeche--; return `${nm} hat schon bei ${vereinVon(S,p.frei.nach).name} unterschrieben.`; }
+  if(art==='kritik'){ const r = Math.random(), gut = p.charakter==='Ehrgeizig' || p.charakter==='Führungsspieler' ? 0.6 : 0.35, sauer = gut+0.35;
+    if(r < gut*w){ p.form = Math.min(3, p.form+1); return `${nm} nimmt die Kritik an und will es zeigen (Form ${vz(p.form)}).`; }
+    if(r >= gut && r < sauer){ p.moral = Math.max(-3, p.moral-1); return `${nm} ist beleidigt (Moral ${MORAL[p.moral]}).`; } return `${nm} hört zu, ohne Reaktion.`; }
+  if(art==='einsatz'){ if(S.spieltag>SPIELTAGE) return `${nm} winkt ab: Über Einsätze redet ihr, wenn die neue Saison läuft.`;
+    const plus = p.bank ? 2 : 1; p.versprechen = S.spieltag; // wer ohnehin spielt, hat weniger davon
+    if(Math.random()>=w) return `${nm} nimmt dich beim Wort, wirkt aber wenig beeindruckt. Er rechnet mit seinem Einsatz am ${S.spieltag}. Spieltag.`;
+    p.moral = Math.min(3, p.moral+plus); return `${nm} ist erleichtert. Er rechnet fest damit, am ${S.spieltag}. Spieltag zu spielen.`; }
   if(art==='vertrag'){
-    if(p.leihe){ S.gespraeche--; return `${nm} ist nur geliehen, über seinen Vertrag entscheidet ${vereinVon(S,p.leihe.von).name}.`; }
     const forderung = vertragForderung(S,p), wunsch = verlaengerungWunsch(S,p), wille = begrenzt(0.6 + p.moral*0.08 - (p.bank>=3?0.15:0) + (gehalt/forderung-1)*1.8 - laufzeitAbzug(p, jahre, wunsch)*1.5, 0.03, 0.97);
     if(Math.random() < wille){ p.vertragBis = S.saison + jahre; p.gehalt = gehalt; return `${nm} verlängert bis ${vertragJahr(p.vertragBis)} für ${(gehalt/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.`; }
     return `${nm} lehnt ab. ${gehalt<forderung ? `Er möchte etwa ${(forderung/1e3).toLocaleString('de-DE')} Tsd. € im Jahr.` : laufzeitAbzug(p, jahre, wunsch) ? `Bei der Laufzeit denkt er an ${jahreText(wunsch)}.` : 'Er will sich noch nicht festlegen, vielleicht hilft bessere Stimmung.'}`;
@@ -1303,7 +1256,7 @@ function marktAuffrischen(S){
   S.markt = (S.markt||[]).filter(e=>{ const p = S.spieler.find(x=>x.id===e.id); if(!p || !nurAbloesefrei(S,p)) return true; // ab jetzt kostet er keine Ablöse mehr, siehe js/frei.js
     if(!p.frei) S.manager.forEach((m,i)=>{ const vh = i===S.aktiv ? e.vh : m.daten.vhs[e.id]; if(vh && vh.phase!=='aus') nachrichtAn(S, m.verein, `Das Transferfenster ist zu, die Verhandlung über ${p.vorname} ${p.name} ist beendet. Sein Vertrag endet im Sommer: Verhandle direkt mit ihm über einen ablösefreien Wechsel.`, 'markt'); });
     return false; });
-  S.markt = (S.markt||[]).filter(e=>{ const p = S.spieler.find(x=>x.id===e.id); const vs = verhandlungen(S, e.id); return p && !p.leihe && !p.ende && !istMensch(S,p.verein) && !vs.some(v=>v.phase==='aus') && (e.anfrage ? zeitNr(S)-e.anfrage<BALANCE.anfrage.dauer : Math.random() < (vs.length ? 0.95 : 0.8)); });
+  S.markt = (S.markt||[]).filter(e=>{ const p = S.spieler.find(x=>x.id===e.id); const vs = verhandlungen(S, e.id); return p && !p.leihe && !p.ende && !istMensch(S,p.verein) && !vs.some(v=>v.phase==='aus') && (e.anfrage ? zeitNr(S)-e.anfrage<BALANCE.anfrage.dauer : (hatTermin(S, e.id) || Math.random() < (vs.length ? 0.95 : 0.8))); });
   const drin = new Set(S.markt.map(e=>e.id));
   const vv = new Set([...alleVorvertraege(S).map(x=>x.pid), ...(S.leihmarkt||[]).map(e=>e.id)]);
   const pool = S.spieler.filter(p=>!p.leihe && !p.ende && !nurAbloesefrei(S,p) && !istMensch(S,p.verein) && !drin.has(p.id) && !vv.has(p.id) && spielerVon(S,p.verein).length>18);
@@ -1313,6 +1266,7 @@ function marktAuffrischen(S){
     S.markt.push({id:p.id, preis, versuche:0}); merkerMelden(S, p, preis);
   }
   leihmarktAuffrischen(S);
+  jederManager(S, ()=>termineAufraeumen(S));
 }
 // Interesse des Spielers am Wechsel: Ansehen der Vereine und Aussicht auf Einsätze
 function interesse(S, p){

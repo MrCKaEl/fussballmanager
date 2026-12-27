@@ -44,7 +44,10 @@ const BALANCE = {
     kurzDavor: 0.7, talent: 0.06, // Spieler vor der nächsten Stufe, je Talent im Kader
     moralZiel: 1, moral: 0.8, sauer: 0.2, // freier Tag: je fehlender Moralstufe im Kaderschnitt, je schlecht gelauntem Spieler (ab Stufe 3)
     klar: 4, heim: 2},               // ab diesem Stärkeunterschied ist ein Gegner klar schwächer oder stärker, Heimvorteil in Stärkepunkten
-  gespraeche: 2,          // Spielergespräche je Woche
+  gespraeche: {           // höchstens ein Gespräch am Tag, an Spieltagen keines (js/termine.js)
+    sommer: 30,           // so viele Gespräche passen in die Sommerpause
+    wirkung: [1,1,0.6,0.4,0.3,0.2], // Einzelgespräche nutzen sich ab: Wirkung des ersten, zweiten, dritten … einer Woche
+    abstand: 3, wiederholt: 0.5},   // so viele Spieltage lang wirkt das nächste Gespräch mit demselben Spieler nur halb
   gespraechswunsch: 0.35, // Chance je Woche, dass ein unzufriedener Spieler von sich aus reden will
   wochenTempo: {ruhig:3600, normal:2400, schnell:1200}, // Trainingswoche: Millisekunden je Tag und je Ereignis
   stab: {training:[0,20000,40000,70000], scout:[0,15000,30000,55000], fanartikel:[0,6000,12000,22000], jugend:[0,8000,18000,35000], medizin:[0,6000,13000,25000],
