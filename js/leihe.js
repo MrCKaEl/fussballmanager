@@ -28,7 +28,7 @@ function leihmarktAuffrischen(S){
   const elf = new Set(S.vereine.flatMap(v=>v.elf)), jeVerein = {}, groesse = {};
   S.spieler.forEach(p=>{ groesse[p.verein] = (groesse[p.verein]||0)+1; });
   const geht = p => p && !istMensch(S,p.verein) && !tabu.has(p.id) && leihbar(S,p) && groesse[p.verein]>BALANCE.kaderMin;
-  S.leihmarkt = (S.leihmarkt||[]).filter(e=>geht(m[e.id]) && Math.random()<0.85);
+  S.leihmarkt = (S.leihmarkt||[]).filter(e=>geht(m[e.id]) && (hatTermin(S, e.id) || Math.random()<0.85));
   S.leihmarkt.forEach(e=>{ tabu.add(e.id); jeVerein[m[e.id].verein] = (jeVerein[m[e.id].verein]||0)+1; });
   const gespielt = Math.min(S.spieltag,SPIELTAGE+1)-1, pool = S.spieler.filter(p=>geht(p) && !elf.has(p.id) && !p.verl && (p.sn||[0])[0]<=gespielt*0.5);
   while(S.leihmarkt.length<b.marktGroesse && pool.length){

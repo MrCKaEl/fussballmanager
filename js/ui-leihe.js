@@ -45,10 +45,11 @@ function holenTeil(){
       <span class="st">${sk(p.staerke)}<small>Gebühr ${tsdT(leihGebuehr(p, leihEnde(S,leihEndeWahl), e.f))}</small></span><span>${auf?'▴':'▾'}</span></button>${auf?holenDetail(e,p,w):''}`; }).join('') || '<p class="leise" style="padding:10px">Gerade gibt niemand Spieler ab.</p>'}</div>
   <p class="leise">Die Liste ändert sich nach jedem Spieltag.</p>`;
 }
-function holenDetail(e, p, w){
+// Das Leihgespräch selbst, am Tag des Termins
+function leihTisch(e, p){
   const ende = leihEnde(S,leihEndeWahl), ask = leihGebuehr(p, ende, e.f), f = leihForm, geh = gehaltFuerZeit(p, ende), g = leihGeduld(S,p.id);
   const werte = [...new Set([0.5,0.75,1,1.25,1.5,2,2.5].map(x=>Math.max(10000, rund(ask*x,10000))).concat(f.gebuehr||ask))].sort((a,b)=>a-b), gebuehr = f.gebuehr||ask;
-  const form = !w.ok ? '' : !fensterOffen(S) ? '' : !g ? '<p class="minus">Der Verein verhandelt über ihn nicht mehr mit dir.</p>' : `<div class="reihe">${endeAuswahl()}
+  return !leihWille(S,p).ok ? `<p>${esc(p.name)} ${leihWille(S,p).text}.</p>` : !g ? '<p class="minus">Der Verein verhandelt über ihn nicht mehr mit dir.</p>' : `<div class="reihe">${endeAuswahl()}
       <select data-lform="gebuehr" aria-label="Leihgebühr" style="flex:1 1 200px">${werte.map(x=>`<option value="${x}" ${x===gebuehr?'selected':''}>Gebühr ${euro(x)}</option>`).join('')}</select>
       <select data-lform="anteil" aria-label="Gehaltsanteil" style="flex:1 1 200px">${[1,0.75,0.5].map(x=>`<option value="${x}" ${x===f.anteil?'selected':''}>Du zahlst ${x*100} % vom Gehalt</option>`).join('')}</select>
       <select data-lform="kauf" aria-label="Kaufoption" style="flex:1 1 200px"><option value="0">ohne Kaufoption</option><option value="1" ${f.kauf?'selected':''}>Kaufoption für ${mio(leihKaufpreis(p))}</option></select></div>
@@ -57,6 +58,9 @@ function holenDetail(e, p, w){
       ${gebuehr>freiesGeld(S)?`<p class="minus">Dein freies Geld reicht dafür nicht (${mio(freiesGeld(S))}).</p>`:''}
       <button class="knopf voll" data-lbieten="${p.id}" ${gebuehr>freiesGeld(S)?'disabled':''}>Leihe anbieten</button>
       <p class="leise">Der Verein will ${euro(ask)} Gebühr und das volle Gehalt. Zahlst du weniger Gehalt, muss die Gebühr steigen. Eine Kaufoption erhöht die Gebühr um ${Math.round(BALANCE.leihe.optionAufschlag*100)} %. Geduld: ${'●'.repeat(g)}${'○'.repeat(BALANCE.leihe.geduld-g)}</p>`;
+}
+function holenDetail(e, p, w){
+  const form = !w.ok ? '' : !leihGeduld(S,p.id) ? '<p class="minus">Der Verein verhandelt über ihn nicht mehr mit dir.</p>' : `<p class="leise">Der Verein will ${euro(leihGebuehr(p, leihEnde(S,leihEndeWahl), e.f))} Gebühr und das volle Gehalt. Feilschen kannst du im Gespräch.</p>${terminWahl(p, 'leihe')}`;
   return `<div class="detail">${naechsterKnopf}<div><b>Profil</b>${posText(p)}. ${esc(p.charakter)}, Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}${sfText(p)?`, ${sfText(p)}`:''}</div>
     <div><b>Saison</b>${statText(p)}${statusText(p)}</div><div><b>Gehalt</b>${euro(p.gehalt)} im Jahr</div>
     <div style="grid-column:1/-1"><b>Spieler</b>${esc(p.name)} ${w.text}.</div>${form?`<div style="grid-column:1/-1">${form}</div>`:''}</div>`;
@@ -92,7 +96,8 @@ function leihKlick(d){
   if(d.lkauf) return fertig(kaufoptionZiehen(S, d.lkauf));
   if(d.lbieten){ const e = S.leihmarkt.find(x=>x.id===d.lbieten), p = S.spieler.find(x=>x.id===d.lbieten);
     if(!e || !p) return fertig('Der Spieler ist nicht mehr zu leihen.');
-    const r = leiheHolen(S, p.id, {ende:leihEndeWahl, gebuehr:leihForm.gebuehr||leihGebuehr(p, leihEnde(S,leihEndeWahl), e.f), anteil:leihForm.anteil, kauf:leihForm.kauf});
+    let r = null; const text = terminFuehren(S, p.id, ['leihe'], ()=>(r = leiheHolen(S, p.id, {ende:leihEndeWahl, gebuehr:leihForm.gebuehr||leihGebuehr(p, leihEnde(S,leihEndeWahl), e.f), anteil:leihForm.anteil, kauf:leihForm.kauf})).text);
+    if(!r) return fertig(text);
     if(r.ok) leihOffen = null; else { leihForm.text = r.text; if(r.gebuehr) leihForm.gebuehr = r.gebuehr; }
     return fertig(r.text); }
   return false;

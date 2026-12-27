@@ -643,11 +643,11 @@ function kaderSeite(){
 }
 
 // Das Gespräch selbst, auf der Trainingsseite und am Tag des Termins
-function gespraechKarte(p){
+function gespraechKarte(p, nurVertrag){
   return `<div class="karte"><div class="reihe" style="flex-wrap:nowrap;gap:14px;margin-bottom:10px">${portraet(p, 'mittel-p')}<span><b>${esc(p.vorname)} ${esc(p.name)}</b> (${p.pos}, ${sk(p.staerke)}, Moral ${MORAL[p.moral]}, Vertrag bis ${vertragJahr(p.vertragBis)}, ${euro(p.gehalt)} im Jahr)</span></div>
-  <div class="reihe"><button class="knopf" data-gpid="${p.id}" data-gespr="loben">Loben</button><button class="knopf" data-gpid="${p.id}" data-gespr="kritik">Kritisieren</button><button class="knopf" data-gpid="${p.id}" data-gespr="einsatz">Einsatz versprechen</button></div>
-  ${vertragTeil(p)}
-  <p class="leise">Lob hilft bei gedrückter Stimmung, Kritik weckt Ehrgeizige, kann andere aber kränken. Ein versprochener Einsatz hebt die Moral stark, bleibt er aus, folgt Ärger.</p></div>`;
+  ${nurVertrag ? vertragTeil(p) : `<div class="reihe"><button class="knopf" data-gpid="${p.id}" data-gespr="loben">Loben</button><button class="knopf" data-gpid="${p.id}" data-gespr="kritik">Kritisieren</button>${S.spieltag>SPIELTAGE?'':`<button class="knopf" data-gpid="${p.id}" data-gespr="einsatz">Einsatz versprechen</button>`}</div>
+  <p class="leise">Lob hilft bei gedrückter Stimmung, Kritik weckt Ehrgeizige, kann andere aber kränken. Ein versprochener Einsatz hebt die Moral, am stärksten bei Spielern von der Bank. Bleibt er aus, folgt Ärger.</p>
+  ${gespraechWirkung(S,p)<1 ? '<p class="gelb">Er hört heute nur mit halbem Ohr zu: Je mehr Einzelgespräche du in einer Woche führst und je öfter mit demselben Spieler, desto weniger wirken sie.</p>' : ''}`}</div>`;
 }
 function trainingSeite(){
   const T = trainingVon(S), plan = planJetzt(S), vorbei = wocheLaeuft(S) ? S.woche.tage.length : 0, b = BALANCE.training, kader = spielerVon(S,S.eigen);
@@ -703,6 +703,27 @@ function vorvertragKarte(){
   return `<div class="karte"><h3 style="margin-top:0">Vereinbarte Zugänge</h3><table>${vv.map(x=>{ const p = S.spieler.find(q=>q.id===x.pid); return p ? `<tr><td>${esc(p.vorname)} ${esc(p.name)} (${p.pos}, ${sk(p.staerke)})<br><span class="leise">von ${esc(vereinVon(S,p.verein).kurz)}, ${euro(x.gehalt)} im Jahr, ${x.jahre} ${x.jahre===1?'Jahr':'Jahre'}<br>kommt ${x.ab ? fensterText(S,x.ab) : fensterWieder(S)}</span></td><td class="r minus">${mio(x.abl)}</td></tr>` : ''; }).join('')}</table>
     <p>Ablösen insgesamt: <b>${mio(gebunden(S))}</b>. Freies Geld: <b class="${freiesGeld(S)<0?'minus':''}">${mio(freiesGeld(S))}</b>.</p>${freiesGeld(S)<0?'<p class="minus">Das Konto deckt die Ablösen nicht. Ohne Einnahmen, Kredit oder Verkäufe platzen Transfers.</p>':''}</div>`;
 }
+// Verlauf einer Verhandlung und die Verhandlung selbst, am Tag des Termins (js/ui-termine.js)
+const kaufLog = v => v ? `<div class="vlog">${v.log.map(([w,tx])=>`<p class="${w}"><b>${{v:'Verein', b:'Berater', i:'Du', x:''}[w]}</b>${esc(tx)}</p>`).join('')}</div>` : '';
+function kaufTisch(e, p){
+  const zeit = wechselZeit(S,p), frei = freiesGeld(S), v = e.vh;
+  const log = kaufLog(v);
+  let ctrl = '';
+  if(!v || v.phase==='verein'){ const ask = v ? v.ask : e.preis, opts = [];
+    for(let f=0.6; f<=1.501; f+=0.05){ const b = Math.round(ask*f/50000)*50000; if(!opts.includes(b)) opts.push(b); }
+    ctrl = `<div class="reihe"><select id="vAbl" style="flex:1 1 200px">${(vor=>opts.map(b=>`<option value="${b}" ${b===vor?'selected':''} ${b>frei?'disabled':''}>Ablöse ${mio(b)} (${Math.round(b/ask*100)} % der Forderung)</option>`).join(''))(opts.filter(b=>b<=Math.min(ask,frei)).pop())}</select>
+      <button class="knopf voll" data-akt="vVerein" data-pid="${p.id}" ${opts[0]>frei?'disabled':''}>Bieten</button></div>
+      ${opts[0]>frei?`<p class="minus">Selbst das niedrigste Gebot übersteigt dein freies Geld von ${mio(frei)}${gebunden(S)?` (Kontostand abzüglich ${mio(gebunden(S))} für vereinbarte Zugänge)`:''}. Geld gibt es über einen Kredit oder Verkäufe.</p><div class="reihe"><button class="knopf" data-nav="geld">Kredit aufnehmen</button><button class="knopf" data-nav="verkaufen">Spieler verkaufen</button></div>`:''}
+      <p class="leise">${v?`Geduld des Vereins: ${'●'.repeat(Math.max(0,v.geduld))}${'○'.repeat(Math.max(0,BALANCE.verhandlungen-v.geduld))}`:'Wer zu tief bietet, verärgert den Verein. Unter 75 % kostet es doppelt Geduld.'}${v&&v.konk?' · Konkurrenz bietet mit, jede Runde kann die letzte sein.':''}</p>`; }
+  else if(v.phase==='spieler'){ const gOpts = []; for(let f=0.7; f<=1.701; f+=0.05) gOpts.push(Math.round(v.forderung*f/5000)*5000);
+    ctrl = `<p>Ablöse vereinbart: <span class="plus" style="font-weight:700">${mio(v.abl)}</span></p><div class="reihe">
+      <select id="vGeh" style="flex:1 1 200px">${gOpts.map(g=>`<option value="${g}" ${g===v.forderung?'selected':''}>Gehalt ${euro(g)}</option>`).join('')}</select>
+      <select id="vJahre" style="flex:1 1 170px">${[1,2,3,4,5].map(j=>`<option value="${j}" ${j===laufzeitWunsch(p)?'selected':''}>${jahreText(j)}, bis ${vertragJahr(zeit==='spaeter' ? vertragEndeAb(naechstesFenster(S), j) : vertragEnde(S, j))}</option>`).join('')}</select>
+      <select id="vHand" style="flex:1 1 150px">${[0,50000,100000,250000,500000].map(h=>`<option value="${h}">${h?`Handgeld ${euro(h)}`:'kein Handgeld'}</option>`).join('')}</select>
+      <button class="knopf voll" data-akt="vSpieler" data-pid="${p.id}">Anbieten</button></div>
+      <p class="leise">Geduld des Beraters: ${'●'.repeat(Math.max(0,v.bGeduld))}. Handgeld zählt einmalig, das Gehalt jedes Jahr.</p>`; }
+  return zeit ? log+ctrl : '';
+}
 function kaufTeil(v_, m, kader, offen_){ const v = v_;
   const sortier = {staerke:(a,b)=>b.p.staerke-a.p.staerke, preis:(a,b)=>a.e.preis-b.e.preis, alter:(a,b)=>a.p.alter-b.p.alter, talent:(a,b)=>endstaerke(b.p)-endstaerke(a.p) || b.p.staerke-a.p.staerke};
   const maxP = marktMax==='konto' ? v.konto : +marktMax || Infinity, maxA = +marktAlter || 99;
@@ -715,49 +736,38 @@ function kaufTeil(v_, m, kader, offen_){ const v = v_;
   <div class="reihe" style="margin-bottom:8px">${sel('mSort',[['staerke','Sortieren: Stärke'],['preis','Sortieren: Preis'],['alter','Sortieren: Alter'],['talent','Sortieren: Potenzial']],marktSort)}
     ${sel('mMax',[['','Preis: alle'],['500000','bis 0,5 Mio. €'],['1000000','bis 1 Mio. €'],['2000000','bis 2 Mio. €'],['4000000','bis 4 Mio. €'],['konto','bezahlbar']],marktMax)}
     ${sel('mAlter',[['','Alter: alle'],['21','bis 21'],['24','bis 24'],['28','bis 28'],['31','bis 31']],marktAlter)}</div>`;
-  const frei = freiesGeld(S);
   const detail = (e, p) => {
-    const zeit = wechselZeit(S,p), umsonst = wechselFrei(S,p), v = e.vh, rolle = {v:'Verein', b:'Berater', i:'Du', x:''};
-    const log = v ? `<div class="vlog">${v.log.map(([w,tx])=>`<p class="${w}"><b>${rolle[w]}</b>${esc(tx)}</p>`).join('')}</div>` : '';
-    let ctrl = '';
-    if(!v || v.phase==='verein'){ const ask = v ? v.ask : e.preis, opts = [];
-      for(let f=0.6; f<=1.501; f+=0.05){ const b = Math.round(ask*f/50000)*50000; if(!opts.includes(b)) opts.push(b); }
-      ctrl = `<div class="reihe"><select id="vAbl" style="flex:1 1 200px">${(vor=>opts.map(b=>`<option value="${b}" ${b===vor?'selected':''} ${b>frei?'disabled':''}>Ablöse ${mio(b)} (${Math.round(b/ask*100)} % der Forderung)</option>`).join(''))(opts.filter(b=>b<=Math.min(ask,frei)).pop())}</select>
-        <button class="knopf voll" data-akt="vVerein" data-pid="${p.id}" ${opts[0]>frei?'disabled':''}>Bieten</button></div>
-        ${opts[0]>frei?`<p class="minus">Selbst das niedrigste Gebot übersteigt dein freies Geld von ${mio(frei)}${gebunden(S)?` (Kontostand abzüglich ${mio(gebunden(S))} für vereinbarte Zugänge)`:''}. Geld gibt es über einen Kredit oder Verkäufe.</p><div class="reihe"><button class="knopf" data-nav="geld">Kredit aufnehmen</button><button class="knopf" data-nav="verkaufen">Spieler verkaufen</button></div>`:''}
-        <p class="leise">${v?`Geduld des Vereins: ${'●'.repeat(Math.max(0,v.geduld))}${'○'.repeat(Math.max(0,BALANCE.verhandlungen-v.geduld))}`:'Wer zu tief bietet, verärgert den Verein. Unter 75 % kostet es doppelt Geduld.'}${v&&v.konk?' · Konkurrenz bietet mit, jede Runde kann die letzte sein.':''}</p>`; }
-    else if(v.phase==='spieler'){ const gOpts = []; for(let f=0.7; f<=1.701; f+=0.05) gOpts.push(Math.round(v.forderung*f/5000)*5000);
-      ctrl = `<p>Ablöse vereinbart: <span class="plus" style="font-weight:700">${mio(v.abl)}</span></p><div class="reihe">
-        <select id="vGeh" style="flex:1 1 200px">${gOpts.map(g=>`<option value="${g}" ${g===v.forderung?'selected':''}>Gehalt ${euro(g)}</option>`).join('')}</select>
-        <select id="vJahre" style="flex:1 1 170px">${[1,2,3,4,5].map(j=>`<option value="${j}" ${j===laufzeitWunsch(p)?'selected':''}>${jahreText(j)}, bis ${vertragJahr(zeit==='spaeter' ? vertragEndeAb(naechstesFenster(S), j) : vertragEnde(S, j))}</option>`).join('')}</select>
-        <select id="vHand" style="flex:1 1 150px">${[0,50000,100000,250000,500000].map(h=>`<option value="${h}">${h?`Handgeld ${euro(h)}`:'kein Handgeld'}</option>`).join('')}</select>
-        <button class="knopf voll" data-akt="vSpieler" data-pid="${p.id}">Anbieten</button></div>
-        <p class="leise">Geduld des Beraters: ${'●'.repeat(Math.max(0,v.bGeduld))}. Handgeld zählt einmalig, das Gehalt jedes Jahr.</p>`; }
-    else ctrl = `<p class="leise">Die Verhandlung ist beendet.</p>`;
+    const zeit = wechselZeit(S,p), umsonst = wechselFrei(S,p), frei = freiesGeld(S), v = e.vh, aus = v && v.phase==='aus';
+    const weiter = aus ? '<p class="leise">Die Verhandlung ist beendet.</p>' : v && v.phase==='spieler' ? `<p>Ablöse vereinbart: <span class="plus" style="font-weight:700">${mio(v.abl)}</span>. Jetzt fehlt die Einigung mit dem Berater.</p>${terminWahl(p, 'berater')}`
+      : `<p>Der Verein will ${mio(v ? v.ask : e.preis)}.</p>${kader.length+(S.vorvertraege||[]).length>=BALANCE.kaderMax ? `<p class="minus">Dein Kader ist voll (${BALANCE.kaderMax} Spieler, vereinbarte Zugänge mitgezählt). Vor dem Gespräch muss ein Platz frei werden.</p>` : (v ? v.ask : e.preis)*0.6>frei ? `<p class="minus">Dein freies Geld (${mio(frei)}) reicht selbst für ein niedriges Gebot nicht.</p>` : ''}${terminWahl(p, 'verein')}`;
     return `<div class="detail">${naechsterKnopf}
       <div><b>Profil</b>${posText(p)}. ${esc(NATIONEN[p.nat][0])}, ${esc(p.charakter)}, Fuß ${p.fuss}, Talent ${sterne(p)}, Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}${sfText(p)?`, ${sfText(p)}`:''}</div>
       <div><b>Saison</b>${statText(p)}${statusText(p)}</div>
       <div><b>Einordnung</b>${vergleich(p)}</div>
       <div><b>Spieler</b>bisher ${euro(p.gehalt)} im Jahr, Vertrag bis ${vertragJahr(p.vertragBis)}. Wechselwille ${prozent(interesse(S,p))}.</div>
-      <div style="grid-column:1/-1"><div class="fremd">${v && v.phase==='aus' && !umsonst && !freiZuHaben(S,p) ? '' : zeitWahl(p)}${umsonst ? freiTeil(p) : zeit || (v && v.phase==='aus') ? log+ctrl : ''}</div></div>
+      <div style="grid-column:1/-1"><div class="fremd">${aus && !umsonst && !freiZuHaben(S,p) ? '' : zeitWahl(p)}${umsonst ? freiTeil(p) : zeit || aus ? kaufLog(v)+weiter : ''}</div></div>
     </div>`;
   };
   const tipps = transferTipps(S);
   const tippTeil = stabVon(S).scout ? `<div class="karte"><h3 style="margin-top:0">Tipps von ${STAB.scout.namen[S.stab.scout-1]}</h3>${tipps.length ? `<div class="liste">${tipps.map(({e,p})=>`<button class="zeile" data-markt="${p.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${p.alter} J · ${vergleich(p)} · ${mio(e.preis)}</span></span><span class="st">${sk(p.staerke)}</span></button>`).join('')}</div>` : '<p class="leise">Gerade nichts Passendes im Rahmen deines freien Geldes.</p>'}</div>` : '';
   return `${freiKarte()}${vorvertragKarte()}${tippTeil}${filter}
-  <p class="leise">${liste.length} Spieler. Antippen für Details und Verhandlung. Erst einigst du dich mit dem Verein auf die Ablöse, dann mit dem Berater auf Gehalt, Laufzeit und Handgeld. Beide verlieren die Geduld, wenn du zu lange feilschst.</p>
+  <p class="leise">${liste.length} Spieler. Antippen für Details und Termine. Erst einigst du dich mit dem Verein auf die Ablöse, dann an einem anderen Tag mit dem Berater auf Gehalt, Laufzeit und Handgeld. Beide verlieren die Geduld, wenn du zu lange feilschst.</p>
   <div class="karte liste">${liste.map(({e,p})=>{ const auf = offen===p.id;
     return `<button class="zeile ${auf?'an':''}" data-markt="${p.id}" aria-expanded="${auf}">${posTafel(p.pos)}
-      <span>${spielerName(p)}${e.vh&&e.vh.phase!=='aus'?' <span class="leise">(in Verhandlung)</span>':e.vh?' <span class="leise">(gescheitert)</span>':''}<br><span class="info">${auchText(p)}${p.alter} J · ${esc(kurzname(vereinVon(S,p.verein), S.vereine))} · ${sterne(p)} · ${mio(e.preis)}</span></span>
+      <span>${spielerName(p)}${e.vh&&e.vh.phase!=='aus'?` <span class="leise">(${(x=>x?`Termin ${terminText(x)}`:'in Verhandlung')(terminVon(S,p.id))})</span>`:e.vh?' <span class="leise">(gescheitert)</span>':''}<br><span class="info">${auchText(p)}${p.alter} J · ${esc(kurzname(vereinVon(S,p.verein), S.vereine))} · ${sterne(p)} · ${mio(e.preis)}</span></span>
       <span class="st">${sk(p.staerke)}<small>MW ${mio(marktwert(p))}</small></span><span>${auf?'▴':'▾'}</span></button>${auf?detail(e,p):''}`; }).join('') || '<p class="leise" style="padding:10px">Niemand passt zu diesen Filtern.</p>'}</div>
   <p class="leise">Die Liste ändert sich nach jedem Spieltag.</p>`;
 }
+// tisch: am Tag des Termins darf nachverhandelt werden, sonst nur annehmen oder ablehnen
+function gebotKarte(i, tisch){
+  const a = S.angebote[i], p = spielerMap(S)[a.pid];
+  return `<p><b>${esc(vereinVon(S,a.vid).name)}</b> bietet <b>${mio(a.betrag)}</b> für ${esc(p.vorname)} ${esc(p.name)} (${p.pos}, ${sk(p.staerke)}, Marktwert ${mio(marktwert(p))}, dein Preis ${mio(p.vk||0)}).</p>
+    ${fansVon(S,vereinVon(S,S.eigen)).liebling===p.id?'<p class="minus">Publikumsliebling: Ein Verkauf würde die Fans entsetzen.</p>':''}
+    <div class="reihe"><button class="knopf voll" data-annehmen="${i}">Annehmen</button>${tisch?`<button class="knopf" data-nachverh="${i}">Mehr fordern</button>`:''}<button class="knopf" data-ablehnen="${i}">Ablehnen</button></div>${tisch || a.nach ? '' : terminWahl(p, 'gebot')}`;
+}
 function verkaufTeil(v, m, kader){
-  const angebote = (S.angebote||[]).map((a,i)=>{ const p = m[a.pid]; if(!p) return '';
-    return `<div class="karte"><p><b>${esc(vereinVon(S,a.vid).name)}</b> bietet <b>${mio(a.betrag)}</b> für ${esc(p.vorname)} ${esc(p.name)} (${p.pos}, ${sk(p.staerke)}, Marktwert ${mio(marktwert(p))}, dein Preis ${mio(p.vk||0)}).</p>
-      ${fansVon(S,v).liebling===p.id?'<p class="minus">Publikumsliebling: Ein Verkauf würde die Fans entsetzen.</p>':''}
-      <div class="reihe"><button class="knopf voll" data-annehmen="${i}">Annehmen</button>${a.nach?'':`<button class="knopf" data-nachverh="${i}">Nachverhandeln</button>`}<button class="knopf" data-ablehnen="${i}">Ablehnen</button></div></div>`; }).join('');
-  return `${angebote?`<h3>Gebote</h3>${angebote}<p class="leise">Nachverhandeln: Der Verein legt manchmal 6 bis 15 % drauf, manchmal zieht er zurück.</p>`:''}
+  const angebote = (S.angebote||[]).map((a,i)=> m[a.pid] ? `<div class="karte">${gebotKarte(i)}</div>` : '').join('');
+  return `${angebote?`<h3>Gebote</h3>${angebote}<p class="leise">Annehmen und ablehnen geht sofort, zum Nachverhandeln braucht ihr einen Termin: Der Verein legt manchmal 6 bis 15 % drauf, manchmal zieht er zurück.</p>`:''}
   <h3>Verkaufsliste</h3><p class="leise">Für jeden Spieler einen Preis wählen. Gebote kommen nach den Spieltagen, solange das Fenster offen ist. Je näher am Marktwert, desto öfter.</p>
   <div class="karte liste">${kader.filter(p=>!p.leihe).sort((a,b)=>ORD[a.pos]-ORD[b.pos] || b.staerke-a.staerke).map(p=>{ const mw = marktwert(p);
     const opts = [['0','nicht verkaufen']]; [0.8,0.9,1,1.15,1.3,1.5].forEach(f=>opts.push([String(Math.round(mw*f/50000)*50000), `${mio(Math.round(mw*f/50000)*50000)} (${Math.round(f*100)} %)`]));
@@ -799,6 +809,7 @@ function termine(){
   [...geliehenVon(S,S.eigen), ...verliehenVon(S,S.eigen)].filter(p=>p.leihe.bis.saison===S.saison).forEach(p=> add(plusTage(datumVon(S,p.leihe.bis.t),1), 'termin', `Leihe von ${p.vorname} ${p.name} endet`));
   add(plusTage(datumVon(S,17),1), 'termin', 'Auf- und Abwertungen zur Winterpause, danach Winterpause');
   add(plusTage(datumVon(S,BALANCE.frei.ab),-6), 'termin', 'Ab jetzt sind ablösefreie Wechsel für den Sommer verhandelbar');
+  termineOffen(S).filter(x=>x.t<=SPIELTAGE).forEach(x=> add(plusTage(datumVon(S,x.t), x.tag-5), 'termin', terminName(S, x)));
   freiZugaenge(S,S.eigen).forEach(p=> add(new Date(Date.UTC(S.saison+1,6,1)), 'termin', `${p.vorname} ${p.name} kommt ablösefrei`));
   add(plusTage(datumVon(S,34),1), 'termin', 'Auf- und Abwertungen zum Saisonende, Sommerpause und Transferfenster');
   add(new Date(Date.UTC(S.saison+1,5,30)), 'termin', `Verträge bis ${vertragJahr(S.saison)} laufen aus. 18-Jährige aus der Jugend brauchen einen Profivertrag, danach kommt der neue Jahrgang`);
@@ -923,7 +934,7 @@ document.addEventListener('click', async e=>{
   if(d.filter){ marktFilter = d.filter==='alle' ? '' : d.filter; offen = null; renderHalten(); return; }
   if(d.markt){ offen = offen===d.markt ? null : d.markt; vh = null; renderHalten(); return; }
   if(terminKlick(d)) return;
-  if(d.gespr){ const r = gespraech(S, d.gpid, d.gespr, $('gJahre') ? +$('gJahre').value : 3, $('gGehalt') ? +$('gGehalt').value : 0); speichern(); renderHalten(); melde(r); return; }
+  if(d.gespr){ const x = terminFaellig(S), r = x && x.pid===d.gpid && terminArt(x)===(d.gespr==='vertrag' ? 'vertrag' : 'einzel') ? gespraech(S, d.gpid, d.gespr, $('gJahre') ? +$('gJahre').value : 3, $('gGehalt') ? +$('gGehalt').value : 0) : 'Dafür brauchst du erst einen Termin.'; speichern(); renderHalten(); melde(r); return; }
   if(d.ktab){ kTab = d.ktab; kTag = null; renderHalten(); return; }
   if(d.km){ kMonat += +d.km; kTag = null; renderHalten(); return; }
   if(d.kw!==undefined){ kWoche = +d.kw===0 ? 0 : kWoche + +d.kw; renderHalten(); return; }
@@ -932,9 +943,9 @@ document.addEventListener('click', async e=>{
   if(d.wgespr){ gWahl = d.wgespr; zeige('gespraeche'); return; }
   if(d.gwahl){ gWahl = d.gwahl; renderHalten(); const z = $('gespraeche'); if(z) z.scrollIntoView(); return; }
   if(leihKlick(d)) return;
-  if(d.nachverh!==undefined){ const r = nachverhandeln(S, +d.nachverh); speichern(); renderHalten(); melde(r); return; }
-  if(d.akt==='vVerein'){ const r = verhandelnVerein(S, d.pid, +$('vAbl').value); speichern(); renderHalten(); melde(r); return; }
-  if(d.akt==='vSpieler'){ const r = verhandelnSpieler(S, d.pid, +$('vGeh').value, +$('vJahre').value, +$('vHand').value); speichern(); if(r.includes('unterschreibt') || r.startsWith('Einigung')) offen = null; renderHalten(); melde(r); return; }
+  if(d.nachverh!==undefined){ const r = terminFuehren(S, (S.angebote[+d.nachverh]||{}).pid, ['gebot'], ()=>nachverhandeln(S, +d.nachverh)); speichern(); renderHalten(); melde(r); return; }
+  if(d.akt==='vVerein'){ const r = terminFuehren(S, d.pid, ['verein'], ()=>verhandelnVerein(S, d.pid, +$('vAbl').value)); speichern(); renderHalten(); melde(r); return; }
+  if(d.akt==='vSpieler'){ const r = terminFuehren(S, d.pid, ['berater'], ()=>verhandelnSpieler(S, d.pid, +$('vGeh').value, +$('vJahre').value, +$('vHand').value)); speichern(); if(r.includes('unterschreibt') || r.startsWith('Einigung')) offen = null; renderHalten(); melde(r); return; }
   if(d.akt==='bieten'){ const pid = d.pid, e = S.markt.find(x=>x.id===pid), a = $('vAbl'), g = $('vGeh'), j = $('vJahre');
     const r = angebotMachen(S, pid, a ? +a.value : (e&&e.vereinOk), +g.value, +j.value); speichern(); if(r.ok){ offen = null; vh = null; } renderHalten(); melde(r.text); return; }
   if(d.annehmen!==undefined){ const r = angebotAnnehmen(S, +d.annehmen); speichern(); renderHalten(); melde(r); return; }

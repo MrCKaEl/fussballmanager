@@ -9,12 +9,16 @@ function zeitWahl(p){
   const name = x => x.k==='sofort' ? 'Sofort, mit Ablöse' : x.frei ? 'Im Sommer, ablösefrei' : `Nächstes Fenster, ${fensterName(ab)}`;
   return `<h4>Wann soll er kommen?</h4><div class="reihe">${o.map(x=>`<button class="knopf ${x.k===k?'voll':''}" aria-pressed="${x.k===k}" style="flex:1 1 180px" data-wzeit="${p.id}|${x.k}">${x.k===k?'✓ ':''}${name(x)}</button>`).join('')}</div>${k ? `<p class="leise">${text[k]}</p>` : ''}`;
 }
+const freiLog = g => g ? `<div class="vlog">${g.log.map(([w,t])=>`<p class="${w}"><b>${{b:'Berater', i:'Du', x:''}[w]}</b>${esc(t)}</p>`).join('')}</div>` : '';
 function freiTeil(p){
   if(!p.frei && (!vertragEndet(S, p) || istMensch(S, p.verein))) return '';
-  const nein = freiHindernis(S, p), g = freiGespraech(S, p.id), log = g ? `<div class="vlog">${g.log.map(([w,t])=>`<p class="${w}"><b>${{b:'Berater', i:'Du', x:''}[w]}</b>${esc(t)}</p>`).join('')}</div>` : '';
+  const nein = freiHindernis(S, p), g = freiGespraech(S, p.id), log = freiLog(g);
   if(nein) return `<h4>Ablösefrei im Sommer</h4>${log}<p>${esc(nein)}</p>`;
-  if(!g) return `<h4>Ablösefrei im Sommer</h4><p>Sein Vertrag endet. Er käme zur neuen Saison ohne Ablöse und erwartet etwa ${mio(freiHandgeld(p))} Handgeld. Solange er nicht unterschrieben hat, kann er verlängern oder woanders zusagen.</p>
-    <div class="reihe"><button class="knopf voll" data-freistart="${p.id}">Ablösefrei verhandeln</button></div>`;
+  return `<h4>Ablösefrei im Sommer</h4>${g ? log : `<p>Sein Vertrag endet. Er käme zur neuen Saison ohne Ablöse und erwartet etwa ${mio(freiHandgeld(p))} Handgeld. Solange er nicht unterschrieben hat, kann er verlängern oder woanders zusagen.</p>`}${terminWahl(p, 'frei')}`;
+}
+// Die Verhandlung selbst, am Tag des Termins
+function freiTisch(p){
+  const g = freiGespraech(S, p.id), log = freiLog(g);
   const frei = freiesGeld(S), geh = [], hand = [0]; for(let f=0.7; f<=1.501; f+=0.05) geh.push(Math.round(g.gehalt*f/5000)*5000); for(let f=0.25; f<=2.001; f+=0.25) hand.push(Math.round(g.hand*f/10000)*10000);
   const vor = [...new Set(hand)].filter(h=>h<=Math.min(g.hand, frei)).pop();
   return `<h4>Ablösefrei im Sommer</h4>${log}<div class="reihe">
@@ -31,7 +35,7 @@ function freiKarte(){
   if(!zu.length && !laufend.length && !n) return '';
   const zeile = (p, text) => `<button class="zeile" data-freiauf="${p.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${text}</span></span><span class="st">${sk(p.staerke)}</span></button>`;
   return `<div class="karte"><h3 style="margin-top:0">Ablösefrei im Sommer</h3>
-    ${zu.length||laufend.length ? `<div class="liste">${zu.map(p=>zeile(p, `<span class="plus">kommt zur neuen Saison</span> · ${euro(p.frei.gehalt)} im Jahr bis ${vertragJahr(p.frei.bis)}`)).join('')}${laufend.map(p=>zeile(p, `in Verhandlung · ${esc(kurzname(vereinVon(S,p.verein), S.vereine))}`)).join('')}</div>` : ''}
+    ${zu.length||laufend.length ? `<div class="liste">${zu.map(p=>zeile(p, `<span class="plus">kommt zur neuen Saison</span> · ${euro(p.frei.gehalt)} im Jahr bis ${vertragJahr(p.frei.bis)}`)).join('')}${laufend.map(p=>zeile(p, `${(x=>x?`Termin ${terminText(x)}`:'in Verhandlung')(terminVon(S,p.id,'frei'))} · ${esc(kurzname(vereinVon(S,p.verein), S.vereine))}`)).join('')}</div>` : ''}
     <p>${n===1?'Ein Spieler anderer Vereine ist':`${n} Spieler anderer Vereine sind`} im Sommer ohne Ablöse zu haben. Grenzen setzen nur dein Geld und der Platz im Kader (höchstens ${BALANCE.kaderMax} Spieler).${zu.length?` ${zu.length===1?'Einer hat':`${zu.length} haben`} schon bei dir unterschrieben.`:''}</p>
     ${n?'<button class="knopf voll" data-freisuche="1">Spieler ansehen</button>':''}</div>`;
 }
@@ -40,8 +44,7 @@ function freiKlick(d, b){
     document.querySelectorAll('.fremd .vlog').forEach(l=>{ l.scrollTop = l.scrollHeight; }); if(text) melde(text); };
   if(d.freiauf){ profilZeigen(d.freiauf); return true; }
   if(d.freisuche){ statSuche = {...SUCHE_LEER, vor:'vertrag'}; statZahl = BALANCE.statistik.zeilen; zeige('suche'); return true; }
-  if(d.wzeit){ const [pid, k] = d.wzeit.split('|'); wechselWaehlen(S, pid, k); neu(); return true; }
-  if(d.freistart){ neu(freiBeginnen(S, d.freistart)); return true; }
-  if(d.freibieten){ const w = k => +b.closest('.fremd').querySelector(`[data-f="${k}"]`).value; neu(freiBieten(S, d.freibieten, w('gehalt'), w('jahre'), w('hand'))); return true; }
+  if(d.wzeit){ const [pid, k] = d.wzeit.split('|'); wechselWaehlen(S, pid, k); if(S.termine) S.termine = termineVon(S); neu(); return true; }
+  if(d.freibieten){ const w = k => +b.closest('.fremd').querySelector(`[data-f="${k}"]`).value; neu(terminFuehren(S, d.freibieten, ['frei'], ()=>freiBieten(S, d.freibieten, w('gehalt'), w('jahre'), w('hand')))); return true; }
   return false;
 }
