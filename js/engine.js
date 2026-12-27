@@ -657,7 +657,7 @@ function phase(S, sp, L, bis){
     if(L.ticker) L.ticker.push(e);
   });
   [[H,tH,0],[G,tG,1]].forEach(([W,t,s])=>{ const kon = (1 - b.training.kondition*tw[s].at)*kondFaktor(S, ids[s]);
-    W.elf.forEach(p=>{ p.frische = Math.max(0, p.frische - (b.frischeKosten + (p.alter>=31?2:0))*t.fr*kon*anteil*(lage[s].anw && lage[s].anw[p.id] ? lage[s].anw[p.id].fr : 1)); }); });
+    W.elf.forEach(p=>{ p.frische = Math.max(0, p.frische - (b.frischeKosten + (p.alter>=31?2:0))*kon*anteil*(((L.rolle[s]&&L.rolle[s][p.id])||p.pos)==='TW' ? b.frischeTorwart : t.fr*(lage[s].anw && lage[s].anw[p.id] ? lage[s].anw[p.id].fr : 1))); }); });
   L.min = bis;
   if(L.ticker && bis===45) L.ticker.push([45,'info','Halbzeit']);
   if(bis===90 && istPokal(sp) && sp.th===sp.tg){ L.nv = sp.nv = 1; if(L.ticker) L.ticker.push([90,'info','Unentschieden nach 90 Minuten, es geht in die Verlängerung']); }
@@ -789,7 +789,7 @@ function wocheBeginnen(S){
   delete S.gespraeche; S.tw = {sp:0, at:0};
   termineAufraeumen(S);
   if(st && S.stab.auto){ const v = planVorschlag(S); T.plan = v.plan; T.sf = v.sf; ev.push({typ:'stab', text:`${STAB.training.namen[st-1]} hat die Woche geplant: ${v.tage.map(e=>EINHEIT[e]).join(', ')}.`}); }
-  ev.push(...medWoche(S), ...itWoche(S));
+  ev.push(...medWoche(S), ...belWoche(S), ...itWoche(S));
   spielerVon(S,S.eigen).forEach(p=>{ if(p.verl>0) p.frische = Math.min(100, p.frische + BALANCE.training.frische.erholung[0]); });
   // An welchem Tag etwas passieren kann, steht am Montag fest, ob es passiert, entscheidet sich am Tag selbst
   S.woche = {t:S.spieltag, wurf:{post:ganz(1,3), krank:ganz(0,4), knoechel:ganz(0,4), glanz:ganz(0,4), spaet:ganz(0,4), wunsch:ganz(1,4), notiz:notizTage()}, tage:[]};
@@ -798,7 +798,8 @@ function wocheBeginnen(S){
 // Die gleiche Einheit wirkt in einer Woche jedes weitere Mal schwächer: Wert der n-ten (ab 0) und Summe der ersten n
 const nteWirkung = (liste, n) => liste ? liste[Math.min(n, liste.length-1)] : 0;
 const wirkungBis = (liste, n) => { let x = 0; for(let i=0;i<n;i++) x += nteWirkung(liste, i); return x; };
-const spielformBonus = n => wirkungBis(BALANCE.training.spielformBonus, n);
+// n darf ein Bruch sein, wenn ein Teil der Elf dosiert trainiert hat
+const spielformBonus = n => { const g = Math.floor(n+1e-9), l = BALANCE.training.spielformBonus; return wirkungBis(l, g) + Math.max(0, n-g)*nteWirkung(l, g); };
 // Spezialtraining eines Spielers, f: wie viele Einheiten. Liefert true, wenn er eine Stufe aufsteigt
 function spezialLernen(p, k, f){
   const stufe = sfStufe(p,k); if(stufe>=3) return false;
@@ -810,23 +811,25 @@ function trainingstag(S, e, melden){
   const T = S.training, b = BALANCE.training, st = stabVon(S).training, tf = 1 + BALANCE.stab.trainerBonus*st + hausWirkung(vereinVon(S,S.eigen),'training');
   const kader = spielerVon(S,S.eigen), elf = vereinVon(S,S.eigen).elf, nm = p => `${p.vorname} ${p.name}`;
   const nr = ((S.woche && S.woche.tage)||[]).filter(x=>x.e===e).length, fr = nteWirkung(b.frische[e], nr), einzel = new Set(betreute(S, S.eigen).map(p=>p.id)), schutz = (1-BALANCE.stab.trainerSchutz*st)*vorbeugung(S, S.eigen); let froh = 0;
-  if(e==='spielform') S.tw.sp++;
-  if(e==='athletik') S.tw.at++;
+  const last = new Map(kader.map(p=>[p.id, belastungVon(S,p)])), hart = itHarterTag(e), teil = p => hart ? BALANCE.belastung.anteil[last.get(p.id)] : 1; // steht vor dem Training fest
+  const mit = belElfAnteil(S);
+  if(e==='spielform') S.tw.sp += mit;
+  if(e==='athletik') S.tw.at += mit;
   kader.forEach(p=>{
     if(p.verl>0) return;
     const einzeln = e!=='pokal' && einzel.has(p.id); // Einzelbetreuung: mehr Erholung, dafür kein Training mit der Mannschaft
-    p.frische = begrenzt(Math.round(p.frische + (einzeln ? Math.max(0, fr) + BALANCE.medizin.frische : fr)), 0, 100);
-    if(einzeln && e!=='frei') return;
-    if(e==='spielform' && elf.includes(p.id)) p.stamm = Math.min(10, p.stamm + b.stamm);
-    if(e==='athletik'){ p.tp = (p.tp||0) + (0.15 + p.talent*0.05)*tf;
-      if(Math.random() < b.verletzung*schutz*verlRisiko(p)){ const art = verletzen(S, p, gewichtet([[1,70],[2,25],[3,5]]));
+    p.frische = begrenzt(Math.round(p.frische + (einzeln ? Math.max(0, fr) + BALANCE.medizin.frische : hart && last.get(p.id)!=='voll' ? BALANCE.belastung.frische[last.get(p.id)][e] : fr)), 0, 100);
+    if(einzeln && e!=='frei' || !teil(p)) return;
+    if(e==='spielform' && elf.includes(p.id)) p.stamm = Math.min(10, p.stamm + b.stamm*teil(p));
+    if(e==='athletik'){ p.tp = (p.tp||0) + (0.15 + p.talent*0.05)*tf*teil(p);
+      if(Math.random() < b.verletzung*schutz*verlRisiko(p)*teil(p)){ const art = verletzen(S, p, gewichtet([[1,70],[2,25],[3,5]]));
         melden('verletzt', `${nm(p)} hat sich bei der Athletik leicht verletzt (${art}) und fällt ${spieleText(p.verl)} aus.`, p); } }
     if(e==='frei' && p.moral<3 && Math.random() < nteWirkung(b.moral, nr)*(p.moral<0 ? b.moralSauer : 1)){ p.moral++; froh++; }
     if(e==='spezial' && SF[T.sf][1].includes(GRUPPE[p.pos])){
-      if(spezialLernen(p, T.sf, tf)){ melden('plus', `${nm(p)} verbessert ${SF[T.sf][0]} auf Stufe ${p.sf[T.sf]}.`, p); }
+      if(spezialLernen(p, T.sf, tf*teil(p))){ melden('plus', `${nm(p)} verbessert ${SF[T.sf][0]} auf Stufe ${p.sf[T.sf]}.`, p); }
     }
   });
-  einzelnTag(S, e, ((S.woche && S.woche.tage)||[]).filter(x=>itHarterTag(x.e)).length, p=>!(p.verl>0) && !einzel.has(p.id), schutz, melden);
+  einzelnTag(S, e, ((S.woche && S.woche.tage)||[]).filter(x=>itHarterTag(x.e)).length, p=>!(p.verl>0) && !einzel.has(p.id) && teil(p)>0, schutz, melden);
   if(froh) melden('plus', `Der freie Tag tut gut: Bei ${froh===1?'einem Spieler':froh+' Spielern'} steigt die Moral.`);
 }
 // Rechnet den nächsten Tag der Woche; gibt ihn zurück oder null, wenn die Woche vorbei ist

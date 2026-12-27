@@ -8,7 +8,7 @@ const itRegel = S => ({auto:false, min:BALANCE.einzeln.pauseUnter, ...trainingVo
 const itListe = S => spielerVon(S, S.eigen).filter(p=>p.it && p.it.v===S.eigen);
 const itFeste = S => itListe(S).filter(p=>!p.it.auto);
 const itAutos = S => itListe(S).filter(p=>p.it.auto);
-const itPause = (S, p) => p.verl>0 ? 'verletzt' : betreute(S, S.eigen).includes(p) ? 'in der Einzelbetreuung' : p.frische<itRegel(S).min ? `Frische unter ${itRegel(S).min}` : '';
+const itPause = (S, p) => p.verl>0 ? 'verletzt' : betreute(S, S.eigen).includes(p) ? 'in der Einzelbetreuung' : p.frische<itRegel(S).min ? `Frische unter ${itRegel(S).min}` : belastungVon(S,p)==='schonen' ? 'wird im Training geschont' : '';
 // Mehr dauerhafte Programme als Plätze gibt es nur, wenn der Assistent geht oder ein Verliehener zurückkommt. Dann warten die letzten
 const itAktiv = (S, p) => !!p.it.auto || itFeste(S).slice(0, itPlaetze(S)).includes(p);
 // Plätze, die gerade niemand Dauerhaftes nutzt. Setzt einer aus, darf auf seinem Platz ein anderer trainieren

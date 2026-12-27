@@ -25,6 +25,10 @@ const BALANCE = {
     entwicklung: 0.3,     // Entwicklungsbonus bei der Auf- und Abwertung je Trainingspunkt
     computer: 16,         // so viele Athletik-Einheiten je Halbserie rechnet die Auf- und Abwertung den Spielern der Computervereine an (0: sie trainieren nicht)
     verletzung: 0.004},   // Verletzungsrisiko je Spieler und Athletik-Einheit
+  belastung: {            // Belastung je Spieler an Tagen mit Spielform, Athletik oder Spezialtraining (js/belastung.js)
+    anteil: {voll:1, dosiert:0.5, schonen:0}, // so viel vom Training kommt an (Eingespieltheit, Fähigkeiten, Entwicklung, Verletzungsrisiko)
+    frische: {dosiert:{spielform:0, spezial:0, athletik:-1}, schonen:{spielform:1, spezial:1, athletik:1}}, // Frischeänderung statt der Werte in training.frische
+    min: 70, schonen: 10, grenzen: [55,60,65,70,75,80,85]}, // Automatik: unter dieser Frische dosiert, noch einmal so viel darunter geschont
   einzeln: {              // Individualtraining (js/einzeln.js), je Extraschicht an Tagen mit Spielform, Athletik oder Spezialtraining
     plaetze: [2,3,4,6],   // so viele Spieler zugleich, je Stufe des Trainingsassistenten
     frische: [1,1,0],     // Frischeverlust der ersten, zweiten, dritten … Extraschicht der Woche
@@ -77,6 +81,7 @@ const BALANCE = {
     sommer: 8},           // Die Sommerpause zählt wie so viele Spiele
   frischeWirkung: 0.2,    // Frische 0 kostet 20 % Stärke
   frischeKosten: 16,      // Frischeverlust je 90 Minuten (ab 31 Jahren +2), läuft im Spiel ab
+  frischeTorwart: 0.6,    // Torhüter verbrauchen nur diesen Anteil, unabhängig von Pressing und Einsatz
   frischeErholung: 10,    // Erholung je Woche
   erholungMuede: 0.1,     // zusätzliche Erholung je fehlendem Frischepunkt
   eingWirkung: 0.12,      // Eingespieltheit 0 kostet 12 % im Mannschaftsteil

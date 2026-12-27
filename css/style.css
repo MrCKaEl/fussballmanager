@@ -488,3 +488,4 @@ body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung
 @media(min-width:760px){.rspalten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:start}}
 .rueck .erg .lang{display:none}.rueck .erg .kurz{display:inline}.rueckfeld .mk small{max-width:82px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:360px){.rueckfeld .mk small{max-width:64px}}
+.zeile.belzeile{grid-template-columns:40px minmax(0,1fr) minmax(0,150px);padding-left:0;padding-right:0}.belzeile select{width:100%;min-width:0}
