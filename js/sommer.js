@@ -49,7 +49,7 @@ function juniSchritte(S, v, x){
     {tag:z.fahrt-5, name:'Urlaub', f:K=>K.merken('bericht', 'Urlaub', ['Der Parkplatz leert sich in elf Minuten. Bei Trainingsende dauert das sonst zwanzig.'])},
     ...z.g.filter(i=>SOMMERGESCHICHTE[i]).map(i=>({tag:wann[SOMMERGESCHICHTE[i][0]], f:K=>geschichteErzaehlen(K, SOMMERGESCHICHTE[i])})),
     {tag:z.bis+12, f:pausenMarkt},
-    {tag:z.bis, name:'30. Juni', f:K=>{ const l = K.kader.filter(p=>laeuftAus(S,p)); K.merken('bericht', 'Der letzte Tag der Saison', [l.length ? `Heute ${l.length===1?'endet ein Vertrag':`enden ${l.length} Verträge`}: ${l.map(K.nm).join(', ')}. Solange du hier stehst, kannst du noch verlängern.` : 'Kein Vertrag läuft aus. Frau Behrens macht pünktlich Feierabend.']); }}];
+    {tag:z.bis, name:'Letzter Tag der Saison', f:K=>{ const l = K.kader.filter(p=>laeuftAus(S,p)); K.merken('bericht', 'Der letzte Tag der Saison', [l.length ? `Heute ${l.length===1?'endet ein Vertrag':`enden ${l.length} Verträge`}: ${l.map(K.nm).join(', ')}. Solange du hier stehst, kannst du noch verlängern.` : 'Kein Vertrag läuft aus. Frau Behrens macht pünktlich Feierabend.']); }}];
 }
 // Vor dem Saisonwechsel, je Manager: Wer nicht geplant oder mittendrin aufgehört hat, bekommt den Rest ohne Halt
 function juniNachholen(S){ const x = sommerVon(S); if(x.log) return; if(sommerOffen(S)) pausenDurch(S, 'juni'); else x.log = []; }
