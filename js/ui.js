@@ -941,8 +941,8 @@ document.addEventListener('click', async e=>{
   if(d.ablehnen!==undefined){ S.angebote.splice(+d.ablehnen,1); speichern(); renderHalten(); melde('Gebot abgelehnt.'); return; }
   if(d.liste){ const [pid, f] = d.liste.split('|'), p = S.spieler.find(x=>x.id===pid); p.vk = +f ? Math.round(marktwert(p)*f/50000)*50000 : null; speichern(); renderHalten(); melde(p.vk ? `${p.name} steht für ${mio(p.vk)} auf der Liste. Gebote kommen nach den Spieltagen, solange das Fenster offen ist.` : `${p.name} ist nicht mehr auf der Liste.`); return; }
   if(d.stab){ const [r, st] = d.stab.split('|'); stabVon(S)[r] = +st; if(r==='training' && !+st) S.stab.auto = false; speichern(); renderHalten(); melde(+st ? `${STAB[r].namen[st-1]} ist verpflichtet.` : `${STAB[r].titel} entlassen.`); return; }
-  if(d.akt==='planUebernehmen'){ const v = planVorschlag(S); S.training.plan = v.plan; S.training.sf = v.sf; speichern(); renderHalten(); melde('Plan übernommen.'); return; }
-  if(d.akt==='planAuto'){ S.stab.auto = !S.stab.auto; if(S.stab.auto){ const v = planVorschlag(S); S.training.plan = v.plan; S.training.sf = v.sf; } speichern(); renderHalten(); melde(S.stab.auto ? 'Der Assistent plant ab jetzt jede Woche.' : 'Du planst wieder selbst.'); return; }
+  if(d.akt==='planUebernehmen'){ const v = planVorschlag(S); S.training.plan = v.plan; S.training.sf = v.sf; itBesetzen(S, true); speichern(); renderHalten(); melde('Plan übernommen.'); return; }
+  if(d.akt==='planAuto'){ S.stab.auto = !S.stab.auto; if(S.stab.auto){ const v = planVorschlag(S); S.training.plan = v.plan; S.training.sf = v.sf; itBesetzen(S, true); } speichern(); renderHalten(); melde(S.stab.auto ? 'Der Assistent plant ab jetzt jede Woche.' : 'Du planst wieder selbst.'); return; }
   if(d.akt==='tkUebernehmen'){ const e = scoutEmpfehlung(S); if(e){ Object.assign(taktikVon(vereinVon(S,S.eigen)), e.tk); mdAufloesen(eigeneOrdnung(S)); speichern(); renderHalten(); melde('Taktik übernommen. Ändern kannst du sie im Bereich Taktik.'); } return; }
   if(d.akt==='tippWeg'){ hinweisGelernt(); return; }
   if(d.akt==='profilZu'){ profilSchliessen(); return; }
@@ -1022,11 +1022,11 @@ document.addEventListener('change', e=>{
   if(t.dataset && t.dataset.mannwahl){ ordnungSichern(mannSetzen(eigeneOrdnung(S), t.dataset.mannwahl, t.value)); return; }
   if(t.dataset && (leihAuswahl(t) || statAuswahl(t) || einzelnWahl(t))) return;
   if(t.dataset && t.dataset.vk){ const p = S.spieler.find(x=>x.id===t.dataset.vk); p.vk = +t.value || null; speichern(); renderHalten(); melde(p.vk ? `${p.name} steht für ${mio(p.vk)} auf der Liste.` : `${p.name} ist nicht mehr auf der Liste.`); return; }
-  if(t.dataset && t.dataset.tag!==undefined){ S.training.plan[+t.dataset.tag] = t.value; speichern(); renderHalten(); return; }
+  if(t.dataset && t.dataset.tag!==undefined){ S.training.plan[+t.dataset.tag] = t.value; itBesetzen(S, true); speichern(); renderHalten(); return; }
   if(t.id==='neuStufe'){ neuStufe = t.value; return; }
   if(t.id==='neuName'){ neuName = t.value; return; }
   if(t.id==='ichName'){ S.manager[S.aktiv].name = t.value.trim(); speichern(); return; }
-  if(t.id==='sfWahl'){ S.training.sf = t.value; speichern(); renderHalten(); return; }
+  if(t.id==='sfWahl'){ S.training.sf = t.value; itBesetzen(S, true); speichern(); renderHalten(); return; }
   if(t.id==='gWahl'){ gWahl = t.value || null; renderHalten(); return; }
   if(t.id==='mSort'){ marktSort = t.value; renderHalten(); return; }
   if(t.id==='mMax'){ marktMax = t.value; renderHalten(); return; }
