@@ -42,6 +42,9 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-vorverkauf.js` | Seite „Heimspiele“, Vorverkaufszeile in Büro und Trainingswoche, Bilanz im Spielbericht |
 | `js/rueckblick.js` | Rückblick auf den Spieltag ohne Oberfläche: Elf des Spieltags, Besonderheiten aller Spiele |
 | `js/ui-rueckblick.js` | Fenster nach dem Spieltag |
+| `js/presse.js` | Presse ohne Oberfläche: Medien, Fragen und Antworten, Schlagzeilen, eigene Ansagen |
+| `js/vorfall.js` | Vorfälle ohne Oberfläche: größere Zufallsereignisse mit Entscheidung und späten Folgen |
+| `js/ui-presse.js` | Reiter „Presse“ im Büro, Zeile im Rückblick, Karte für Vorfälle in der Trainingswoche |
 | `js/bilanz.js` | Bilanz der Spieltage ohne Oberfläche: Ergebnis, Vergleich mit gleichartigen Spielen, Ausschläge |
 | `js/ui-bilanz.js` | Säulen, Ausschläge und Einzelheiten je Spieltag im Reiter „Finanzen“ |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
@@ -107,7 +110,7 @@ Ablauf je Spieltag: alle Büros (`zugBeenden`), dann die eigenen Spiele nacheina
 ## Aufbau der Seiten
 
 Sieben Bereiche stehen in der Leiste, jeder hat oben seine Reiter. Beides steht in `BEREICHE` in `js/ui-aufbau.js`. Jede Seite gehört zu genau einem Bereich, Verweise von anderswo laufen über `data-nav`. Mehr als vier Reiter passen auf dem Handy nicht nebeneinander.
-Eine Zahl am Reiter (`REITER_ZAHL`) heißt, dass dort eine Entscheidung wartet. Vorgesehen sind die Presse im Büro und eine Ligaauswahl über der Tabelle.
+Eine Zahl am Reiter (`REITER_ZAHL`) heißt, dass dort eine Entscheidung wartet. Vorgesehen ist eine Ligaauswahl über der Tabelle.
 
 ## Zurück
 
@@ -127,7 +130,7 @@ Ton: trocken und beiläufig, die Pointe nie erklären, keine Wortspiele um ihrer
 
 ## Trainingswoche
 
-`wochenTag` rechnet genau einen Tag (Training, Ereignisse) und hängt ihn an `S.woche.tage`, `wocheSpielen` rechnet den Rest ohne Halt. Nach jedem Tag wird gespeichert, die Woche lässt sich also jederzeit unterbrechen und die restlichen Tage lassen sich umplanen.
+`wochenTag` rechnet genau einen Tag (Training, Ereignisse) und hängt ihn an `S.woche.tage`, `wocheSpielen` rechnet den Rest ohne Halt, bei einem Vorfall entscheidet dann das Team. Nach jedem Tag wird gespeichert, die Woche lässt sich also jederzeit unterbrechen und die restlichen Tage lassen sich umplanen.
 Neue Ereignisse gehören in `wochenTag` (`melden(typ, text, spieler)`), Symbol und Knopf je `typ` in `EREIGNIS` in `js/ui-woche.js`. Das Tempo steht in `BALANCE.wochenTempo`.
 
 Erholung, Spielform und freie Tage wirken jedes weitere Mal in derselben Woche schwächer (Listen in `BALANCE.training`, gelesen mit `nteWirkung` und `wirkungBis`). Sonst wäre eine Woche nur mit Erholung der beste Plan.
@@ -302,9 +305,21 @@ Neue Texte in `TEXTE.standard` für `chance` und `szene` brauchen einen Eintrag 
 
 `S.vorstand` gehört dem Manager und wird bei Bedarf angelegt, auch mitten in der Saison, ohne neue Formatnummer. `vorstandVon` macht je Saison einen Vorschlag aus Kaderstärke, Ansehen, Schwierigkeit und ab dem 6. Spieltag der Tabelle. Der Manager wählt eine von drei Haltungen (`zielWaehlen`), wer nicht wählt, bekommt am Montag den Vorschlag (`vorstandWoche`).
 `vorstandTag` läuft am Ende von `kasseAbrechnen`: Ergebnis gegen die Erwartung, Tabellenplatz gegen das Ziel und Schulden ändern das Vertrauen. Es wirkt auf den Kreditrahmen (`vertrauenKredit`) und den Zuschuss. Unter `ultUnter` folgt ein Ultimatum, danach die Entlassung.
-`schuldenStufe` liefert 0 bis 3: Zinsen, Ausgabensperre, erzwungener Verkauf. Jede neue Art von Verpflichtung muss `vorstandSperre(S)` abfragen. Punktabzüge stehen in `S.abzug` und zählen in `tabelle`.
+`schuldenStufe` liefert 0 bis 3: Zinsen, Ausgabensperre, erzwungener Verkauf. Jede neue Art von Verpflichtung muss `vorstandSperre(S)` abfragen. Punktabzüge stehen in `S.abzug` und zählen in `tabelle`, auch die aus Vorfällen.
 Nach einer Entlassung (`x.entlassen`) führt jede Seite zur Wahl des neuen Vereins, `vereinWechseln` setzt alle `MANAGER_FELDER` zurück. Bestehen bleiben nur frühere Saisons und Randnotizen.
 Die Wertung am Saisonende (`vorstandUrteil`) rechnet nur, die Folgen zieht `neueSaison` über `vorstandSaisonende` und `vorstandSaisonstart`. Werte in `BALANCE.vorstand`.
+
+## Presse
+
+Drei Medien mit je einer Figur (`MEDIUM`), jedes mit einer Laune von 0 bis 100 in `S.presse.ton`. Montags kann eine Pressekonferenz kommen (`presseWoche`), nach dem Ligaspiel ein Interview (`presseSpieltag`). Beides ist freiwillig, hält nichts an und kommt höchstens alle paar Spieltage. Wer absagt oder nicht antwortet, verstimmt den Reporter nur leicht.
+Eine neue Frage ist ein Eintrag in `FRAGE`: Anlass (`such`), Text und zwei oder drei Antworten mit Hinweis, Wirkung, Reaktion und Schlagzeile. Die Hinweise sagen vorab, was daran hängt, die Reaktion zeigt danach die genauen Folgen.
+Versprechen wirken nach: eine Siegansage (`ansage`) wird nach dem Spiel abgerechnet, ein öffentlich unverkäuflicher Spieler (`wort`) kostet beim Verkauf Stimmung (`presseWortbruch`). `RUF` enthält die Botschaften, mit denen der Manager selbst zum Hörer greift.
+Nach jedem Ligaspiel und nach Pokalspielen entsteht eine Schlagzeile (`BLATT`), sie steht als Zeile im Rückblick. `S.presse` gehört dem Manager und wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.presse`.
+
+## Vorfälle
+
+Etwa drei je Saison, gewürfelt in `vorfallTag`, eingetreten in `vorfallEintritt`. Ein offener Vorfall hält die Trainingswoche an, bis entschieden ist. Wer ohne Halt durchspielt, überlässt dem Team die Wahl (`egal`).
+Ein neuer Vorfall ist ein Eintrag in `VORFALL`: Bedingung (`da`), Text, Wahlmöglichkeiten mit Folge und Wirkung. Späte Folgen meldet `K.spaeter(Spieltage, d)` an, `spaet` löst sie nach dem Ligaspiel aus. Beträge laufen über `K.geld` und wachsen mit dem Ansehen des Vereins. Kleinigkeiten gehören weiter in `wochenTag` oder in die Randnotizen. Werte in `BALANCE.vorfall`.
 
 ## Fernsehgeld und Ansehen
 
