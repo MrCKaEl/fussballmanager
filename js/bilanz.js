@@ -1,7 +1,7 @@
 // ================= Bilanz der Spieltage: Ergebnis, Vergleich, Ausschläge (ohne Oberfläche) =================
 // Grundlage sind allein die Buchungen. Es wird nichts zusätzlich gespeichert, alte Spielstände funktionieren unverändert.
 // Einmalig: fällt unregelmäßig an und wird deshalb mit 0 € verglichen. Alles andere ist Tagesgeschäft und wird mit gleichartigen Spieltagen verglichen.
-const EINMALIG = ['Transfers','Vorstand','Dauerkarten','Pokal','Vorbereitung','Winterpause','Stadionbau','Veranstaltungen','Strafen','Kreditaufnahme','Fanarbeit','Ausbildungsentschädigung'];
+const EINMALIG = ['Transfers','Vorstand','Dauerkarten','Pokal','Vorbereitung','Winterpause','Stadionbau','Veranstaltungen','Strafen','Kreditaufnahme','Fanarbeit','Presse','Vorfälle','Ausbildungsentschädigung'];
 const istEinmalig = k => EINMALIG.includes(k);
 // Sehr alte Buchungen haben noch keinen Posten
 const postenVon = x => x.k==='Kredit' && x.betrag>0 ? 'Kreditaufnahme' : /^Ausbildungsentschädigung/.test(x.text) ? 'Ausbildungsentschädigung' : x.k || (/^Zuschauer/.test(x.text) ? 'Zuschauer' : /^Fernseh/.test(x.text) ? 'Fernsehen' : /^Gehält/.test(x.text) ? 'Gehälter' : /^Betrieb/.test(x.text) ? 'Betrieb' : 'Sonstiges');
