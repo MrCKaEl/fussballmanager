@@ -15,11 +15,11 @@ const freiHandgeld = (p, laune=1) => { const b = BALANCE.frei; return Math.max(2
 // Das Handgeld verteilt sich auf die Vertragsjahre: erste Rate bei der Unterschrift, die weiteren zu Beginn jeder folgenden Vertragssaison.
 // S.handraten = [{name, rate, rest, ab: Saison der nächsten Rate}] gehört dem Manager und läuft weiter, auch wenn der Spieler geht
 const handRate = (hand, jahre) => Math.min(hand, Math.ceil(hand/jahre/10000)*10000);
-const handOffen = S => (S.handraten||[]).reduce((a,x)=>a+x.rest,0);
+const handOffen = S => (S.handraten||[]).reduce((a,x)=>a+x.rest,0); // auch Raten von Ablösen, dort steht in an der Verein, der sie bekommt
 function handratenZahlen(S){
   const ich = vereinVon(S, S.eigen);
-  (S.handraten||[]).filter(x=>x.ab<=S.saison).forEach(x=>{ const r = Math.min(x.rate, x.rest); x.rest -= r; x.ab++; ich.konto -= r;
-    S.buchungen.push({t:S.spieltag, text:`Handgeld ${x.name}, ${x.rest?'nächste':'letzte'} Rate`, betrag:-r, k:'Transfers'}); });
+  (S.handraten||[]).filter(x=>x.ab<=S.saison).forEach(x=>{ const r = Math.min(x.rate, x.rest); x.rest -= r; x.ab++; ich.konto -= r; if(x.an) vereinVon(S, x.an).konto += r;
+    S.buchungen.push({t:S.spieltag, text:`${x.an?'Ablöse':'Handgeld'} ${x.name}, ${x.rest?'nächste':'letzte'} Rate`, betrag:-r, k:'Transfers'}); });
   if(S.handraten) S.handraten = S.handraten.filter(x=>x.rest>0);
 }
 const freiGespraech = (S, pid) => (S.freigespraeche||{})[pid];
@@ -49,28 +49,30 @@ function freiBeginnen(S, pid){
   const i = interesse(S, p), konk = Math.random() < begrenzt(b.konkurrenz + (p.staerke-65)*b.konkurrenzJeStaerke, 0.1, 0.8);
   const g = G[pid] = {phase:'offen', konk, geduld:b.geduld+(i>0.6?1:0),
     gehalt:Math.round(gehaltFuer(p.staerke)*(b.gehalt+0.45*(1-i))*zufall(0.95,1.1)/5000)*5000, hand:freiHandgeld(p, zufall(0.85,1.2)), log:[]};
-  g.log.push(['b', `„Ablöse fällt keine an, das wissen Sie zu schätzen. Mein Mandant will ${tsdT(g.gehalt)} im Jahr, ${tsdT(g.hand)} Handgeld und einen Vertrag über ${jahreText(laufzeitWunsch(p))}.${konk?' Sie sind übrigens nicht der einzige Interessent.':''}“`]);
+  g.log.push(['b', `„Ablöse fällt keine an, das wissen Sie zu schätzen. Mein Mandant will ${tsdT(g.gehalt)} im Jahr, ${tsdT(g.hand)} Handgeld und einen Vertrag über ${jahreText(laufzeitWunsch(p))}. ${klWunschText(p)}${konk?' Sie sind übrigens nicht der einzige Interessent.':''}“`]);
   return '';
 }
-function freiBieten(S, pid, gehalt, jahre, hand){
+function freiBieten(S, pid, gehalt, jahre, hand, kl){
   const p = S.spieler.find(x=>x.id===pid), g = freiGespraech(S, pid), ich = vereinVon(S, S.eigen), b = BALANCE.frei;
   if(!p || !g || amSpieltag(S)) return 'Das geht gerade nicht.';
   const nein = freiHindernis(S, p); if(nein) return nein;
   const rate = handRate(hand, jahre);
   if(rate>freiesGeld(S)) return 'Schon die erste Rate des Handgelds übersteigt dein freies Geld.';
-  g.log.push(['i', `Du bietest ${tsdT(gehalt)} im Jahr, ${jahreText(jahre)} und ${hand?`${tsdT(hand)} Handgeld`:'kein Handgeld'}.`]);
-  const abzug = laufzeitAbzug(p, jahre, laufzeitWunsch(p)), wert = gehalt/g.gehalt + (hand-g.hand)/g.gehalt*b.handgeldZaehlt - abzug;
+  g.log.push(['i', `Du bietest ${tsdT(gehalt)} im Jahr, ${jahreText(jahre)} und ${hand?`${tsdT(hand)} Handgeld`:'kein Handgeld'}${klLeer(kl)?'':`, dazu ${klListe(p, kl).join(', ')}`}.`]);
+  const abzug = laufzeitAbzug(p, jahre, laufzeitWunsch(p)), wert = gehalt/g.gehalt + (hand-g.hand)/g.gehalt*b.handgeldZaehlt - abzug + klSumme(S, p, kl, g.gehalt, jahre);
   if(wert >= 1 - zufall(0,0.03)){
+    const halt = altvereinLegtNach(S, p, g, wert); if(halt) return halt;
     if(hand){ const name = `${p.vorname} ${p.name}`; ich.konto -= rate; S.buchungen.push({t:S.spieltag, text:`Handgeld ${name}${hand>rate?', erste Rate':''}`, betrag:-rate, k:'Transfers'});
       if(hand>rate) (S.handraten = S.handraten||[]).push({name, rate, rest:hand-rate, ab:S.saison+2}); } // S.saison+1 ist das erste Vertragsjahr, das deckt die erste Rate
     delete S.freigespraeche[pid];
-    freiUnterschreiben(S, p, ich.id, gehalt, jahre, hand);
+    freiUnterschreiben(S, p, ich.id, gehalt, jahre, hand, kl);
     S.nachrichten.push({t:S.spieltag-1, text:`Ablösefrei: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt zur neuen Saison von ${vereinVon(S,p.verein).name}.`, typ:'markt'});
-    return `Einigung! ${p.vorname} ${p.name} kommt zur neuen Saison ablösefrei und unterschreibt bis ${vertragJahr(p.frei.bis)}.`;
+    return `Einigung! ${p.vorname} ${p.name} kommt zur neuen Saison ablösefrei und unterschreibt bis ${vertragJahr(p.frei.bis)}.${g.alt?` ${vereinVon(S,p.verein).name} hat vergeblich um ihn gekämpft.`:''}`;
   }
   g.geduld -= wert<0.85 ? 2 : 1;
   if(g.konk && Math.random()<b.konkurrenzSchnell){ const ziel = freiZiel(S, p);
     if(ziel){ freiUnterschreiben(S, p, ziel.id); g.phase = 'aus'; g.log.push(['x', `Zu spät: ${p.name} unterschreibt bei ${ziel.name}.`]); return `${ziel.name} war schneller.`; } }
+  if(g.geduld<=0 && g.alt){ g.phase = 'aus'; g.log.push(['b', '„Dann bleibt er, wo er ist. Sein Verein hat sich wenigstens bewegt.“']); const bei = vereinVon(S,p.verein).name; freiVerlaengern(S, p, g.alt); return `Er nimmt das Angebot von ${bei} an und verlängert.`; }
   if(g.geduld<=0){ g.phase = 'aus'; g.log.push(['b', '„Das führt zu nichts. Wir sprechen mit anderen Vereinen.“']); return 'Der Berater bricht ab.'; }
   g.gehalt = Math.round((g.gehalt - Math.max(0, g.gehalt-gehalt)*zufall(0.15,0.35))/5000)*5000;
   g.hand = Math.round((g.hand - Math.max(0, g.hand-hand)*zufall(0.15,0.35))/10000)*10000;
@@ -79,10 +81,10 @@ function freiBieten(S, pid, gehalt, jahre, hand){
   return 'Der Berater fordert nach.';
 }
 // Unterschrift, bei wem auch immer. Ab jetzt ist der Spieler für alle anderen vom Markt
-function freiUnterschreiben(S, p, nach, gehalt, jahre, hand){
+function freiUnterschreiben(S, p, nach, gehalt, jahre, hand, kl){
   const ziel = vereinVon(S, nach);
   freiMelden(S, p, `${p.vorname} ${p.name} wechselt im Sommer ablösefrei zu ${ziel.name}.`, nach);
-  p.frei = {nach, gehalt:gehalt||gehaltFuer(p.staerke), bis:S.saison+(jahre||computerJahre(p)), hand:hand||0}; p.vk = null;
+  p.frei = {nach, gehalt:gehalt||gehaltFuer(p.staerke), bis:S.saison+(jahre||computerJahre(p)), hand:hand||0, ...(klLeer(kl) ? {} : {kl})}; p.vk = null;
   S.markt = (S.markt||[]).filter(e=>e.id!==p.id); S.leihmarkt = (S.leihmarkt||[]).filter(e=>e.id!==p.id);
 }
 // Nachricht an alle, die mit ihm verhandeln oder ihn auf der Merkliste haben
@@ -98,9 +100,9 @@ function freiZiel(S, p){
   const l = S.vereine.filter(v=>v.id!==p.verein && !istMensch(S, v.id) && (zu[v.id]||0)<BALANCE.kaderMax).map(v=>[Math.abs((v.niveau||65)-p.staerke)+zufall(0,8), v]).sort((x,y)=>x[0]-y[0]);
   return l.length ? l[0][1] : null;
 }
-function freiVerlaengern(S, p){
+function freiVerlaengern(S, p, x){ // x: Angebot des alten Vereins, mit dem er dich ausgestochen hat
   freiMelden(S, p, `${p.vorname} ${p.name} verlängert bei ${vereinVon(S,p.verein).name}.`);
-  p.vertragBis = S.saison+computerJahre(p); p.gehalt = gehaltFuer(p.staerke);
+  p.vertragBis = S.saison+(x ? x.jahre : computerJahre(p)); p.gehalt = x ? x.gehalt : gehaltFuer(p.staerke);
 }
 // Einmal je Saison, wenn das Winterfenster öffnet: Viele Vereine binden ihre Spieler noch schnell
 function freieWelle(S){
@@ -118,8 +120,9 @@ function freieWoche(S){
   if(S.freiWelle!==S.saison){ freieWelle(S); return; }
   const b = BALANCE.frei, kader = kaderListen(S), vv = new Set(alleVorvertraege(S).map(x=>x.pid));
   S.spieler.filter(p=>freiZuHaben(S, p) && !vv.has(p.id)).forEach(p=>{
-    const umworben = S.manager.some(m=>{ const g = (feldVon(S, m.verein, 'freigespraeche')||{})[p.id]; return g && g.phase==='offen' && g.konk; }), r = Math.random(), bleibt = b.woche[anfrageRolle(p, kader[p.verein])];
-    if(r<bleibt) freiVerlaengern(S, p);
+    const umworben = S.manager.some(m=>{ const g = (feldVon(S, m.verein, 'freigespraeche')||{})[p.id]; return g && g.phase==='offen' && g.konk; }), r = Math.random();
+    const alt = S.manager.map(m=>(feldVon(S, m.verein, 'freigespraeche')||{})[p.id]).find(g=>g && g.phase==='offen' && g.alt), bleibt = b.woche[anfrageRolle(p, kader[p.verein])]+(alt ? BALANCE.klausel.halten.woche : 0);
+    if(r<bleibt) freiVerlaengern(S, p, alt && alt.alt);
     else if(r<bleibt+(umworben ? b.abwerbenKonkurrenz : b.abwerben)){ const ziel = freiZiel(S, p); if(ziel) freiUnterschreiben(S, p, ziel.id); }
   });
 }
@@ -131,6 +134,7 @@ function freieVollziehen(S){
     if(alt.id===neu.id){ p.vertragBis = f.bis; p.gehalt = f.gehalt; return; }
     alt.elf = alt.elf.filter(id=>id!==p.id); if(!istMensch(S, alt.id)) verloren.push([alt, p.pos]);
     Object.assign(p, {verein:neu.id, gehalt:f.gehalt, vertragBis:f.bis, stamm:0, bank:0, vk:null, versprechen:null, moral:Math.min(3, p.moral+1)});
+    delete p.wv; delete p.nz; klAnlegen(p, f.kl, neu.id, S.saison);
     if(zugang[neu.id]){ zugang[neu.id].push(`${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt ablösefrei von ${alt.name}, Vertrag bis ${vertragJahr(p.vertragBis)}.`); mitManager(S, managerIdx(S, neu.id), ()=>fansZugang(S, neu, p)); }
   });
   // Erst wenn alle gewechselt sind, steht fest, wo jemand fehlt

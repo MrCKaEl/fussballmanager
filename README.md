@@ -19,6 +19,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-anweisung.js` | Seite „Anweisungen“ und der gleichnamige Reiter im laufenden Spiel |
 | `js/leihe.js` | Leihen ohne Oberfläche: Leihliste, Holen, Verleihen, Kaufoption, Rückkehr |
 | `js/ui-leihe.js` | Reiter „Leihen“ im Markt, dazu Hinweise in Kader und Profil |
+| `js/klausel.js` | Klauseln, Prämien und gestaffelte Ablösen ohne Oberfläche, Gegenangebot des alten Vereins |
+| `js/ui-klausel.js` | Verhandlungstische für Verein, Berater, ablösefreie Wechsel und eigene Verträge, Anzeige der Klauseln |
 | `js/frei.js` | Ablösefreie Wechsel zum Vertragsende ohne Oberfläche |
 | `js/ui-frei.js` | Verhandlung über ablösefreie Wechsel im Spielerprofil, Karte im Markt |
 | `js/termine.js` | Gesprächstermine ohne Oberfläche: ein Gespräch am Tag, Vereinbaren, Führen, Verfallen |
@@ -212,6 +214,16 @@ Ab dem Winterfenster (`BALANCE.frei.ab`) verhandeln Manager direkt mit Spielern 
 Sobald ein Wechsel erst im Sommer möglich wäre, sagt `nurAbloesefrei` wahr: Der Spieler verschwindet vom Transfermarkt, Kaufanfragen gegen Ablöse gibt es nicht mehr. Solange das Winterfenster offen ist, geht beides.
 Das Handgeld verteilt sich auf die Vertragsjahre (`handRate`): erste Rate bei der Unterschrift, die weiteren bucht `handratenZahlen` in `neueSaison`. Offene Raten stehen je Manager in `S.handraten` und laufen weiter, auch wenn der Spieler geht.
 Laufende Gespräche (`S.freigespraeche`) gehören dem Manager. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
+
+Der alte Verein lässt niemanden kampflos ziehen: Seid ihr euch einig, legt er oft nach (`altvereinLegtNach`, einmal je Gespräch, Stand in `g.alt`). Ist sein Angebot besser, steigt die Forderung. Wer dann zu lange wartet oder scheitert, verliert den Spieler an seinen alten Verein.
+
+## Klauseln und gestaffelte Ablösen
+
+Ein Gebot an den Verein ist ein Paket (`{abl, raten, weiter, einsatz, erfolg, rueck, tausch}`). `vereinsWerte` rechnet jeden Teil in Euro von heute um, verglichen wird die Summe mit der Forderung. Was ein Verein besonders schätzt, liefert `vereinsArt`, der erste Satz im Gespräch verrät es.
+Im Spielervertrag stehen Klauseln in `p.kl` (`KLAUSEL`). `klWerte` rechnet sie in Anteile am Gehaltswunsch um, in allen drei Gesprächsarten gleich, `klWunsch` ist die Klausel, auf die er besonderen Wert legt. Lesen immer über `klVon`: Ein Eintrag gilt nur bei dem Verein, mit dem er vereinbart ist.
+Was nach einem Kauf noch fällig werden kann, steht in `p.nz`, eine Weiterverkaufsbeteiligung in `p.wv`. Jeder neue Weg, einen Spieler gegen Geld abzugeben, muss `weiterverkauf` aufrufen. Raten der Ablöse liegen neben den Handgeldern in `S.handraten` (mit `an`).
+`klauselSpiel` läuft nach jedem Pflichtspiel (Prämien, Verlängerung, Garantie, Nachzahlung), `klauselSaisonende` nach dem letzten Spieltag, `klauselJahr` und `rueckkaeufe` in `neueSaison`, `ausstiegPruefen` bei offenem Fenster.
+Einige Spieler von Computervereinen haben selbst eine Ausstiegsklausel (`fremdeKlausel`), fest aus der Spieler-ID, ohne Platz im Spielstand. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.klausel`. Eine neue Klausel braucht einen Eintrag in `KLAUSEL`, `klWerte`, `klListe` und `klFelder`.
 
 ## Zeitpunkt des Wechsels
 

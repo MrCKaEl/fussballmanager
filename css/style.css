@@ -492,3 +492,9 @@ body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung
 .rueck .erg .lang{display:none}.rueck .erg .kurz{display:inline}.rueckfeld .mk small{max-width:82px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:360px){.rueckfeld .mk small{max-width:64px}}
 .zeile.belzeile{grid-template-columns:40px minmax(0,1fr) minmax(0,150px);padding-left:0;padding-right:0}.belzeile select{width:100%;min-width:0}
+/* Verhandlungstisch: beschriftete Felder, darunter die Bewertung des Angebots */
+.kfelder{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px;margin:8px 0}
+.kfeld{display:flex;flex-direction:column;justify-content:flex-end}.kfeld span{display:block;font-size:14px;color:var(--leise);margin-bottom:3px}.kfeld select{width:100%}
+.tisch+p{margin-top:10px}.tisch h4{margin:12px 0 0}.tischwert{border-top:1px solid var(--linie);margin-top:10px;padding-top:10px}.tischwert p{margin:0 0 8px}
+.kbalken{height:10px;border-radius:5px;background:var(--linie);overflow:hidden;margin-bottom:6px}.kbalken i{display:block;height:100%;background:#d9a521}.kbalken i.gut{background:var(--gruen)}.kbalken i.schlecht{background:var(--rot)}
+@media(max-width:480px){.kfelder{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kfeld span{font-size:13px}.kfeld select{font-size:15px;padding-left:9px;padding-right:24px}}

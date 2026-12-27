@@ -262,6 +262,26 @@ const BALANCE = {
     gehalt: 1.15, handgeldZaehlt: 0.5,         // Gehaltswunsch im Verhältnis zum üblichen Gehalt; ein Euro Handgeld zählt wie so viel Jahresgehalt
     geduld: 3, interesseMin: 0.25,             // Verhandlungsrunden, Wechselwille, unter dem er gar nicht redet
     konkurrenz: 0.35, konkurrenzJeStaerke: 0.02, konkurrenzSchnell: 0.2}, // Chance auf Mitbieter bei Stärke 65, Zuschlag je Punkt, Chance je Runde, dass sie schneller sind
+  klausel: {              // Klauseln und Prämien in Verträgen und Ablösegesprächen (js/klausel.js)
+    spiele: {Stamm:28, Rotation:18, 'Ergänzung':8}, // Einsätze je Saison, mit denen ein Spieler je Rolle rechnet
+    toreJeGewicht: 0.055, zuNull: 0.28, // Tore je Spiel und Punkt torGewicht, Anteil der Spiele ohne Gegentor
+    erfolgChance: [0.6,0.3,0.1],        // Platz 1 bis 3 bei Kaderrang bis 3, bis 6, darunter
+    wert: {praemie:0.9, steig:0.9,      // Wert als Anteil am Gehaltswunsch: ein Euro Prämie, eine Gehaltssteigerung
+      auto:[0.05,0.015,-0.02],          // automatische Verlängerung ab 29, ab 24 Jahren, darunter
+      stamm:[0.09,0.065,0.04], stammBank:0.02, // Stammplatz für Ehrgeizige und Egoisten, normal, Ruhige; Zuschlag, wenn er sonst nicht gesetzt wäre
+      aus:[0.09,0.055,0.025]},          // Ausstiegsklausel bis 130 %, bis 160 % des Marktwerts, darüber
+    wunsch: 1.5,                        // so viel mehr zählt die Klausel, die sein Berater anspricht
+    stammSpiele: 5, stammMindest: 3, stammMoral: 2, stammBrueche: 2, // Garantie: mindestens 3 von 5 möglichen Ligaspielen, Moralverlust, ab dem 2. Bruch endet der Vertrag im Sommer
+    ausChance: 0.09,                    // Chance je Spieltag im Fenster, dass jemand die Ausstiegsklausel zieht, wenn Marktwert und Klausel gleich sind
+    fremd: 0.14,                        // Anteil der Spieler bei Computervereinen mit Ausstiegsklausel
+    zins: [0.06,0.14], zinsSchulden: 0.1, // Abschlag auf Raten je Jahr, normal und bei Vereinen, die Geld brauchen; Zuschlag, wenn schon viele Raten offen sind
+    weiterWert: [0.55,0.45,0.3,0.12,0], rueckWert: [0.08,0.06,0.03,0,0], // Beteiligung und Rückkaufrecht bis 21, 24, 27, 30 Jahre, darüber
+    rueckPreis: 1.4, rueckZieht: 0.45,  // Rückkauf für 140 % der Ablöse, Chance, dass er sich lohnt und gezogen wird
+    nachSpiele: 20, nachChance: {Stamm:0.75, Rotation:0.45, 'Ergänzung':0.15}, // Nachzahlung nach so vielen Einsätzen, wie wahrscheinlich der Verein sie findet
+    tausch: {Stamm:0.9, Rotation:0.75}, // Tauschspieler als Anteil am Marktwert, je nach Rolle beim neuen Verein
+    weiterMarkt: 0.15,                  // Chance je Fenster, dass ein Computerverein einen Spieler weiterverkauft, an dem du beteiligt bist
+    halten: {chance: {'Leistungsträger':0.85, Stammspieler:0.7, Rotation:0.45, 'Ergänzung':0.15}, // Gegenangebot des alten Vereins bei ablösefreien Wechseln
+      wert: {'Leistungsträger':[0.96,1.2], Stammspieler:[0.92,1.15], Rotation:[0.88,1.08], 'Ergänzung':[0.85,1.02]}, woche: 0.2}}, // Wert im Verhältnis zur Forderung, Chance je Spieltag, dass er danach verlängert
   bilanz: {mindest: 150000, anteil: 0.3, vergleich: 3, gleich: 20000, zeilen: 4}, // Ausschlag ab diesem Betrag oder Anteil an den laufenden Ausgaben, Vergleich ab so vielen gleichartigen Spielen, gilt als gleich, Zeilen in der Liste
   vorverkauf: {
     tage: 17,             // so viele Trainings- und Spieltage vorher gehen Karten in den Verkauf (eine Woche hat sechs)
