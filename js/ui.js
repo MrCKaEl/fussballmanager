@@ -647,7 +647,7 @@ function kaderSeite(){
 // Das Gespräch selbst, auf der Trainingsseite und am Tag des Termins
 function gespraechKarte(p, nurVertrag){
   return `<div class="karte"><div class="reihe" style="flex-wrap:nowrap;gap:14px;margin-bottom:10px">${portraet(p, 'mittel-p')}<span><b>${esc(p.vorname)} ${esc(p.name)}</b> (${p.pos}, ${sk(p.staerke)}, Moral ${MORAL[p.moral]}, Vertrag bis ${vertragJahr(p.vertragBis)}, ${euro(p.gehalt)} im Jahr)</span></div>
-  ${nurVertrag ? vertragTeil(p) : `<div class="reihe"><button class="knopf" data-gpid="${p.id}" data-gespr="loben">Loben</button><button class="knopf" data-gpid="${p.id}" data-gespr="kritik">Kritisieren</button>${S.spieltag>SPIELTAGE?'':`<button class="knopf" data-gpid="${p.id}" data-gespr="einsatz">Einsatz versprechen</button>`}</div>
+  ${nurVertrag ? vertragTeil(p) : `<div class="reihe"><button class="knopf" data-gpid="${p.id}" data-gespr="loben">Loben</button><button class="knopf" data-gpid="${p.id}" data-gespr="kritik">Kritisieren</button>${S.spieltag>SPIELTAGE || fehltHeute(p)?'':`<button class="knopf" data-gpid="${p.id}" data-gespr="einsatz">Einsatz versprechen</button>`}</div>
   <p class="leise">Lob hilft bei gedrückter Stimmung, Kritik weckt Ehrgeizige, kann andere aber kränken. Ein versprochener Einsatz hebt die Moral, am stärksten bei Spielern von der Bank. Bleibt er aus, folgt Ärger.</p>
   ${gespraechWirkung(S,p)<1 ? '<p class="gelb">Er hört heute nur mit halbem Ohr zu: Je mehr Einzelgespräche du in einer Woche führst und je öfter mit demselben Spieler, desto weniger wirken sie.</p>' : ''}`}</div>`;
 }

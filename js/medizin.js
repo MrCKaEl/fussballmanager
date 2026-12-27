@@ -10,7 +10,23 @@ const spieleText = n => n===1 ? 'ein Spiel' : n+' Spiele';
 function verletzen(S, p, spiele, rueckfall){
   const stufe = Object.keys(VERLETZUNG).map(Number).filter(n=>n<=spiele).pop() || 1;
   p.verl = spiele; p.vl = {a:rueckfall || wahl(VERLETZUNG[stufe]), n:spiele}; delete p.rf;
+  p.bank = 0; // nach der Rückkehr beginnt seine Geduld von vorn
   return p.vl.a;
+}
+// Spielstände bis 27.12.2026 zählten Spiele, die ein Verletzter verpasste, als Bankplätze. Hier wird das einmalig zurückgenommen, samt der Beschwerden.
+// Seitdem steht p.bank bei Verletzten immer auf 0 und nach der Rückkehr nie über den Spielen seither, ein zweiter Aufruf ändert also nichts.
+function bankRichten(S){
+  S.spieler.forEach(p=>{
+    if(!(p.bank>0) || !(p.verl>0 || p.rf)) return;
+    const seither = p.verl>0 ? 0 : Math.max(0, BALANCE.medizin.rueckfallSpiele - p.rf.n); if(p.bank<=seither) return;
+    const verpasst = p.verl>0 ? (p.vl ? p.vl.n + (p.vl.r ? rehaDauer(p.vl.n, p.vl.r) : 0) - p.verl : p.bank) : p.rf.d;
+    const kader = spielerVon(S, p.verein), schnitt = kader.reduce((a,q)=>a+q.staerke,0)/kader.length, geduld = geduldBank(p);
+    let klagen = 0;
+    for(let b = Math.max(geduld, p.bank - seither - verpasst + 1); b<=p.bank; b++) if((b-geduld)%2===0) klagen++;
+    p.bank = seither;
+    if(p.moral<0 && klagen && p.staerke>=schnitt){ p.moral = Math.min(0, p.moral+klagen);
+      nachrichtAn(S, p.verein, `${p.vorname} ${p.name} nimmt seine Beschwerde zurück. Dass er verletzt nicht spielen konnte, sieht er inzwischen ein (Moral ${MORAL[p.moral]}).`, 'plus'); }
+  });
 }
 const diagnose = p => p.vl ? p.vl.a : p.rf ? p.rf.a : 'Verletzung';
 
