@@ -867,6 +867,7 @@ function geldSeite(){
   <div class="karte"><p class="leise">Ausgaben diese Saison</p><p class="zahl minus">${mio(aus)}</p></div></div>
   ${bilanzTeil()}
   ${vorvertragKarte()}
+  ${handratenKarte()}
   ${ansehenKarte(v)}
   ${planVergleich()}
   ${sponsorKarte()}

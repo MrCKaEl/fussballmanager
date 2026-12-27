@@ -76,7 +76,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','vorb','zuschlag','plan','betreut','winter','notizen'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','notizen'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -754,7 +754,9 @@ function aufAbwertung(S, titel){
     if(a<29 && p.einsaetzeHalb>=10) d += 0.8;
     if(a<29 && p.einsaetzeHalb<=2) d -= 0.5;
     if(p.leihe && a<=BALANCE.leihe.entwicklungAlter && p.einsaetzeHalb>=BALANCE.leihe.entwicklungSpiele) d += BALANCE.leihe.entwicklung;
-    if(p.tp){ d += p.tp*BALANCE.training.entwicklung*(a<=24 ? 1.3 : a>=30 ? 0.6 : 1); p.tp = 0; }
+    // Computervereine haben keine Trainingswoche, ihre Spieler bekommen pauschal Trainingspunkte
+    const tp = istMensch(S, p.verein) ? p.tp||0 : Math.max(p.tp||0, BALANCE.training.computer*(0.15+p.talent*0.05));
+    d += tp*BALANCE.training.entwicklung*(a<=24 ? 1.3 : a>=30 ? 0.6 : 1); if(p.tp) p.tp = 0;
     d += gauss()*1.3;
     let n = Math.round(p.staerke + d);
     if(n>p.staerke) n = Math.min(n, Math.max(p.staerke, p.potenzial));
@@ -1250,7 +1252,7 @@ function neueSaison(S){
   kaderStutzen(S);
   S.spiele = spielplan(S.vereine.map(v=>v.id));
   jederManager(S, m=>{ const a = abgang[m.verein], j = jugend[m.verein];
-    S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; planungSaisonwechsel(S);
+    S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; planungSaisonwechsel(S); handratenZahlen(S);
     S.bericht = {titel:'Saisonwechsel: Abgänge und Jugend', liste:[], neu:true, gezeigt:0, jugend:1,
       teile:[['Ansehen',[ansehenText(ruf[m.verein])]], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
   stadionSommer(S, tab);

@@ -23,6 +23,7 @@ const BALANCE = {
     spielformBonus: [0.025,0.015,0.01,0], // mehr Angriff und Abwehr im nächsten Spiel je Spielform-Einheit
     kondition: 0.08,      // −8 % Frischeverbrauch im nächsten Spiel je Athletik-Einheit
     entwicklung: 0.3,     // Entwicklungsbonus bei der Auf- und Abwertung je Trainingspunkt
+    computer: 16,         // so viele Athletik-Einheiten je Halbserie rechnet die Auf- und Abwertung den Spielern der Computervereine an (0: sie trainieren nicht)
     verletzung: 0.004},   // Verletzungsrisiko je Spieler und Athletik-Einheit
   einzeln: {              // Individualtraining (js/einzeln.js), je Extraschicht an Tagen mit Spielform, Athletik oder Spezialtraining
     plaetze: [2,3,4,6],   // so viele Spieler zugleich, je Stufe des Trainingsassistenten
@@ -227,7 +228,7 @@ const BALANCE = {
     winter: {'Leistungsträger':0.6, Stammspieler:0.5, Rotation:0.4, 'Ergänzung':0.25},     // Anteil, der zur Winterpause noch schnell verlängert
     woche: {'Leistungsträger':0.035, Stammspieler:0.03, Rotation:0.025, 'Ergänzung':0.015}, // danach je Spieltag
     abwerben: 0.015, abwerbenKonkurrenz: 0.15, // Chance je Spieltag, dass er woanders unterschreibt; höher, wenn du verhandelst und jemand mitbietet
-    handgeld: 0.25, handgeldJeStaerke: 0.012, handgeldMin: 0.15, handgeldMax: 0.55, // Handgeld als Anteil am Marktwert bei Stärke 60, Zuschlag je Punkt
+    handgeld: 0.15, handgeldJeStaerke: 0.008, handgeldMin: 0.1, handgeldMax: 0.35, // Handgeld als Anteil am Marktwert bei Stärke 60, Zuschlag je Punkt. Gezahlt wird in Jahresraten
     gehalt: 1.15, handgeldZaehlt: 0.5,         // Gehaltswunsch im Verhältnis zum üblichen Gehalt; ein Euro Handgeld zählt wie so viel Jahresgehalt
     geduld: 3, interesseMin: 0.25,             // Verhandlungsrunden, Wechselwille, unter dem er gar nicht redet
     konkurrenz: 0.35, konkurrenzJeStaerke: 0.02, konkurrenzSchnell: 0.2}, // Chance auf Mitbieter bei Stärke 65, Zuschlag je Punkt, Chance je Runde, dass sie schneller sind

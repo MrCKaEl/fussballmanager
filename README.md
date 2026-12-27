@@ -134,7 +134,7 @@ Die Plätze der Einzelbetreuung (`S.betreut`) gehören dem Manager, ihre Zahl h�
 ## Individualtraining
 
 `p.it` ist das Programm eines Spielers: Stärke, eine Fähigkeit (`sf:tempo`) oder eine neue Nebenposition (`pos:LM`). `einzelnTag` rechnet es am Ende von `trainingstag`, nur an Tagen mit Spielform, Athletik oder Spezialtraining. Verletzte, müde Spieler und Spieler in der Einzelbetreuung setzen aus.
-Fähigkeiten zählen auf denselben Fortschritt (`p.sfp`) wie das Spezialtraining der Mannschaft, Stärke auf dieselben Trainingspunkte (`p.tp`) wie Athletik, Umschulungen auf `p.npp`. Computervereine trainieren nicht individuell.
+Fähigkeiten zählen auf denselben Fortschritt (`p.sfp`) wie das Spezialtraining der Mannschaft, Stärke auf dieselben Trainingspunkte (`p.tp`) wie Athletik, Umschulungen auf `p.npp`. Computervereine trainieren nicht individuell. Statt einer Trainingswoche rechnet `aufAbwertung` ihren Spielern pauschal Trainingspunkte an (`BALANCE.training.computer`).
 Ein Programm gilt dauerhaft, außer es trägt `p.it.auto`: Dann hat die Automatik den Spieler gezogen (`itBesetzen`), verteilt nach den Belastungstagen im Wochenplan. Montags zieht `itWoche` neu, unter der Woche rücken nur Spieler nach. Einschalten und Mindestfrische stehen in `S.training.it`. Setzt ein dauerhafter Spieler aus, darf solange ein automatisch gezogener auf seinen Platz.
 Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.einzeln`.
 
@@ -191,6 +191,7 @@ Den Wunsch des Spielers liefert `laufzeitWunsch(p)`, fest aus Spieler-ID und Alt
 Ab dem Winterfenster (`BALANCE.frei.ab`) verhandeln Manager direkt mit Spielern von Computervereinen, deren Vertrag im Sommer endet (`freiBeginnen`, `freiBieten`). Wer unterschreibt, trägt `p.frei` und wechselt in `neueSaison` (`freieVollziehen`), bis dahin spielt er für seinen alten Verein.
 Öffnet das Winterfenster, verlängern viele Vereine auf einen Schlag (`freieWelle`), danach verlängern oder wechseln jede Woche weitere (`freieWoche`). Wer übrig bleibt, verlängert beim Saisonwechsel wie bisher.
 Sobald ein Wechsel erst im Sommer möglich wäre, sagt `nurAbloesefrei` wahr: Der Spieler verschwindet vom Transfermarkt, Kaufanfragen gegen Ablöse gibt es nicht mehr. Solange das Winterfenster offen ist, geht beides.
+Das Handgeld verteilt sich auf die Vertragsjahre (`handRate`): erste Rate bei der Unterschrift, die weiteren bucht `handratenZahlen` in `neueSaison`. Offene Raten stehen je Manager in `S.handraten` und laufen weiter, auch wenn der Spieler geht.
 Laufende Gespräche (`S.freigespraeche`) gehören dem Manager. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 
 ## Zeitpunkt des Wechsels
