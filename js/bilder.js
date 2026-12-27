@@ -1,4 +1,4 @@
-// ================= Bilder: Spielerporträts, Stadion und kurze Szenen, alles als SVG gezeichnet =================
+// ================= Bilder: Spielerporträts und kurze Szenen, alles als SVG gezeichnet =================
 // Ein Porträt entsteht aus Kennung und Name und sieht deshalb immer gleich aus, im Spielstand steht nichts davon.
 // Alter, Moral, Frische, Verletzung und Sperre verändern das Gesicht.
 const HAUT = [['#f6d3b8','#dfae8e'],['#eabf9b','#cd9a75'],['#d19c70','#b07c53'],['#a56f47','#845433'],['#7a4e31','#5d3921'],['#583722','#412616']];
@@ -44,61 +44,30 @@ function aussehen(p){
     bart, kopf:Math.floor(r()*3), brauen:r(), nase:Math.floor(r()*3), abstand:9+r()*1.8, auge:['#3b2a1c','#3b2a1c','#4c6b7c','#56704a'][farbe==='dunkel' ? 0 : Math.floor(r()*4)], band:r()<0.05, sommer:ton<2 && r()<0.13, ohr:r()};
 }
 function portraet(p, klasse){
+  lagerAnlegen();
   const a = aussehen(p), [haut, schatten] = a.haut, v = vereinVon(S, p.verein), [rumpf, aermel] = v ? vereinsfarben(v).t : ['#888','#666'], f = FRISUR[a.frisur];
   const moral = begrenzt(Math.round(p.moral||0), -3, 3), [mund, lacht] = MUND[moral], li = 50-a.abstand, re = 50+a.abstand, dunkel = HAUT.findIndex(h=>h[0]===haut)>=4;
   const brDick = 1.8+a.brauen*1.5, neig = moral<=-2 ? 2.4 : moral===-1 ? 1 : moral>=2 ? -1.4 : -0.3; // zornig nach innen, froh nach außen
   const muede = p.frische<50, verletzt = p.verl>0, gesperrt = p.sperre>0, linie = dunkel ? '#2a1509' : '#7d3a2a', haar = a.haar;
-  const auge = x => `<ellipse cx="${x}" cy="46" rx="4.1" ry="${moral===3?2.2:muede?2.1:2.9}" fill="#fff"/><circle cx="${x}" cy="46.2" r="2.1" fill="${a.auge}"/><path d="M${x-4.6} ${muede?45.2:44.6}Q${x} ${muede?43.2:41.6} ${x+4.6} ${muede?45.2:44.6}" fill="none" stroke="#1d120c" stroke-width="1.3"/>${muede?`<path d="M${x-3.6} 51Q${x} 53 ${x+3.6} 51" fill="none" stroke="${schatten}" stroke-width="1.4"/>`:''}`;
+  const auge = x => `<ellipse cx="${x}" cy="46" rx="4.1" ry="${moral===3?2.2:muede?2.1:2.9}" fill="#fff"/><circle cx="${x}" cy="46.2" r="2.1" fill="${a.auge}"/><circle cx="${x}" cy="46.4" r="1" fill="#120b07"/><circle cx="${x-.8}" cy="45.3" r=".7" fill="#fff"/><path d="M${x-4.6} ${muede?45.2:44.6}Q${x} ${muede?43.2:41.6} ${x+4.6} ${muede?45.2:44.6}" fill="none" stroke="#1d120c" stroke-width="1.3"/>${muede?`<path d="M${x-3.6} 51Q${x} 53 ${x+3.6} 51" fill="none" stroke="${schatten}" stroke-width="1.4"/>`:''}`;
   const bart = {'':'', stoppeln:`<path d="M31.5 52Q34 70 50 73Q66 70 68.5 52Q66 56 59 56Q50 53 41 56Q34 56 31.5 52Z" fill="${haar}" opacity=".26"/>`,
     voll:`<path d="M31 47Q31 73 50 77Q69 73 69 47Q67 56 60 56.5Q50 53.5 40 56.5Q33 56 31 47Z" fill="${haar}"/>`,
     schnauzer:`<path d="M39 59.5Q42 54.5 50 55.5Q58 54.5 61 59.5Q55 58 50 58.4Q45 58 39 59.5Z" fill="${haar}"/>`,
     kinn:`<path d="M42 66Q50 64 58 66Q58 75 50 76Q42 75 42 66Z" fill="${haar}"/>`}[a.bart];
-  return `<svg class="portraet ${klasse||''}" viewBox="0 0 100 100" aria-hidden="true">${f.hinten?`<path d="${f.hinten}" fill="${haar}"/>`:''}
-    <path d="M41 64H59V84H41Z" fill="${schatten}"/><path d="M6 102Q8 84 32 80L41 76Q50 88 59 76L68 80Q92 84 94 102Z" fill="${rumpf}"/><path d="M6 102Q8 84 26 81L22 102ZM94 102Q92 84 74 81L78 102Z" fill="${aermel}"/><path d="M40 75.5Q50 90 60 75.5" fill="none" stroke="${aermel}" stroke-width="3.4"/>
+  return `<svg class="portraet ${klasse||''}" viewBox="0 0 100 100" aria-hidden="true"><path d="M0 0H100V100H0Z" fill="${v ? vereinsfarben(v).f[0] : '#7f8f87'}"/><path d="M0 0H100V100H0Z" fill="url(#gl-grund)"/><path d="M-10 74L64 -10H86L-10 98Z" fill="#fff" opacity=".07"/>${f.hinten?`<path d="${f.hinten}" fill="${haar}"/><path d="${f.hinten}" fill="url(#gl-haar)"/>`:''}
+    <path d="M41 64H59V84H41Z" fill="${schatten}"/><path d="M6 102Q8 84 32 80L41 76Q50 88 59 76L68 80Q92 84 94 102Z" fill="${rumpf}"/><path d="M6 102Q8 84 26 81L22 102ZM94 102Q92 84 74 81L78 102Z" fill="${aermel}"/><path d="M41 66Q50 76 59 66V76Q50 84 41 76Z" fill="#2a0f05" opacity=".2"/><path d="M40 75.5Q50 90 60 75.5" fill="none" stroke="${aermel}" stroke-width="3.4"/><path d="M6 102Q8 84 32 80L41 76Q50 88 59 76L68 80Q92 84 94 102Z" fill="url(#gl-stoff)"/><path d="M26 82L24 100M74 82L77 100" stroke="#000" stroke-opacity=".16" stroke-width="1.4" fill="none"/>
     <ellipse cx="30.5" cy="48" rx="${3.2+a.ohr}" ry="5.4" fill="${schatten}"/><ellipse cx="69.5" cy="48" rx="${3.2+a.ohr}" ry="5.4" fill="${schatten}"/>
-    <path d="${KOPFFORM[a.kopf]}" fill="${haut}"/>${bart}${a.sommer?`<g fill="${schatten}"><circle cx="38" cy="53" r=".9"/><circle cx="41.5" cy="54.5" r=".9"/><circle cx="58.5" cy="54.5" r=".9"/><circle cx="62" cy="53" r=".9"/><circle cx="60" cy="51.8" r=".8"/><circle cx="40" cy="51.8" r=".8"/></g>`:''}
-    ${f.seiten?`<path d="${f.seiten}" fill="${haar}" opacity=".5"/>`:''}${f.vorn?`<path d="${f.vorn}" fill="${haar}" ${f.d?`opacity="${f.d}"`:''}/>`:''}${a.frisur==='glatze'||a.frisur==='kranz'?'<path d="M40 27Q46 23 53 24" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.6" stroke-linecap="round"/>':''}
+    <path d="${KOPFFORM[a.kopf]}" fill="${haut}"/><path d="M${li-6} 42Q${li} 38.5 ${li+6} 42Q${li+4} 51 ${li} 51Q${li-5} 50 ${li-6} 42ZM${re-6} 42Q${re} 38.5 ${re+6} 42Q${re+5} 50 ${re} 51Q${re-4} 51 ${re-6} 42Z" fill="${schatten}" opacity=".34"/><path d="M50 43L54.6 54.5Q52 56.5 50 55.6Z" fill="${schatten}" opacity=".6"/>${bart}<path d="${KOPFFORM[a.kopf]}" fill="url(#gl-haut)"/><path d="M33 41Q50 ${a.frisur==='glatze'||a.frisur==='kranz'?34:30} 67 41Q50 35.5 33 41Z" fill="#2a0f05" opacity=".16"/>${a.sommer?`<g fill="${schatten}"><circle cx="38" cy="53" r=".9"/><circle cx="41.5" cy="54.5" r=".9"/><circle cx="58.5" cy="54.5" r=".9"/><circle cx="62" cy="53" r=".9"/><circle cx="60" cy="51.8" r=".8"/><circle cx="40" cy="51.8" r=".8"/></g>`:''}
+    ${f.seiten?`<path d="${f.seiten}" fill="${haar}" opacity=".5"/>`:''}${f.vorn?`<path d="${f.vorn}" fill="${haar}" ${f.d?`opacity="${f.d}"`:''}/><path d="${f.vorn}" fill="url(#gl-haar)"/>`:''}${a.frisur==='glatze'||a.frisur==='kranz'?'<path d="M40 27Q46 23 53 24" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.6" stroke-linecap="round"/>':''}
     ${auge(li)}${auge(re)}<path d="M${li-5} ${39.5-neig}L${li+5} ${39.5+neig}M${re+5} ${39.5-neig}L${re-5} ${39.5+neig}" stroke="${a.frisur==='glatze'&&dunkel?'#17130f':haar}" stroke-width="${brDick.toFixed(1)}" stroke-linecap="round"/>
     <path d="${['M50 45Q47 53 47.5 54Q50 56 52.5 54','M51 45L47 54H52.5','M46 53.5Q50 57 54 53.5'][a.nase]}" fill="none" stroke="${schatten}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="${mund}" fill="${lacht?'#fff':'none'}" stroke="${linie}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>${p.alter>=31?`<path d="M42 35Q50 33.5 58 35M36 57Q37.5 60 37 62M64 57Q62.5 60 63 62" fill="none" stroke="${schatten}" stroke-width="1.2"/>`:''}
+    <path d="${mund}" fill="${lacht?'#fff':'none'}" stroke="${linie}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>${lacht || a.bart==='voll' ? '' : `<path d="M46.5 66.4Q50 68 53.5 66.4" fill="none" stroke="${schatten}" stroke-width="1.6" stroke-linecap="round"/>`}${p.alter>=31?`<path d="M42 35Q50 33.5 58 35M36 57Q37.5 60 37 62M64 57Q62.5 60 63 62" fill="none" stroke="${schatten}" stroke-width="1.2"/>`:''}
     ${a.band && !verletzt?`<path d="M30.5 36Q50 27 69.5 36L69 31Q50 22 31 31Z" fill="${aermel}" stroke="#0003"/>`:''}
     ${verletzt?'<path d="M30 37Q50 25 70 33V24Q50 14 31 27Z" fill="#fbfbf7" stroke="#c9cfca" stroke-width=".8"/><path d="M58 21H62V24H65V28H62V31H58V28H55V24H58Z" fill="#d0322a"/>':''}
     ${gesperrt?'<rect x="76" y="6" width="15" height="21" rx="2" fill="#d62f22" stroke="#fff" stroke-width="1.5" transform="rotate(12 83 16)"/>':''}</svg>`;
 }
 
-// ----- Stadion: Bauweise nach Plätzen, Farben nach Verein, gefüllte Sitze nach Auslastung, im Winter mit Schnee -----
-function stadionbild(v, auslastung, monat){
-  const [f1, f2] = vereinsfarben(v).f, nacht = istDunkel(), gr = v.plaetze>=65000 ? 3 : v.plaetze>=40000 ? 2 : v.plaetze>=25000 ? 1 : 0, r = festerZufall(v.kurz||v.name);
-  const id = 'rang'+[...String(v.kurz||v.name)].map(c=>c.codePointAt(0)).join('-')+'-'+Math.round(auslastung*20), schnee = monat===11 || monat<=1;
-  // Ein Muster mit 40 Sitzen wird über die Ränge gekachelt, so bleibt das Bild auch bei 80.000 Plätzen klein
-  const sitze = Array.from({length:40},(_,i)=>[i,r()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]), voll = Math.round(40*auslastung), kopf = ['#f0cda8','#8a5a3a','#e3b48c'];
-  const muster = `<pattern id="${id}" width="40" height="20" patternUnits="userSpaceOnUse" patternTransform="scale(.8)"><rect width="40" height="20" fill="${nacht?'#2c3731':'#6b7a72'}"/>${sitze.map((s,i)=>{ const x = s%10*4, y = Math.floor(s/10)*5;
-    return i<voll ? `<rect x="${x+.5}" y="${y+2}" width="3" height="3" fill="${i%7===3?'#2f3a46':i%4===1?f2:f1}"/><circle cx="${x+2}" cy="${y+1.4}" r="1.1" fill="${kopf[i%3]}"/>` : `<rect x="${x+.7}" y="${y+2.4}" width="2.6" height="2" fill="${nacht?'#435049':'#87958d'}"/>`; }).join('')}</pattern>`;
-  // Innerhalb einer Bauweise wächst die Tribüne mit jedem Ausbau ein Stück in die Höhe
-  const [ab, bis] = [[12000,25000],[25000,40000],[40000,65000],[65000,90000]][gr], hoch = [86,70,48,34][gr] - Math.round([10,12,8,3][gr]*begrenzt((v.plaetze-ab)/(bis-ab),0,1)), dach = nacht?'#1b2a22':'#4c5d54', licht = nacht?'#fff3c0':'#e9f1ec', b = `url(#${id})`;
-  const rang = gr>=2 ? `<path d="M52 ${hoch}H348L338 ${hoch+24}H62Z" fill="${b}"/><path d="M60 ${hoch+24}H340V${hoch+30}H60Z" fill="${f1}"/><path d="M62 ${hoch+30}H338L322 112H78Z" fill="${b}"/>` : `<path d="M${gr?56:92} ${hoch}H${gr?344:308}L${gr?324:300} 112H${gr?76:100}Z" fill="${b}"/>`;
-  // Das Bild reicht links und rechts über den Ausschnitt hinaus und füllt so auch breite Bildschirme
-  const beide = d => `<path d="${d}" /><path d="${d}" transform="matrix(-1 0 0 1 400 0)"/>`, wiese = nacht?'#1d4a30':'#4f8f5f', wand = nacht?'#121d17':'#35443c';
-  const seiten = gr ? `<path d="M44 ${hoch-2}H356L330 113H70Z" fill="${wand}"/><g fill="${b}">${beide(`M46 ${hoch+2}L0 ${hoch-12}L-240 ${hoch-34}V150H-65L72 112Z`)}</g>` : `<g fill="${wiese}">${beide('M-240 92Q-120 100 0 97T100 106V113H72L-65 150H-240Z')}</g>`;
-  const dachform = gr ? `<g fill="${dach}">${beide(`M201 ${hoch-13}H52L0 ${hoch-30}L-240 ${hoch-54}V${hoch-37}L0 ${hoch-17}L54 ${hoch-1}H201Z`)}</g>${schnee?`<g fill="#fff">${beide(`M201 ${hoch-17}H52L0 ${hoch-34}L-240 ${hoch-58}V${hoch-52}L0 ${hoch-28}L52 ${hoch-11}Q80 ${hoch-8} 110 ${hoch-11}T170 ${hoch-11}H201Z`)}</g>`:''}` : `<path d="M88 ${hoch-9}H312V${hoch-3}H88Z" fill="${dach}"/><path d="M104 ${hoch-3}V112M296 ${hoch-3}V112" stroke="${dach}" stroke-width="2"/>${schnee?`<path d="M88 ${hoch-12}H312V${hoch-8}H88Z" fill="#fff"/>`:''}`;
-  const mast = (x,y) => `<path d="M${x} ${y}V${gr?hoch-14:112}" stroke="${dach}" stroke-width="2.5"/><rect x="${x-9}" y="${y-7}" width="18" height="10" rx="1.5" fill="${dach}"/><path d="M${x-6} ${y-4}H${x+6}M${x-6} ${y}H${x+6}" stroke="${licht}" stroke-width="2.4" stroke-dasharray="2.5 1.7"/>`;
-  const masten = gr===3 ? '' : gr===2 ? mast(60,14)+mast(340,14) : mast(gr?64:76,22)+mast(gr?336:324,22);
-  const bogen = gr===3 ? `<path d="M40 20Q200 -22 360 20" fill="none" stroke="${f1}" stroke-width="4"/><path d="M80 11V20M130 3V20M200 -1V20M270 3V20M320 11V20" stroke="${dach}" stroke-width="1.5"/>` : '';
-  // Kleine Plätze: Baum neben der Tribüne, darin jemand, der sich das Eintrittsgeld spart
-  const baum = gr===0 ? `<path d="M40 104V74" stroke="#5d4127" stroke-width="5"/><circle cx="40" cy="62" r="19" fill="${nacht?'#1f5a36':'#3f8a50'}"/><circle cx="27" cy="70" r="11" fill="${nacht?'#1f5a36':'#3f8a50'}"/><circle cx="55" cy="66" r="5" fill="#f0cda8"/><path d="M50 71H60V82H50Z" fill="${f1}"/><path d="M50 65Q55 57 60 65Z" fill="${f2}" stroke="#0003" stroke-width=".6"/><path d="M56 66H63" stroke="#222" stroke-width="2.4"/>` : '';
-  // Ausbau: Fensterband der Logen, Lichterkette am Dach, Kran über der Baustelle
-  const st = v.stadion, logen = st && st.stufe.logen ? `<path d="M${gr>=2?64:gr?74:100} ${hoch+(gr>=2?27:5)}H${gr>=2?336:gr?326:300}" stroke="#101c24" stroke-width="6"/><path d="M${gr>=2?66:gr?76:102} ${hoch+(gr>=2?27:5)}H${gr>=2?334:gr?324:298}" stroke="#ffe39a" stroke-width="3.6" stroke-dasharray="${[0,5,8,11][st.stufe.logen]} 4"/>` : '';
-  const lichter = st && st.stufe.dach ? `<path d="M${gr?54:90} ${hoch-(gr?1:3)}H${gr?346:310}" stroke="${licht}" stroke-width="${1+st.stufe.dach*.5}" stroke-dasharray="3 5"/>` : '';
-  const kran = st && st.bau.length ? `<g stroke="#e0a21c" fill="none"><path d="M284 112V6" stroke-width="4"/><path d="M212 8H318M284 -4L226 8M284 -4L314 8M284 6V-4" stroke-width="2"/><path d="M232 8V${hoch-20}" stroke="#444" stroke-width="1"/></g><rect x="306" y="8" width="12" height="8" fill="#6b7a72"/><rect x="224" y="${hoch-20}" width="16" height="6" fill="#b9b4a8"/><rect x="278" y="10" width="12" height="9" fill="#e0a21c"/>` : '';
-  const maulwurf = r()<0.5 ? 118+r()*40 : 240+r()*50;
-  return `<svg class="stadion" viewBox="0 0 400 150" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Stadion von ${esc(v.name)}, ${v.plaetze.toLocaleString('de-DE')} Plätze"><defs>${muster}</defs>
-    <rect x="-240" y="-60" width="880" height="210" fill="${nacht?'#0d2230':schnee?'#c3d3da':'#a9d3e6'}"/>${nacht?'<g fill="#fff" opacity=".7"><circle cx="118" cy="9" r="1"/><circle cx="180" cy="17" r="1"/><circle cx="246" cy="7" r="1"/><circle cx="290" cy="18" r="1"/></g>':'<g fill="#fff" opacity=".75"><ellipse cx="120" cy="14" rx="22" ry="5"/><ellipse cx="134" cy="10" rx="14" ry="6"/><ellipse cx="270" cy="19" rx="20" ry="4.5"/></g>'}
-    ${bogen}${masten}${seiten}${rang}${dachform}${logen}${lichter}${kran}${baum}
-    <path d="M78 112H322L465 150H-65Z" fill="#23884f"/><path d="M127 112H175L150 150H70ZM224 112H273L330 150H250Z" fill="#1d7f49"/><path d="M78 109H322V113H78Z" fill="${f2}"/><path d="M78 109H322V113H78Z" fill="none" stroke="#0003" stroke-width=".6"/>
-    <path d="M60 124H340M200 116V150M172 124Q172 141 200 141Q228 141 228 124" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.5"/>${schnee?'<path d="M-40 143Q20 129 58 144L64 150H-65ZM440 143Q380 129 342 144L336 150H465Z" fill="#fff"/>':''}
-    <path d="M${maulwurf-9} 143Q${maulwurf} 131 ${maulwurf+9} 143Z" fill="#5a3c22"/><path d="M${maulwurf-3.6} 136Q${maulwurf} 127 ${maulwurf+3.6} 136Z" fill="#2b2523"/><circle cx="${maulwurf}" cy="131.6" r="1.1" fill="#f0a0a0"/>
-    ${auslastung<0.5?`<g stroke="#5b6660" stroke-width="1.2" fill="none"><path d="M196 104L204 95"/></g><circle cx="193" cy="97" r="2.4" fill="#f0cda8"/><path d="M190 100H196V108H190Z" fill="#e8903a"/>`:''}</svg>`;
-}
+// Das Stadionbild malt js/szenerie.js
 // Ein Satz zur Kulisse, gleiches Spiel gibt immer den gleichen Satz
 function kulisseText(sp){
   const v = spielort(S, sp), a = sp.z/platzBeim(sp, v), k = a>=0.99 ? 0 : a>=0.8 ? 1 : a>=0.55 ? 2 : 3;
@@ -143,8 +112,9 @@ function szeneZeigen(vor){
     titel = drin ? `Tor für ${esc(kurzname(v, S.vereine))}, ${e[5]}:${e[6]}` : e[1]==='elfer' ? 'Elfmeter verschossen' : 'Das Tor zählt nicht'; }
   const texte = SZENENTEXT[art], text = esc(texte[Math.floor(Math.random()*texte.length)]).replace('{P}', pname(p));
   szeneWeg();
-  const d = document.createElement('div'); d.id = 'szene'; d.className = art==='gelb' || art==='rot' ? art : wir===(art!=='elferweg' && art!=='aberkannt') ? 'gut' : 'schlecht';
-  d.innerHTML = `<div class="s-bild">${bild}</div><div><b>${titel}</b><span>${text}</span></div>${p && e[1]!=='aberkannt' ? portraet(p) : ''}`;
+  const d = document.createElement('div'); d.id = 'szene'; d.className = (drin ? 'tor ' : '')+(art==='gelb' || art==='rot' ? art : wir===(art!=='elferweg' && art!=='aberkannt') ? 'gut' : 'schlecht'); const vf = vereinsfarben(v).f;
+  d.style.setProperty('--v1', vf[0]); d.style.setProperty('--v2', vf[1]);
+  d.innerHTML = `<div class="s-bild">${bild}</div><div>${drin ? `<em>${e[1]==='elfer' ? 'Elfmeter, ' : ''}${e[0]}. Minute</em>` : ''}<b>${titel}</b>${drin && p ? `<strong>${pname(p)}</strong>` : ''}<span>${text}</span></div>${p && e[1]!=='aberkannt' ? portraet(p) : ''}`;
   document.body.appendChild(d); document.body.classList.add('mitszene');
-  szenenUhr = setTimeout(szeneWeg, 3800);
+  szenenUhr = setTimeout(szeneWeg, drin ? 4600 : 3800);
 }

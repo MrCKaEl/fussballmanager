@@ -52,7 +52,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-medizin.js` | Reiter „Medizin“ im Bereich Training |
 | `js/ui-jugend.js` | Seite „Jugend“ |
 | `js/optik.js` | Wappen, Trikots und Symbole als SVG, Farben je Verein (`VEREINSFARBEN`) |
-| `js/bilder.js` | Spielerporträts, Stadionbild und die kurzen Szenen bei Toren und Karten |
+| `js/bilder.js` | Spielerporträts und die kurzen Szenen bei Toren und Karten |
 | `js/ui-aufbau.js` | Aufbau der App: Bereiche der Leiste und ihre Reiter (`BEREICHE`), dazu die Seiten „Verträge“, „Gespräche“ und „Spieltag“ |
 | `js/ui-buero.js` | Startseite „Büro“: Aufgaben, nächstes Spiel, Meldungen, Überblick |
 | `js/ui-fans.js` | Seite „Fans“ mit Fanpost und Fanshop |
@@ -62,7 +62,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-woche.js` | Ablauf der Trainingswoche Tag für Tag |
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
 | `js/ui-raum.js` | Spieler auf dem Feld ziehen, Ansicht „Deckung“, Ersatzbank im laufenden Spiel |
-| `js/spielfeld.js` | Versuch: laufendes Spiel aus der Vogelperspektive, reine Anzeige. Wie man es ausbaut, steht am Dateianfang |
+| `js/spielfeld.js` | Das laufende Spiel auf dem Feld: Laufwege, Pässe, Szenen, dazu die schlichte Ansicht von oben. Reine Anzeige, wie man es ausbaut, steht am Dateianfang |
+| `js/szenerie.js` | Dasselbe Spiel wie im Fernsehen: Stadion, Publikum, Wetter, Spielerfiguren, Kamera, dazu das Stadionbild auf den Seiten und die Bremse für langsame Geräte |
 | `js/ui-zurueck.js` | Zurück per langem Druck und Zurück-Geste, einmaliger Hinweis |
 | `js/ui.js` | Speichern, alle Seiten, Bedienung |
 | `fonts/` | Schriften Barlow und Barlow Condensed (SIL Open Font License) |

@@ -35,23 +35,33 @@ function vereinsfarben(v){
   return {f, form:['schild','rund','sechs'][h%3], m:['halb','laengs','quer','schraeg','winkel','viertel'][(h>>3)%6], t:[f[0],f[1],f[1]]};
 }
 // Jedes Wappen liegt einmal im Dokument und wird überall nur verwiesen, das hält lange Tabellen leicht
+// Im selben Lager liegen die Verläufe für Licht und Schatten auf Wappen, Trikots und Porträts (gl-…)
 let wappenLager = null;
-function wappen(v, klasse){
+const verlaufDef = (id, lage, stufen) => `<linearGradient id="${id}" ${lage}>${stufen.map(([o,f,a])=>`<stop offset="${o}" stop-color="${f}" stop-opacity="${a}"/>`).join('')}</linearGradient>`;
+function lagerAnlegen(){
   if(!wappenLager){ wappenLager = document.createElementNS('http://www.w3.org/2000/svg','svg');
     wappenLager.setAttribute('style','position:absolute;width:0;height:0;overflow:hidden'); wappenLager.setAttribute('aria-hidden','true');
-    wappenLager.innerHTML = Object.keys(WAPPENFORM).map(k=>`<clipPath id="wform-${k}"><path d="${WAPPENFORM[k]}"/></clipPath>`).join('');
+    wappenLager.innerHTML = Object.keys(WAPPENFORM).map(k=>`<clipPath id="wform-${k}"><path d="${WAPPENFORM[k]}"/></clipPath>`).join('')
+      + verlaufDef('gl-wappen','x1="0" y1="0" x2=".7" y2="1"',[[0,'#fff',.42],[.42,'#fff',.06],[.5,'#000',0],[1,'#000',.34]])
+      + verlaufDef('gl-stoff','x1="0" y1="0" x2="1" y2=".25"',[[0,'#fff',.2],[.4,'#fff',0],[.62,'#000',.03],[1,'#000',.3]])
+      + verlaufDef('gl-haut','x1="0" y1="0" x2="1" y2=".3"',[[0,'#fff',.2],[.4,'#fff',0],[.6,'#3a1206',0],[1,'#3a1206',.34]])
+      + verlaufDef('gl-haar','x1=".2" y1="0" x2=".7" y2="1"',[[0,'#fff',.34],[.35,'#fff',.05],[1,'#000',.38]])
+      + verlaufDef('gl-grund','x1="0" y1="0" x2="0" y2="1"',[[0,'#0a2418',.52],[.55,'#0a2418',.2],[1,'#0a2418',.72]]);
     document.body.appendChild(wappenLager); }
+}
+function wappen(v, klasse){
+  lagerAnlegen();
   const id = 'wappen-'+[...String(v.kurz||v.name)].map(c=>c.codePointAt(0)).join('-');
   if(!document.getElementById(id)){ const w = vereinsfarben(v), s = document.createElementNS('http://www.w3.org/2000/svg','symbol');
     s.setAttribute('id', id); s.setAttribute('viewBox','0 0 48 48');
-    s.innerHTML = `<g clip-path="url(#wform-${w.form})"><rect width="48" height="48" fill="${w.f[0]}"/><path d="${WAPPENMUSTER[w.m]}" fill="${w.f[1]}"/>${w.z?`<path d="${WAPPENZEICHEN[w.z[0]]}" fill="${w.z[1]}"/>`:''}</g>
+    s.innerHTML = `<g clip-path="url(#wform-${w.form})"><rect width="48" height="48" fill="${w.f[0]}"/><path d="${WAPPENMUSTER[w.m]}" fill="${w.f[1]}"/>${w.z?`<path d="${WAPPENZEICHEN[w.z[0]]}" fill="${w.z[1]}"/>`:''}<rect width="48" height="48" fill="url(#gl-wappen)"/></g>
       <path d="${WAPPENFORM[w.form]}" fill="none" stroke="#fff" stroke-width="4"/><path d="${WAPPENFORM[w.form]}" fill="none" stroke="#1a2a21" stroke-width="1.6"/>`;
     wappenLager.appendChild(s); }
   return `<svg class="wappen ${klasse||''}" viewBox="0 0 48 48" aria-hidden="true"><use href="#${id}"/></svg>`;
 }
 function trikot(v, zahl){
-  const [r,a,z] = vereinsfarben(v).t;
-  return `<svg class="trikot" viewBox="-1 0 42 37" aria-hidden="true"><path d="M13 2L3 7L0 16L8 18V35H32V18L40 16L37 7L27 2Q20 7 13 2Z" fill="${r}"/><path d="M13 2L3 7L0 16L8 18V11ZM27 2L37 7L40 16L32 18V11Z" fill="${a}"/><path d="M13 2L3 7L0 16L8 18V35H32V18L40 16L37 7L27 2Q20 7 13 2Z" fill="none" stroke="#0b2417" stroke-width="1.2" stroke-linejoin="round"/><text x="20" y="26.5" text-anchor="middle" fill="${z}">${zahl}</text></svg>`;
+  const [r,a,z] = vereinsfarben(v).t; lagerAnlegen();
+  return `<svg class="trikot" viewBox="-1 0 42 37" aria-hidden="true"><path d="M13 2L3 7L0 16L8 18V35H32V18L40 16L37 7L27 2Q20 7 13 2Z" fill="${r}"/><path d="M13 2L3 7L0 16L8 18V11ZM27 2L37 7L40 16L32 18V11Z" fill="${a}"/><path d="M13 2L3 7L0 16L8 18V35H32V18L40 16L37 7L27 2Q20 7 13 2Z" fill="url(#gl-stoff)"/><path d="M13 2Q20 9.6 27 2" fill="none" stroke="${a}" stroke-width="2.6"/><path d="M8 18L9.6 12.5M32 18L30.4 12.5M11 34Q13.5 30 12 25M29 34Q26.5 31 28 27" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="1"/><path d="M13 2L3 7L0 16L8 18V35H32V18L40 16L37 7L27 2Q20 7 13 2Z" fill="none" stroke="#0b2417" stroke-width="1.2" stroke-linejoin="round"/><text x="20" y="26.5" text-anchor="middle" fill="${z}">${zahl}</text></svg>`;
 }
 const SYMBOL = {
  buero:'M4 11L12 4L20 11V20H14V14H10V20H4Z', elf:'M4 3H20V21H4ZM4 12H20M9 3V6H15V3M9 21V18H15V21M14.5 12A2.5 2.5 0 1 1 9.5 12A2.5 2.5 0 1 1 14.5 12',
