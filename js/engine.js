@@ -802,7 +802,7 @@ const wocheFertig = S => wocheDa(S) && (!S.woche.tage || S.woche.tage.length>=5)
 const wocheBereit = S => (wocheFertig(S) || pokalHalt(S)) && !terminFaellig(S); // Jetzt kann angepfiffen werden
 const wocheLaeuft = S => wocheDa(S) && !wocheFertig(S);
 // Plan mit den Einheiten, die an den gelaufenen Tagen wirklich dran waren
-const planJetzt = S => S.training.plan.map((e,i)=> wocheLaeuft(S) && S.woche.tage[i] ? S.woche.tage[i].e : i===2 && !wocheFertig(S) && pokalSpielAm(S, S.eigen, S.spieltag) ? 'pokal' : e);
+const planJetzt = S => S.training.plan.map((e,i)=> wocheLaeuft(S) && S.woche.tage[i] ? S.woche.tage[i].e : i===2 && !wocheFertig(S) && pokalSpielAm(S, S.eigen, S.spieltag) ? 'pokal' : i===jugendtagAm(S, S.spieltag + (wocheFertig(S) ? 1 : 0)) ? 'jugendtag' : e);
 const trainingVon = S => S.training || (S.training = {plan:['erholung','spielform','athletik','spezial','erholung'], sf:'tempo'});
 const notizTage = () => { const [a,b] = BALANCE.notizen.tag, i = ganz(0,4); return Math.random()<a ? Math.random()<b ? [i, (i+ganz(2,3))%5] : [i] : []; }; // Tage mit einer Randnotiz
 function wocheBeginnen(S){
@@ -870,9 +870,10 @@ function wochenTag(S){
   }
   if(i===W.wurf.post) fangen('post', ()=>fanpostWuerfeln(S, v));
   trainingstag(S, e, melden);
+  if(e==='jugendtag') melden('jugend', jugendtagLaufen(S, v));
   const kader = spielerVon(S,S.eigen).filter(p=>!fehltHeute(p)), nm = p => `${p.vorname} ${p.name}`;
   const zufallsfall = (k, chance, wer, f, training) => { if(i!==W.wurf[k]) return;
-    if(training && (e==='frei' || e==='pokal')){ if(i<4) W.wurf[k]++; return; } // am freien Tag trainiert niemand, dann vielleicht morgen
+    if(training && ruhigerTag(e)){ if(i<4) W.wurf[k]++; return; } // am freien Tag trainiert niemand, dann vielleicht morgen
     if(Math.random()<chance && wer.length) f(wahl(wer)); };
   zufallsfall('krank', 0.15, kader, p=>{ p.frische = Math.max(0, p.frische-15); melden('krank', `${wahl([`${nm(p)} ist erkältet und angeschlagen`,`${nm(p)} niest seit dem Frühstück und trainiert mit Schal`,`${nm(p)} hat Schnupfen. Der Rest der Kabine rückt einen Spind weiter`])} (Frische ${Math.round(p.frische)}).`, p); });
   zufallsfall('knoechel', 0.06, kader, p=>{ verletzen(S, p, 1); p.vl.a = 'Knöchelprellung'; melden('verletzt', `${nm(p)} ${wahl(['hat sich beim Freizeitkick am Knöchel verletzt','ist auf der Kellertreppe umgeknickt','ist beim Aussteigen aus dem Auto umgeknickt, es stand noch','wollte dem Nachbarskind einen Trick zeigen und ist umgeknickt'])} und fällt für das Spiel aus.`, p); });
@@ -925,7 +926,7 @@ function planVorschlag(S){
   const st = Math.max(1, stabVon(S).training), b = BALANCE.trainer, v = vereinVon(S,S.eigen), kader = spielerVon(S,S.eigen), m = spielerMap(S), gruende = [];
   const danach = wocheFertig(S), t = S.spieltag + (danach ? 1 : 0), fest = wocheLaeuft(S) ? S.woche.tage.map(x=>x.e) : [];
   const elf = v.elf.map(id=>m[id]).filter(p=>p && !fehltHeute(p)), schnitt = f => elf.reduce((a,p)=>a+f(p),0)/Math.max(1,elf.length);
-  const pokal = !!pokalSpielAm(S, S.eigen, t), pokalKommt = pokal && fest.length<3, geg = gegnerLage(S, t, elf), art = geg ? geg.art : 'eng';
+  const pokal = !!pokalSpielAm(S, S.eigen, t), pokalKommt = pokal && fest.length<3, jt = jugendtagAm(S, t), jtKommt = jt>=fest.length, geg = gegnerLage(S, t, elf), art = geg ? geg.art : 'eng';
   let fr = schnitt(p=>p.frische); const stamm = schnitt(p=>p.stamm);
   if(danach) fr += BALANCE.frischeErholung + (100-fr)*BALANCE.erholungMuede - BALANCE.frischeKosten; // das Spiel kommt noch davor
   const fehlt = begrenzt(b.frischeZiel + b.zielGegner[art] + (pokalKommt ? b.zielPokal : 0) - fr, -b.frischeGrenze, b.frischeGrenze);
@@ -940,7 +941,7 @@ function planVorschlag(S){
     spezial: b.grund.spezial + (kurzDavor ? b.kurzDavor : 0),
     frei: b.grund.frei + (b.moralZiel-laune)*b.moral + sauer*b.sauer};
   const n = {}; fest.forEach(e=> n[e] = (n[e]||0)+1);
-  const neu = [], offen = 5 - fest.length - (pokalKommt ? 1 : 0);
+  const neu = [], offen = 5 - fest.length - (pokalKommt ? 1 : 0) - (jtKommt ? 1 : 0);
   for(let i=0;i<offen;i++){
     const e = Object.keys(EINHEIT).filter(k=>!(k==='athletik' && pokal) && !(k==='frei' && n.frei)).sort((x,y)=>(wert[y]-(n[y]||0)*b.nochmal[y])-(wert[x]-(n[x]||0)*b.nochmal[x]))[0];
     n[e] = (n[e]||0)+1; neu.push(e);
@@ -950,9 +951,9 @@ function planVorschlag(S){
   const nimm = (...arten) => { for(const e of arten){ const i = neu.indexOf(e); if(i>=0) return neu.splice(i,1)[0]; } return neu.shift(); };
   const folge = pokalKommt ? [['erholung','frei','spielform'],['spielform','spezial','erholung'],null,['erholung','frei','spezial'],['spezial','spielform','erholung']]
     : [['erholung','spezial','athletik'],['athletik','spezial','spielform'],['athletik','spezial','spielform'],['spielform','spezial','athletik'],['frei','erholung','spielform','spezial']];
-  const tage = fest.slice(), ruhe = !pokalKommt && fest.length<4 && neu.length>1 ? ['frei','erholung'].map(e=>neu.lastIndexOf(e)).find(i=>i>=0) : undefined;
+  const tage = fest.slice(), ruhe = !pokalKommt && !(jtKommt && jt===4) && fest.length<4 && neu.length>1 ? ['frei','erholung'].map(e=>neu.lastIndexOf(e)).find(i=>i>=0) : undefined;
   const schluss = ruhe===undefined ? null : neu.splice(ruhe,1)[0]; // der Freitag bekommt zuerst seine Ruhe
-  for(let i=fest.length;i<5;i++) tage.push(pokalKommt && i===2 ? 'pokal' : i===4 && schluss ? schluss : nimm(...folge[i]));
+  for(let i=fest.length;i<5;i++) tage.push(pokalKommt && i===2 ? 'pokal' : jtKommt && i===jt ? 'jugendtag' : i===4 && schluss ? schluss : nimm(...folge[i]));
   // Begründung: nur, was im Plan auch zu sehen ist
   const f = Math.round(fr), ruhig = (n.erholung||0)+(n.frei||0);
   if(pokalKommt) gruende.push(`Am Mittwoch ist Pokal (Frische ${f}), deshalb keine Athletik${n.spielform && tage[1]==='spielform' ? '. Die Spielform am Dienstag hilft in beiden Spielen' : ''}.`);
@@ -967,7 +968,7 @@ function planVorschlag(S){
   const sf = spez ? spez.k : (S.training||{}).sf || 'tempo';
   if(spez && n.spezial){ const k = spez.kopf, name = SF[sf][0];
     gruende.push(`Spezialtraining ${name}: ${k && k.n<=2 ? `${k.p.vorname} ${k.p.name} steht kurz vor Stufe ${k.stufe}.` : spez.taktik ? 'Das passt zu deiner Taktik.' : 'Das bringt der Elf im Moment am meisten.'}`); }
-  return {plan:tage.map(e=>e==='pokal' ? 'erholung' : e), tage, sf, gruende};
+  return {plan:tage.map(e=>e==='pokal' || e==='jugendtag' ? 'erholung' : e), tage, sf, gruende};
 }
 // Scout: probiert Taktiken gegen den nächsten Gegner durch und empfiehlt die beste
 function scoutEmpfehlung(S){

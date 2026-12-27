@@ -50,6 +50,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/stadion.js` | Stadionausbau ohne Oberfläche: Tribünen, Einrichtungen, Baustellen, Nachfrage |
 | `js/gelaende.js` | Stadiongelände ohne Oberfläche: Bauplätze, Gebäude, Rasen, Angestellte, Veranstaltungen |
 | `js/jugend.js` | Jugend ohne Oberfläche: U19, Prognosen, Profiverträge, Karriereende, neuer Jahrgang |
+| `js/sichtung.js` | Talente finden ohne Oberfläche: Jugendtag, Talentsichter, Bewerber und Fehlgriffe |
 | `js/medizin.js` | Medizinische Abteilung ohne Oberfläche: Verletzungen, Reha, Rückfälle, Einzelbetreuung |
 | `js/einzeln.js` | Individualtraining ohne Oberfläche: Programme, Fortschritt, Vorschlag des Assistenten |
 | `js/belastung.js` | Belastung je Spieler ohne Oberfläche: voll, dosiert, geschont, Automatik nach Frische |
@@ -57,6 +58,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-einzeln.js` | Reiter „Individuell“ im Bereich Training, Auswahl im Spielerprofil |
 | `js/ui-medizin.js` | Reiter „Medizin“ im Bereich Training |
 | `js/ui-jugend.js` | Seite „Jugend“ |
+| `js/ui-sichtung.js` | Karten „Jugendtag“ und „Talentsichter“ sowie die Bewerber auf der Seite „Jugend“ |
 | `js/optik.js` | Wappen, Trikots und Symbole als SVG, Farben je Verein (`VEREINSFARBEN`) |
 | `js/bilder.js` | Spielerporträts und die kurzen Szenen bei Toren und Karten |
 | `js/ui-aufbau.js` | Aufbau der App: Bereiche der Leiste und ihre Reiter (`BEREICHE`), dazu die Seiten „Verträge“, „Gespräche“ und „Spieltag“ |
@@ -314,6 +316,13 @@ Die Jugend hängt am Verein (`v.jugend`) und wird bei Bedarf angelegt, nur für 
 `jugendSpieltag` rechnet je Spieltag das U19-Spiel, die Entwicklung und Abwerbeversuche. Die Prognose (`prognose`) ist eine Spanne, die den wahren Wert immer enthält und mit besserem Jugendtrainer enger wird.
 Karriereenden fallen nach dem 17. Spieltag (`karriereEnden`, `p.ende` = Saison) und werden in `neueSaison` vollzogen. Beim Menschen rückt nur jemand nach, wenn der Kader zu klein ist (`kaderNachruecken`), Computervereine bekommen sofort Ersatz und werden auf `BALANCE.kaderMax` gestutzt.
 Alle Werte stehen in `BALANCE.jugend` und `BALANCE.karriereende`.
+
+## Jugendtag und Talentsichter
+
+Beides liegt in `v.jugend` (`jtag`, `reise`, `probe`, Felder am Anfang von `js/sichtung.js`) und wird bei Bedarf angelegt, ohne neue Formatnummer.
+Der Jugendtag ersetzt einen Trainingstag. `planJetzt` liefert dort die Einheit `jugendtag`, die in keiner Auswahl steht, der eigene Plan bleibt darunter erhalten. Ob an einem Tag trainiert wird, sagt `ruhigerTag`. Möglich ist einer je Halbserie.
+Der Talentsichter zählt Spieltage (`reise.rest`), höchstens `reise.jeSaison` Reisen je Saison. Ein Fehlgriff trägt `schein`: Bis zur Aufnahme liegen Prognose und Entschädigung zu hoch, danach gilt die Prognose des Jugendtrainers.
+Bewerber stehen in `probe`, bis entschieden ist oder die Frist abläuft, und gehören so lange nicht zur U19. Der Sommerjahrgang ist dafür um einen Spieler kleiner.
 
 ## Talentsterne
 

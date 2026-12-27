@@ -11,7 +11,7 @@ const BEREICHE = [
   {name:'Verein', bild:'stadion', reiter:[['geld','Finanzen'],['fans','Fans'],['stadion','Stadion'],['stab','Personal']], ohne:{heimspiele:'stadion'}}];
 const bereichVon = a => BEREICHE.find(b=>b.reiter.some(([k])=>k===a) || (b.ohne && a in b.ohne)) || BEREICHE[0];
 // Zahl am Reiter: dort wartet eine Entscheidung
-const REITER_ZAHL = {vorstand:()=>vorstandZahl(), verkaufen:()=>(S.angebote||[]).length, vertraege:()=>S.spieltag>=17 ? auslaufende().length : 0, fans:()=>fanpostKarte() ? 1 : 0, medizin:()=>medOffen(S).length};
+const REITER_ZAHL = {vorstand:()=>vorstandZahl(), verkaufen:()=>(S.angebote||[]).length, vertraege:()=>S.spieltag>=17 ? auslaufende().length : 0, fans:()=>fanpostKarte() ? 1 : 0, jugend:()=>probeOffen(jugendHier()), medizin:()=>medOffen(S).length};
 const auslaufende = () => spielerVon(S,S.eigen).filter(p=>laeuftAus(S,p)).sort((a,c)=>c.staerke-a.staerke);
 
 function leisteTeil(){

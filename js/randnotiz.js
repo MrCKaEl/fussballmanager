@@ -135,7 +135,7 @@ function notizText(text, x, P, Q){
 }
 // Fertiger Text eines Eintrags oder null, wenn er gerade nicht passt
 function notizFuellen([, text, o = {}], x){
-  if(o.tr && (x.e==='frei' || x.e==='pokal') || o.wenn && !o.wenn(x)) return null;
+  if(o.tr && ruhigerTag(x.e) || o.wenn && !o.wenn(x)) return null;
   const waehlen = (f, ohne) => { const l = x.kader.filter(p=>p!==ohne && (!f || f(p))); return l.length ? wahl(l) : null; };
   const P = text.includes('{P}') ? waehlen(o.p) : null; if(text.includes('{P}') && !P) return null;
   const Q = text.includes('{Q}') ? waehlen(o.q, P) : null; if(text.includes('{Q}') && !Q) return null;
@@ -152,7 +152,7 @@ function notizWaehlen(S, liste, x){
 }
 // Nächster Teil einer Geschichte. Es läuft immer nur eine, danach ist eine Weile Ruhe
 function notizReihe(S, x){
-  const N = notizenVon(S), jetzt = S.saison*SPIELTAGE+S.spieltag, b = BALANCE.notizen, frei = x.e==='frei' || x.e==='pokal';
+  const N = notizenVon(S), jetzt = S.saison*SPIELTAGE+S.spieltag, b = BALANCE.notizen, frei = ruhigerTag(x.e);
   let k = Object.keys(N.f).find(r=>NOTIZ_REIHE[r] && N.f[r][0]<NOTIZ_REIHE[r].length);
   const zuletzt = Math.max(0, ...Object.values(N.f).map(f=>f[1]));
   if(k && N.f[k][2] && !x.kader.some(p=>p.id===N.f[k][2])){

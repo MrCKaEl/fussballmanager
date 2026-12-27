@@ -1,6 +1,7 @@
 // ================= Jugend: Nachwuchsspieler, U19-Spiele, Profiverträge, neuer Jahrgang (ohne Oberfläche) =================
 // Alles liegt am Verein (v.jugend) und entsteht bei Bedarf, ältere Spielstände laufen deshalb ohne Umwandlung weiter.
 // Nur Vereine mit einem menschlichen Manager haben eine Jugend. Jugendspieler stehen nicht in S.spieler, erst der Profivertrag bringt sie dorthin.
+// Jugendtag und Talentsichter stehen in js/sichtung.js.
 // Zusätzliche Felder eines Jugendspielers: irr (Irrtum der Prognose, −1 bis 1), jt (Tore in der U19), mit (trainiert bei den Profis), fest (Saison mit Fördervertrag)
 const JUGENDETAT = [['Ehrenamtlich','Eltern fahren, der Platzwart pfeift.'],['Solide','Feste Trainer und ein eigener Kunstrasen.'],['Großzügig','Sichtung im ganzen Umland, dazu ein Fahrdienst.'],['Talentschmiede','Internat, Videoanalyse und Sichter in ganz Europa.']];
 const jugendNiveau = v => BALANCE.jugend.potenzial + ((v.niveau||65)-60)*BALANCE.jugend.jeNiveau;
@@ -8,9 +9,11 @@ const talentAus = pot => pot>=84 ? 5 : pot>=76 ? 4 : pot>=68 ? 3 : pot>=60 ? 2 :
 const jugendTrainer = (S, v) => (feldVon(S, v.id, 'stab')||{}).jugend || 0;
 const jname = p => `${p.vorname} ${p.name}`;
 
-function jugendspieler(S, v, alter, etat){
+// mehr: {plus: Zuschlag auf die Endstärke, nat: Nation}, für Jugendtag und Talentsichter
+function jugendspieler(S, v, alter, etat, mehr = {}){
   const b = BALANCE.jugend, fokus = v.jugend.fokus, plan = Object.entries(BALANCE.kaderPlan).map(([pos,n])=>[pos, n*(GRUPPE[pos]===fokus ? b.fokus : 1)]);
-  const p = neuerSpieler(S, gewichtet(plan), 60, alter, v.id), pot = begrenzt(jugendNiveau(v) + etat*b.potenzialJeStufe + gauss()*b.streuung, 48, 94);
+  const p = neuerSpieler(S, gewichtet(plan), 60, alter, v.id), pot = begrenzt(jugendNiveau(v) + etat*b.potenzialJeStufe + (mehr.plus||0) + gauss()*b.streuung, 48, 94);
+  if(mehr.nat){ p.nat = mehr.nat; delete p.deutsch; profilErgaenzen(p, true); }
   let st = b.start + (pot-b.potenzial)*0.25 + gauss()*3;
   for(let a=15; a<alter; a++) st += Math.max(0,pot-st)*b.wachstum; // ältere Spieler haben schon Jahre in der Jugend hinter sich
   p.potenzial = Math.round(pot); p.staerke = Math.round(Math.min(pot,st)*10)/10; p.talent = talentAus(pot);
@@ -24,9 +27,9 @@ function jugendVon(S, v){
   v.jugend.spieler = [15,15,15,16,16,16,17,17,17,18,18,18].map(a=>jugendspieler(S, v, a, 0));
   return v.jugend;
 }
-// Was der Jugendtrainer einem Spieler zutraut: eine Spanne, die mit besserem Trainer enger wird und die Wahrheit immer enthält
+// Was der Jugendtrainer einem Spieler zutraut: eine Spanne, die mit besserem Trainer enger wird und die Wahrheit immer enthält. Ausnahme: Fehlgriffe des Talentsichters
 function prognose(S, v, p){
-  const w = BALANCE.jugend.unschaerfe[jugendTrainer(S,v)], mitte = p.potenzial + p.irr*w;
+  const w = BALANCE.jugend.unschaerfe[jugendTrainer(S,v)]*(p.vage||1), mitte = p.potenzial + p.irr*w + (p.schein||0); // vage und schein nur bei Bewerbern (js/sichtung.js)
   return {mitte, von:Math.max(p.staerke, mitte-w), bis:Math.max(p.staerke, Math.min(95, mitte+w))};
 }
 function jugendUrteil(S, v, p){
@@ -78,7 +81,7 @@ function jugendSpieltag(S, t){
       j.letztes = {t, heim:!s, geg:vs[1-s].id, tore:[a,g], wer:Object.entries(wer)};
     });
   });
-  S.manager.forEach(m=>{ const v = vereinVon(S,m.verein); jugendEntwickeln(S, v); jugendAngebot(S, v); });
+  S.manager.forEach(m=>{ const v = vereinVon(S,m.verein); jugendEntwickeln(S, v); jugendAngebot(S, v); sichtungSpieltag(S, v, t); });
 }
 function jugendEntwickeln(S, v){
   const b = BALANCE.jugend, j = jugendVon(S,v), f = (1 + b.trainerWachstum*jugendTrainer(S,v))*(1 + b.etatWachstum*j.etat)*(1 + hausWirkung(v,'internat'));
@@ -158,7 +161,7 @@ function jugendSaison(S, v){
   // Für den neuen Jahrgang zählt der Etat der ganzen letzten Saison
   const etat = j.tage ? j.summe/j.tage : j.etat, zahl = b.jahrgang[Math.round(etat)];
   for(let i=0;i<zahl;i++){ const p = jugendspieler(S, v, Math.random()<0.7?15:16, etat); j.spieler.push(p); neu.push(`${jname(p)} (${p.alter}, ${p.pos}): ${jugendUrteil(S,v,p)[1]}`); }
-  Object.assign(j, {summe:0, tage:0, bilanz:[0,0,0,0,0], letztes:null, angebot:null});
+  Object.assign(j, {summe:0, tage:0, bilanz:[0,0,0,0,0], letztes:null, angebot:null, probe:[]});
   return {ab, neu};
 }
 // Computervereine sammeln über die Jahre Spieler an, die Schwächsten gehen

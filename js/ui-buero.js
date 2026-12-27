@@ -42,6 +42,7 @@ function aufgaben(){
     [!planungOffen(S) && dauerkartenOffen(S,v), 'fans', 'Preis der Dauerkarten festlegen', 'data-nav="fans"'],
     [!jug.gewaehlt, 'jugend', 'Jugendetat festlegen', 'data-nav="jugend"'],
     [lockt, 'jugend', lockt && `${esc(vereinVon(S,jug.angebot.vid).name)} lockt ${pname(lockt)} aus deiner Jugend`, 'data-nav="jugend"'],
+    [probeOffen(jug), 'jugend', `${probeOffen(jug)===1?'Ein Talent wartet':probeOffen(jug)+' Talente warten'} auf deine Entscheidung`, 'data-nav="jugend"'],
     [alt18, 'jugend', `${alt18===1?'Ein Jugendspieler wird':alt18+' Jugendspieler werden'} zu alt: Profivertrag oder Abschied`, 'data-nav="jugend"'],
     [fanpostKarte(), 'post', 'Fanpost beantworten', 'data-fanpostauf="1"'],
     [gebote, 'markt', `${gebote===1?'Ein Gebot':gebote+' Gebote'} für deine Spieler`, 'data-nav="verkaufen"'],

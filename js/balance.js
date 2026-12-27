@@ -17,7 +17,7 @@ const BALANCE = {
     elfer: 0.05, reflexe: 0.06, // Elfmeter: +5 % Trefferquote je Schützenstufe, −6 % je Torwartstufe
     schwelle: 12},        // Trainingspunkte für Stufe 1; Stufe 2 braucht 24, Stufe 3 36
   training: {              // Listen: Wirkung der ersten, zweiten, dritten … gleichen Einheit der Woche, danach gilt der letzte Wert
-    frische: {erholung:[3,2,0], spielform:[-1], athletik:[-2], spezial:[-1], frei:[1,0]}, // Frischeänderung je Einheit
+    frische: {erholung:[3,2,0], spielform:[-1], athletik:[-2], spezial:[-1], frei:[1,0], jugendtag:[1]}, // Frischeänderung je Einheit
     moral: [0.35,0.1,0], moralSauer: 1.5, // Chance je Spieler, dass die Moral an einem freien Tag steigt, und Faktor bei schlechter Laune
     stamm: 0.5,           // Einsatzserie (Eingespieltheit) je Spielform-Einheit für die Elf
     spielformBonus: [0.025,0.015,0.01,0], // mehr Angriff und Abwehr im nächsten Spiel je Spielform-Einheit
@@ -415,7 +415,15 @@ const BALANCE = {
     ledErloes: 20000, solarErloes: [0,2500,5000,7000,7000]}, // Leuchtfassade je Heimspiel, Solardach je Spieltag
   jugend: {
     etat: [0,15000,35000,70000],  // € je Spieltag für die vier Etatstufen
-    jahrgang: [3,4,4,5],          // neue Spieler je Saison nach Etatstufe
+    jahrgang: [2,3,3,4],          // neue Spieler je Saison nach Etatstufe, dazu kommen Jugendtag und Talentsichter
+    platz: 20,                    // so viele Spieler fasst die U19, wenn du selbst jemanden holst
+    jugendtag: {klein:{kosten:25000, jungs:5, plus:-4.5, andrang:[31,58], fans:{familie:2}}, gross:{kosten:70000, jungs:8, plus:-3.5, andrang:[96,184], fans:{familie:5, stamm:1}}}, // plus: Endstärke gegenüber dem Sommerjahrgang ohne Etat
+    jugendtagMax: 2, probeFrist: 2, // höchstens so viele je Jugendtag aufnehmen, so viele Spieltage warten die Jungs auf eine Antwort
+    vageTag: 1.5, vageReise: 1.2, // Prognose vor der Aufnahme: Faktor auf unschaerfe
+    fehlgriff: 10,                // so viel zu gut wirkt ein Fehlgriff des Talentsichters
+    region: {umland:{kosten:8000, plus:0, fehl:0.12}, nachbarn:{kosten:15000, plus:1.5, fehl:0.18}, sued:{kosten:25000, plus:3, fehl:0.27}, uebersee:{kosten:40000, plus:4.5, fehl:0.38}}, // € je Spieltag, Zuschlag, Chance auf einen Fehlgriff
+    reise: {jeSaison:2, dauer:[3,5,8], namen:[[1,1],[1,2],[1,3]], plus:[0,0.5,1], fehl:[1.3,1,0.7]}, // Reisen je Saison, Spieltage, Zahl der Namen, Zuschlag und Faktor auf die Fehlgriffe je Dauer
+    entschaedigung: {ab:55, faktor:60000, min:10000}, // Ausbildungsentschädigung nach der Prognose
     potenzial: 62, jeNiveau: 0.4, // mittlere Endstärke (intern) eines Talents bei Vereinsniveau 60, dazu je Niveaupunkt
     potenzialJeStufe: 2, streuung: 8, // Zuschlag je Etatstufe, Zufall
     start: 42,                    // mittlere Stärke mit 15 Jahren
@@ -504,6 +512,7 @@ const skW = x => begrenzt((x-BALANCE.skalaNull)/BALANCE.skalaSchritt, 1, 15);
 const sk = x => Math.round(skW(x)), sk1 = x => skW(x).toLocaleString('de-DE',{minimumFractionDigits:1, maximumFractionDigits:1});
 const SF = {freistoss:['Freistoß',['AB','MF','ST']], kopfball:['Kopfball',['AB','ST']], tempo:['Tempo',['MF','ST']], zweikampf:['Zweikampf',['AB','MF']], passspiel:['Passspiel',['MF']], reflexe:['Reflexe',['TW']]};
 const EINHEIT = {erholung:'Erholung', spielform:'Spielform', athletik:'Athletik', spezial:'Spezialtraining', frei:'Frei'};
+Object.defineProperty(EINHEIT, 'jugendtag', {value:'Jugendtag'});
 Object.defineProperty(EINHEIT, 'pokal', {value:'Pokalspiel'}); // hat einen Namen, taucht aber in keiner Auswahl auf
 const sfStufe = (p, k) => (p.sf && p.sf[k]) || 0;
 const STAB = {training:{titel:'Trainingsassistent', namen:['Jonas Brückner','Petra Lindqvist','Rainer Vosskamp'], stufen:['Nachwuchstrainer','erfahrener Co-Trainer','Spitzen-Co-Trainer']},
