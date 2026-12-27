@@ -298,8 +298,10 @@ const BALANCE = {
   tvGeld: 300000,         // € je Spieltag im Mittel aller Plätze (v11b: von 200.000 erhöht, kleine Vereine hatten kaum Spielraum)
   tvPlatz: 60000,         // Platz 1 bekommt so viel mehr, Platz 18 so viel weniger, dazwischen gleichmäßig
   ansehen: {oben: 90, unten: 40, // Ansehen, das zu Platz 1 und Platz 18 passt
-    tempo: 0.15, sprung: 5,      // Anteil der Lücke, der sich je Saison schließt, höchstens so viele Punkte
-    meister: 2, min: 25, max: 100},
+    tempo: 0.25, sprung: 7,      // Anteil der Lücke, der sich je Saison schließt, höchstens so viele Punkte
+    herkunft: 0.2,               // so viel vom Ziel macht der Ruf zu Spielbeginn aus: bremst Höhenflug und Absturz
+    niveauTempo: 0.5, niveauSprung: 2, // Niveau (Talente, Nachwuchs): Anteil der Lücke je Saison, höchstens so viele Punkte
+    meister: 2, min: 25, max: 100, verlauf: 12}, // Zuschlag für den Titel, Grenzen, gemerkte Saisons
   kreditBasis: 2000000,   // Kreditrahmen der Bank: Basis plus Ansehen mal kreditJeAnsehen
   kreditJeAnsehen: 40000,
   kreditZins: 0.08,       // Zinsen einmalig auf die Summe, getilgt in Raten über 34 Spieltage
@@ -429,7 +431,7 @@ const BALANCE = {
     region: {umland:{kosten:8000, plus:0, fehl:0.12}, nachbarn:{kosten:15000, plus:1.5, fehl:0.18}, sued:{kosten:25000, plus:3, fehl:0.27}, uebersee:{kosten:40000, plus:4.5, fehl:0.38}}, // € je Spieltag, Zuschlag, Chance auf einen Fehlgriff
     reise: {jeSaison:2, dauer:[3,5,8], namen:[[1,1],[1,2],[1,3]], plus:[0,0.5,1], fehl:[1.3,1,0.7]}, // Reisen je Saison, Spieltage, Zahl der Namen, Zuschlag und Faktor auf die Fehlgriffe je Dauer
     entschaedigung: {ab:55, faktor:60000, min:10000}, // Ausbildungsentschädigung nach der Prognose
-    potenzial: 62, jeNiveau: 0.4, // mittlere Endstärke (intern) eines Talents bei Vereinsniveau 60, dazu je Niveaupunkt
+    potenzial: 61, jeNiveau: 0.6, // mittlere Endstärke (intern) eines Talents bei Vereinsniveau 60, dazu je Niveaupunkt
     potenzialJeStufe: 2, streuung: 8, // Zuschlag je Etatstufe, Zufall
     start: 42,                    // mittlere Stärke mit 15 Jahren
     wachstum: 0.22,               // Anteil der Lücke zur Endstärke, der sich je Saison schließt
@@ -438,7 +440,7 @@ const BALANCE = {
     fokus: 3,                     // so viel öfter kommt die gesuchte Position
     sprungChance: 0.08, sprung: 2.5, // Chance je Spieltag, dass ein Talent einen Satz macht
     angebotChance: 0.06, angebotAb: 70, halteAnteil: 0.15, // Abwerbeversuche: Chance je Spieltag, Mindesttalent, Kosten des Fördervertrags
-    gegner: 50,                   // Stärke der U19 eines Computervereins bei Niveau 60
+    gegner: 49,                   // Stärke der U19 eines Computervereins bei Niveau 60
     profiAb: 17, vertragsjahre: 3, abschlussAb: 30, abgangAb: 66}, // ab Spieltag 30 erinnert das Büro an die 18-Jährigen
   karriereende: {chance:{32:0.05, 33:0.2, 34:0.45, 35:0.7}, torwart:2}, // Chance nach Alter, Torwarte hören zwei Jahre später auf, mit 36 ist Schluss
   gelaende: {
