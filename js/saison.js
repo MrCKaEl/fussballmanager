@@ -158,6 +158,25 @@ function testspielRechnen(S, v, art, einsatz){
   const wer = {}, schuetzen = einsatz==='alle' ? fit.filter(p=>p.pos!=='TW') : W.elf; for(let i=0;i<tore && schuetzen.length;i++){ const p = torschuetze(schuetzen, einsatz==='alle' ? {} : auf.rolle); wer[p.id] = (wer[p.id]||0)+1; }
   return {name:wahl(T.klubs), tore, gegen, wer, elf:new Set(auf.elf), fit};
 }
+// Ein Testspiel mit allen Folgen für Kader und Fans, für Sommer und Winterpause. tor: Tore je Spieler-ID, wird weitergezählt.
+// verletzt(Chance, Spieler, höchstens Spiele) liefert den Satz zur Verletzung. bericht: [Art, Titel, Texte, Ton] fürs Protokoll
+function testspielAustragen(S, v, art, {einsatz, geld, tor, verletzt}){
+  const B = BALANCE.saison, b = B.test[art], r = testspielRechnen(S, v, art, einsatz), d = r.tore-r.gegen, alle = einsatz==='alle', f = fansVon(S,v), ton = d>0?'plus':d<0?'minus':'';
+  const stamm = (p, n) => { p.stamm = begrenzt(p.stamm+n, 0, 10); }, moral = (p, n) => { p.moral = begrenzt(p.moral+n, -3, 3); };
+  r.fit.forEach(p=>{ const elf = r.elf.has(p.id); stamm(p, alle ? b.stamm*(elf ? 0.5 : 0.35) : elf ? b.stamm : 0);
+    if(alle && !elf && Math.random()<B.bankMoral && p.moral<2) moral(p,1); if(alle && p.alter<=21) p.tp = (p.tp||0)+B.jungTp;
+    if(elf && Math.random()<b.moral){ if(d>0 && p.moral<2) moral(p,1); else if(d<=-3 && p.moral>-2) moral(p,-1); } });
+  if(art==='dorf') fanGefuehl(f, d>0 ? b.wirkung : {kurve:-3, stamm:-3});
+  const m = Object.fromEntries(r.fit.map(p=>[p.id,p])), liste = Object.entries(r.wer).sort((a,c)=>c[1]-a[1]);
+  liste.forEach(([id,n])=>{ tor[id] = (tor[id]||0)+n; });
+  const held = liste[0] && m[liste[0][0]]; if(held && liste[0][1]>=2 && held.form<2) held.form++;
+  return {name:r.name, bericht:[ton || 'bericht', `Testspiel gegen ${r.name}: ${r.tore}:${r.gegen}`, [
+    liste.length ? `Tore: ${liste.slice(0,6).map(([id,n])=>`${m[id].name}${n>1?` (${n})`:''}`).join(', ')}${liste.length>6?' und weitere':''}.` : 'Ohne eigenes Tor.',
+    art==='dorf' ? (d<=0 ? 'Der Dorfklub feiert bis Dienstag. Die Presse auch.' : r.gegen ? 'Der Ehrentreffer wird im Vereinsheim gerahmt.' : 'Danach gab es Kuchen von den Eltern der F-Jugend.')
+      : art==='europa' ? `${mioT(geld)} Einnahmen. ${d<=-3 ? 'Eine Lehrstunde, die man in der Kabine spürt.' : d>0 ? 'Die Gäste behaupten, sie hätten nur getestet.' : 'Achtbar gegen einen großen Namen.'}`
+      : d>0 ? 'Die Laufwege stimmen schon.' : 'Da wartet noch Arbeit.',
+    verletzt(b.verletzung, alle ? r.fit : r.fit.filter(p=>r.elf.has(p.id)), 3)], ton]};
+}
 function vorbereiten(S, v){
   const x = planungVon(S), B = BALANCE.saison, L = B.lager[x.lager], kader = spielerVon(S,v.id), f = fansVon(S,v), log = [], nm = p => `${p.vorname} ${p.name}`;
   if(x.fertig) return x.log;
@@ -178,22 +197,9 @@ function vorbereiten(S, v){
   merken(30, 'training', LAGER[x.lager].name, texte, 'plus');
   // Testspiele an den vier Samstagen vor dem Start
   const tor = {}, erloes = testErloes(S, v, x.tests);
-  x.tests.forEach((art,i)=>{ const tag = 28-i*7; if(art==='frei') return;
-    const b = B.test[art], r = testspielRechnen(S, v, art, x.einsatz), d = r.tore-r.gegen, alle = x.einsatz==='alle';
-    const geld = erloes[i]; buch(`Testspiel gegen ${r.name}`, geld);
-    r.fit.forEach(p=>{ const elf = r.elf.has(p.id); stamm(p, alle ? b.stamm*(elf ? 0.5 : 0.35) : elf ? b.stamm : 0);
-      if(alle && !elf && Math.random()<B.bankMoral && p.moral<2) moral(p,1); if(alle && p.alter<=21) p.tp = (p.tp||0)+B.jungTp;
-      if(elf && Math.random()<b.moral){ if(d>0 && p.moral<2) moral(p,1); else if(d<=-3 && p.moral>-2) moral(p,-1); } });
-    if(art==='dorf') fanGefuehl(f, d>0 ? b.wirkung : {kurve:-3, stamm:-3});
-    const m = Object.fromEntries(r.fit.map(p=>[p.id,p])), liste = Object.entries(r.wer).sort((a,c)=>c[1]-a[1]);
-    liste.forEach(([id,n])=>{ tor[id] = (tor[id]||0)+n; });
-    const held = liste[0] && m[liste[0][0]]; if(held && liste[0][1]>=2 && held.form<2) held.form++;
-    merken(tag, d>0?'plus':d<0?'minus':'bericht', `Testspiel gegen ${r.name}: ${r.tore}:${r.gegen}`, [
-      liste.length ? `Tore: ${liste.slice(0,6).map(([id,n])=>`${m[id].name}${n>1?` (${n})`:''}`).join(', ')}${liste.length>6?' und weitere':''}.` : 'Ohne eigenes Tor.',
-      art==='dorf' ? (d<=0 ? 'Der Dorfklub feiert bis Dienstag. Die Presse auch.' : r.gegen ? 'Der Ehrentreffer wird im Vereinsheim gerahmt.' : 'Danach gab es Kuchen von den Eltern der F-Jugend.')
-        : art==='europa' ? `${mioT(geld)} Einnahmen. ${d<=-3 ? 'Eine Lehrstunde, die man in der Kabine spürt.' : d>0 ? 'Die Gäste behaupten, sie hätten nur getestet.' : 'Achtbar gegen einen großen Namen.'}`
-        : d>0 ? 'Die Laufwege stimmen schon.' : 'Da wartet noch Arbeit.',
-      verletzt(b.verletzung, alle ? r.fit : r.fit.filter(p=>r.elf.has(p.id)), 3)], d>0?'plus':d<0?'minus':''); });
+  x.tests.forEach((art,i)=>{ if(art==='frei') return;
+    const r = testspielAustragen(S, v, art, {einsatz:x.einsatz, geld:erloes[i], tor, verletzt});
+    buch(`Testspiel gegen ${r.name}`, erloes[i]); merken(28-i*7, ...r.bericht); });
   // Frische zum Start: Wer viel gespielt und geschuftet hat, beginnt müde
   const elf = new Set(besteElf(S, v.id, v.formation, true));
   kader.forEach(p=>{ p.frische = Math.round(begrenzt(100 - last*(x.einsatz==='alle' || elf.has(p.id) ? 1 : 0.6)*(p.alter>=31 ? 1.15 : 1), 30, 100)); });
@@ -223,13 +229,17 @@ function planungSaisonwechsel(S){
   spielerVon(S,v.id).forEach(p=>{ p.stamm = Math.max(0, p.stamm-BALANCE.saison.sommerRost); });
   if(!S.sponsor || !(S.sponsor.bis>=S.saison)) sponsorAngebote(S);
 }
-// Nachwirkung des Trainingslagers in den ersten Spielen: Name des Lagers oder null
-const lagerWirkt = (S, vid) => { const x = feldVon(S, vid, 'vorb'); return x && x.fertig && x.saison===S.saison && S.spieltag<=BALANCE.saison.lagerSpiele ? x.lager : null; };
-const kondFaktor = (S, vid) => lagerWirkt(S,vid)==='kondition' ? 1-BALANCE.saison.kondWirkung : 1;
+// Nachwirkung des Trainingslagers: im Sommer in den ersten Spieltagen, nach der Winterpause ab dem 18. (js/winter.js).
+// Liefert {k: Lager, L: Werte, n: Spieltage seit dem Lager, von: so viele wirkt es, rest: Anteil am letzten} oder null
+function lagerStand(S, vid){
+  const winter = S.spieltag>17, x = feldVon(S, vid, winter ? 'winter' : 'vorb'), B = winter ? BALANCE.winter : BALANCE.saison, n = S.spieltag-(winter ? 18 : 1);
+  return x && x.fertig && x.saison===S.saison && n<B.lagerSpiele ? {k:x.lager, L:B.lager[x.lager], n, von:B.lagerSpiele, rest:B.lagerRest} : null;
+}
+const kondFaktor = (S, vid) => { const l = lagerStand(S,vid); return l && l.k==='kondition' ? 1-BALANCE.saison.kondWirkung : 1; };
 // Faktor auf Angriff und Abwehr, lässt von Spieltag zu Spieltag nach. Ohne Minute: Mittel über das ganze Spiel, für Prognosen
 function lagerSchub(S, vid, minute){
-  const k = lagerWirkt(S,vid), B = BALANCE.saison, L = k && B.lager[k]; if(!L || !L.schub) return 1;
-  const f = L.schub*(1 - (1-B.lagerRest)*(S.spieltag-1)/(B.lagerSpiele-1)), ab = L.abMinute||0;
+  const l = lagerStand(S,vid); if(!l || !l.L.schub) return 1;
+  const f = l.L.schub*(1 - (1-l.rest)*l.n/(l.von-1)), ab = l.L.abMinute||0;
   return 1 + (minute===undefined ? f*(90-ab)/90 : minute>=ab ? f : 0);
 }
 

@@ -3,7 +3,7 @@
 // Art der Meldung → Symbol und Seite beim Antippen
 const MELDUNG = {verletzt:['verletzt','medizin'], medizin:['verletzt','medizin'], krank:['verletzt','elf'], gesperrt:['wechsel','elf'], elf:['elf','elf'], markt:['markt','markt'], gebot:['markt','verkaufen'],
   fans:['fans','fans'], post:['post','fans'], gespraech:['leute','gespraeche'], plus:['bericht','kader'], minus:['training','kader'], stab:['stab','training'],
-  jugend:['jugend','jugend'], jugendgebot:['jugend','jugend'], abschied:['vertrag','kader'], pokal:['pokal','pokal'], stadion:['stadion','stadion'], planung:['plan','planung']};
+  jugend:['jugend','jugend'], jugendgebot:['jugend','jugend'], abschied:['vertrag','kader'], pokal:['pokal','pokal'], stadion:['stadion','stadion'], planung:['plan','planung'], winter:['plan','winter']};
 const MELDUNG_AUFGABE = ['post','gebot','jugendgebot']; // stehen im Büro schon als Aufgabe
 
 function meldungZeile(n, alt){
@@ -36,6 +36,7 @@ function aufgaben(){
     [termin, 'leute', termin && `Steht an: ${esc(terminName(S, termin))}`, 'data-nav="woche"'],
     [b && b.neu, 'bericht', b && esc(b.titel), 'data-nav="bericht"'],
     [planungOffen(S), 'plan', S.vorb && S.vorb.schritt ? 'Saisonplanung fortsetzen' : `Saison ${saisonText(S.saison)} planen: Preise, Sponsor, Trainingslager`, 'data-nav="planung"'],
+    [winterOffen(S), 'plan', S.winter && S.winter.schritt ? 'Winterpause weiter planen' : 'Winterpause planen: Urlaub, Trainingslager, Testspiele', 'data-nav="winter"'],
     [!planungOffen(S) && !S.sponsor && S.sponsorWahl, 'vertrag', 'Hauptsponsor wählen', 'data-nav="geld"'],
     [!planungOffen(S) && dauerkartenOffen(S,v), 'fans', 'Preis der Dauerkarten festlegen', 'data-nav="fans"'],
     [!jug.gewaehlt, 'jugend', 'Jugendetat festlegen', 'data-nav="jugend"'],

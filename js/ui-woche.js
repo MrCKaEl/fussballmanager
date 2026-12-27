@@ -35,7 +35,7 @@ function wochenLog(){ // neuester Tag oben, damit er auf dem Handy ohne Scrollen
 }
 function wochenSeite(){
   const f = !wochenUhr && terminFaellig(S);
-  if(S.spieltag>SPIELTAGE) return f || gespraechErgebnis() ? sommerGespraech(f) : buero();
+  if(pauseJetzt(S)) return f || gespraechErgebnis() ? pausenGespraech(f) : buero();
   if(wocheDa(S) && !S.woche.tage && !f) return buero();
   trainingVon(S);
   if(f) return `<div class="tafel">${wochenKopf()}</div>${gespraechSeite(f)}${wochenLog()}`;

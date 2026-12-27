@@ -24,6 +24,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-statistik.js` | Seite „Statistik“ mit Vereinsprofilen und Bestenlisten, Spielersuche im Markt |
 | `js/saison.js` | Saisonplanung ohne Oberfläche: Preise je Gegnerart, Sponsoren, Stadionname, Haushaltsplan, Trainingslager, Testspiele |
 | `js/ui-saison.js` | Geführte Saisonplanung, Preise und Sponsor in den Finanzen, Probelauf |
+| `js/winter.js` | Winterpause ohne Oberfläche: Urlaub, Hallenturnier, Trainingslager, Testspiele, kleine Geschichten |
+| `js/ui-winter.js` | Geführte Planung der Winterpause und Bericht danach |
 | `js/vorverkauf.js` | Vorverkauf je Trainingstag und Bilanz der Heimspiele ohne Oberfläche |
 | `js/ui-vorverkauf.js` | Seite „Heimspiele“, Vorverkaufszeile in Büro und Trainingswoche, Bilanz im Spielbericht |
 | `js/bilanz.js` | Bilanz der Spieltage ohne Oberfläche: Ergebnis, Vergleich mit gleichartigen Spielen, Ausschläge |
@@ -109,7 +111,7 @@ Gespräche stehen im eigenen Abschnitt „Gesprächstermine“. Steht einer an (
 
 ## Gesprächstermine
 
-Höchstens ein Gespräch am Tag, für alle Arten zusammen (`TERMINART` in `js/termine.js`): Einzel- und Vertragsgespräche mit eigenen Spielern, Vereins-, Berater- und Leihgespräche, Nachverhandeln von Geboten. Möglich sind Sonntag bis Freitag dieser und der nächsten Woche, nicht der Pokalmittwoch. Sonntag heißt: Die Trainingswoche hat noch nicht begonnen. In der Sommerpause gehen Gespräche sofort, höchstens `BALANCE.gespraeche.sommer`.
+Höchstens ein Gespräch am Tag, für alle Arten zusammen (`TERMINART` in `js/termine.js`): Einzel- und Vertragsgespräche mit eigenen Spielern, Vereins-, Berater- und Leihgespräche, Nachverhandeln von Geboten. Möglich sind Sonntag bis Freitag dieser und der nächsten Woche, nicht der Pokalmittwoch. Sonntag heißt: Die Trainingswoche hat noch nicht begonnen. In der Sommer- und Winterpause gehen Gespräche sofort, höchstens `BALANCE.gespraeche.sommer` und `.winter`.
 `S.termine` gehört dem Manager. Geführte Termine bleiben mit `ok` stehen, damit ihr Tag belegt ist. Einträge ohne `art` stammen aus älteren Spielständen und sind Einzelgespräche. Laufende Verhandlungen behalten ihren Stand und brauchen nur den nächsten Termin.
 Die Funktionen für die Verhandlungen prüfen selbst keinen Termin. Die Oberfläche ruft sie nur über `terminFuehren` auf, das den Termin abschließt, sobald `terminGilt` nicht mehr zutrifft. Wo ein Gespräch beginnen soll, steht `terminWahl(p, art)`, geführt wird es auf der Seite „woche“ (`gespraechSeite`).
 Lob, Kritik und Versprechen nutzen sich je Woche und je Spieler ab (`gespraechWirkung`, Werte in `BALANCE.gespraeche`), sonst wären sechs Gespräche je Woche zu stark.
@@ -217,6 +219,14 @@ Vor dem ersten Spieltag führt die Seite „planung“ durch sieben Schritte. De
 `vorbereiten` rechnet Trainingslager, Testspiele und Fanfeste auf einmal und schreibt das Protokoll `S.vorb.log`. Wer nicht plant, bekommt am ersten Montag eine einfache Vorbereitung (`planungNachholen`). Verletzungen laufen nur über `vorbVerletzung`. Das Trainingslager wirkt danach über `lagerSchub` und `kondFaktor` in den ersten Spieltagen nach.
 Der Probelauf (Optionen) rechnet auf einer Kopie bis in den nächsten Sommer. Solange `probe` gesetzt ist, speichert `speichern` nichts.
 Werte in `BALANCE.preise` und `BALANCE.saison`.
+
+## Winterpause
+
+Zwischen dem 17. und 18. Spieltag führt die Seite „winter“ durch die Pause. Offen ist sie (`winterOffen`), solange `S.spieltag` 18 ist und die Trainingswoche noch nicht läuft. Der Stand liegt in `S.winter` und gehört dem Manager, ohne neue Formatnummer.
+`winterDurchfuehren` rechnet alles auf einmal und schreibt das Protokoll `S.winter.log`. Wer nicht plant, bekommt am Montag eine einfache Pause (`winterNachholen`). `winterLiga` gibt den Computervereinen einmal je Saison dieselbe Erholung.
+Testspiele rechnet `testspielAustragen` in `js/saison.js` für Sommer und Winter, auch die Nachwirkung beider Trainingslager steht dort (`lagerStand`).
+Gespräche finden in der Pause sofort statt, höchstens `BALANCE.gespraeche.winter` (`pauseJetzt`, `x.wp` am Termin).
+Neue Geschichten kommen in `WINTERGESCHICHTE`. Werte in `BALANCE.winter`.
 
 ## Fernsehgeld und Ansehen
 
