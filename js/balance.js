@@ -282,6 +282,32 @@ const BALANCE = {
       muetze: {einkauf:7,   preis:20, rate:0.024},
       becher: {einkauf:2.5, preis:9,  rate:0.04},
       pluesch:{einkauf:8,   preis:22, rate:0.024}},
+    neuheit: {            // entwickelte Artikel: dazu Entwurf in € bei 40.000 Plätzen, Dauer in Spieltagen, Jahreszeit
+      ente:     {einkauf:2.5, preis:9,  rate:0.016, entwurf:36000, dauer:2, zeit:'immer'},
+      brett:    {einkauf:4,   preis:14, rate:0.01,  entwurf:42000, dauer:2, zeit:'immer'},
+      zwerg:    {einkauf:9,   preis:25, rate:0.008, entwurf:66000, dauer:3, zeit:'sommer'},
+      schuerze: {einkauf:7,   preis:22, rate:0.009, entwurf:54000, dauer:3, zeit:'sommer'},
+      latschen: {einkauf:6,   preis:19, rate:0.011, entwurf:60000, dauer:3, zeit:'sommer'},
+      strampler:{einkauf:7,   preis:20, rate:0.007, entwurf:36000, dauer:3, zeit:'immer'},
+      pulli:    {einkauf:15,  preis:45, rate:0.009, entwurf:90000, dauer:3, zeit:'weihnachten'},
+      kalender: {einkauf:5,   preis:15, rate:0.014, entwurf:48000, dauer:3, zeit:'weihnachten'},
+      bett:     {einkauf:16,  preis:45, rate:0.005, entwurf:78000, dauer:3, zeit:'immer'},
+      puzzle:   {einkauf:6,   preis:20, rate:0.007, entwurf:48000, dauer:2, zeit:'winter'},
+      hund:     {einkauf:6,   preis:19, rate:0.006, entwurf:34000, dauer:3, zeit:'immer'},
+      toaster:  {einkauf:14,  preis:39, rate:0.005, entwurf:72000, dauer:4, zeit:'immer'},
+      socken:   {einkauf:3,   preis:10, rate:0.018, entwurf:39000, dauer:2, zeit:'immer'},
+      poncho:   {einkauf:3.5, preis:12, rate:0.014, entwurf:42000, dauer:2, zeit:'winter'},
+      oeffner:  {einkauf:4,   preis:13, rate:0.012, entwurf:36000, dauer:3, zeit:'immer'},
+      quartett: {einkauf:4,   preis:12, rate:0.01,  entwurf:30000, dauer:2, zeit:'immer'},
+      kissen:   {einkauf:4,   preis:13, rate:0.011, entwurf:42000, dauer:2, zeit:'winter'}},
+    entwicklung: {
+      pause: 5,           // so viele Spieltage nach den letzten Ideen oder dem letzten Auftrag kommen neue
+      plaetze: 4,         // so viele neue Artikel passen gleichzeitig ins Regal
+      nachfrage: 0.8,     // Faktor auf alle Käufe neuer Artikel: höher heißt, Entwickeln lohnt sich mehr
+      erstauflage: 1.6,   // erste Auflage: Käufe je Zuschauer mal Plätze mal diesem Wert
+      reizVon: 0.4, reizBis: 1.7, renner: 1.3, flop: 0.75, // wie gut ein Artikel ankommt (1 = üblich), Grenzen für das Urteil
+      schaetzung: [0.6,0.45,0.28,0.12], // so weit liegt die Einschätzung höchstens daneben, je Stufe des Assistenten
+      reizStart: 1.5, reizDauer: 16, reizMin: 0.3, auslauf: 22}, // Reiz des Neuen: Beginn, Abklingen in Spieltagen, Rest; ab wann er ausläuft
     onlineAnteil: 0.6,    // Onlinekäufe je Mitglied im Verhältnis zu einem Zuschauer
     rabatt: [[1000,0.05],[2500,0.1],[5000,0.16]], // Mengenrabatt im Einkauf ab Stückzahl
     lagerkosten: 0.015,   // Anteil des Lagerwerts je Spieltag
