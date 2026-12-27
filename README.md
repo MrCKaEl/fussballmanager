@@ -11,6 +11,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/balance.js` | Alle Stellschrauben (BALANCE) und feste Tabellen wie Taktiken, Spezialfähigkeiten, Assistenten |
 | `js/daten.js` | Vereine, Nationen, Namenspools, Charaktere, Reportertexte |
 | `js/engine.js` | Spiellogik ohne Oberfläche: Spielerzeugung, Spielberechnung, Training, Transfers, Finanzen |
+| `js/ansehen.js` | Ansehen und Niveau der Vereine ohne Oberfläche: Entwicklung nach jeder Saison, Bericht |
 | `js/randnotiz.js` | Randnotizen ohne Auswirkung: Texte, Auswahl, Fortsetzungsgeschichten |
 | `js/raum.js` | Freie Positionen, Freiraum, Raum- und Manndeckung ohne Oberfläche |
 | `js/standard.js` | Ecken, Freistöße, Elfmeter: Schützen und ihre Wirkung, ohne Oberfläche |
@@ -323,7 +324,10 @@ Ein neuer Vorfall ist ein Eintrag in `VORFALL`: Bedingung (`da`), Text, Wahlmög
 ## Fernsehgeld und Ansehen
 
 Das Fernsehgeld hängt nach jedem Spieltag vom Tabellenplatz ab (`tvGeldFuer`, Werte `tvGeld` und `tvPlatz`), im Mittel aller Vereine bleibt es bei `tvGeld`.
-Das Ansehen (`v.ansehen`) nähert sich in `neueSaison` dem Wert, der zum Tabellenplatz passt (`ansehenSaison`, Werte in `BALANCE.ansehen`), auch bei Computervereinen. Sponsorenangebote, Zuschauer, Kreditrahmen und Wechselinteresse rechnen damit.
+Alles Weitere steht in `js/ansehen.js`, Werte in `BALANCE.ansehen`, und gilt auch für Computervereine. Beides ändert sich nur in `neueSaison` (`ansehenSaison`).
+Das Ansehen (`v.ansehen`) nähert sich dem Wert, der zum Tabellenplatz passt. Ein Teil des Ziels ist die Herkunft (`v.herkunft`, Ansehen zu Spielbeginn), das bremst Höhenflug und Absturz. Sponsorenangebote, Zuschauer, Kreditrahmen, Vorstand und Wechselinteresse rechnen damit.
+Das Niveau (`v.niveau`) folgt langsamer dem Rang im Ansehen. Es bestimmt die Talente (`jugendNiveau`), den Nachwuchs und die Kasse der Computervereine und was die Fans erwarten. Die Stufen der Liga (`S.niveauStufen`) bleiben fest, einer steigt also nur, wenn andere fallen. Bei mehreren Ligen braucht jede Liga eigene Stufen.
+Den Verlauf merkt sich `v.ruf`. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 
 ## Jugend und Saisonwechsel
 

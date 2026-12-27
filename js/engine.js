@@ -1260,17 +1260,6 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
     ausG:ga, formation:formationVon(G.elf, auf.rolle), prognose:[s,u,nn], xIch, xGeg, letzte, schluessel};
 }
 
-// Ansehen nach der Saison: nähert sich dem Wert, der zum Tabellenplatz passt. Liefert je Verein [vorher, nachher]
-function ansehenSaison(S, tab){
-  const b = BALANCE.ansehen, wandel = {};
-  S.vereine.forEach(v=>{ const platz = platzVon(tab, v.id), ziel = b.oben - (b.oben-b.unten)*(platz-1)/(tab.length-1), alt = v.ansehen;
-    v.ansehen = Math.round(begrenzt(alt + begrenzt((ziel-alt)*b.tempo, -b.sprung, b.sprung) + (platz===1 ? b.meister : 0), b.min, b.max));
-    wandel[v.id] = [alt, v.ansehen, platz]; });
-  return wandel;
-}
-const ansehenText = ([alt, neu, platz]) => neu===alt ? `Platz ${platz} bestätigt euren Ruf, das Ansehen bleibt bei ${neu}.`
-  : neu>alt ? `Platz ${platz} spricht sich herum: Das Ansehen steigt von ${alt} auf ${neu}. Sponsoren, Fans und neue Spieler merken das.`
-  : `Platz ${platz} kratzt am Ruf: Das Ansehen sinkt von ${alt} auf ${neu}. Sponsoren bieten etwas weniger.`;
 function neueSaison(S){
   jederManager(S, ()=>juniNachholen(S)); // Abschlussfahrt und Juni, soweit sie noch nicht gelaufen sind
   const tab = tabelle(S);
@@ -1278,7 +1267,7 @@ function neueSaison(S){
   jederManager(S, ()=> S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt, pokal:pokalWeg(S, S.eigen), ...saisonBilanz(S)}));
   jederManager(S, ()=>vorstandSaisonende(S)); // vor der Wertung der Fans, deren Stimmung ein Ziel sein kann
   fansSaisonende(S, tab);
-  const ruf = ansehenSaison(S, tab);
+  const ruf = ansehenSaison(S, tab); // js/ansehen.js
   karriereEnden(S); // nur falls es in der Winterpause noch nicht lief (ältere Spielstände)
   S.saison++;
   const abgang = {}, schluss = new Set(); S.manager.forEach(m=> abgang[m.verein] = {ende:[], weg:[]});
@@ -1310,7 +1299,7 @@ function neueSaison(S){
   jederManager(S, m=>{ const a = abgang[m.verein], j = jugend[m.verein];
     S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; planungSaisonwechsel(S); vorfallSaison(S); presseSaison(S); handratenZahlen(S); const rat = vorstandSaisonstart(S);
     S.bericht = {titel:'Saisonwechsel: Abgänge und Jugend', liste:[], neu:true, gezeigt:0, jugend:1,
-      teile:[['Der Vorstand',rat], ['Ansehen',[ansehenText(ruf[m.verein])]], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
+      teile:[['Der Vorstand',rat], ['Ansehen',ansehenBericht(S, m.verein, ruf)], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
   stadionSommer(S, tab);
   marktAuffrischen(S);
 }

@@ -872,11 +872,15 @@ function geldSeite(){
 }
 
 function ansehenKarte(v){
-  const n = S.vereine.length, platz = platzVon(tabelle(S), v.id), los = S.spieltag>1;
+  const n = S.vereine.length, platz = platzVon(tabelle(S), v.id), los = S.spieltag>1, gleich = ansehenNach(S, v, platz), d = gleich-v.ansehen, h = v.ruf||[];
+  const zeile = (t, x) => `<p style="display:flex;justify-content:space-between;gap:12px;margin:4px 0"><span>${t}</span><b style="white-space:nowrap">${x}</b></p>`;
   return `<div class="karte"><h3 style="margin-top:0">Fernsehgeld und Ansehen</h3>
     <p>${los?`Platz ${platz} bringt <b>${euro(tvGeldFuer(S, platz))}</b> Fernsehgeld je Spieltag. `:''}Der Erste bekommt ${euro(tvGeldFuer(S, 1))}, der Letzte ${euro(tvGeldFuer(S, n))}.</p>
-    <p>Ansehen: <b>${v.ansehen}</b> von ${BALANCE.ansehen.max}</p>
-    <p class="leise">Nach jeder Saison steigt oder fällt das Ansehen mit dem Tabellenplatz. Es bestimmt, was Sponsoren bieten, wie viele Zuschauer kommen und ob gute Spieler zu dir wollen.</p></div>`;
+    <p>Ansehen: <b>${v.ansehen}</b> von ${BALANCE.ansehen.max}, Rang ${ansehenRang(S, v.id)} der Liga</p><div class="balken" style="margin:0 0 8px"><i style="width:${v.ansehen/BALANCE.ansehen.max*100}%"></i></div>
+    ${los?`<p>${S.spieltag>SPIELTAGE?`Nach Platz ${platz}`:`Bliebe es bei Platz ${platz}, dann`} ${d?`${d>0?'steigt':'sinkt'} es im Sommer auf <b class="${d>0?'plus':'minus'}">${gleich}</b>`:'bleibt es im Sommer gleich'}.</p>`:''}
+    ${zeile('Talente im neuen Jahrgang, im Schnitt', `bis Stärke ${sk1(jugendNiveau(v)+(v.jugend ? v.jugend.etat : 0)*BALANCE.jugend.potenzialJeStufe)}`)}${zeile('Sponsoren bieten je Spieltag etwa', euro(Math.round(sponsorBasisVon(v)/1000)*1000))}${zeile('Einzugsgebiet des Stadions', `${einzugsgebiet(v).toLocaleString('de-DE')} Zuschauer`)}
+    ${h.length>1?`<details><summary>Verlauf</summary>${h.slice().reverse().map(([s,a])=>zeile(`Nach der Saison ${saisonText(s)}`, a)).join('')}</details>`:''}
+    <p class="leise">Nach jeder Saison verändert sich das Ansehen aller Vereine mit dem Tabellenplatz, ein Titel zählt extra. Es bestimmt auch, ob gute Spieler zu dir wollen. Die Talente ziehen langsamer nach. Mit dem Ruf wachsen die Ansprüche von Fans und Vorstand.</p></div>`;
 }
 
 function optionenSeite(){
