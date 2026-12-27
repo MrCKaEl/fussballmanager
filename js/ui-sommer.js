@@ -5,6 +5,8 @@ const naechsterStart = () => datumVon({saison:S.saison+1}, 1);
 // Knöpfe im Büro nach dem letzten Spieltag
 function sommerKnoepfe(){
   const angefangen = S.sommer && S.sommer.saison===S.saison && S.sommer.schritt;
+  const P = pausenStand(S), da = P || S.sommer && S.sommer.saison===S.saison && S.sommer.log;
+  if(da) return P ? `<button class="gross" data-nav="sommer">Sommerpause fortsetzen (${pausenDatum(P)})</button>${sommerWeiter('knopf', 'Gleich in die neue Saison')}` : `${sommerWeiter('gross', `Weiter in die Saison ${saisonText(S.saison+1)}`)}<button class="knopf" data-nav="sommer" style="width:100%">Bericht aus dem Juni</button>`;
   return `<button class="gross" data-nav="sommer">${angefangen ? 'Sommerpause weiter planen' : 'Sommerpause planen'}</button>${sommerWeiter('knopf', 'Gleich in die neue Saison')}`;
 }
 // Weiter in die neue Saison oder, zu mehreren, ans nächste Büro. Der Probelauf zeigt nur den eigenen Sommer
@@ -50,13 +52,15 @@ function schrittSommerkader(v, x){
       ${weg.length?`<p><b>Gehen sicher:</b> ${namen(weg, p=>p.ende?'hört auf':'wechselt ablösefrei')}.</p>`:''}
       ${kommt.length?`<p><b>Kommen ablösefrei:</b> ${namen(kommt)}.</p>`:''}
       ${alt18.length?`<p><b>Zu alt für die U19:</b> ${namen(alt18)}. Sie brauchen jetzt einen Profivertrag, sonst verabschieden sie sich.</p>`:''}
-      <p>Das Transferfenster ist offen, auch im Juli noch. In der Pause finden Gespräche sofort statt, ${frei>0 ? `noch ${frei===1?'eines ist':frei+' sind'} möglich` : 'mehr sind aber nicht drin'}.</p>
+      <p>Das Transferfenster ist offen, auch im Juli noch. In der Pause finden Gespräche sofort statt, auch wenn du den Zeitraffer unterwegs anhältst, ${frei>0 ? `noch ${frei===1?'eines ist':frei+' sind'} möglich` : 'mehr sind aber nicht drin'}.</p>
       <div class="reihe"><button class="knopf ${endet.length?'voll':''}" data-nav="vertraege">Verträge</button><button class="knopf" data-nav="markt">Kaufen</button><button class="knopf" data-nav="verkaufen">Verkaufen</button><button class="knopf" data-nav="leihen">Leihen</button><button class="knopf ${alt18.length?'voll':''}" data-nav="jugend">Jugend</button></div></div>
     <div class="karte"><h3>Euer Juni</h3><p>${ABSCHLUSS[x.fahrt].name}${BALANCE.sommer.fahrt[x.fahrt].kosten?` für ${tsdT(BALANCE.sommer.fahrt[x.fahrt].kosten)}`:''}. Trainingsauftakt am ${datumText(plusTage(naechsterStart(), -SOMMERURLAUB[x.urlaub].zurueck))}.</p></div>
-    ${f ? `<p class="gelb">Vorher steht noch ein Gespräch an: ${esc(terminName(S, f))}.</p><button class="gross" data-nav="woche">Zum Gespräch</button>` : sommerWeiter('gross', `Weiter in die Saison ${saisonText(S.saison+1)}`)}`;
+    ${f ? `<p class="gelb">Vorher steht noch ein Gespräch an: ${esc(terminName(S, f))}.</p><button class="gross" data-nav="woche">Zum Gespräch</button>` : '<button class="gross" data-akt="sommerStart">Ab in den Sommer</button>'}`;
 }
 function sommerSeite(){
   if(!sommerOffen(S)) return buero();
+  const P = pausenStand(S); if(P) return pausenSeite(P);
+  if(S.sommer && S.sommer.saison===S.saison && S.sommer.log) return pausenBericht('juni', `Saison ${saisonText(S.saison)}`, 'Der Juni ist geschafft', S.sommer, (auslaufende().length ? '<button class="knopf" data-nav="vertraege" style="width:100%;margin-bottom:10px">Zu den Verträgen</button>' : '') + sommerWeiter('gross', `Weiter in die Saison ${saisonText(S.saison+1)}`));
   const v = vereinVon(S,S.eigen), x = sommerVon(S), n = SOMMERSCHRITT.length, i = begrenzt(x.schritt, 0, n-1);
   const seite = [()=>schrittAbschluss(v), ()=>schrittFahrt(x), ()=>schrittSommerurlaub(x), ()=>schrittSommerkader(v,x)][i]();
   return `<div class="tafel"><p class="leise mitte">Sommerpause, Teil 1 von 2: bis zum 30. Juni · ${esc(v.name)}</p><h2 class="mitte" style="margin:4px 0 12px">${SOMMERSCHRITT[i]}</h2>
@@ -65,7 +69,7 @@ function sommerSeite(){
     <div class="planfuss">${i?`<button class="knopf" data-sschritt="${i-1}">‹ Zurück</button>`:'<button class="knopf" data-nav="buero">Später</button>'}${i<n-1?`<button class="knopf voll" data-sschritt="${i+1}">Weiter: ${SOMMERSCHRITT[i+1]} ›</button>`:''}</div>`;
 }
 // Wer zwischendurch verlängert oder einkauft, findet zurück
-const sommerRueckweg = () => ansicht==='sommer' || ansicht==='buero' || S.live || !sommerOffen(S) || !(S.sommer && S.sommer.saison===S.saison && S.sommer.schritt) ? '' : '<button class="knopf voll" data-nav="sommer" style="width:100%;margin-bottom:12px">‹ Zurück zur Sommerpause</button>';
+const sommerRueckweg = () => ansicht==='sommer' || ansicht==='buero' || S.live || !sommerOffen(S) || !(S.sommer && S.sommer.saison===S.saison && (S.sommer.schritt || S.sommer.lauf || S.sommer.log)) ? '' : '<button class="knopf voll" data-nav="sommer" style="width:100%;margin-bottom:12px">‹ Zurück zur Sommerpause</button>';
 // Was im Juni war, steht im ersten Schritt der Saisonplanung
 function sommerKarte(){
   const x = sommerVorher(S); if(!x || !x.log.length) return '';
@@ -93,11 +97,13 @@ function sommerTermine(){
 function sommerKlick(d){
   if(!S || !sommerOffen(S)) return false;
   const halten = () => { speichern(); renderHalten(); return true; };
-  if(d.sschritt!==undefined){ sommerVon(S).schritt = +d.sschritt; $('meldung').style.display = 'none'; speichern(); render(); window.scrollTo(0,0); return true; }
-  if(d.sfahrt){ sommerVon(S).fahrt = d.sfahrt; return halten(); }
-  if(d.surlaub){ sommerVon(S).urlaub = d.surlaub; return halten(); }
-  if(d.akt!=='sommerWeiter') return false;
+  const geplant = !pausenStand(S) && !sommerVon(S).log;
+  if(d.sschritt!==undefined && geplant){ sommerVon(S).schritt = +d.sschritt; $('meldung').style.display = 'none'; speichern(); render(); window.scrollTo(0,0); return true; }
+  if(d.sfahrt && geplant){ sommerVon(S).fahrt = d.sfahrt; return halten(); }
+  if(d.surlaub && geplant){ sommerVon(S).urlaub = d.surlaub; return halten(); }
+  if(d.akt!=='sommerWeiter' && !(d.akt==='sommerStart' && geplant)) return false;
   if(terminFaellig(S)){ zeige('woche'); melde('Hier steht noch ein Gespräch an.'); return true; }
+  if(d.akt==='sommerStart') return pausenBeginnen('juni');
   $('meldung').style.display = 'none';
   if(mehrere(S) && !probe) zugBeenden(S); else neueSaison(S);
   speichern(); zeige(startOrt()); return true;

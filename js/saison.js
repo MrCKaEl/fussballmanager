@@ -114,7 +114,7 @@ function haushaltsplan(S, v, platz){
   plus('Personal', -Object.keys(STAB).reduce((s,r)=>s+(BALANCE.stab[r][stabVon(S)[r]]||0),0)*n);
   plus('Jugend', -BALANCE.jugend.etat[jugendVon(S,v).etat]*n);
   plus('Kredit', -(S.kredite||[]).reduce((s,k)=>s+Math.min(k.rest, k.rate*n),0));
-  const x = planungVon(S); if(!x.fertig){ const k = vorbKosten(S,v); plus('Vorbereitung', k.ein-k.aus); }
+  const x = planungVon(S); if(!x.fertig){ const k = vorbKosten(S,v); plus('Vorbereitung', x.lauf ? -x.lauf.rest : k.ein-k.aus); }
   plus('Vorbereitung', S.buchungen.filter(b=>b.k==='Vorbereitung').reduce((s,b)=>s+b.betrag,0));
   return {posten:P, summe:Object.values(P).reduce((s,b)=>s+b,0), zuschauer:Math.round(zahl/17/100)*100};
 }
@@ -134,7 +134,7 @@ const planungOffen = S => S.spieltag===1 && !amSpieltag(S) && !wocheDa(S) && !(S
 // Termine in Tagen vor dem ersten Spieltag. Ein langer Urlaub kostet das erste Testspiel und schiebt das Trainingslager
 const VORBTEST = [28,21,14,7], BLITZTAG = 10;
 const vorbTests = S => { const x = planungVon(S), ab = VORBTEST.length - BALANCE.sommer.urlaub[sommerUrlaub(S)].tests; return VORBTEST.map((tag,i)=>({tag, i, art:x.tests[i]})).slice(ab); };
-const vorbTage = S => { const z = SOMMERURLAUB[sommerUrlaub(S)].zurueck; return {fans:Math.min(39, z-1), jeFan:z>35 ? 2 : 1, lager:Math.min(30, z-5)}; };
+const vorbTage = S => { const z = SOMMERURLAUB[sommerUrlaub(S)].zurueck; return {fans:Math.min(39, z-1), jeFan:z>35 ? 2 : 1, lager:Math.min(30, z-3)}; };
 const reiseErloes = v => tsdRund(BALANCE.saison.reiseSockel + v.ansehen*BALANCE.saison.reiseJeAnsehen);
 // Je Testspiel in Reihenfolge der Wochenenden. Der zweite große Name zieht schon weniger Zuschauer als der erste
 const testErloes = (S, v, tests) => tests.map((art,i)=>{ const b = BALANCE.saison.test[art], n = tests.slice(0,i).filter(t=>t==='europa').length;
@@ -182,63 +182,59 @@ function testspielAustragen(S, v, art, {einsatz, geld, tor, verletzt}){
       : d>0 ? 'Die Laufwege stimmen schon.' : 'Da wartet noch Arbeit.',
     verletzt(b.verletzung, alle ? r.fit : r.fit.filter(p=>r.elf.has(p.id)), 3)], ton]};
 }
-function vorbereiten(S, v){
-  const x = planungVon(S), B = BALANCE.saison, L = B.lager[x.lager], kader = spielerVon(S,v.id), f = fansVon(S,v), log = [], nm = p => `${p.vorname} ${p.name}`;
-  if(x.fertig) return x.log;
-  const buch = (text, betrag)=>{ if(!betrag) return; v.konto += betrag; S.buchungen.push({t:0, text, betrag, k:'Vorbereitung'}); };
-  const last = vorbLast(S), merken = (tag, art, titel, texte, ton) => log.push({tag, art, titel, texte:texte.filter(Boolean), ton}); // tag: Tage vor dem ersten Spieltag
-  const tage = vorbTage(S), tests = vorbTests(S), auftakt = sommerAuftakt(S, v); if(auftakt) log.push(auftakt);
-  const verletzt = (chance, wer, max) => { const w = wer.filter(p=>!(p.verl>0)); if(!w.length || Math.random()>=chance) return ''; const p = wahl(w), n = ganz(1,max), was = vorbVerletzung(S, p, n); return `${nm(p)} verletzt sich${was?` (${was})`:''} und fällt zum Start ${n===1?'ein Spiel':n+' Spiele'} aus.`; };
-  const stamm = (p, n) => { p.stamm = begrenzt(p.stamm+n, 0, 10); }, moral = (p, n) => { p.moral = begrenzt(p.moral+n, -3, 3); };
-  fansGeplant(x).filter(k=>k!=='reise').forEach((k,i)=>{ const b = B.fans[k]; fanGefuehl(f, b.wirkung); buch(FANSAISON[k].name, -b.kosten);
-    merken(tage.fans-i*tage.jeFan, 'fans', FANSAISON[k].name, [{fest:'Am Ende sind die Autogrammkarten alle und der Torwart hat an der Torwand verloren.', kurve:'Die Würstchen waren verkohlt, die Stimmung war es nicht.', trikot:'Der Marktplatz ist voll, die ersten Trikots sind verkauft.', benefiz:'9:9 gegen die Jugendfeuerwehr. Gelöscht wurde hinterher.'}[k]], 'plus'); });
-  // Trainingslager
-  const texte = []; buch(LAGER[x.lager].name, -L.kosten);
-  if(x.lager==='kondition'){ texte.push('Alle haben überlebt. Die Kondition reicht jetzt bis weit in den Herbst.', verletzt(L.verletzung, kader, 3)); }
-  if(x.lager==='team'){ let n = 0; kader.forEach(p=>{ stamm(p, L.stamm); if(Math.random()<L.moral && p.moral<3){ moral(p,1); n++; } }); texte.push(`Beim Hüttenabend singen sogar die Ruhigen. Der Kader ist zusammengerückt${n?`, bei ${n===1?'einem Spieler':n+' Spielern'} steigt die Moral`:''}.`); }
-  if(x.lager==='technik'){ kader.forEach(p=>{ p.tp = (p.tp||0) + L.tp*(0.15+p.talent*0.05)*(p.alter<=23 ? 2 : 1); }); const j = kader.filter(p=>p.alter<=23).sort((a,b)=>b.talent-a.talent)[0]; texte.push(j ? `${nm(j)} fällt den Trainern besonders auf.` : 'Saubere Einheiten bei 26 Grad.'); }
-  if(x.lager==='reise'){ const e = reiseErloes(v); buch('Erlös der Marketingreise', e); fanGefuehl(f, L.wirkung); f.mitglieder = Math.round(f.mitglieder*(1+L.mitglieder)); texte.push(`${mioT(e)} Einnahmen und Fotos mit einem Hai in einem Einkaufszentrum. Die Kurve hängt ein Banner auf: „Fußball gehört nach Hause“.`); }
-  if(x.lager==='heim') texte.push('Solide Arbeit auf dem eigenen Platz. Der Platzwart hat sich nur zweimal beschwert.');
-  if(fansGeplant(x).includes('reise')){ fanGefuehl(f, B.fans.reise.wirkung); buch(FANSAISON.reise.name, -B.fans.reise.kosten); texte.push('Zwei Busse mit Fans stehen am Trainingsplatz. Die Lieder hört man bis ins Tal.'); }
-  merken(tage.lager, 'training', LAGER[x.lager].name, texte, 'plus');
-  // Testspiele an den Samstagen vor dem Start
-  const tor = {}, erloes = testErloes(S, v, tests.map(t=>t.art));
-  tests.forEach(({art, tag},i)=>{ if(art==='frei') return;
-    const r = testspielAustragen(S, v, art, {einsatz:x.einsatz, geld:erloes[i], tor, verletzt});
-    buch(`Testspiel gegen ${r.name}`, erloes[i]); merken(tag, ...r.bericht); });
-  if(x.blitz) blitzturnier(S, v, buch, merken);
-  // Frische zum Start: Wer viel gespielt und geschuftet hat, beginnt müde
-  const elf = new Set(besteElf(S, v.id, v.formation, true)), rund = (sommerVorher(S)||{}).rund||[];
-  kader.forEach(p=>{ p.frische = Math.round(begrenzt(100 - last*(x.einsatz==='alle' || elf.has(p.id) ? 1 : 0.6)*(p.alter>=31 ? 1.15 : 1) - (rund.includes(p.id) ? BALANCE.sommer.pfundeFrische : 0), 30, 100)); });
-  const bester = Object.entries(tor).sort((a,b)=>b[1]-a[1])[0], bp = bester && kader.find(p=>p.id===bester[0]);
-  merken(2, 'bericht', 'Fazit vor dem ersten Spieltag', [`Die Elf startet mit Frische ${Math.round([...elf].reduce((a,id)=>a+kader.find(p=>p.id===id).frische,0)/Math.max(1,elf.size))}.`, bp && bester[1]>1 && `Bester Torschütze der Vorbereitung: ${nm(bp)} mit ${bester[1]} Toren.`], '');
-  x.log = log.sort((a,b)=>b.tag-a.tag); x.fertig = true;
+// ----- Ablauf der Vorbereitung im Zeitraffer, siehe js/pause.js. Gezählt wird bis zum ersten Spieltag -----
+function juliStart(S, v, x){
+  const auftakt = SOMMERURLAUB[sommerUrlaub(S)].zurueck;
+  return {von:tageBis(datumVon(S,1), Date.UTC(S.saison, 6, 1)), bis:2, auftakt, lager:vorbTage(S).lager, last:vorbLast(S), erloes:testErloes(S, v, vorbTests(S).map(t=>t.art)), rund:(sommerVorher(S)||{}).rund||[], tor:{}};
+}
+function juliSchritte(S, v, x){
+  const B = BALANCE.saison, L = B.lager[x.lager], tage = vorbTage(S), l = [], reise = fansGeplant(x).includes('reise');
+  if(sommerVorher(S)) l.push({tag:SOMMERURLAUB[sommerUrlaub(S)].zurueck, name:'Trainingsauftakt', f:K=>{ const a = sommerAuftakt(S, v); K.merken(a.art, a.titel, a.texte); }});
+  fansGeplant(x).filter(k=>k!=='reise').forEach((k,i)=>{ const b = B.fans[k]; l.push({tag:tage.fans-i*tage.jeFan, name:FANSAISON[k].name, kosten:b.kosten, f:K=>{ fanGefuehl(K.f, b.wirkung); K.buch(FANSAISON[k].name, -b.kosten);
+    K.merken('fans', FANSAISON[k].name, [{fest:'Am Ende sind die Autogrammkarten alle und der Torwart hat an der Torwand verloren.', kurve:'Die Würstchen waren verkohlt, die Stimmung war es nicht.', trikot:'Der Marktplatz ist voll, die ersten Trikots sind verkauft.', benefiz:'9:9 gegen die Jugendfeuerwehr. Gelöscht wurde hinterher.'}[k]], 'plus'); }}); });
+  l.push({tag:tage.lager, name:x.lager==='heim' ? '' : LAGER[x.lager].name, kosten:L.kosten + (reise ? B.fans.reise.kosten : 0), f:K=>{ const texte = [], kader = K.kader; K.buch(LAGER[x.lager].name, -L.kosten);
+    if(x.lager==='kondition') texte.push('Alle haben überlebt. Die Kondition reicht jetzt bis weit in den Herbst.', K.verletzt(L.verletzung, kader, 3));
+    if(x.lager==='team'){ kader.forEach(p=>K.stamm(p, L.stamm)); const n = launeAendern(kader, L.moral); texte.push(`Beim Hüttenabend singen sogar die Ruhigen. Der Kader ist zusammengerückt${n?`, bei ${n===1?'einem Spieler':n+' Spielern'} steigt die Moral`:''}.`); }
+    if(x.lager==='technik'){ kader.forEach(p=>{ p.tp = (p.tp||0) + L.tp*(0.15+p.talent*0.05)*(p.alter<=23 ? 2 : 1); }); const j = kader.filter(p=>p.alter<=23).sort((a,b)=>b.talent-a.talent)[0]; texte.push(j ? `${K.nm(j)} fällt den Trainern besonders auf.` : 'Saubere Einheiten bei 26 Grad.'); }
+    if(x.lager==='reise'){ const e = reiseErloes(v), f = K.f; K.buch('Erlös der Marketingreise', e); fanGefuehl(f, L.wirkung); f.mitglieder = Math.round(f.mitglieder*(1+L.mitglieder)); texte.push(`${mioT(e)} Einnahmen und Fotos mit einem Hai in einem Einkaufszentrum. Die Kurve hängt ein Banner auf: „Fußball gehört nach Hause“.`); }
+    if(x.lager==='heim') texte.push('Solide Arbeit auf dem eigenen Platz. Der Platzwart hat sich nur zweimal beschwert.');
+    if(reise){ fanGefuehl(K.f, B.fans.reise.wirkung); K.buch(FANSAISON.reise.name, -B.fans.reise.kosten); texte.push('Zwei Busse mit Fans stehen am Trainingsplatz. Die Lieder hört man bis ins Tal.'); }
+    K.merken('training', LAGER[x.lager].name, texte, 'plus'); }});
+  l.push({tag:25, f:pausenMarkt});
+  vorbTests(S).forEach((t,i)=> l.push(testSchritt(S, v, x, t, i)));
+  if(x.blitz) l.push({tag:BLITZTAG, name:'Blitzturnier', f:K=>blitzturnier(S, v, K)});
+  l.push({tag:2, f:K=>{ frischeSetzen(K, BALANCE.sommer.pfundeFrische);
+    const bester = Object.entries(K.z.tor).filter(([id])=>K.p(id)).sort((a,b)=>b[1]-a[1])[0];
+    K.merken('bericht', 'Fazit vor dem ersten Spieltag', [frischeText(K), bester && bester[1]>1 && `Bester Torschütze der Vorbereitung: ${K.nm(K.p(bester[0]))} mit ${bester[1]} Toren.`], ''); }});
+  return l;
+}
+function juliEnde(S, v, x){
+  x.fertig = true;
   const h = haushaltsplan(S, v, x.platz); S.plan = {saison:S.saison, platz:x.platz, posten:h.posten};
   S.nachrichten.push({t:S.spieltag, text:'Die Vorbereitung ist abgeschlossen. Hier steht, wie Trainingslager und Testspiele gelaufen sind.', typ:'planung'});
-  return log;
 }
+function vorbereiten(S){ const x = planungVon(S); if(!x.fertig) pausenDurch(S, 'juli'); return x.log; }
 // Vier Vereine, halbe Spielzeit, ein Nachmittag
-function blitzturnier(S, v, buch, merken){
+function blitzturnier(S, v, {buch, merken}){
   const b = BALANCE.saison.blitz, r = vierTurnier(S, v, b), i = r.platz-1; let pech = '';
   buch('Blitzturnier, Antrittsgeld', b.antritt); buch(`Blitzturnier, Preisgeld für Platz ${r.platz}`, b.preis[i]); fanGefuehl(fansVon(S,v), b.wirkung[i]);
   r.feld.forEach(p=>{ p.stamm = begrenzt(p.stamm+b.stamm, 0, 10); });
   const n = r.platz===1 ? launeAendern(r.feld, b.moral) : 0;
   if(r.feld.length && Math.random()<b.verletzung){ const p = wahl(r.feld), k = ganz(1,3), was = vorbVerletzung(S, p, k); pech = `${p.vorname} ${p.name} verletzt sich${was?` (${was})`:''} und fehlt ${k===1?'ein Spiel':k+' Spiele'}.`; }
-  merken(BLITZTAG, r.platz===1?'plus':'bericht', `Blitzturnier: Platz ${r.platz}`, [`Halbfinale ${r.halb.text}, ${r.halb.sieg?'Finale':'Spiel um Platz drei'} ${r.ende.text}.`, r.best && r.best.n>1 && `${r.best.p.vorname} ${r.best.p.name} trifft ${r.best.n}-mal.`,
+  merken(r.platz===1?'plus':'bericht', `Blitzturnier: Platz ${r.platz}`, [`Halbfinale ${r.halb.text}, ${r.halb.sieg?'Finale':'Spiel um Platz drei'} ${r.ende.text}.`, r.best && r.best.n>1 && `${r.best.p.vorname} ${r.best.p.name} trifft ${r.best.n}-mal.`,
     ['Die Trophäe ist ein ausgestopfter Fisch. Niemand will ihn mit nach Hause nehmen.','Im Finale fehlte ein Tor. Der Stadionsprecher hatte euch schon gratuliert.','Dritter von vier. In der Pressemitteilung steht „auf dem Podest“.','Vierter von vier. Dafür wart ihr vor dem Stau zu Hause.'][i], `${tsdT(b.antritt+b.preis[i])} für die Vereinskasse.`, launeText(n, true), pech], '');
 }
-// Alles Offene nach Vorschlag entscheiden und die Vorbereitung durchführen. Was schon entschieden ist, bleibt
-function planungSchnell(S, v){
-  const x = planungVon(S), B = BALANCE.saison;
+// Alles Offene nach Vorschlag entscheiden. Was schon entschieden ist, bleibt
+function planungVorschlag(S, v){
+  const x = planungVon(S), B = BALANCE.saison; if(x.lauf) return;
   if(!S.zuschlag) S.zuschlag = PREISVORSCHLAG();
   if(dauerkartenOffen(S,v)) S.nachrichten.push({t:S.spieltag, text:dauerkartenVerkaufen(S,v,'fair'), typ:'fans'});
   if(!S.sponsor && S.sponsorWahl) S.nachrichten.push({t:S.spieltag, text:sponsorUnterschreiben(S, Math.min(1, S.sponsorWahl.length-1), 1), typ:'planung'});
   if(!x.schritt){ x.lager = v.konto > B.schnellAb ? 'team' : 'heim'; x.tests = ['dorf','zweite','europa','frei']; x.fans = v.konto > B.schnellAb ? ['fest'] : []; }
-  return vorbereiten(S, v);
 }
 // Wer gar nicht plant, bekommt eine einfache Vorbereitung zu Hause (Aufruf am ersten Montag)
-function planungNachholen(S){ if(!planungOffen(S)) return; const x = planungVon(S); if(vorbKosten(S, vereinVon(S,S.eigen)).aus > Math.max(0, freiesGeld(S))){ x.lager = 'heim'; x.fans = []; x.tests = x.tests.map(()=>'frei'); } vorbereiten(S, vereinVon(S,S.eigen)); }
-// Saisonwechsel des aktiven Managers: Verträge auslaufen lassen, danach Abschlussfahrt und Urlaub (js/sommer.js)
+function planungNachholen(S){ if(!planungOffen(S)) return; const x = planungVon(S); if(!x.lauf && vorbKosten(S, vereinVon(S,S.eigen)).aus > Math.max(0, freiesGeld(S))){ x.lager = 'heim'; x.fans = []; x.tests = x.tests.map(()=>'frei'); } vorbereiten(S); }
+// Saisonwechsel des aktiven Managers: Verträge auslaufen lassen, danach die Folgen des Urlaubs (js/sommer.js)
 function planungSaisonwechsel(S){
   const v = vereinVon(S,S.eigen);
   S.vorb = null; S.plan = null;

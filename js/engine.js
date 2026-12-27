@@ -1225,6 +1225,7 @@ const ansehenText = ([alt, neu, platz]) => neu===alt ? `Platz ${platz} bestätig
   : neu>alt ? `Platz ${platz} spricht sich herum: Das Ansehen steigt von ${alt} auf ${neu}. Sponsoren, Fans und neue Spieler merken das.`
   : `Platz ${platz} kratzt am Ruf: Das Ansehen sinkt von ${alt} auf ${neu}. Sponsoren bieten etwas weniger.`;
 function neueSaison(S){
+  jederManager(S, ()=>juniNachholen(S)); // Abschlussfahrt und Juni, soweit sie noch nicht gelaufen sind
   const tab = tabelle(S);
   saisonFesthalten(S); // nur für Spielstände, die beim Update schon in der Sommerpause waren
   jederManager(S, ()=> S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt, pokal:pokalWeg(S, S.eigen), ...saisonBilanz(S)}));
@@ -1272,19 +1273,23 @@ function marktwert(p){
 }
 const fensterWieder = S => { const n = BALANCE.transferFenster.find(([a])=>a>S.spieltag); return n ? `nach dem ${n[0]-1}. Spieltag` : `nach dem ${SPIELTAGE}. Spieltag in der Sommerpause`; };
 const fensterOffen = S => S.spieltag>SPIELTAGE || BALANCE.transferFenster.some(([a,c])=>S.spieltag>=a && S.spieltag<=c);
+// Setzt n neue Spieler auf die Transferliste und liefert sie
+function marktFuellen(S, n){
+  const drin = new Set((S.markt = S.markt||[]).map(e=>e.id)), neu = [];
+  const vv = new Set([...alleVorvertraege(S).map(x=>x.pid), ...(S.leihmarkt||[]).map(e=>e.id)]);
+  const pool = S.spieler.filter(p=>!p.leihe && !p.ende && !nurAbloesefrei(S,p) && !istMensch(S,p.verein) && !drin.has(p.id) && !vv.has(p.id) && spielerVon(S,p.verein).length>18);
+  while(n-->0 && pool.length){
+    const p = pool.splice(Math.floor(Math.random()*pool.length),1)[0], preis = Math.round(marktwert(p)*zufall(0.95,1.35)/50000)*50000;
+    S.markt.push({id:p.id, preis, versuche:0}); merkerMelden(S, p, preis); neu.push(p);
+  }
+  return neu;
+}
 function marktAuffrischen(S){
   S.markt = (S.markt||[]).filter(e=>{ const p = S.spieler.find(x=>x.id===e.id); if(!p || !nurAbloesefrei(S,p)) return true; // ab jetzt kostet er keine Ablöse mehr, siehe js/frei.js
     if(!p.frei) S.manager.forEach((m,i)=>{ const vh = i===S.aktiv ? e.vh : m.daten.vhs[e.id]; if(vh && vh.phase!=='aus') nachrichtAn(S, m.verein, `Das Transferfenster ist zu, die Verhandlung über ${p.vorname} ${p.name} ist beendet. Sein Vertrag endet im Sommer: Verhandle direkt mit ihm über einen ablösefreien Wechsel.`, 'markt'); });
     return false; });
   S.markt = (S.markt||[]).filter(e=>{ const p = S.spieler.find(x=>x.id===e.id); const vs = verhandlungen(S, e.id); return p && !p.leihe && !p.ende && !istMensch(S,p.verein) && !vs.some(v=>v.phase==='aus') && (e.anfrage ? zeitNr(S)-e.anfrage<BALANCE.anfrage.dauer : (hatTermin(S, e.id) || Math.random() < (vs.length ? 0.95 : 0.8))); });
-  const drin = new Set(S.markt.map(e=>e.id));
-  const vv = new Set([...alleVorvertraege(S).map(x=>x.pid), ...(S.leihmarkt||[]).map(e=>e.id)]);
-  const pool = S.spieler.filter(p=>!p.leihe && !p.ende && !nurAbloesefrei(S,p) && !istMensch(S,p.verein) && !drin.has(p.id) && !vv.has(p.id) && spielerVon(S,p.verein).length>18);
-  let frei = BALANCE.marktGroesse - S.markt.filter(e=>!e.anfrage).length; // Anfragen nehmen niemandem den Platz weg
-  while(frei-->0 && pool.length){
-    const p = pool.splice(Math.floor(Math.random()*pool.length),1)[0], preis = Math.round(marktwert(p)*zufall(0.95,1.35)/50000)*50000;
-    S.markt.push({id:p.id, preis, versuche:0}); merkerMelden(S, p, preis);
-  }
+  marktFuellen(S, BALANCE.marktGroesse - S.markt.filter(e=>!e.anfrage).length); // Anfragen nehmen niemandem den Platz weg
   leihmarktAuffrischen(S);
   jederManager(S, ()=>termineAufraeumen(S));
 }
@@ -1349,7 +1354,7 @@ function kreditAufnehmen(S, summe){
 }
 // ----- Vorverträge: Einigung bei geschlossenem Fenster, Wechsel zur nächsten Wechselphase -----
 const gebunden = S => (S.vorvertraege||[]).reduce((a,x)=>a+x.abl,0);
-const freiesGeld = S => vereinVon(S,S.eigen).konto - gebunden(S);
+const freiesGeld = S => vereinVon(S,S.eigen).konto - gebunden(S) - pausenReserve(S); // Was die laufende Pause noch kostet, ist verplant
 function transferVollziehen(S, p, abl, gehalt, jahre){
   const ich = vereinVon(S,S.eigen), alt = vereinVon(S,p.verein);
   ich.konto -= abl;
