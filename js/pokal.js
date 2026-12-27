@@ -70,6 +70,7 @@ function pokalPruefen(S){
 }
 function pokaltagAbschliessen(S){
   const P = S.pokal, r = P.runde, runde = pokalSpiele(S, r), b = BALANCE.pokal, dabei = new Set(runde.flatMap(sp=>[sp.h,sp.g]));
+  if(S.manager.some(m=>dabei.has(m.verein))) rueckBauen(S, runde, true); else delete S.rueckRoh;
   runde.forEach(sp=> pokalKasse(S, sp));
   S.spieler.concat(P.spieler).forEach(p=>{ if(dabei.has(p.verein)) p.frische = p.verein[0]==='k' ? 100 : Math.min(100, Math.round(p.frische + b.erholung)); });
   runde.forEach(sp=>{ const sieger = pokalSieger(sp), raus = sieger===sp.h ? sp.g : sp.h, vS = vereinVon(S,sieger), vR = vereinVon(S,raus);

@@ -33,6 +33,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-vorstand.js` | Reiter „Vorstand“ im Büro, dazu Zielwahl und Saisonurteil als Bausteine für andere Seiten |
 | `js/vorverkauf.js` | Vorverkauf je Trainingstag und Bilanz der Heimspiele ohne Oberfläche |
 | `js/ui-vorverkauf.js` | Seite „Heimspiele“, Vorverkaufszeile in Büro und Trainingswoche, Bilanz im Spielbericht |
+| `js/rueckblick.js` | Rückblick auf den Spieltag ohne Oberfläche: Elf des Spieltags, Besonderheiten aller Spiele |
+| `js/ui-rueckblick.js` | Fenster nach dem Spieltag |
 | `js/bilanz.js` | Bilanz der Spieltage ohne Oberfläche: Ergebnis, Vergleich mit gleichartigen Spielen, Ausschläge |
 | `js/ui-bilanz.js` | Säulen, Ausschläge und Einzelheiten je Spieltag im Reiter „Finanzen“ |
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
@@ -226,6 +228,12 @@ Die Ansicht (`stadion3d`) rechnet jede Fläche in ein SVG um, ohne WebGL. Alles 
 
 Für Vereine mit menschlichem Manager verkauft jeder Trainingstag (`vorverkaufTag`) einen Teil der Einzelkarten für die nächsten Heimspiele, auch im Pokal. Der Stand liegt am Spiel (`sp.vv`), der Rest geht beim Abpfiff an die Tageskasse (`vorverkaufEnde`). Jeder Tag rechnet mit dem Preis und der Stimmung dieses Tages, Änderungen wirken also nur auf unverkaufte Karten. Bleibt alles gleich, kommen so viele Zuschauer wie ohne Vorverkauf.
 Nach der Abrechnung ersetzt `heimBilanz` den Stand durch `sp.hb` (Karten, Umsatz je Posten, Vorschläge aus `heimTipps`). Neue Einnahmen, die nur beim Heimspiel anfallen, in `HEIMPOSTEN` eintragen. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.vorverkauf`.
+
+## Rückblick nach dem Spieltag
+
+Nach dem letzten Spiel einer Runde öffnet sich das Fenster „Rückblick“ (`rueckMelden`), im Mehrspieler für jeden Manager einmal (`S.manager[i].rueck` ist die Kennung des zuletzt gesehenen). Es soll das einzige Fenster nach dem Abpfiff bleiben: Neue Berichte bekommen dort eine Zeile, die in den Spielbericht führt, wie die Bilanz des Heimspiels.
+`spielEnde` sammelt über `rueckSammeln` in `S.rueckRoh`, `rueckBauen` macht daraus `S.rueck.liga` oder `S.rueck.pokal` und muss laufen, bevor sich Kader und Tabelle weiterdrehen. Aufgehoben wird nur der jeweils letzte. `p.ed` zählt die Berufungen in die Elf je Saison.
+Neue Besonderheiten sind ein Aufruf von `neu` in `rueckTexte` (Gewicht, Symbol, Text, Vereine, Spiel). Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.rueck`.
 
 ## Saisonplanung
 
