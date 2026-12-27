@@ -9,9 +9,10 @@ const ORT_TEIL = {
   geld:[()=>[bilanzSicht], w=>{ [bilanzSicht] = w; }],
   plan:[()=>[kTab], w=>{ [kTab] = w; }],
   planung:[()=>[(S.vorb||{}).schritt||0], w=>{ if(S.vorb) S.vorb.schritt = w[0]; }],
+  sommer:[()=>[(S.sommer||{}).schritt||0], w=>{ if(S.sommer) S.sommer.schritt = w[0]; }],
   winter:[()=>[(S.winter||{}).schritt||0], w=>{ if(S.winter) S.winter.schritt = w[0]; }],
   live:[()=>[deckModus,anwModus], w=>{ [deckModus,anwModus] = w; }]};
-const ORT_NAME = {optionen:'Optionen', bericht:'Bericht', planung:'Saisonplanung', winter:'Winterpause', anweisung:'Anweisungen', spieltag:'Spielbericht', pokalspiel:'Pokalspiel', woche:'Trainingswoche', live:'Spiel', heimspiele:'Heimspiele'};
+const ORT_NAME = {optionen:'Optionen', bericht:'Bericht', planung:'Saisonplanung', winter:'Winterpause', sommer:'Sommerpause', anweisung:'Anweisungen', spieltag:'Spielbericht', pokalspiel:'Pokalspiel', woche:'Trainingswoche', live:'Spiel', heimspiele:'Heimspiele'};
 const ortName = a => ORT_NAME[a] || bereichVon(a).reiter.find(([k])=>k===a)[1];
 const WEG_MAX = 40;
 let weg = [], hier = null, wegFuer = null, rueckwaerts = false, ausProfil = null;
@@ -19,7 +20,7 @@ const gefuehrtJetzt = () => !!(S && (S.uebergabe || S.nachspiel || S.live));
 
 // Was zum Ort gehört, ohne ein eigener Schritt zu sein: aufgeklappter Spieler, Filter, gewählter Spieltag
 const beiwerk = () => ({heimAuf, offen, gWahl, spieleTag, bilanzTag, marktFilter, marktMax, marktAlter, statZahl, statSuche:{...statSuche}});
-const ortGilt = o => o.a==='live' ? !!S.live : o.a==='planung' ? planungOffen(S) : o.a==='winter' ? winterOffen(S) : true;
+const ortGilt = o => o.a==='live' ? !!S.live : o.a==='planung' ? planungOffen(S) : o.a==='sommer' ? sommerOffen(S) : o.a==='winter' ? winterOffen(S) : true;
 function ortMerken(){
   if(!S){ weg = []; hier = null; wegAngleichen(); return; }
   const a = S.live && !S.uebergabe && !S.nachspiel ? 'live' : ansicht, teil = ORT_TEIL[a] ? ORT_TEIL[a][0]() : [], neu = {a, teil, key:JSON.stringify([a,teil]), mit:beiwerk()};
@@ -28,7 +29,7 @@ function ortMerken(){
   if(hier && hier.key!==neu.key && !rueckwaerts){
     const oben = weg[weg.length-1];
     // Spiel und Saisonplanung schalten hin und her: der Schritt zurück verlängert den Weg dort nicht
-    if(oben && oben.key===neu.key && (a==='live' || a==='planung' || a==='winter')) weg.pop();
+    if(oben && oben.key===neu.key && (a==='live' || a==='planung' || a==='winter' || a==='sommer')) weg.pop();
     else { weg.push({...hier, y:window.scrollY, profil:ausProfil}); if(weg.length>WEG_MAX) weg.shift(); }
   }
   weg = weg.filter(ortGilt); hier = neu; wegAngleichen();
@@ -95,4 +96,4 @@ const DRUCK_DAUER = 600, DRUCK_NICHT = 'button,a,input,select,textarea,summary,l
 // ----- Einmaliger Hinweis, weil man die Geste nicht sieht -----
 let hinweisDa = (()=>{ try{ return !localStorage.getItem('fm_zurueck'); }catch(e){ return false; } })();
 function hinweisGelernt(){ if(!hinweisDa) return; hinweisDa = false; try{ localStorage.setItem('fm_zurueck','1'); }catch(e){} const h = $('zurueckTipp'); if(h) h.remove(); }
-const zurueckTipp = () => !hinweisDa || ansicht==='buero' || ansicht==='planung' || ansicht==='winter' ? '' : `<div class="karte warn" id="zurueckTipp"><p><b>Zurück geht jetzt ohne Knopf.</b> Halte eine freie Stelle der Seite kurz gedrückt, zum Beispiel diesen Text, und du landest wieder dort, wo du vorher warst. Auf einem Spieler öffnet langes Drücken weiter sein Profil.</p><button class="knopf voll" data-akt="tippWeg">Verstanden</button></div>`;
+const zurueckTipp = () => !hinweisDa || ansicht==='buero' || ansicht==='planung' || ansicht==='winter' || ansicht==='sommer' ? '' : `<div class="karte warn" id="zurueckTipp"><p><b>Zurück geht jetzt ohne Knopf.</b> Halte eine freie Stelle der Seite kurz gedrückt, zum Beispiel diesen Text, und du landest wieder dort, wo du vorher warst. Auf einem Spieler öffnet langes Drücken weiter sein Profil.</p><button class="knopf voll" data-akt="tippWeg">Verstanden</button></div>`;

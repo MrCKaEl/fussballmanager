@@ -45,7 +45,7 @@ const BALANCE = {
     moralZiel: 1, moral: 0.8, sauer: 0.2, // freier Tag: je fehlender Moralstufe im Kaderschnitt, je schlecht gelauntem Spieler (ab Stufe 3)
     klar: 4, heim: 2},               // ab diesem Stärkeunterschied ist ein Gegner klar schwächer oder stärker, Heimvorteil in Stärkepunkten
   gespraeche: {           // höchstens ein Gespräch am Tag, an Spieltagen keines (js/termine.js)
-    sommer: 30, winter: 12, // so viele Gespräche passen in die Sommerpause und in die Winterpause
+    sommer: 30, juli: 15, winter: 12, // so viele Gespräche passen in die Sommerpause bis zum 30. Juni, in die Wochen danach und in die Winterpause
     wirkung: [1,1,0.6,0.4,0.3,0.2], // Einzelgespräche nutzen sich ab: Wirkung des ersten, zweiten, dritten … einer Woche
     abstand: 3, wiederholt: 0.5},   // so viele Spieltage lang wirkt das nächste Gespräch mit demselben Spieler nur halb
   gespraechswunsch: 0.35, // Chance je Woche, dass ein unzufriedener Spieler von sich aus reden will
@@ -155,7 +155,7 @@ const BALANCE = {
     duldung: {derby:1.2, top:1.3, normal:1, keller:0.9},          // fairer Preis im Verhältnis zum üblichen
     laut: 0.15, lautMax: 0.05},                                   // leerere oder vollere Ränge durch den Preis verändern den Heimvorteil
   saison: {               // Saisonplanung (js/saison.js)
-    sommerRost: 3,        // Einsatzpunkte (Eingespieltheit), die über den Sommer verloren gehen
+    blitz: {last:3, stamm:0.5, verletzung:0.12, antritt:25000, preis:[50000,25000,12000,0], tore:1.6, moral:0.25, wirkung:[{kurve:3,familie:2},{familie:2},{familie:1},{kurve:-2}], entscheid:'Elfmeterschießen'}, // Blitzturnier, Werte nach Platzierung
     sponsor: {chance:{10:0.65, 20:0.35}, muede:0.2, jeJahr:0.04, zielVor:2, bonus:24}, // Chance auf so viel Prozent mehr, Abzug je Versuch, Aufschlag je weiterem Vertragsjahr, Zielplatz besser als der Kaderrang, Prämie in Spieltagsbeträgen
     arena: {anteil:0.3, jahre:3, ja:{kurve:-12, stamm:-5}, nein:2}, // Stadionname: Anteil am Sponsorenwert, Laufzeit, Stimmung
     shopVorsicht: 0.7,    // Haushaltsplan rechnet mit so viel des möglichen Gewinns im Fanshop
@@ -178,6 +178,13 @@ const BALANCE = {
     fans: {fest:{kosten:40000, last:2, wirkung:{stamm:3, familie:8}}, kurve:{kosten:12000, last:1, wirkung:{kurve:7, familie:-1}}, reise:{kosten:30000, last:0, wirkung:{kurve:4, stamm:4}},
       trikot:{kosten:18000, last:0, wirkung:{stamm:2, familie:3}}, benefiz:{kosten:0, last:3, wirkung:{kurve:2, stamm:3, familie:3}}},
     schnellAb: 1500000},  // Schnelldurchlauf: Trainingslager und Familienfest nur ab diesem Kontostand
+  sommer: {               // Sommerpause vom letzten Spieltag bis zum 30. Juni (js/sommer.js)
+    fahrt: {keine:{kosten:0, moral:-0.15}, grillen:{kosten:4000, moral:0.12}, insel:{kosten:60000, moral:0.35, presse:0.35, wirkung:{kurve:-3, stamm:-3}}},
+    urlaub: {             // rost: Eingespieltheit geht verloren, last: fehlende Frische zum Saisonstart, tests: Termine für Testspiele, pfunde: Chance je Spieler auf Übergewicht
+      kurz:  {rost:2,   last:3,  moral:-0.2, tp:1.5, tests:4, pfunde:0.02},
+      normal:{rost:3,   last:0,  moral:0.08, tp:0,   tests:4, pfunde:0.03},
+      lang:  {rost:4.5, last:-3, moral:0.3,  tp:0,   tests:3, pfunde:0.08}},
+    pfundeFrische: 10, ereignisse: 3}, // so viel Frische fehlt dem, der zugelegt hat; so viele kleine Geschichten
   winter: {               // Winterpause zwischen dem 17. und 18. Spieltag (js/winter.js). Testspiele rechnen mit saison.test
     heilt: 4,             // die Pause zählt für Verletzte wie so viele Spiele
     ligaFrische: 93,      // Frische der Computervereine danach, so viel wie bei einer soliden Pause ohne Extras
@@ -193,7 +200,7 @@ const BALANCE = {
       klausur:  {kosten:90000,  last:5,  stamm:1, moral:-0.2, sf:5, schub:0.045},
       golf:     {kosten:130000, last:12, wirkung:{kurve:-9, stamm:-4}}},
     lagerSpiele: 8, lagerRest: 0.4, golfSockel: 90000, golfJeAnsehen: 9000,
-    halle: {last:2, verletzung:0.1, antritt:30000, preis:[60000,30000,15000,0], tore:4, moral:0.25, wirkung:[{kurve:3,familie:4},{familie:3},{familie:2},{kurve:-2,familie:2}]}, // Werte nach Platzierung
+    halle: {last:2, verletzung:0.1, antritt:30000, preis:[60000,30000,15000,0], tore:4, moral:0.25, entscheid:'Neunmeterschießen', wirkung:[{kurve:3,familie:4},{familie:3},{familie:2},{kurve:-2,familie:2}]}, // Werte nach Platzierung
     feier: {keine:{kosten:0, moral:-0.15}, kegeln:{kosten:4000, moral:0.15}, nobel:{kosten:45000, moral:0.35, presse:0.35, wirkung:{kurve:-3, stamm:-3}}},
     fans: {singen:{kosten:20000, wirkung:{kurve:2, stamm:3, familie:6}}, klinik:{kosten:0, wirkung:{stamm:2, familie:2}}, kalender:{kosten:8000, wirkung:{kurve:4}}},
     ereignisse: 3,        // so viele kleine Geschichten erzählt der Bericht
