@@ -3,7 +3,7 @@ const PLANSCHRITT = ['Ausblick','Eintritt','Sponsoren','Trainingslager','Testspi
 let sponsorOffen = null, sponsorJahre = 1, probe = null; // probe: echter Spielstand als Text, solange der Probelauf läuft
 const startOrt = () => planungOffen(S) && !S.uebergabe ? 'planung' : 'buero';
 const ganzProzent = x => `${Math.round(x*100)} %`;
-const tagVorStart = n => { const d = plusTage(datumVon(S,1), -n); return `${WTAGE[(d.getUTCDay()+6)%7]}, ${d.getUTCDate()}. ${MONATE[d.getUTCMonth()]}`; };
+const tagVorStart = n => datumText(plusTage(datumVon(S,1), -n));
 const wahlZeile = (attr, an, titel, text, rechts, aus) => `<button class="zeile ${an?'an':''}" ${attr} aria-pressed="${!!an}" ${aus?'disabled':''} style="grid-template-columns:minmax(0,1fr) auto 28px"><span><b>${titel}</b><br><span class="info">${text}</span></span><span class="st" style="font-size:20px">${rechts}</span><span class="haken">${an?'✓':''}</span></button>`;
 const geldKurz = x => x ? (x>0?'+':'−')+tsdT(Math.abs(x)) : '0 €';
 
@@ -47,7 +47,8 @@ function schrittAusblick(v, x){
   return `<div class="raster wert"><div class="karte"><p class="leise">Kaderstärke in der Liga</p><p class="zahl">Rang ${rang}</p></div>
       <div class="karte"><p class="leise">Erwartete Zuschauer je Heimspiel</p><p class="zahl">${stk(h.zuschauer)}</p><p class="leise">${alt && alt.z ? `letzte Saison ${stk(alt.z)}` : `von ${stk(v.plaetze)} Plätzen`}</p></div>
       <div class="karte"><p class="leise">Kontostand</p><p class="zahl ${v.konto<0?'minus':''}">${mio(v.konto)}</p></div></div>
-    ${alt && alt.z ? `<div class="karte"><h3>Rückblick auf ${saisonText(alt.saison)}</h3><p>Platz ${alt.platz} mit ${alt.punkte} Punkten. Das Stadion war im Schnitt zu ${ganzProzent(alt.voll)} voll. Eintritt und Dauerkarten brachten ${mio((alt.posten.Zuschauer||0)+(alt.posten.Dauerkarten||0))}, Sponsoren ${mio(alt.posten.Sponsor||0)}, die Gehälter kosteten ${mio(-(alt.posten['Gehälter']||0))}.</p></div>` : ''}
+    ${sommerKarte()}${typeof vorstandZielTeil==='function' ? vorstandZielTeil() : ''}
+    ${alt && alt.z && !(sommerVorher(S)||{}).schritt ? `<div class="karte"><h3>Rückblick auf ${saisonText(alt.saison)}</h3><p>Platz ${alt.platz} mit ${alt.punkte} Punkten. Das Stadion war im Schnitt zu ${ganzProzent(alt.voll)} voll. Eintritt und Dauerkarten brachten ${mio((alt.posten.Zuschauer||0)+(alt.posten.Dauerkarten||0))}, Sponsoren ${mio(alt.posten.Sponsor||0)}, die Gehälter kosteten ${mio(-(alt.posten['Gehälter']||0))}.</p></div>` : ''}
     <div class="karte"><h3>Mit welchem Platz rechnest du?</h3><p class="leise">Danach richten sich Fernsehgeld, Zuschauer und Siegprämien im Haushaltsplan. Auf dem Papier darfst du träumen, auf dem Konto nicht.</p>
       <div class="reiter">${ziele.map(([t,p])=>`<button class="knopf ${x.platz===p?'voll':''}" data-planplatz="${p}">${t}: ${p}.</button>`).join('')}</div>
       <p>Bei Platz ${x.platz} bleiben am Saisonende ohne Transfers etwa <b class="${h.summe<0?'minus':'plus'}">${mio(h.summe)}</b>${S.sponsor?'':', noch ohne Hauptsponsor'}.</p></div>
@@ -72,9 +73,10 @@ function schrittLager(v, x){
     <p class="leise">Wer erst nach dem Trainingslager zum Kader stößt, war nicht dabei. Neuzugänge also am besten vorher holen, die Planung wartet so lange.</p>`;
 }
 function schrittTests(v, x){
-  const g = testErloes(S,v,x.tests);
-  return `<div class="karte"><h3>Vier Samstage bis zum ersten Spieltag</h3>${x.tests.map((t,i)=>`<div class="testzeile"><b>${tagVorStart(28-i*7)}</b><select data-test="${i}" aria-label="Testspiel am ${tagVorStart(28-i*7)}">${Object.keys(TESTGEGNER).map(k=>`<option value="${k}" ${k===t?'selected':''}>${TESTGEGNER[k].name}</option>`).join('')}</select><span class="${g[i]>0?'plus':'leise'}">${geldKurz(g[i])}</span></div>`).join('')}</div>
+  const T = vorbTests(S), g = testErloes(S, v, T.map(t=>t.art)), b = BALANCE.saison.blitz;
+  return `<div class="karte"><h3>${T.length===4?'Vier':'Drei'} Samstage bis zum ersten Spieltag</h3>${T.map(({tag,i,art},k)=>`<div class="testzeile"><b>${tagVorStart(tag)}</b><select data-test="${i}" aria-label="Testspiel am ${tagVorStart(tag)}">${Object.keys(TESTGEGNER).map(a=>`<option value="${a}" ${a===art?'selected':''}>${TESTGEGNER[a].name}</option>`).join('')}</select><span class="${g[k]>0?'plus':'leise'}">${geldKurz(g[k])}</span></div>`).join('')}</div>
     <div class="karte">${Object.keys(TESTGEGNER).map(k=>`<p><b>${TESTGEGNER[k].name}:</b> ${TESTGEGNER[k].text}</p>`).join('')}<p class="leise">Jedes Spiel kostet Frische und kann einen Verletzten bringen. Der zweite große Name im Stadion zieht schon weniger Zuschauer als der erste.</p></div>
+    <div class="karte liste">${wahlZeile('data-blitz="1"', x.blitz, `Blitzturnier am ${tagVorStart(BLITZTAG)}`, `Vier Vereine der Liga, halbe Spielzeit, ein Nachmittag. ${tsdT(b.antritt)} Antrittsgeld, bis zu ${tsdT(b.preis[0])} für den Sieger. Spielt etwas ein, kleine Verletzungsgefahr, Frische −${b.last}`, geldKurz(b.antritt))}</div>
     <h3>Wer spielt?</h3><div class="karte liste">${Object.keys(EINSATZ).map(k=>wahlZeile(`data-einsatz="${k}"`, x.einsatz===k, ...EINSATZ[k], '')).join('')}</div>${lastKarte()}`;
 }
 function schrittFans(v, x){
@@ -84,15 +86,17 @@ function schrittFans(v, x){
       return wahlZeile(`data-fansaison="${k}"`, plan.includes(k), F.name, `${F.text}<br>${wirkungText(B[k].wirkung,1)}${B[k].last?`, Frische −${B[k].last}`:''}`, geldKurz(-B[k].kosten), !geht); }).join('')}</div>${lastKarte()}`;
 }
 function schrittHaushalt(v, x){
-  const h = haushaltsplan(S,v,x.platz), k = vorbKosten(S,v), zuTeuer = k.aus > Math.max(0, freiesGeld(S));
+  const h = haushaltsplan(S,v,x.platz), k = vorbKosten(S,v), zuTeuer = k.aus > Math.max(0, freiesGeld(S)), f = terminFaellig(S), frei = pausenTage(S);
   const offen_ = [!S.sponsor && ['Ohne Hauptsponsor fehlt der größte Vertrag.', 2], dauerkartenOffen(S,v) && ['Der Preis der Dauerkarten ist offen, sonst gilt beim Anpfiff der übliche.', 1], arenaAngebot(S,v) && ['Das Angebot für den Stadionnamen liegt noch auf dem Tisch.', 2]].filter(Boolean);
   return `${offen_.length?`<div class="pult"><h3>Noch offen</h3>${offen_.map(([t,i])=>`<button data-planschritt="${i}">${symbol('vertrag')}<span>${t}</span><i class="pfeil"></i></button>`).join('')}</div>`:''}
     <div class="karte"><h3>Haushaltsplan ${saisonText(S.saison)} bei Platz ${x.platz}</h3>${postenTabelle(h.posten)}
       <p>Überschuss ohne Transfers: <b class="${h.summe<0?'minus':'plus'}">${mio(h.summe)}</b>. Jetzt auf dem Konto: <b>${mio(v.konto)}</b>.</p>
       <p class="leise">Fanartikel und Zuschauer sind geschätzt, der Pokal ist nur mit der ersten Runde eingerechnet. In den Finanzen siehst du während der Saison, wie weit Plan und Wirklichkeit auseinanderliegen.</p></div>
-    <div class="karte"><h3>Eure Vorbereitung</h3><p>${LAGER[x.lager].name}. Testspiele: ${x.tests.filter(t=>t!=='frei').map(t=>TESTGEGNER[t].name).join(', ')||'keine'}. ${fansGeplant(x).length?`Für die Fans: ${fansGeplant(x).map(f=>FANSAISON[f].name).join(', ')}.`:'Für die Fans ist nichts geplant.'}</p></div>${lastKarte()}
+    <div class="karte"><h3>Kader</h3><p>${spielerVon(S,v.id).length} Spieler. Das Transferfenster ist offen und schließt nach dem ${BALANCE.transferFenster[0][1]}. Spieltag. Bis zum Trainingsstart gehen Gespräche sofort, ${frei>0 ? `noch ${frei===1?'eines ist':frei+' sind'} möglich` : 'mehr sind aber nicht drin'}.</p>
+      <div class="reihe"><button class="knopf" data-nav="markt">Kaufen</button><button class="knopf" data-nav="verkaufen">Verkaufen</button><button class="knopf" data-nav="leihen">Leihen</button><button class="knopf" data-nav="kader">Kader</button></div></div>
+    <div class="karte"><h3>Eure Vorbereitung</h3><p>${LAGER[x.lager].name}. Testspiele: ${vorbTests(S).filter(t=>t.art!=='frei').map(t=>TESTGEGNER[t.art].name).join(', ')||'keine'}. ${x.blitz?'Dazu das Blitzturnier. ':''} ${fansGeplant(x).length?`Für die Fans: ${fansGeplant(x).map(f=>FANSAISON[f].name).join(', ')}.`:'Für die Fans ist nichts geplant.'}</p></div>${lastKarte()}
     ${zuTeuer?`<p class="minus">Die Vorbereitung kostet ${tsdT(k.aus)}, so viel ist nicht frei. Streich etwas.</p>`:''}
-    <button class="gross" data-akt="planStart" ${zuTeuer?'disabled':''}>Vorbereitung starten</button>`;
+    ${f ? `<p class="gelb">Vorher steht noch ein Gespräch an: ${esc(terminName(S, f))}.</p><button class="gross" data-nav="woche">Zum Gespräch</button>` : `<button class="gross" data-akt="planStart" ${zuTeuer?'disabled':''}>Vorbereitung starten</button>`}`;
 }
 function planungBericht(x){
   return `<div class="tafel"><p class="leise mitte">Saison ${saisonText(S.saison)}</p><h2 class="mitte" style="margin:4px 0">Die Vorbereitung ist gelaufen</h2></div>
@@ -104,7 +108,7 @@ function planungSeite(){
   if(x.fertig) return planungBericht(x);
   if(!planungOffen(S)) return buero();
   const i = begrenzt(x.schritt, 0, PLANSCHRITT.length-1), seite = [schrittAusblick, schrittEintritt, schrittSponsoren, schrittLager, schrittTests, schrittFans, schrittHaushalt][i](v, x);
-  return `<div class="tafel"><p class="leise mitte">Saisonplanung ${saisonText(S.saison)} · ${esc(v.name)}</p><h2 class="mitte" style="margin:4px 0 12px">${PLANSCHRITT[i]}</h2>
+  return `<div class="tafel"><p class="leise mitte">${sommerVorher(S) ? 'Sommerpause, Teil 2 von 2: ' : ''}Saisonplanung ${saisonText(S.saison)} · ${esc(v.name)}</p><h2 class="mitte" style="margin:4px 0 12px">${PLANSCHRITT[i]}</h2>
       <div class="schritte">${PLANSCHRITT.map((t,k)=>`<button data-planschritt="${k}" class="${k===i?'an':k<i?'vorbei':''}" ${k===i?'aria-current="step"':''} aria-label="${t}"><b>${k+1}</b><i>${t}</i></button>`).join('')}</div></div>
     ${seite}
     <div class="planfuss">${i?`<button class="knopf" data-planschritt="${i-1}">‹ Zurück</button>`:'<button class="knopf" data-nav="buero">Später</button>'}${i<PLANSCHRITT.length-1?`<button class="knopf voll" data-planschritt="${i+1}">Weiter: ${PLANSCHRITT[i+1]} ›</button>`:''}</div>`;
@@ -128,6 +132,8 @@ function saisonKlick(d){
   if(d.lager){ x.lager = d.lager; return fertig(); }
   if(d.einsatz){ x.einsatz = d.einsatz; return fertig(); }
   if(d.fansaison){ x.fans = x.fans.includes(d.fansaison) ? x.fans.filter(k=>k!==d.fansaison) : [...x.fans, d.fansaison]; return fertig(); }
+  if(d.blitz){ x.blitz = !x.blitz; return fertig(); }
+  if((d.akt==='planStart' || d.akt==='planSchnell') && terminFaellig(S)){ zeige('woche'); melde('Hier steht noch ein Gespräch an.'); return true; }
   if(d.arena!==undefined) return fertig(arenaEntscheiden(S, v, d.arena==='1'));
   if(d.akt==='preisVorschlag'){ S.zuschlag = PREISVORSCHLAG(); return fertig('Derbys und Spitzenspiele kosten jetzt mehr, Spiele gegen Abstiegskandidaten weniger.'); }
   if(d.akt==='planStart'){ if(vorbKosten(S,v).aus > Math.max(0, freiesGeld(S))) return true; vorbereiten(S, v); return oben(); }
@@ -137,8 +143,8 @@ function saisonKlick(d){
 
 // ----- Probelauf: der nächste Sommer zum Ausprobieren, auf einer Kopie. Gespeichert wird dabei nichts, auch ein Neuladen führt zum echten Stand zurück -----
 function probeKarte(){
-  const geht = !amSpieltag(S) && !S.nachspiel && !probe && !planungOffen(S);
-  return `<div class="karte"><h3>Saisonplanung ausprobieren</h3><p class="leise">Rechnet den Rest dieser Saison auf einer Kopie durch und zeigt dir den Sommer danach. Dein echter Spielstand bleibt, wie er ist. Du kannst jederzeit zurück.</p>
+  const geht = !amSpieltag(S) && !S.nachspiel && !probe && !planungOffen(S) && !sommerOffen(S);
+  return `<div class="karte"><h3>Sommerpause ausprobieren</h3><p class="leise">Rechnet den Rest dieser Saison auf einer Kopie durch und zeigt dir die Sommerpause danach. Dein echter Spielstand bleibt, wie er ist. Du kannst jederzeit zurück.</p>
     <button class="knopf" data-akt="probeStart" ${geht?'':'disabled'}>Probelauf starten</button></div>`;
 }
 const probeBand = () => probe ? '<div class="probe"><span><b>Probelauf.</b> Nichts davon wird gespeichert.</span><button class="knopf" data-akt="probeEnde">Beenden</button></div>' : '';
@@ -149,7 +155,7 @@ function probeStarten(){
   setTimeout(()=>{ probe = text; let ok = false;
     try{ S = JSON.parse(text); ok = probeVorspulen(S); }catch(e){ console.error(e); }
     if(!ok){ probeBeenden(); melde('Der Probelauf hat nicht geklappt. Dein Spielstand ist unverändert.'); return; }
-    S.uebergabe = false; zeige('planung'); }, 60);
+    S.uebergabe = false; zeige('sommer'); }, 60);
 }
 function probeBeenden(){ if(!probe) return; S = JSON.parse(probe); probe = null; zeige('buero'); melde('Zurück in deinem Spielstand.'); }
 // Was den echten Spielstand berühren würde, ist im Probelauf gesperrt

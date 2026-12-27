@@ -1,5 +1,5 @@
 // ================= Saisonplanung: Preise je Gegnerart, Sponsoren, Haushaltsplan, Trainingslager, Testspiele (ohne Oberfläche, in Node ladbar) =================
-// S.vorb = {saison, schritt, platz, lager, tests, einsatz, fans, arena, fertig, log, kond}: Stand der Planung, gehört dem Manager.
+// S.vorb = {saison, schritt, platz, lager, tests, blitz, einsatz, fans, arena, fertig, log, kond}: Stand der Planung, gehört dem Manager.
 // S.zuschlag = {derby, top, keller}: Auf- oder Abschlag auf den Eintritt. S.plan = {saison, platz, posten}: Haushaltsplan zum Vergleich in den Finanzen.
 // v.arena = {name, fix, bis}: verkaufter Stadionname. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Stellschrauben: BALANCE.preise und BALANCE.saison.
 const GEGNERART = {derby:'Derbys', top:'Spitzenteams', normal:'Alle anderen', keller:'Abstiegskandidaten'};
@@ -115,7 +115,7 @@ function haushaltsplan(S, v, platz){
   plus('Jugend', -BALANCE.jugend.etat[jugendVon(S,v).etat]*n);
   plus('Kredit', -(S.kredite||[]).reduce((s,k)=>s+Math.min(k.rest, k.rate*n),0));
   const x = planungVon(S); if(!x.fertig){ const k = vorbKosten(S,v); plus('Vorbereitung', k.ein-k.aus); }
-  else plus('Vorbereitung', S.buchungen.filter(b=>b.k==='Vorbereitung').reduce((s,b)=>s+b.betrag,0));
+  plus('Vorbereitung', S.buchungen.filter(b=>b.k==='Vorbereitung').reduce((s,b)=>s+b.betrag,0));
   return {posten:P, summe:Object.values(P).reduce((s,b)=>s+b,0), zuschauer:Math.round(zahl/17/100)*100};
 }
 // Zahlen der abgelaufenen Saison für den Rückblick, Aufruf vor dem Saisonwechsel
@@ -131,6 +131,10 @@ function planungVon(S){
   return S.vorb;
 }
 const planungOffen = S => S.spieltag===1 && !amSpieltag(S) && !wocheDa(S) && !(S.vorb && S.vorb.saison===S.saison && S.vorb.fertig);
+// Termine in Tagen vor dem ersten Spieltag. Ein langer Urlaub kostet das erste Testspiel und schiebt das Trainingslager
+const VORBTEST = [28,21,14,7], BLITZTAG = 10;
+const vorbTests = S => { const x = planungVon(S), ab = VORBTEST.length - BALANCE.sommer.urlaub[sommerUrlaub(S)].tests; return VORBTEST.map((tag,i)=>({tag, i, art:x.tests[i]})).slice(ab); };
+const vorbTage = S => { const z = SOMMERURLAUB[sommerUrlaub(S)].zurueck; return {fans:Math.min(39, z-1), jeFan:z>35 ? 2 : 1, lager:Math.min(30, z-5)}; };
 const reiseErloes = v => tsdRund(BALANCE.saison.reiseSockel + v.ansehen*BALANCE.saison.reiseJeAnsehen);
 // Je Testspiel in Reihenfolge der Wochenenden. Der zweite große Name zieht schon weniger Zuschauer als der erste
 const testErloes = (S, v, tests) => tests.map((art,i)=>{ const b = BALANCE.saison.test[art], n = tests.slice(0,i).filter(t=>t==='europa').length;
@@ -139,14 +143,15 @@ const fansGeplant = x => x.fans.filter(k=>!FANSAISON[k].wenn || FANSAISON[k].wen
 function vorbKosten(S, v){
   const x = planungVon(S), B = BALANCE.saison; let ein = 0, aus = B.lager[x.lager].kosten;
   if(x.lager==='reise') ein += reiseErloes(v);
-  testErloes(S,v,x.tests).forEach(e=>{ if(e>0) ein += e; else aus -= e; });
+  testErloes(S, v, vorbTests(S).map(t=>t.art)).forEach(e=>{ if(e>0) ein += e; else aus -= e; });
+  if(x.blitz) ein += B.blitz.antritt;
   fansGeplant(x).forEach(k=>{ aus += B.fans[k].kosten; });
   return {ein, aus};
 }
 // Belastung bis zum ersten Spieltag: So viel Frische fehlt dem Stamm dann ungefähr
 function vorbLast(S){
   const x = planungVon(S), B = BALANCE.saison;
-  return Math.max(0, B.lager[x.lager].last + x.tests.reduce((a,t)=>a+B.test[t].last,0)*(x.einsatz==='alle' ? B.alleLast : 1) + fansGeplant(x).reduce((a,k)=>a+B.fans[k].last,0));
+  return Math.max(0, BALANCE.sommer.urlaub[sommerUrlaub(S)].last + B.lager[x.lager].last + (x.blitz ? B.blitz.last : 0) + vorbTests(S).reduce((a,t)=>a+B.test[t.art].last,0)*(x.einsatz==='alle' ? B.alleLast : 1) + fansGeplant(x).reduce((a,k)=>a+B.fans[k].last,0));
 }
 // ----- Vorbereitung durchführen -----
 // Einzige Stelle, an der die Vorbereitung jemanden verletzt. Gibt es die medizinische Abteilung (js/medizin.js), stellt sie die Diagnose
@@ -182,10 +187,11 @@ function vorbereiten(S, v){
   if(x.fertig) return x.log;
   const buch = (text, betrag)=>{ if(!betrag) return; v.konto += betrag; S.buchungen.push({t:0, text, betrag, k:'Vorbereitung'}); };
   const last = vorbLast(S), merken = (tag, art, titel, texte, ton) => log.push({tag, art, titel, texte:texte.filter(Boolean), ton}); // tag: Tage vor dem ersten Spieltag
+  const tage = vorbTage(S), tests = vorbTests(S), auftakt = sommerAuftakt(S, v); if(auftakt) log.push(auftakt);
   const verletzt = (chance, wer, max) => { const w = wer.filter(p=>!(p.verl>0)); if(!w.length || Math.random()>=chance) return ''; const p = wahl(w), n = ganz(1,max), was = vorbVerletzung(S, p, n); return `${nm(p)} verletzt sich${was?` (${was})`:''} und fällt zum Start ${n===1?'ein Spiel':n+' Spiele'} aus.`; };
   const stamm = (p, n) => { p.stamm = begrenzt(p.stamm+n, 0, 10); }, moral = (p, n) => { p.moral = begrenzt(p.moral+n, -3, 3); };
   fansGeplant(x).filter(k=>k!=='reise').forEach((k,i)=>{ const b = B.fans[k]; fanGefuehl(f, b.wirkung); buch(FANSAISON[k].name, -b.kosten);
-    merken(39-i*2, 'fans', FANSAISON[k].name, [{fest:'Am Ende sind die Autogrammkarten alle und der Torwart hat an der Torwand verloren.', kurve:'Die Würstchen waren verkohlt, die Stimmung war es nicht.', trikot:'Der Marktplatz ist voll, die ersten Trikots sind verkauft.', benefiz:'9:9 gegen die Jugendfeuerwehr. Gelöscht wurde hinterher.'}[k]], 'plus'); });
+    merken(tage.fans-i*tage.jeFan, 'fans', FANSAISON[k].name, [{fest:'Am Ende sind die Autogrammkarten alle und der Torwart hat an der Torwand verloren.', kurve:'Die Würstchen waren verkohlt, die Stimmung war es nicht.', trikot:'Der Marktplatz ist voll, die ersten Trikots sind verkauft.', benefiz:'9:9 gegen die Jugendfeuerwehr. Gelöscht wurde hinterher.'}[k]], 'plus'); });
   // Trainingslager
   const texte = []; buch(LAGER[x.lager].name, -L.kosten);
   if(x.lager==='kondition'){ texte.push('Alle haben überlebt. Die Kondition reicht jetzt bis weit in den Herbst.', verletzt(L.verletzung, kader, 3)); }
@@ -194,21 +200,32 @@ function vorbereiten(S, v){
   if(x.lager==='reise'){ const e = reiseErloes(v); buch('Erlös der Marketingreise', e); fanGefuehl(f, L.wirkung); f.mitglieder = Math.round(f.mitglieder*(1+L.mitglieder)); texte.push(`${mioT(e)} Einnahmen und Fotos mit einem Hai in einem Einkaufszentrum. Die Kurve hängt ein Banner auf: „Fußball gehört nach Hause“.`); }
   if(x.lager==='heim') texte.push('Solide Arbeit auf dem eigenen Platz. Der Platzwart hat sich nur zweimal beschwert.');
   if(fansGeplant(x).includes('reise')){ fanGefuehl(f, B.fans.reise.wirkung); buch(FANSAISON.reise.name, -B.fans.reise.kosten); texte.push('Zwei Busse mit Fans stehen am Trainingsplatz. Die Lieder hört man bis ins Tal.'); }
-  merken(30, 'training', LAGER[x.lager].name, texte, 'plus');
-  // Testspiele an den vier Samstagen vor dem Start
-  const tor = {}, erloes = testErloes(S, v, x.tests);
-  x.tests.forEach((art,i)=>{ if(art==='frei') return;
+  merken(tage.lager, 'training', LAGER[x.lager].name, texte, 'plus');
+  // Testspiele an den Samstagen vor dem Start
+  const tor = {}, erloes = testErloes(S, v, tests.map(t=>t.art));
+  tests.forEach(({art, tag},i)=>{ if(art==='frei') return;
     const r = testspielAustragen(S, v, art, {einsatz:x.einsatz, geld:erloes[i], tor, verletzt});
-    buch(`Testspiel gegen ${r.name}`, erloes[i]); merken(28-i*7, ...r.bericht); });
+    buch(`Testspiel gegen ${r.name}`, erloes[i]); merken(tag, ...r.bericht); });
+  if(x.blitz) blitzturnier(S, v, buch, merken);
   // Frische zum Start: Wer viel gespielt und geschuftet hat, beginnt müde
-  const elf = new Set(besteElf(S, v.id, v.formation, true));
-  kader.forEach(p=>{ p.frische = Math.round(begrenzt(100 - last*(x.einsatz==='alle' || elf.has(p.id) ? 1 : 0.6)*(p.alter>=31 ? 1.15 : 1), 30, 100)); });
+  const elf = new Set(besteElf(S, v.id, v.formation, true)), rund = (sommerVorher(S)||{}).rund||[];
+  kader.forEach(p=>{ p.frische = Math.round(begrenzt(100 - last*(x.einsatz==='alle' || elf.has(p.id) ? 1 : 0.6)*(p.alter>=31 ? 1.15 : 1) - (rund.includes(p.id) ? BALANCE.sommer.pfundeFrische : 0), 30, 100)); });
   const bester = Object.entries(tor).sort((a,b)=>b[1]-a[1])[0], bp = bester && kader.find(p=>p.id===bester[0]);
   merken(2, 'bericht', 'Fazit vor dem ersten Spieltag', [`Die Elf startet mit Frische ${Math.round([...elf].reduce((a,id)=>a+kader.find(p=>p.id===id).frische,0)/Math.max(1,elf.size))}.`, bp && bester[1]>1 && `Bester Torschütze der Vorbereitung: ${nm(bp)} mit ${bester[1]} Toren.`], '');
   x.log = log.sort((a,b)=>b.tag-a.tag); x.fertig = true;
   const h = haushaltsplan(S, v, x.platz); S.plan = {saison:S.saison, platz:x.platz, posten:h.posten};
   S.nachrichten.push({t:S.spieltag, text:'Die Vorbereitung ist abgeschlossen. Hier steht, wie Trainingslager und Testspiele gelaufen sind.', typ:'planung'});
   return log;
+}
+// Vier Vereine, halbe Spielzeit, ein Nachmittag
+function blitzturnier(S, v, buch, merken){
+  const b = BALANCE.saison.blitz, r = vierTurnier(S, v, b), i = r.platz-1; let pech = '';
+  buch('Blitzturnier, Antrittsgeld', b.antritt); buch(`Blitzturnier, Preisgeld für Platz ${r.platz}`, b.preis[i]); fanGefuehl(fansVon(S,v), b.wirkung[i]);
+  r.feld.forEach(p=>{ p.stamm = begrenzt(p.stamm+b.stamm, 0, 10); });
+  const n = r.platz===1 ? launeAendern(r.feld, b.moral) : 0;
+  if(r.feld.length && Math.random()<b.verletzung){ const p = wahl(r.feld), k = ganz(1,3), was = vorbVerletzung(S, p, k); pech = `${p.vorname} ${p.name} verletzt sich${was?` (${was})`:''} und fehlt ${k===1?'ein Spiel':k+' Spiele'}.`; }
+  merken(BLITZTAG, r.platz===1?'plus':'bericht', `Blitzturnier: Platz ${r.platz}`, [`Halbfinale ${r.halb.text}, ${r.halb.sieg?'Finale':'Spiel um Platz drei'} ${r.ende.text}.`, r.best && r.best.n>1 && `${r.best.p.vorname} ${r.best.p.name} trifft ${r.best.n}-mal.`,
+    ['Die Trophäe ist ein ausgestopfter Fisch. Niemand will ihn mit nach Hause nehmen.','Im Finale fehlte ein Tor. Der Stadionsprecher hatte euch schon gratuliert.','Dritter von vier. In der Pressemitteilung steht „auf dem Podest“.','Vierter von vier. Dafür wart ihr vor dem Stau zu Hause.'][i], `${tsdT(b.antritt+b.preis[i])} für die Vereinskasse.`, launeText(n, true), pech], '');
 }
 // Alles Offene nach Vorschlag entscheiden und die Vorbereitung durchführen. Was schon entschieden ist, bleibt
 function planungSchnell(S, v){
@@ -220,13 +237,13 @@ function planungSchnell(S, v){
   return vorbereiten(S, v);
 }
 // Wer gar nicht plant, bekommt eine einfache Vorbereitung zu Hause (Aufruf am ersten Montag)
-function planungNachholen(S){ if(!planungOffen(S)) return; const x = planungVon(S); if(vorbKosten(S, vereinVon(S,S.eigen)).aus > Math.max(0, freiesGeld(S))){ x.lager = 'heim'; x.fans = []; } vorbereiten(S, vereinVon(S,S.eigen)); }
-// Saisonwechsel des aktiven Managers: Verträge auslaufen lassen, über den Sommer geht etwas Eingespieltheit verloren
+function planungNachholen(S){ if(!planungOffen(S)) return; const x = planungVon(S); if(vorbKosten(S, vereinVon(S,S.eigen)).aus > Math.max(0, freiesGeld(S))){ x.lager = 'heim'; x.fans = []; x.tests = x.tests.map(()=>'frei'); } vorbereiten(S, vereinVon(S,S.eigen)); }
+// Saisonwechsel des aktiven Managers: Verträge auslaufen lassen, danach Abschlussfahrt und Urlaub (js/sommer.js)
 function planungSaisonwechsel(S){
   const v = vereinVon(S,S.eigen);
   S.vorb = null; S.plan = null;
   if(v.arena && v.arena.bis<S.saison) delete v.arena;
-  spielerVon(S,v.id).forEach(p=>{ p.stamm = Math.max(0, p.stamm-BALANCE.saison.sommerRost); });
+  sommerWechsel(S, v);
   if(!S.sponsor || !(S.sponsor.bis>=S.saison)) sponsorAngebote(S);
 }
 // Nachwirkung des Trainingslagers: im Sommer in den ersten Spieltagen, nach der Winterpause ab dem 18. (js/winter.js).
@@ -243,8 +260,8 @@ function lagerSchub(S, vid, minute){
   return 1 + (minute===undefined ? f*(90-ab)/90 : minute>=ab ? f : 0);
 }
 
-// ----- Probelauf: Rest der Saison ohne Liveticker rechnen und den nächsten Sommer zeigen. Nur auf einer Kopie des Spielstands aufrufen -----
+// ----- Probelauf: Rest der Saison ohne Liveticker rechnen und bis in den nächsten Sommer. Nur auf einer Kopie des Spielstands aufrufen -----
 function probeVorspulen(S){
   while(S.spieltag<=SPIELTAGE || pokalDran(S)){ S.manager.forEach(m=>{ m.ohne = true; }); if(!spieltagStarten(S)) return false; S.nachspiel = false; }
-  neueSaison(S); return true;
+  return true;
 }

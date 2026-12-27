@@ -146,7 +146,7 @@ function renderHalten(){ const y = window.scrollY; render(); window.scrollTo(0,y
 
 function render(){ ortMerken(); seiteBauen(); raumBinden(); }
 function seiteBauen(){
-  const main = $('inhalt'); document.body.classList.remove('mitnav'); document.body.classList.toggle('plant', ansicht==='planung' || ansicht==='winter');
+  const main = $('inhalt'); document.body.classList.remove('mitnav'); document.body.classList.toggle('plant', ansicht==='planung' || ansicht==='winter' || ansicht==='sommer');
   if(!S){ $('nav').hidden = true; main.innerHTML = startSeite(); return; }
   // Während eines laufenden Spiels, bei der Übergabe und beim Spielbericht im Mehrspieler gibt es keine Navigation
   const gefuehrt = S.uebergabe ? uebergabeSeite : S.nachspiel ? (berichtNach()==='pokalspiel' ? pokalspielSeite : spieltagSeite) : S.live ? liveSeite : null;
@@ -157,8 +157,8 @@ function seiteBauen(){
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = leisteTeil();
   const seiten = {buero, gespraeche:gespraecheSeite, medizin:medizinSeite, vertraege:vertraegeSeite, verkaufen:marktSeite, leihen:marktSeite, suche:sucheTeil, spiele:spieleSeite, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, anweisung:anweisungSeite, kader:kaderSeite, tabelle:tabellenSeite, geld:geldSeite, spieltag:spieltagSeite,
-    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, einzeln:einzelnSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, winter:winterSeite, heimspiele:heimspieleSeite, pokalspiel:pokalspielSeite, vorstand:vorstandSeite};
-  main.innerHTML = probeBand() + reiterTeil() + planungsRueckweg() + winterRueckweg() + wochenRueckweg() + zurueckTipp() + (seiten[ansicht]||buero)();
+    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, einzeln:einzelnSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, winter:winterSeite, sommer:sommerSeite, heimspiele:heimspieleSeite, pokalspiel:pokalspielSeite, vorstand:vorstandSeite};
+  main.innerHTML = probeBand() + reiterTeil() + planungsRueckweg() + winterRueckweg() + sommerRueckweg() + wochenRueckweg() + zurueckTipp() + (seiten[ansicht]||buero)();
 }
 
 function startSeite(){
@@ -200,14 +200,13 @@ function uebergabeSeite(){
   const sp = liveSpiel(S), duell = duellLive(S), name = esc(managerName(S,S.aktiv)), v = vereinVon(S,S.eigen);
   const was = duell ? `${anlass()}, direktes Duell: ${vname(sp.h)} gegen ${vname(sp.g)}. Setzt euch zusammen, ihr coacht beide an diesem Gerät.`
     : sp ? `Dein Spiel, ${anlass()}: ${vname(sp.h)} gegen ${vname(sp.g)}.`
-    : pokalDran(S) ? `Dein Büro vor dem Pokalspiel (${POKALRUNDE[S.pokal.runde]}).` : S.spieltag>SPIELTAGE ? 'Die Saison ist beendet. Zeit für Verträge und Transfers in der Sommerpause.' : winterOffen(S) ? 'Winterpause: Urlaub, Trainingslager und Testspiele planen.' : `Dein Büro vor dem ${S.spieltag}. Spieltag.`;
+    : pokalDran(S) ? `Dein Büro vor dem Pokalspiel (${POKALRUNDE[S.pokal.runde]}).` : S.spieltag>SPIELTAGE ? 'Die Saison ist beendet. Zeit für Urlaub, Verträge und Transfers in der Sommerpause.' : winterOffen(S) ? 'Winterpause: Urlaub, Trainingslager und Testspiele planen.' : `Dein Büro vor dem ${S.spieltag}. Spieltag.`;
   return `<div class="uebergabe tafel">${duell ? wp(sp.h)+wp(sp.g) : wappen(v)}<p class="leise">Gerät weitergeben an</p><h1>${duell ? werSpielt(sp) : name}</h1>${duell?'':`<p><b>${esc(v.name)}</b></p>`}<p>${was}</p>
     <button class="gross" data-akt="uebernehmen">${duell ? 'Wir sind bereit' : `Ich bin ${name}`}</button></div>`;
 }
 // Knöpfe am Ende der eigenen Woche: weiter zum nächsten Büro oder Anpfiff
 function zugKnoepfe(){
-  const j = naechsterImBuero(S), sommer = S.spieltag>SPIELTAGE && !pokalDran(S);
-  if(sommer) return `<button class="gross" data-akt="zugFertig">${j!==undefined ? `Fertig, weiter an ${esc(managerName(S,j))}` : `Saison ${saisonText(S.saison+1)} starten`}</button>`;
+  const j = naechsterImBuero(S);
   const da = wocheBereit(S), fertig = j!==undefined ? `Fertig, weiter an ${esc(managerName(S,j))}` : 'Fertig, Anpfiff';
   return `${da ? `<button class="gross" data-akt="zugFertig">${fertig}</button>` : wochenStartKnopf()}
     <button class="knopf" data-akt="zugOhne" style="width:100%">Fertig, mein Spiel ohne Liveticker rechnen</button>`;
@@ -807,7 +806,7 @@ function termine(){
   (S.vorvertraege||[]).forEach(x=>{ const p = S.spieler.find(q=>q.id===x.pid), n = BALANCE.transferFenster.find(([a])=>a>S.spieltag), z = n ? n[0]-1 : SPIELTAGE;
     if(p && (!x.ab || Math.floor(x.ab/100)===S.saison)) add(plusTage(datumVon(S,x.ab ? x.ab%100-1 : z),1), 'termin', `Wechsel ${p.vorname} ${p.name}, Ablöse ${mio(x.abl)} fällig`); });
   [...geliehenVon(S,S.eigen), ...verliehenVon(S,S.eigen)].filter(p=>p.leihe.bis.saison===S.saison).forEach(p=> add(plusTage(datumVon(S,p.leihe.bis.t),1), 'termin', `Leihe von ${p.vorname} ${p.name} endet`));
-  winterTermine().forEach(x=> add(...x));
+  winterTermine().forEach(x=> add(...x)); sommerTermine().forEach(x=> add(...x));
   add(plusTage(datumVon(S,BALANCE.frei.ab),-6), 'termin', 'Ab jetzt sind ablösefreie Wechsel für den Sommer verhandelbar');
   termineOffen(S).filter(x=>x.t<=SPIELTAGE).forEach(x=> add(plusTage(datumVon(S,x.t), x.tag-5), 'termin', terminName(S, x)));
   freiZugaenge(S,S.eigen).forEach(p=> add(new Date(Date.UTC(S.saison+1,6,1)), 'termin', `${p.vorname} ${p.name} kommt ablösefrei`));
@@ -817,7 +816,7 @@ function termine(){
 }
 const fensterAm = d => { const k = tagKey(d); return BALANCE.transferFenster.some(([a,c])=> k>=tagKey(plusTage(datumVon(S,a),-6)) && k<=tagKey(datumVon(S,c))) || k<tagKey(plusTage(datumVon(S,1),-6)) || k>tagKey(datumVon(S,SPIELTAGE)); };
 function kalenderSeite(){
-  const T = termine(), heuteD = winterOffen(S) ? plusTage(datumVon(S,17), 7) : datumVon(S, Math.min(S.spieltag, SPIELTAGE));
+  const T = termine(), heuteD = winterOffen(S) ? plusTage(datumVon(S,17), 7) : sommerOffen(S) ? plusTage(datumVon(S,SPIELTAGE), 7) : planungOffen(S) ? plusTage(datumVon(S,1), -35) : datumVon(S, Math.min(S.spieltag, SPIELTAGE));
   const tabs = `<div class="reiter">${[['woche','Woche'],['monat','Monat'],['liste','Spielplan']].map(([k,tx])=>`<button class="knopf ${kTab===k?'voll':''}" data-ktab="${k}" style="flex:1">${tx}</button>`).join('')}</div>`;
   const zeileTag = (d, kurz) => { const ts = T[tagKey(d)]||[];
     return ts.map(x=>`<div class="ktermin ${x.typ} ${x.erg||''}">${esc(x.text)}</div>`).join('') || (kurz?'':'<div class="leise">frei</div>'); };
@@ -912,7 +911,7 @@ document.addEventListener('click', async e=>{
   const d = b.dataset;
   if(probeSperre(d)) return;
   if(d.nav){ zeige(d.nav); return; }
-  if(saisonKlick(d) || winterKlick(d) || vorstandKlick(d)) return;
+  if(saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d)) return;
   if(raumKlick(d) || anwKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || einzelnKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
@@ -1007,7 +1006,6 @@ document.addEventListener('click', async e=>{
   }
   if(akt==='aufdecken'){ S.bericht.gezeigt = (S.bericht.gezeigt||0)+1; if(S.bericht.gezeigt>=S.bericht.liste.length) S.bericht.neu = false; speichern(); render(); window.scrollTo(0,0); return; }
   if(akt==='alleAufdecken'){ S.bericht.gezeigt = S.bericht.liste.length; S.bericht.neu = false; speichern(); render(); window.scrollTo(0,0); return; }
-  if(akt==='neueSaison'){ neueSaison(S); speichern(); zeige(startOrt()); melde('Neue Saison, neuer Spielplan.'); return; }
   if(akt==='export'){
     const name = `fussballmanager-${S.saison}-st${S.spieltag}.json`, data = JSON.stringify(S);
     try{

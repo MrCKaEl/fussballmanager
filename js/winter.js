@@ -72,13 +72,22 @@ function winterLiga(S){
   ps.forEach(p=>{ p.frische = Math.max(p.frische, BALANCE.winter.ligaFrische); });
 }
 
-// Hallenturnier mit drei anderen Vereinen der Liga: Halbfinale, dann Finale oder Spiel um Platz drei
-function hallenturnier(S, v){
-  const B = BALANCE.winter.halle, gegner = mischen(S.vereine.filter(g=>!istMensch(S,g.id))).slice(0,3), kraft = g => teamWerte(S, g.id).elf.reduce((a,p)=>a+p.staerke,0)/11 || g.niveau;
+// ----- Bausteine für Winter- und Sommerpause -----
+// chance über null hebt die Moral, unter null senkt sie. Liefert die Zahl der Spieler
+function launeAendern(ps, chance){ let n = 0; ps.forEach(p=>{ if(Math.random()<Math.abs(chance) && (chance>0 ? p.moral<3 : p.moral>-3)){ p.moral = begrenzt(p.moral+Math.sign(chance), -3, 3); n++; } }); return n; }
+const launeText = (n, auf) => n ? `Bei ${n===1 ? 'einem Spieler' : n+' Spielern'} ${auf?'steigt':'sinkt'} die Moral.` : '';
+// Wählt n Geschichten, die zum Kader passen, wendet ihre Wirkung an und liefert [[wann, Text]]
+function geschichten(liste, kader, n){
+  return mischen(liste).map(([k, passt, text, folge])=>{ if(!passt) return [k, text()]; const w = kader.filter(p=>!(p.verl>0) && passt(p)); if(!w.length) return null; const p = wahl(w); return [k, text(p), folge, p]; })
+    .filter(Boolean).slice(0, n).map(([k, text, folge, p])=>{ if(folge) folge(p); return [k, text]; });
+}
+// Turnier mit drei anderen Vereinen der Liga: Halbfinale, dann Finale oder Spiel um Platz drei. B: BALANCE.winter.halle oder BALANCE.saison.blitz
+function vierTurnier(S, v, B){
+  const gegner = mischen(S.vereine.filter(g=>!istMensch(S,g.id))).slice(0,3), kraft = g => teamWerte(S, g.id).elf.reduce((a,p)=>a+p.staerke,0)/11 || g.niveau;
   const ich = kraft(v), feld = spielerVon(S,v.id).filter(p=>!(p.verl>0) && p.pos!=='TW').sort((a,b)=>b.staerke-a.staerke).slice(0,10), wer = {};
   const spiel = g => { const k = Math.pow(ich/kraft(g), 2); let a = poisson(B.tore*k), b = poisson(B.tore/k), zusatz = '';
     for(let i=0;i<a && feld.length;i++){ const p = wahl(feld); wer[p.id] = (wer[p.id]||0)+1; }
-    if(a===b){ Math.random()<0.5 ? a++ : b++; zusatz = ' nach Neunmeterschießen'; }
+    if(a===b){ Math.random()<0.5 ? a++ : b++; zusatz = ` nach ${B.entscheid}`; }
     return {text:`${a}:${b}${zusatz} gegen ${g.name}`, sieg:a>b}; };
   const halb = spiel(gegner[0]), ende = spiel(gegner[1]), platz = (halb.sieg ? 1 : 3) + (ende.sieg ? 0 : 1);
   const best = Object.entries(wer).sort((a,b)=>b[1]-a[1])[0];
@@ -91,36 +100,32 @@ function winterDurchfuehren(S, v){
   const start = datumVon(S,18), am = (monat, tag) => Math.round((start - Date.UTC(monat===11 ? S.saison : S.saison+1, monat, tag))/864e5); // Tage vor dem 18. Spieltag
   const buch = (text, betrag)=>{ if(!betrag) return; v.konto += betrag; S.buchungen.push({t:18, text, betrag, k:'Winterpause'}); };
   const merken = (tag, art, titel, texte) => log.push({tag, art, titel, texte:texte.filter(Boolean)});
-  const stamm = (p, n) => { p.stamm = begrenzt(p.stamm+n, 0, 10); }, moral = (p, n) => { p.moral = begrenzt(p.moral+n, -3, 3); };
-  // chance über null hebt die Moral, unter null senkt sie. Liefert die Zahl der Spieler
-  const laune = (ps, chance) => { let n = 0; ps.forEach(p=>{ if(Math.random()<Math.abs(chance) && (chance>0 ? p.moral<3 : p.moral>-3)){ moral(p, Math.sign(chance)); n++; } }); return n; };
-  const zahl = n => n===1 ? 'einem Spieler' : n+' Spielern', launeText = (n, auf) => n ? `Bei ${zahl(n)} ${auf?'steigt':'sinkt'} die Moral.` : '';
+  const stamm = (p, n) => { p.stamm = begrenzt(p.stamm+n, 0, 10); };
   const verletzt = (chance, wer, max) => { const w = wer.filter(p=>!(p.verl>0)); if(!w.length || Math.random()>=chance) return ''; const p = wahl(w), n = ganz(1,max), was = vorbVerletzung(S, p, n); return `${nm(p)} verletzt sich${was?` (${was})`:''} und fehlt zum Rückrundenstart ${n===1?'ein Spiel':n+' Spiele'}.`; };
   const last = winterLast(S), tests = winterTests(x), erloes = testErloes(S, v, tests.map(t=>t.art)), sf = trainingVon(S).sf;
   // Dezember: Hallenturnier, Fans, Feier
-  if(x.halle){ const b = B.halle, r = hallenturnier(S, v), i = r.platz-1; buch('Hallenturnier, Antrittsgeld', b.antritt); buch(`Hallenturnier, Preisgeld für Platz ${r.platz}`, b.preis[i]);
-    fanGefuehl(f, b.wirkung[i]); const n = r.platz===1 ? laune(r.feld, b.moral) : 0; let pech = '';
+  if(x.halle){ const b = B.halle, r = vierTurnier(S, v, b), i = r.platz-1; buch('Hallenturnier, Antrittsgeld', b.antritt); buch(`Hallenturnier, Preisgeld für Platz ${r.platz}`, b.preis[i]);
+    fanGefuehl(f, b.wirkung[i]); const n = r.platz===1 ? launeAendern(r.feld, b.moral) : 0; let pech = '';
     if(Math.random()<b.verletzung && r.feld.length){ const p = wahl(r.feld), was = vorbVerletzung(S, p, B.heilt+ganz(1,3)); pech = `${nm(p)} verletzt sich an der Bande${was?` (${was})`:''}. Das zieht sich bis in die Rückrunde.`; }
     merken(35, r.platz===1?'plus':'bericht', `Hallenturnier: Platz ${r.platz}`, [`Halbfinale ${r.halb.text}, ${r.halb.sieg?'Finale':'Spiel um Platz drei'} ${r.ende.text}.`, r.best && r.best.n>1 && `${nm(r.best.p)} trifft ${r.best.n}-mal.`,
       ['Der Pokal ist hässlich und bekommt einen Ehrenplatz.','Im Finale fehlte ein Tor oder ein Schiedsrichter mit Brille, je nachdem, wen man fragt.','Immerhin durftet ihr am längsten duschen.','Der Hallenboden war zu hart, der Ball zu rund und das Catering ausgezeichnet.'][i], `${tsdT(b.antritt+b.preis[i])} für die Vereinskasse.`, launeText(n, true), pech]); }
   x.fans.forEach((k,i)=>{ fanGefuehl(f, B.fans[k].wirkung); buch(WINTERFANS[k].name, -B.fans[k].kosten); merken(33-i, 'fans', WINTERFANS[k].name, [WINTERFANS[k].log]); });
-  { const b = B.feier[x.feier], n = laune(kader, b.moral), presse = b.presse && Math.random()<b.presse; buch(FEIER[x.feier].name, -b.kosten); if(presse) fanGefuehl(f, b.wirkung);
+  { const b = B.feier[x.feier], n = launeAendern(kader, b.moral), presse = b.presse && Math.random()<b.presse; buch(FEIER[x.feier].name, -b.kosten); if(presse) fanGefuehl(f, b.wirkung);
     merken(30, b.moral>0?'plus':'bericht', x.feier==='keine' ? 'Weihnachten naht' : FEIER[x.feier].name, [FEIER[x.feier].log, launeText(n, b.moral>0), presse && 'Am nächsten Morgen titelt der Boulevard „Trüffel statt Tore“. Die Kurve hat die Rechnung nachgerechnet.']); }
   // Urlaub
   const fit = winterRuhe(kader); if(S.betreut) S.betreut = S.betreut.filter(id=>!fit.some(p=>p.id===id));
   kader.forEach(p=>{ stamm(p, -U.stamm); if(U.tp) p.tp = (p.tp||0) + U.tp*(0.15+p.talent*0.05)/0.3; });
-  const n = laune(kader, U.moral), rund = kader.filter(p=>p.charakter!=='Ehrgeizig' && !(p.verl>0) && Math.random()<U.pfunde);
+  const n = launeAendern(kader, U.moral), rund = kader.filter(p=>p.charakter!=='Ehrgeizig' && !(p.verl>0) && Math.random()<U.pfunde);
   merken(URLAUB[x.urlaub].zurueck, rund.length?'bericht':'plus', 'Zurück aus dem Urlaub', [
     rund.length ? `Auf der Waage: ${rund.map(p=>`${nm(p)} plus ${ganz(3,6)} Kilo`).join(', ')}. ${rund.length===1?'Es liege an der Waage, sagt er.':'Es liege an der Waage, sagen sie.'}` : 'Alle haben ihr Kampfgewicht gehalten. Der Fitnesstrainer kontrolliert die Waage zweimal.',
     launeText(n, U.moral>0), fit.length && `Wieder fit: ${fit.map(nm).join(', ')}.`]);
   // Kleine Geschichten rund um den Jahreswechsel
   const wann = {advent:am(11,18), fest:am(11,28), neujahr:am(0,2), rueckkehr:URLAUB[x.urlaub].zurueck-1};
-  mischen(WINTERGESCHICHTE).map(([k, passt, text, folge])=>{ if(!passt) return [k, text()]; const w = kader.filter(p=>!(p.verl>0) && !rund.includes(p) && passt(p)); if(!w.length) return null; const p = wahl(w); return [k, text(p), folge, p]; })
-    .filter(Boolean).slice(0, B.ereignisse).forEach(([k, text, folge, p])=>{ if(folge) folge(p); merken(wann[k], 'geschichte', 'Aus dem Vereinsleben', [text]); });
+  geschichten(WINTERGESCHICHTE, kader.filter(p=>!rund.includes(p)), B.ereignisse).forEach(([k, text])=> merken(wann[k], 'geschichte', 'Aus dem Vereinsleben', [text]));
   // Trainingslager
   const texte = []; buch(WINTERLAGER[x.lager].name, -L.kosten);
   if(L.stamm) kader.forEach(p=>stamm(p, L.stamm));
-  const gut = L.moral ? laune(kader, L.moral) : 0;
+  const gut = L.moral ? launeAendern(kader, L.moral) : 0;
   if(x.lager==='heim') texte.push('Der Kunstrasen war gefroren, der Tee nicht. Alle haben sich an eins von beiden gewöhnt.');
   if(x.lager==='sonne') texte.push('Zwei Einheiten am Tag, dazwischen Sonnencreme. Nur der Schlussmann hat sie vergessen.');
   if(x.lager==='kondition') texte.push('Die Spieler haben vier Raummeter Holz gehackt. Der Hüttenwirt möchte euch wieder einladen.', verletzt(L.verletzung, kader, 3));

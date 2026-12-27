@@ -27,6 +27,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-saison.js` | Geführte Saisonplanung, Preise und Sponsor in den Finanzen, Probelauf |
 | `js/winter.js` | Winterpause ohne Oberfläche: Urlaub, Hallenturnier, Trainingslager, Testspiele, kleine Geschichten |
 | `js/ui-winter.js` | Geführte Planung der Winterpause und Bericht danach |
+| `js/sommer.js` | Sommerpause bis zum 30. Juni ohne Oberfläche: Abschlussfahrt, Urlaub, kleine Geschichten |
+| `js/ui-sommer.js` | Geführter erster Teil der Sommerpause, Kalendereinträge |
 | `js/vorstand.js` | Vorstand ohne Oberfläche: Saisonziele, Vertrauen, Folgen bei Schulden, Entlassung und Vereinswechsel |
 | `js/ui-vorstand.js` | Reiter „Vorstand“ im Büro, dazu Zielwahl und Saisonurteil als Bausteine für andere Seiten |
 | `js/vorverkauf.js` | Vorverkauf je Trainingstag und Bilanz der Heimspiele ohne Oberfläche |
@@ -122,7 +124,7 @@ Gespräche stehen im eigenen Abschnitt „Gesprächstermine“. Steht einer an (
 
 ## Gesprächstermine
 
-Höchstens ein Gespräch am Tag, für alle Arten zusammen (`TERMINART` in `js/termine.js`): Einzel- und Vertragsgespräche mit eigenen Spielern, Vereins-, Berater- und Leihgespräche, Nachverhandeln von Geboten. Möglich sind Sonntag bis Freitag dieser und der nächsten Woche, nicht der Pokalmittwoch. Sonntag heißt: Die Trainingswoche hat noch nicht begonnen. In der Sommer- und Winterpause gehen Gespräche sofort, höchstens `BALANCE.gespraeche.sommer` und `.winter`.
+Höchstens ein Gespräch am Tag, für alle Arten zusammen (`TERMINART` in `js/termine.js`): Einzel- und Vertragsgespräche mit eigenen Spielern, Vereins-, Berater- und Leihgespräche, Nachverhandeln von Geboten. Möglich sind Sonntag bis Freitag dieser und der nächsten Woche, nicht der Pokalmittwoch. Sonntag heißt: Die Trainingswoche hat noch nicht begonnen. In der Sommer- und Winterpause gehen Gespräche sofort, höchstens `BALANCE.gespraeche.sommer`, `.juli` und `.winter`.
 `S.termine` gehört dem Manager. Geführte Termine bleiben mit `ok` stehen, damit ihr Tag belegt ist. Einträge ohne `art` stammen aus älteren Spielständen und sind Einzelgespräche. Laufende Verhandlungen behalten ihren Stand und brauchen nur den nächsten Termin.
 Die Funktionen für die Verhandlungen prüfen selbst keinen Termin. Die Oberfläche ruft sie nur über `terminFuehren` auf, das den Termin abschließt, sobald `terminGilt` nicht mehr zutrifft. Wo ein Gespräch beginnen soll, steht `terminWahl(p, art)`, geführt wird es auf der Seite „woche“ (`gespraechSeite`).
 Lob, Kritik und Versprechen nutzen sich je Woche und je Spieler ab (`gespraechWirkung`, Werte in `BALANCE.gespraeche`), sonst wären sechs Gespräche je Woche zu stark.
@@ -230,8 +232,15 @@ Nach der Abrechnung ersetzt `heimBilanz` den Stand durch `sp.hb` (Karten, Umsatz
 Vor dem ersten Spieltag führt die Seite „planung“ durch sieben Schritte. Der Stand liegt in `S.vorb` und gehört dem Manager, ebenso `S.zuschlag` (Auf- und Abschlag je Gegnerart) und `S.plan` (Haushaltsplan für den Vergleich in den Finanzen). Der verkaufte Stadionname hängt am Verein (`v.arena`). Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 `gegnerArt` teilt die Gegner vor der Saison nach Derby und Ansehen ein, `preisGegen` liefert den Eintritt für ein Spiel. Preise in Liga und Kasse immer darüber holen, der Pokal nimmt den normalen Preis.
 `vorbereiten` rechnet Trainingslager, Testspiele und Fanfeste auf einmal und schreibt das Protokoll `S.vorb.log`. Wer nicht plant, bekommt am ersten Montag eine einfache Vorbereitung (`planungNachholen`). Verletzungen laufen nur über `vorbVerletzung`. Das Trainingslager wirkt danach über `lagerSchub` und `kondFaktor` in den ersten Spieltagen nach.
-Der Probelauf (Optionen) rechnet auf einer Kopie bis in den nächsten Sommer. Solange `probe` gesetzt ist, speichert `speichern` nichts.
+Der Probelauf (Optionen) rechnet auf einer Kopie bis zum letzten Spieltag. Solange `probe` gesetzt ist, speichert `speichern` nichts.
 Werte in `BALANCE.preise` und `BALANCE.saison`.
+
+## Sommerpause
+
+Teil 1 ist die Seite „sommer“, solange `sommerOffen` gilt (`S.spieltag` hinter dem letzten Spieltag, Pokal beendet): Rückblick, Abschlussfahrt, Urlaub, Kader. Teil 2 ist die Saisonplanung nach `neueSaison`. Was in Teil 1 gefragt wird, fragt Teil 2 nicht noch einmal.
+Der Stand liegt in `S.sommer` und gehört dem Manager, `saison` ist die abgelaufene Saison. `sommerWechsel` rechnet Fahrt und Urlaub beim Saisonwechsel ab, wer nicht plant, bekommt die Vorgaben. Der Urlaub bestimmt in Teil 2 über `vorbTests` und `vorbTage` die Termine. Fehlt `S.sommer` (ältere Spielstände, erste Saison), gilt der normale Urlaub.
+Gespräche gehen auch in Teil 2 sofort, höchstens `BALANCE.gespraeche.juli` (`pauseVorSpieltag`, `x.wp` am Termin). Der Probelauf endet am letzten Spieltag und zeigt beide Teile.
+Neue Geschichten kommen in `SOMMERGESCHICHTE`. Werte in `BALANCE.sommer`, Blitzturnier in `BALANCE.saison.blitz`.
 
 ## Winterpause
 

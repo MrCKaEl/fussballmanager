@@ -36,6 +36,7 @@ function aufgaben(){
     [termin, 'leute', termin && `Steht an: ${esc(terminName(S, termin))}`, 'data-nav="woche"'],
     [b && b.neu, 'bericht', b && esc(b.titel), 'data-nav="bericht"'],
     [planungOffen(S), 'plan', S.vorb && S.vorb.schritt ? 'Saisonplanung fortsetzen' : `Saison ${saisonText(S.saison)} planen: Preise, Sponsor, Trainingslager`, 'data-nav="planung"'],
+    [sommerOffen(S), 'plan', S.sommer && S.sommer.saison===S.saison && S.sommer.schritt ? 'Sommerpause weiter planen' : 'Sommerpause planen: Abschlussfahrt, Urlaub, Kader', 'data-nav="sommer"'],
     [winterOffen(S), 'plan', S.winter && S.winter.schritt ? 'Winterpause weiter planen' : 'Winterpause planen: Urlaub, Trainingslager, Testspiele', 'data-nav="winter"'],
     [!planungOffen(S) && !S.sponsor && S.sponsorWahl, 'vertrag', 'Hauptsponsor wählen', 'data-nav="geld"'],
     [!planungOffen(S) && dauerkartenOffen(S,v), 'fans', 'Preis der Dauerkarten festlegen', 'data-nav="fans"'],
@@ -49,7 +50,7 @@ function aufgaben(){
 }
 function spielTafel(tab, platz){
   if(S.spieltag>SPIELTAGE && !pokalDran(S)) return `<div class="tafel b-spiel"><h2>Saison beendet</h2><p class="zahl">Platz ${platz}</p><p>${tab[platz-1].pkt} Punkte. Meister: ${vname(tab[0].id)}.</p>
-    ${mehrere(S) ? zugKnoepfe() : `<button class="gross" data-akt="neueSaison">Saison ${saisonText(S.saison+1)} starten</button>`}</div>`;
+    ${sommerKnoepfe()}</div>`;
   const sp = naechstesSpiel(), heim = sp.h===S.eigen, H = vereinVon(S,sp.h), G = vereinVon(S,sp.g), pr = elfPruefen(S,S.eigen), schiri = schiriVon(S,sp), ort = spielort(S,sp), geg = heim ? G : H;
   const gt = tab.findIndex(r=>r.id===(heim?sp.g:sp.h))+1;
   return `<div class="tafel b-spiel">${stadionbild(ort, istPokal(sp) && (sp.neutral || H.liga) ? 1 : zuschauerSchaetzung(H)/H.plaetze, monatVon(S.spieltag))}<p class="leise mitte">${anlass()} · ${ortText(sp)}${geg.liga?` · Gegner aus der ${esc(geg.liga)}`:S.spieltag>1?` · Gegner auf Platz ${gt}`:''}${istDerby(H,G)?' · <b class="U">Derby</b>':''}</p>

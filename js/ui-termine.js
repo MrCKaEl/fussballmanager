@@ -60,7 +60,7 @@ function gespraechSeite(f){
 }
 // Was beim letzten Gespräch von heute herausgekommen ist und wie es weitergeht
 function gespraechErgebnis(){
-  const x = termineVon(S).filter(y=>y.ok && y.r && y.t===S.spieltag && y.tag===heuteTag(S) && !y.wp===!winterOffen(S)).pop(), p = x && spielerMap(S)[x.pid]; if(!p) return '';
+  const x = termineVon(S).filter(y=>y.ok && y.r && y.t===S.spieltag && y.tag===heuteTag(S) && !y.wp===!pauseVorSpieltag(S)).pop(), p = x && spielerMap(S)[x.pid]; if(!p) return '';
   const art = terminArt(x), weiter = art==='verein' && terminGilt(S, {...x, art:'berater'}, p) ? 'berater' : art==='vertrag' && laeuftAus(S, p) && terminGilt(S, x, p) ? 'vertrag'
     : x.vertagt && terminGilt(S, x, p) ? art : null;
   return `<div class="karte"><h3 style="margin-top:0">${esc(terminName(S, x))}</h3><p>${esc(x.r)}</p>${weiter ? terminWahl(p, weiter) : ''}</div>`;
