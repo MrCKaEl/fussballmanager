@@ -183,12 +183,21 @@ function neuesSpiel(wer){
 function migrieren(S){
   if(S.format>=FORMAT) winterLiga(S); // Stände, die beim Update schon vor dem 18. Spieltag waren
   if(S.format>=10) freieWelle(S); // Spielstände, die beim Update schon im Winterfenster oder in der Rückrunde waren
-  if(S.format>=FORMAT){ bankRichten(S); return S; }
+  if(S.format>=FORMAT){ bankRichten(S); gelbRotRichten(S); return S; }
   if(S.format<10){ S.manager = [{name:'', verein:S.eigen}]; S.aktiv = 0; S.schlange = []; } // Format 10: Einzelspieler ist ein Spiel mit einem Manager
   if(S.format<9) vorFormat9(S);
   if(S.format<11) pokalNeu(S, S.spieltag+1); // Format 11: Pokal, bei laufender Saison mit zusammengerückten Terminen
   S.format = FORMAT;
   return S;
+}
+// Bis zum 27.12.2026 zählte bei Gelb-Rot auch die erste Gelbe. War es die fünfte, kam eine Gelbsperre dazu: laufende Sperren berichtigen
+function gelbRotRichten(S){
+  S.manager.forEach(mg=>{ const ns = feldVon(S, mg.verein, 'nachrichten')||[];
+    spielerVon(S, mg.verein).filter(p=>p.sperre>0 && p.gelb>0 && p.gelb%BALANCE.gelbSperre===0).forEach(p=>{
+      const nm = `${p.vorname} ${p.name}`, sperren = ns.filter(n=>n.typ==='gesperrt' && n.text.startsWith(nm+' ')), [gelb, rot] = sperren.slice(-2);
+      if(!rot || gelb.t!==rot.t || gelb.pk || rot.pk || !gelb.text.startsWith(`${nm} sieht seine ${p.gelb}. Gelbe`) || !rot.text.startsWith(`${nm} ist nach Gelb-Rot`)) return;
+      ns.splice(ns.indexOf(gelb), 1); p.gelb--; p.sperre--;
+      nachrichtAn(S, mg.verein, `Das Sportgericht hat nachgezählt: Bei Gelb-Rot kommt keine Gelbsperre dazu. ${nm} ${p.sperre ? `fehlt nur noch ${p.sperre===1?'ein Spiel':p.sperre+' Spiele'}` : 'darf ab sofort wieder spielen'}.`, 'plus'); }); });
 }
 function vorFormat9(S){
   S.spieler.forEach(p=> profilErgaenzen(p,false));
@@ -702,7 +711,8 @@ function spielEnde(S, sp, L){
     });
   });
   if(noten.length) sp.noten = noten;
-  (L.karten||[]).forEach(([min, pid, s, typ])=>{ const p = m[pid]; if(!p) return; const nm = `${p.vorname} ${p.name}`;
+  const gelbRot = new Set((L.karten||[]).filter(k=>k[3]==='gr').map(k=>k[1])); // bei Gelb-Rot zählt die Gelbe aus demselben Spiel nicht für die Gelbsperre
+  (L.karten||[]).forEach(([min, pid, s, typ])=>{ const p = m[pid]; if(!p || (typ==='g' && gelbRot.has(pid))) return; const nm = `${p.vorname} ${p.name}`;
     if(typ==='g'){ if(pk) return; p.gelb = (p.gelb||0)+1; if(p.gelb % BALANCE.gelbSperre === 0){ p.sperre = (p.sperre||0)+1; nachrichtAn(S, p.verein, `${nm} sieht seine ${p.gelb}. Gelbe Karte und ist im nächsten Spiel gesperrt.`, 'gesperrt'); } }
     else { const n = typ==='r' ? BALANCE.rotSperre : BALANCE.gelbRotSperre; p.sperre = (p.sperre||0)+n;
       nachrichtAn(S, p.verein, `${nm} ist nach ${typ==='r'?'der Roten':'Gelb-Rot'} für ${n===1?'ein Spiel':n+' Spiele'} gesperrt.`, 'gesperrt'); }
