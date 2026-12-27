@@ -203,6 +203,7 @@ function shopVon(S, v){
 }
 const shopStufe = S => stabVon(S).fanartikel || 0;
 function saisonFaktor(k, t){
+  if(!ARTIKEL[k]) return neuSaisonFaktor(k, t);
   const winter = t>=11 && t<=22, weihnachten = t>=14 && t<=17;
   if(k==='trikot') return t<=4 ? 1.9 : weihnachten ? 1.6 : t>=30 ? 0.5 : 0.9;
   if(k==='schal') return winter ? 1.5 : 0.6;
@@ -211,38 +212,39 @@ function saisonFaktor(k, t){
   return t<=5 || t>=29 ? 1.3 : 0.9; // Becher: warme Tage
 }
 // Kaufinteresse nach Preis: Zufriedene Fans zahlen mehr, 1 beim üblichen Preis und mittlerer Stimmung
-const preisWirkung = (k, preis, laune) => begrenzt(2.4 - 1.4*preis/(BALANCE.fans.artikel[k].preis*(0.8+0.4*laune/100)), 0, 2.2);
-function shopNachfrage(S, v, k, o){ // o: {t, zuschauer, preis, ohneSaison}
-  const f = fansVon(S,v), A = BALANCE.fans.artikel[k], laune = fanStimmung(f);
+const preisWirkung = (k, preis, laune) => begrenzt(2.4 - 1.4*preis/(artWert(k).preis*(0.8+0.4*laune/100)), 0, 2.2);
+function shopNachfrage(S, v, k, o){ // o: {t, zuschauer, preis, ohneSaison, plan, naechste}
+  const f = fansVon(S,v), A = artWert(k), laune = fanStimmung(f);
   let n = A.rate*(o.zuschauer + BALANCE.fans.onlineAnteil*f.mitglieder) * (o.ohneSaison ? 1 : saisonFaktor(k,o.t)) * preisWirkung(k, o.preis, laune) * (0.6 + 0.8*f.familie/100);
+  if(!ARTIKEL[k]) n *= neuFaktor(S, v, k, o.t+(o.naechste ? SPIELTAGE : 0), o.plan);
   if(k==='trikot' && f.liebling) n *= 1.2;
   if(aktionHeute(S,v,'autogramm') && o.t===S.spieltag) n *= 1.3;
   return n*(1 + BALANCE.fans.assistentVerkauf*shopStufe(S) + hausWirkung(v,'shop'));
 }
 const zuschauerSchaetzung = v => Math.min(platzAngebot(v), nachfrageBasis(v)*begrenzt(0.6+0.3*v.ansehen/100, 0.3, 1));
 const mengenRabatt = n => BALANCE.fans.rabatt.reduce((r,[ab,x])=> n>=ab ? x : r, 0);
-const einkaufspreis = (S, k, n) => BALANCE.fans.artikel[k].einkauf*(1-mengenRabatt(n))*(shopStufe(S)>=3 ? 1-BALANCE.fans.assistentEinkauf : 1);
+const einkaufspreis = (S, k, n) => artWert(k).einkauf*(1-mengenRabatt(n))*(shopStufe(S)>=3 ? 1-BALANCE.fans.assistentEinkauf : 1);
 function shopBestellen(S, v, k, n, still){
   const s = shopVon(S,v), kosten = Math.round(n*einkaufspreis(S,k,n));
   if(amSpieltag(S)) return 'Während des Spiels geht das nicht.';
-  if(!(n>0) || !ARTIKEL[k]) return 'Keine Menge gewählt.';
+  if(!(n>0) || !sortiment(s).includes(k)) return 'Keine Menge gewählt.';
   if(kosten>v.konto) return `Dafür fehlt das Geld (${tsdT(kosten)}).`;
   v.konto -= kosten; s.lager[k] += n;
-  if(!still) S.buchungen.push({t:S.spieltag, text:`Einkauf ${n.toLocaleString('de-DE')} × ${ARTIKEL[k]}`, betrag:-kosten, k:'Fanartikel'});
-  return still ? kosten : `${n.toLocaleString('de-DE')} × ${ARTIKEL[k]} für ${euroT(kosten)} bestellt.`;
+  if(!still) S.buchungen.push({t:S.spieltag, text:`Einkauf ${n.toLocaleString('de-DE')} × ${artName(k)}`, betrag:-kosten, k:'Fanartikel'});
+  return still ? kosten : `${n.toLocaleString('de-DE')} × ${artName(k)} für ${euroT(kosten)} bestellt.`;
 }
 const euroT = x => Math.round(x).toLocaleString('de-DE')+' €';
 // Vorschlag des Fanartikel-Assistenten: Stufe 1 schreibt den aktuellen Bedarf fort, ab Stufe 2 mit Jahreszeit und Preisen
 function shopVorschlag(S, v){
   const st = Math.max(1, shopStufe(S)), s = shopVon(S,v), f = fansVon(S,v), laune = fanStimmung(f), liste = [], hinweise = [], nach = S.spieltag>SPIELTAGE;
   const t0 = nach ? 1 : S.spieltag, bis = nach ? 4 : Math.min(SPIELTAGE, t0+BALANCE.fans.vorrat-1);
-  for(const k in ARTIKEL){
-    const A = BALANCE.fans.artikel[k]; let preis = s.preis[k];
+  for(const k of sortiment(s)){
+    const A = artWert(k), neu = !ARTIKEL[k] && s.neu[k]; let preis = s.preis[k];
     if(st>=2){ let best = -1; for(const q of preisStufen(k)){ if(q>A.preis*1.2) continue; const g = (q-A.einkauf)*preisWirkung(k,q,laune); if(g>best){ best = g; preis = q; } } }
     let bedarf = 0;
     for(let t=t0; t<=bis; t++){ const sp = nach ? null : spielAm(S,v,t), heim = sp ? sp.h===v.id : t%2===1;
-      bedarf += shopNachfrage(S, v, k, {t, zuschauer:heim ? zuschauerSchaetzung(v) : 0, preis, ohneSaison:st<2}); }
-    const n = bedarf*(bis>=SPIELTAGE && k==='trikot' ? 0.9 : 1.1) - s.lager[k], menge = n>=bedarf*0.25 ? Math.ceil(n/50)*50 : 0;
+      bedarf += shopNachfrage(S, v, k, {t, zuschauer:heim ? zuschauerSchaetzung(v) : 0, preis, ohneSaison:st<2, plan:true, naechste:nach}); }
+    const n = bedarf*(bis>=SPIELTAGE && k==='trikot' ? 0.9 : 1.1) - s.lager[k], menge = n>=bedarf*0.25 && !(neu && laeuftAusArtikel(S,k,neu)) ? Math.ceil(n/50)*50 : 0;
     liste.push({k, menge, preis, kosten:Math.round(menge*einkaufspreis(S,k,menge))});
   }
   if(st>=2){
@@ -253,7 +255,7 @@ function shopVorschlag(S, v){
   }
   return {liste, kosten:liste.reduce((a,x)=>a+x.kosten,0), hinweise};
 }
-const preisStufen = k => { const p = BALANCE.fans.artikel[k].preis; return [0.7,0.8,0.9,1,1.1,1.2,1.35,1.5].map(x=>Math.round(p*x)); };
+const preisStufen = k => { const p = artWert(k).preis; return [0.7,0.8,0.9,1,1.1,1.2,1.35,1.5].map(x=>Math.round(p*x)); };
 // Vorschlag ausführen; bei knapper Kasse in der Reihenfolge der Artikel, solange das Geld reicht
 function shopVorschlagAnnehmen(S, v){
   const s = shopVon(S,v), x = shopVorschlag(S,v); let summe = 0, stueck = 0;
@@ -263,11 +265,12 @@ function shopVorschlagAnnehmen(S, v){
 }
 function shopVerkauf(S, v, sp){
   const s = shopVon(S,v), f = fansVon(S,v), heim = sp.h===v.id, zeilen = {}; let umsatz = 0, leer = [];
-  for(const k in ARTIKEL){
-    const gefragt = Math.round(shopNachfrage(S, v, k, {t:sp.t, zuschauer:heim ? sp.z : 0, preis:s.preis[k]})*zufall(0.85,1.15)), n = Math.min(gefragt, s.lager[k]);
+  for(const k of sortiment(s)){
+    let gefragt = Math.round(shopNachfrage(S, v, k, {t:sp.t, zuschauer:heim ? sp.z : 0, preis:s.preis[k]})*zufall(0.85,1.15)), n = Math.min(gefragt, s.lager[k]);
+    if(!ARTIKEL[k] && laeuftAusArtikel(S,k,s.neu[k],sp.t)) gefragt = n; // Auslaufmodelle vermisst niemand
     s.lager[k] -= n; umsatz += n*s.preis[k]; zeilen[k] = [n, gefragt];
-    if(gefragt>20 && n<gefragt*0.7) leer.push(ARTIKEL[k]);
-    if(s.preis[k] > BALANCE.fans.artikel[k].preis*1.25) fanGefuehl(f, {stamm:-0.3, familie:-0.6});
+    if(gefragt>20 && n<gefragt*0.7) leer.push(artName(k));
+    if(s.preis[k] > artWert(k).preis*1.25) fanGefuehl(f, {stamm:-0.3, familie:-0.6});
   }
   if(leer.length){ S.nachrichten.push({t:sp.t, text:`Fanshop: Ausverkauft, obwohl noch Leute anstanden (${leer.join(', ')}).`, typ:'fans'}); fanGefuehl(f, {familie:-0.4*leer.length}); }
   s.letzter = {t:sp.t, zeilen, umsatz:Math.round(umsatz)};
@@ -284,10 +287,11 @@ function fansWochenstart(S, v){ // montags in der Trainingswoche; neue Fanpost k
 function fansAbrechnung(S, v, sp, buch){ // nach dem Spieltag
   const f = fansVon(S,v), umsatz = shopVerkauf(S, v, sp), s = f.shop, A = BALANCE.fans.artikel;
   if(umsatz) buch('Verkauf Fanshop', umsatz, 'Fanartikel');
-  const wert = Object.keys(ARTIKEL).reduce((a,k)=>a+s.lager[k]*A[k].einkauf,0), miete = Math.round(wert*BALANCE.fans.lagerkosten);
+  const wert = sortiment(s).reduce((a,k)=>a+s.lager[k]*artWert(k).einkauf,0), miete = Math.round(wert*BALANCE.fans.lagerkosten);
   if(miete) buch('Lagerkosten Fanshop', -miete, 'Fanartikel');
   if(sp.t===17 && f.dk.saison===S.saison && f.dk.rest){ buch('Dauerkarten, zweite Rate', f.dk.rest, 'Dauerkarten'); f.dk.rest = 0; }
   if(sp.t===SPIELTAGE && s.lager.trikot){ buch(`Restposten ${s.lager.trikot.toLocaleString('de-DE')} alte Trikots`, Math.round(s.lager.trikot*A.trikot.einkauf*BALANCE.fans.restposten), 'Fanartikel'); s.lager.trikot = 0; }
+  artikelSpieltag(S, v, sp.t);
 }
 function fansSaisonende(S, tab){ // vor dem Hochzählen der Saison
   const rang = S.vereine.slice().sort((a,b)=>b.niveau-a.niveau).map(v=>v.id);
