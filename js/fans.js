@@ -67,7 +67,7 @@ function fansNachSpiel(S, sp, L){
       if(zu>0.25 && Math.random()<0.4) msg(`In der Kurve hängt ein Spruchband: „Fußball muss bezahlbar sein“. Gegen ${vs[1].name} fänden die Fans etwa ${Math.round(fair)} € fair.`);
     }
     const m = spielerMap(S), alt = m[f.liebling];
-    if(alt && alt.verein===v.id && !L.gespielt[s].includes(alt.id) && alt.bank>=2 && !fehltHeute(alt)){ fanGefuehl(f, {kurve:-1.5, stamm:-1.5, familie:-2}); msg(`Die Fans rufen nach ${alt.vorname} ${alt.name}. Ihr Liebling sitzt seit ${alt.bank} Spielen draußen.`); }
+    if(alt && alt.verein===v.id && !L.gespielt[s].includes(alt.id) && alt.bank>=2 && einsatzbereit(S, alt)){ fanGefuehl(f, {kurve:-1.5, stamm:-1.5, familie:-2}); msg(`Die Fans rufen nach ${alt.vorname} ${alt.name}. Ihr Liebling sitzt seit ${alt.bank} Spielen draußen.`); }
     lieblingBestimmen(S, v);
     const jetzt = fanStimmung(f), z0 = FANLAUNE(vorher), z1 = FANLAUNE(jetzt);
     if(z0!==z1) msg(jetzt>vorher ? `Die Stimmung unter den Fans steigt, sie sind jetzt ${z1}.` : `Die Stimmung unter den Fans kippt, sie sind jetzt ${z1}.`);

@@ -183,7 +183,7 @@ function neuesSpiel(wer){
 function migrieren(S){
   if(S.format>=FORMAT) winterLiga(S); // Stände, die beim Update schon vor dem 18. Spieltag waren
   if(S.format>=10) freieWelle(S); // Spielstände, die beim Update schon im Winterfenster oder in der Rückrunde waren
-  if(S.format>=FORMAT) return S;
+  if(S.format>=FORMAT){ bankRichten(S); return S; }
   if(S.format<10){ S.manager = [{name:'', verein:S.eigen}]; S.aktiv = 0; S.schlange = []; } // Format 10: Einzelspieler ist ein Spiel mit einem Manager
   if(S.format<9) vorFormat9(S);
   if(S.format<11) pokalNeu(S, S.spieltag+1); // Format 11: Pokal, bei laufender Saison mit zusammengerückten Terminen
@@ -710,6 +710,7 @@ function spielBerechnen(S, sp){
   if(istPokal(sp) && sp.th===sp.tg){ elferStart(S, sp, L); while(!elferSchuss(S, sp, L)); }
   spielEnde(S, sp, L);
 }
+const geduldBank = p => p.charakter==='Ruhig' ? 5 : 3; // so viele Spiele auf der Bank nimmt er hin
 // Form, Moral und Stammplatz nach dem Spiel, mit Nachrichten für den eigenen Verein
 function nachSpiel(S, vid, diff, gespielt){
   const res = Math.sign(diff), dabei = new Set(gespielt), kader = spielerVon(S,vid);
@@ -732,10 +733,11 @@ function nachSpiel(S, vid, diff, gespielt){
       if(p.form!==fVor && (p.form===3 || p.form===-3 || Math.abs(p.form-fVor)>=2))
         msg(p.form>fVor ? `${name(p)} ist ${p.form===3?'in Topform':'deutlich formverbessert'} (Form ${vz(p.form)}).` : `${name(p)} ${p.form<0?'steckt im Formtief':'lässt in der Form nach'} (Form ${vz(p.form)})${p.charakter==='Launisch'?', typisch für einen launischen Spieler':''}.`, p.form>fVor ? 'plus' : 'minus');
     } else {
-      p.stamm = Math.max(0, p.stamm-2); p.bank++;
+      const konnte = einsatzbereit(S, p); // verletzt oder gesperrt: zählt nicht als Bankplatz, also auch keine Beschwerde
+      p.stamm = Math.max(0, p.stamm-2); if(konnte) p.bank++;
       if(p.form!==0 && Math.random()<0.3) p.form -= Math.sign(p.form);
-      const geduld = p.charakter==='Ruhig' ? 5 : 3;
-      if(p.bank>=geduld && p.staerke>=schnitt && (p.bank-geduld)%2===0 && p.moral>-3){
+      const geduld = geduldBank(p);
+      if(konnte && p.bank>=geduld && p.staerke>=schnitt && (p.bank-geduld)%2===0 && p.moral>-3){
         p.moral--; msg(`${name(p)} ist unzufrieden: seit ${p.bank} Spielen nicht eingesetzt (Moral ${MORAL[p.moral]}). Ein Einsatz hebt die Stimmung.`, 'gespraech');
       } else if(p.moral!==0 && Math.random()<0.15) p.moral -= Math.sign(p.moral);
     }
@@ -978,6 +980,7 @@ function gespraechFuehren(S, p, art, jahre, gehalt){
     if(r < gut*w){ p.form = Math.min(3, p.form+1); return `${nm} nimmt die Kritik an und will es zeigen (Form ${vz(p.form)}).`; }
     if(r >= gut && r < sauer){ p.moral = Math.max(-3, p.moral-1); return `${nm} ist beleidigt (Moral ${MORAL[p.moral]}).`; } return `${nm} hört zu, ohne Reaktion.`; }
   if(art==='einsatz'){ if(S.spieltag>SPIELTAGE) return `${nm} winkt ab: Über Einsätze redet ihr, wenn die neue Saison läuft.`;
+    if(fehltHeute(p)) return `${nm} winkt ab: ${p.verl>0 ? 'Erst muss er wieder fit werden' : 'Erst muss er seine Sperre absitzen'}, dann redet ihr über Einsätze.`;
     const plus = p.bank ? 2 : 1; p.versprechen = S.spieltag; // wer ohnehin spielt, hat weniger davon
     if(Math.random()>=w) return `${nm} nimmt dich beim Wort, wirkt aber wenig beeindruckt. Er rechnet mit seinem Einsatz am ${S.spieltag}. Spieltag.`;
     p.moral = Math.min(3, p.moral+plus); return `${nm} ist erleichtert. Er rechnet fest damit, am ${S.spieltag}. Spieltag zu spielen.`; }
@@ -991,7 +994,7 @@ function gespraechFuehren(S, p, art, jahre, gehalt){
 const vertragForderung = (S, p) => Math.round(gehaltFuer(p.staerke)*(1.1 - p.moral*0.04 + (p.einsaetzeHalb>=8?0.1:0))/5000)*5000;
 // Versprochene Einsätze prüfen
 function versprechenPruefen(S, gespielt){
-  spielerVon(S,S.eigen).forEach(p=>{ if(p.versprechen && p.versprechen<=S.spieltag){ if(!gespielt.includes(p.id)){ p.moral = Math.max(-3, p.moral-3);
+  spielerVon(S,S.eigen).forEach(p=>{ if(p.versprechen && p.versprechen<=S.spieltag){ if(!gespielt.includes(p.id) && einsatzbereit(S, p)){ p.moral = Math.max(-3, p.moral-3);
     S.nachrichten.push({t:S.spieltag, text:`${p.vorname} ${p.name} ist enttäuscht: Der versprochene Einsatz blieb aus (Moral ${MORAL[p.moral]}).`, typ:'gespraech'}); } p.versprechen = null; } });
 }
 

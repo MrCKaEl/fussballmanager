@@ -136,7 +136,7 @@ Lob, Kritik und Versprechen nutzen sich je Woche und je Spieler ab (`gespraechWi
 
 ## Medizinische Abteilung
 
-Jede Verletzung läuft durch `verletzen(S, p, spiele)`: Es setzt `p.verl` (Spiele, die er fehlt) und die Diagnose `p.vl`. Den Rehaplan wählt `rehaWaehlen`, ohne Wahl läuft die Reha normal, so auch bei Computervereinen.
+Jede Verletzung läuft durch `verletzen(S, p, spiele)`: Es setzt `p.verl` (Spiele, die er fehlt) und die Diagnose `p.vl` und stellt `p.bank` auf 0. Spiele, die jemand verletzt oder gesperrt verpasst, zählen nicht als Bankplatz (`nachSpiel`). `bankRichten` korrigiert das beim Laden in älteren Spielständen. Den Rehaplan wählt `rehaWaehlen`, ohne Wahl läuft die Reha normal, so auch bei Computervereinen.
 Nach der Rückkehr (`genesen`) trägt der Spieler für zwei Spiele der Mannschaft ein Rückfallrisiko (`p.rf`), das `phase` anteilig nach Einsatzzeit würfelt. Müde Spieler (`verlRisiko`) verletzen sich öfter.
 Die Plätze der Einzelbetreuung (`S.betreut`) gehören dem Manager, ihre Zahl hängt an der Personalstufe (`S.stab.medizin`). `medWoche` räumt montags auf oder entscheidet auf Wunsch selbst (`S.stab.medAuto`). Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.medizin`.
 
