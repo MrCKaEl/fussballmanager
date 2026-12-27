@@ -9,14 +9,14 @@ const URLAUB = {
   lang:  {name:'Knapp drei Wochen', text:'Die Familien der Spieler schicken dir Blumen, der Fitnesstrainer eine Beschwerde.', wirkt:'frische Beine und gute Moral, dafür deutlich weniger eingespielt, nur ein Testspiel und mehr Weihnachtsspeck', zurueck:10}};
 const WINTERLAGER = {
   heim:     {name:'Zu Hause bleiben', text:'Schneeregen, Kunstrasen, Tee aus der Thermoskanne.', wirkt:'keine besondere Wirkung, kostet nichts'},
-  sonne:    {name:'Trainingslager in Andalusien', text:'Neunzehn Grad und ein Rasen wie ein Billardtisch. Der Zeugwart hat schon gepackt.', wirkt:'eingespielt, gute Moral und acht Spieltage lang etwas stärker'},
+  sonne:    {name:'Trainingslager in Andalusien', text:'Neunzehn Grad und ein Rasen wie ein Billardtisch. Zeugwart Pahl hat schon gepackt.', wirkt:'eingespielt, gute Moral und acht Spieltage lang etwas stärker'},
   kondition:{name:'Schneelager im Erzgebirge', text:'Skilanglauf, Holzhacken, Linseneintopf. Handyempfang nur auf dem Gipfel.', wirkt:'acht Spieltage lang in der letzten halben Stunde deutlich stärker und weniger Frischeverlust, dafür müde Beine und Verletzungsgefahr'},
   klausur:  {name:'Klausur in der Sportschule', text:'Videostudium, Laufwege, Etagenbetten. Um zehn geht das Licht aus.', wirkt:'etwas stärker und ein großer Schritt in der Fähigkeit, die gerade im Spezialtraining dran ist. Einigen schlägt es auf die Laune'},
   golf:     {name:'Einladung an den Golf', text:'Sieben Sterne, ein Kamelrennen und ein Testspiel vor 300 Zuschauern, davon 280 eingeladen.', wirkt:'bringt Geld, kostet Frische und viel Sympathie in der Kurve'}};
 const FEIER = {
   keine: {name:'Keine Feier', text:'Du wünschst per Rundmail frohe Weihnachten.', log:'Die Rundmail zu Weihnachten hat zwei Antworten bekommen. Eine war eine Abwesenheitsnotiz.'},
-  kegeln:{name:'Kegelabend im Vereinsheim', text:'Grünkohl, neun Kegel, ein Pokal aus Plastik.', log:'Der Zeugwart gewinnt das Kegeln zum sechsten Mal in Folge und hält eine Rede.'},
-  nobel: {name:'Sternekoch im Schlosshotel', text:'Sieben Gänge, kleine Portionen. Die Boulevardpresse wartet am Parkplatz.', log:'Sieben Gänge, danach hält der halbe Mannschaftsbus am Drive-in.'}};
+  kegeln:{name:'Kegelabend im Vereinsheim', text:'Grünkohl, neun Kegel, ein Pokal aus Plastik.', log:'Zeugwart Pahl gewinnt das Kegeln zum sechsten Mal in Folge und hält eine Rede.'},
+  nobel: {name:'Sternekoch im Schlosshotel', text:'Sieben Gänge, kleine Portionen. Die Boulevardpresse wartet am Parkplatz.', log:'Sieben Gänge, danach hält Busfahrer Lüdemann auf Wunsch der Mannschaft am Drive-in.'}};
 const WINTERFANS = {
   singen:  {name:'Weihnachtssingen im Stadion', text:'Kerzen, Glühwein, zwanzigtausend schiefe Stimmen.', log:'Bei „Stille Nacht“ wird es im Stadion zum ersten Mal in dieser Saison still.'},
   klinik:  {name:'Besuch in der Kinderklinik', text:'Kostet nichts außer einem Nachmittag.', log:'Aus einer Stunde werden drei. Der Torwart verliert gegen eine Achtjährige im Tischkicker.'},
@@ -24,13 +24,13 @@ const WINTERFANS = {
 // Kleine Geschichten ohne große Folgen: [wann, für welche Spieler, Text, Wirkung]. Ohne Spieler betrifft es den Verein.
 // wann: advent, fest (zwischen den Jahren), neujahr oder rueckkehr (kurz nach dem Urlaub)
 const WINTERGESCHICHTE = [
-  ['rueckkehr', p=>!p.deutsch, p=>`${p.name} kommt zwei Tage zu spät aus dem Urlaub. Der Flug sei ausgefallen. Der Flughafen weiß davon nichts.`, p=>{ p.stamm = Math.max(0, p.stamm-1); }],
+  ['rueckkehr', p=>p.charakter!=='Ehrgeizig', p=>`${p.name} kommt einen Tag zu spät aus dem Urlaub. Der Flug sei ausgefallen. Der Flughafen weiß davon nichts.`, p=>{ p.stamm = Math.max(0, p.stamm-1); }],
   ['rueckkehr', p=>p.alter<=28, p=>`${p.name} kehrt mit Schnauzbart zurück. Der Mannschaftsrat berät.`],
   ['fest', p=>p.pos!=='TW', p=>`${p.name} postet ein Bild von der Skipiste. Laut Vertrag verboten, laut ${p.name} ein sehr steiler Spaziergang.`],
   ['fest', p=>p.alter>=24 && p.moral<3, p=>`${p.vorname} ${p.name} ist über Weihnachten Vater geworden und strahlt, soweit die Augenringe es zulassen.`, p=>{ p.moral++; }],
   ['rueckkehr', p=>p.alter<=21 && p.form<2, p=>`${p.vorname} ${p.name} hat im Urlaub jeden Tag allein trainiert. Die Nachbarn haben es per Video dokumentiert.`, p=>{ p.form++; }],
   ['rueckkehr', p=>p.alter>=31, p=>`${p.name} schenkt jedem Mitspieler eine Faszienrolle. Mit Widmung.`],
-  ['advent', null, ()=>'Beim Wichteln zieht der Co-Trainer eine Taktiktafel. Zum dritten Mal.'],
+  ['advent', null, ()=>'Beim Wichteln zieht Frau Behrens aus der Geschäftsstelle eine Taktiktafel. Zum dritten Mal.'],
   ['neujahr', null, ()=>'Der Präsident braucht für die Neujahrsansprache 48 Minuten. Die drei Minuten Nachspielzeit gehen in Ordnung.'],
   ['advent', null, ()=>'Der Platzwart hat die Eckfahnen mit Lichterketten geschmückt. Abnehmen darf sie nur er.'],
   ['fest', null, ()=>'Ein Fan hat dir einen Schal gestrickt. Er ist vier Meter lang und in den Farben des Nachbarvereins.']];
