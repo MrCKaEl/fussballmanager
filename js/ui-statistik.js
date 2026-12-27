@@ -87,18 +87,22 @@ function sucheTeil(){
 // ----- Alle Vereine im Vergleich. Spalten: [Titel, Wert, Anzeige, kleiner ist besser] -----
 const quote = (a, b) => b ? a/b : 0;
 const spielSpalten = k => [['Pkt', x=>x[k].pkt+(x[k].tp-x[k].tm)/1000, x=>x[k].pkt], ['S-U-N', x=>x[k].s, x=>`${x[k].s}-${x[k].u}-${x[k].n}`], ['Tore', x=>x[k].tp, x=>`${x[k].tp}:${x[k].tm}`]];
+// Veränderung des Ansehens seit der vorletzten Saison, null solange noch keine gewertet ist
+const rufWandel = vid => { const h = vereinVon(S,vid).ruf||[]; return h.length>1 ? h.at(-1)[1]-h.at(-2)[1] : null; };
+const rufText = d => d===null ? '–' : d ? `<span class="${d>0?'plus':'minus'}">${vz(d)}</span>` : '±0';
 const ANSICHTEN = {
   teile:['Stärke nach Mannschaftsteil', ['TW','AB','MF','ST'].map(g=>[{TW:'Tor',AB:'Abw.',MF:'Mitte',ST:'Sturm'}[g], x=>x.teil[g], x=>sk1(x.teil[g])])],
   kader:['Kader', [['Stärke', x=>x.staerke, x=>sk1(x.staerke)], ['Alter', x=>x.alter, x=>komma(x.alter), true], ['Wert', x=>x.wert, x=>`${komma(x.wert/1e6)} Mio.`]]],
   form:['Form, letzte 5 Spiele', spielSpalten('form')], heim:['Heimtabelle', spielSpalten('heim')], gast:['Auswärtstabelle', spielSpalten('gast')],
   tore:['Tore und Gegentore', [['Tore', x=>quote(x.ges.tp,x.ges.sp), x=>komma(quote(x.ges.tp,x.ges.sp))], ['Gegen', x=>quote(x.ges.tm,x.ges.sp), x=>komma(quote(x.ges.tm,x.ges.sp)), true], ['Zu null', x=>x.zuNull, x=>x.zuNull]]],
+  ansehen:['Ansehen', [['Ansehen', x=>vereinVon(S,x.id).ansehen, x=>vereinVon(S,x.id).ansehen], ['Letzte Saison', x=>rufWandel(x.id)||0, x=>rufText(rufWandel(x.id))]]],
   zuschauer:['Zuschauer', [['Schnitt', x=>quote(x.z,x.heim.sp), x=>Math.round(quote(x.z,x.heim.sp)).toLocaleString('de-DE')], ['Voll', x=>quote(x.z,x.plaetze), x=>prozent(quote(x.z,x.plaetze))]]]};
 function vereineTeil(){
   const z = ligaZahlen(S), [, spalten] = ANSICHTEN[statAnsicht], i = Math.min(statSpalte, spalten.length-1), [, wert, , klein] = spalten[i], liste = Object.values(z).sort((a,b)=>klein ? wert(a)-wert(b) : wert(b)-wert(a)), sp = spielVon(S,S.eigen), geg = sp && (sp.h===S.eigen?sp.g:sp.h);
   return `<div class="suchfelder zwei">${wahlFeld('ansicht', Object.entries(ANSICHTEN).map(([k,x])=>[k,x[0]]), statAnsicht, 'Ansicht')}${z[geg]?`<button class="knopf" data-sverein="${geg}">Nächster Gegner: ${esc(kurzname(vereinVon(S,geg), S.vereine))}</button>`:''}</div>
   <div class="karte" style="padding:6px 8px"><table class="liga stat"><thead><tr><th class="r">Pl.</th><th>Verein</th>${spalten.map(([t],j)=>`<th class="r"><button class="tkopf ${j===i?'an':''}" data-sspalte="${j}">${t}</button></th>`).join('')}</tr></thead><tbody>
   ${liste.map((x,n)=>`<tr class="${x.id===S.eigen?'eigen':''}"><td class="r platz">${n+1}</td><td>${vereinKnopf(x.id)}</td>${spalten.map(([,,f],j)=>`<td class="r">${j===i?`<b>${f(x)}</b>`:f(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-  <p class="leise">Verein antippen für das ganze Profil, Spaltenkopf antippen zum Sortieren.${statAnsicht==='teile'?' Gezählt werden der beste Torwart, die vier besten Verteidiger und Mittelfeldspieler und die zwei besten Stürmer, ohne Form und Taktik.':statAnsicht==='kader'?' Stärke im Schnitt der besten 14 Spieler.':statAnsicht==='tore'?' Tore und Gegentore je Spiel.':''}</p>`;
+  <p class="leise">Verein antippen für das ganze Profil, Spaltenkopf antippen zum Sortieren.${statAnsicht==='teile'?' Gezählt werden der beste Torwart, die vier besten Verteidiger und Mittelfeldspieler und die zwei besten Stürmer, ohne Form und Taktik.':statAnsicht==='kader'?' Stärke im Schnitt der besten 14 Spieler.':statAnsicht==='ansehen'?' Das Ansehen folgt nach jeder Saison dem Tabellenplatz.':statAnsicht==='tore'?' Tore und Gegentore je Spiel.':''}</p>`;
 }
 
 // ----- Ein Verein im Profil -----
@@ -111,7 +115,7 @@ function vereinTeil(vid){
   const maxV = Math.max(1, ...x.vtTor, ...x.vtGegen), viertel = ['1–15','16–30','31–45','46–60','61–75','76–90'];
   const kader = x.kader.slice().sort((a,b)=>ORD[a.pos]-ORD[b.pos] || b.staerke-a.staerke);
   return `<div class="suchfelder zwei"><button class="knopf" data-sverein="alle">‹ Alle Vereine</button>${wahlFeld('profil', S.vereine.slice().sort((a,b)=>a.name.localeCompare(b.name,'de')).map(y=>[y.id,y.name]), vid, 'Verein')}</div>
-  <div class="tafel kopf">${wappen(v)}<div><h3 style="margin:0;font-size:28px">${esc(v.name)}</h3><span class="leise">${v.plaetze.toLocaleString('de-DE')} Plätze · ${x.kader.length} Spieler · Ø ${komma(x.alter)} Jahre · Kaderwert ${mio(x.wert)}</span></div><div class="rang"><b>${platz}.</b>${x.ges.pkt} Punkte</div></div>
+  <div class="tafel kopf">${wappen(v)}<div><h3 style="margin:0;font-size:28px">${esc(v.name)}</h3><span class="leise">${v.plaetze.toLocaleString('de-DE')} Plätze · ${x.kader.length} Spieler · Ø ${komma(x.alter)} Jahre · Kaderwert ${mio(x.wert)} · Ansehen ${v.ansehen} (Rang ${ansehenRang(S,vid)})</span></div><div class="rang"><b>${platz}.</b>${x.ges.pkt} Punkte</div></div>
   ${geg?`<div class="karte warn"><p>Euer nächster Gegner. Wie er wohl spielt, steht im ${stabVon(S).scout?'Scoutbericht':'Gegnerbericht'}.</p><button class="knopf voll" data-nav="gegner">${stabVon(S).scout?'Scoutbericht':'Gegnerbericht'}</button></div>`:''}
   ${text.length?`<div class="karte"><h3>Was auffällt</h3>${text.map(t=>`<p>${esc(t)}</p>`).join('')}</div>`:''}
   <div class="raster"><div class="karte"><h3>${eigen?'Stärke in der Liga':`Wir gegen ${esc(kurzname(v, S.vereine))}`}</h3>${eigen?'':`<p class="leise mitte">links wir, rechts sie mit ihrem Rang in der Liga</p>`}${teil('Tor','TW')}${teil('Abwehr','AB')}${teil('Mittelfeld','MF')}${teil('Sturm','ST')}
