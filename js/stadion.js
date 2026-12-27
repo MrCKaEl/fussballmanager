@@ -95,6 +95,7 @@ function bauFinanzierung(kosten){
 function bauSperre(S, v, a, kredit){
   const b = BALANCE.stadion, st = stadionVon(v);
   if(amSpieltag(S)) return 'Während des Spieltags geht das nicht.';
+  if(schuldenStufe(S)>=2) return 'Ausgabensperre: Der Vorstand genehmigt keine Bauten, solange das Konto im Minus ist.';
   if(a.trib){
     if(st.bau.some(x=>x.trib)) return 'Es wird schon an einer Tribüne gebaut.';
     if(a.art==='steh' && !['kurve','gast'].includes(a.trib)) return 'Stehplätze gibt es nur in den Kurven.';
