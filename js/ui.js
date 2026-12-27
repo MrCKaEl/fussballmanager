@@ -145,7 +145,7 @@ function ansichtSetzen(a){ szeneWeg(); rueckSchliessen(); wochenUhrStop(); pause
 function zeige(a){ ansichtSetzen(a); render(); window.scrollTo(0,0); }
 function renderHalten(){ const y = window.scrollY; render(); window.scrollTo(0,y); }
 
-function render(){ ortMerken(); seiteBauen(); raumBinden(); }
+function render(){ ortMerken(); seiteBauen(); raumBinden(); szBilder(); }
 function seiteBauen(){
   const main = $('inhalt'); document.body.classList.remove('mitnav'); document.body.classList.toggle('plant', ansicht==='planung' || ansicht==='winter' || ansicht==='sommer');
   if(!S){ $('nav').hidden = true; main.innerHTML = startSeite(); return; }
@@ -165,7 +165,7 @@ function seiteBauen(){
 function startSeite(){
   const lokal = lokalLaden();
   const rolle = n => n>=72 ? 'Spitzenklub' : n>=66 ? 'Mittelfeld' : 'Außenseiter';
-  return `<div class="band"><h1>Fußballmanager</h1><p>Such dir einen von achtzehn fiktiven Klubs aus, stell deine Elf auf und coach sie durch 34 Spieltage.</p></div>
+  return `<div class="band titel">${titelBild()}<h1>Fußballmanager</h1><p>Such dir einen von achtzehn fiktiven Klubs aus, stell deine Elf auf und coach sie durch 34 Spieltage.</p></div>
   ${lokal?`<button class="gross" data-akt="fortsetzen">Fortsetzen: ${esc(vereinVon(lokal,lokal.eigen).name)}, Saison ${saisonText(lokal.saison)}</button>`:''}
   <h2 style="margin-top:18px">Neues Spiel</h2>
   ${mehrModus ? mehrTeil() : `<button class="knopf" data-akt="mehrAn" style="width:100%;margin-bottom:10px">${symbol('leute')}Zu mehreren an einem Gerät spielen</button>
@@ -377,8 +377,8 @@ const TAKTIK_HILFE = `<p><b>Taktik:</b> Konter lohnt gegen offensive und hoch pr
 const MALUS_HILFE = `Eine Nebenposition kostet ${Math.round(BALANCE.malusNeben*100)} % Stärke, eine verwandte Position ${Math.round(BALANCE.malusNah*100)} %, eine entfernt verwandte ${Math.round(BALANCE.malusMittel*100)} %, eine fremde ${Math.round(BALANCE.malusFremd*100)} %. Linkes und rechtes Mittelfeld spielen Linksaußen und Rechtsaußen ohne Verlust.`;
 const xgText = x => x.toLocaleString('de-DE',{minimumFractionDigits:2, maximumFractionDigits:2});
 function feldSVG(strecken){
-  const bahn = [0,1,2,3,4].map(i=>`<rect y="${i*18}" width="68" height="9" fill="#23884f"/>`).join('');
-  return `<svg viewBox="0 0 68 90" ${strecken?'preserveAspectRatio="none"':''} aria-hidden="true"><rect width="68" height="90" fill="#1d7f49"/>${bahn}<g fill="none" stroke="#ffffffb0" stroke-width="0.45">
+  const bahn = [0,1,2,3,4].map(i=>`<rect y="${i*18}" width="68" height="9" fill="#2d9155"/>`).join('')+[0,1,2,3].map(i=>`<rect x="${i*17}" width="8.5" height="90" fill="#fff" opacity=".035"/>`).join('');
+  return `<svg viewBox="0 0 68 90" ${strecken?'preserveAspectRatio="none"':''} aria-hidden="true"><rect width="68" height="90" fill="#1d7f49"/>${bahn}<defs><radialGradient id="feldlicht" cx=".5" cy=".42" r=".78"><stop offset="0" stop-color="#f2ffe0" stop-opacity=".2"/><stop offset=".5" stop-color="#f2ffe0" stop-opacity="0"/><stop offset="1" stop-color="#001a0c" stop-opacity=".5"/></radialGradient></defs><rect width="68" height="90" fill="url(#feldlicht)"/><g fill="none" stroke="#ffffffb0" stroke-width="0.45">
     <rect x="2" y="2" width="64" height="86"/><line x1="2" y1="45" x2="66" y2="45"/><circle cx="34" cy="45" r="8"/><path d="M28 16A8 8 0 0 0 40 16M28 74A8 8 0 0 1 40 74M2 4A2 2 0 0 0 4 2M64 2A2 2 0 0 0 66 4M2 86A2 2 0 0 1 4 88M64 88A2 2 0 0 1 66 86"/>
     <rect x="15" y="2" width="38" height="14"/><rect x="25" y="2" width="18" height="5"/><rect x="15" y="74" width="38" height="14"/><rect x="25" y="83" width="18" height="5"/></g><g fill="#ffffffb0"><circle cx="34" cy="45" r=".7"/><circle cx="34" cy="12" r=".6"/><circle cx="34" cy="78" r=".6"/></g></svg>`;
 }
@@ -508,7 +508,7 @@ function liveSeite(){
     <div class="reihe" style="margin-top:8px">
       <button class="knopf voll" data-akt="${uhr?'uhrPause':'uhrStart'}" style="flex:1 1 90px">${uhr?'Pause':L.min===0?'Anpfiff':'Weiter'}</button>
       ${uhr||L.es?'':`<button class="knopf" data-akt="naechster" style="flex:1 1 90px">Bis ${naechster}. Min.</button>`}
-      ${uhr&&!L.es?`<button class="knopf" data-akt="vogel" aria-pressed="${vogelAn}">Feld ${vogelAn?'aus':'an'}</button>`:''}
+      ${uhr&&!L.es?`<select id="feldSicht" aria-label="Ansicht des Spielfelds">${Object.keys(SICHTEN).map(k=>`<option value="${k}" ${k===feldSicht?'selected':''}>${SICHTEN[k]}</option>`).join('')}</select>`:''}
       <select id="tempoWahl" aria-label="Tempo">${[['1000','Tempo 1'],['500','Tempo 2'],['200','Tempo 3']].map(([v,t])=>`<option value="${v}" ${+v===tempo?'selected':''}>${t}</option>`).join('')}</select>
     </div></div></div>
   ${!uhr&&L.es?coaching:''}
@@ -561,7 +561,7 @@ function spieltagSeite(pokal){
   }
   const b = S.bericht;
   return `<h2>${pokal ? `Pokal, ${POKALRUNDE[meins.pk]}` : `${t}. Spieltag`}</h2>
-  <div class="tafel ${{S:'sieg',U:'remis',N:'nied'}[ausgang(meins)]}">${stadionbild(ort, Math.min(1, meins.z/platzBeim(meins, ort)), monatVon(t))}<div class="paar"><div>${wp(meins.h,'gross-w')}<b>${vname(meins.h)}</b>${mensch(meins.h)}</div><div class="zahl">${meins.th}:${meins.tg}</div><div>${wp(meins.g,'gross-w')}<b>${vname(meins.g)}</b>${mensch(meins.g)}</div></div>
+  <div class="tafel ${{S:'sieg',U:'remis',N:'nied'}[ausgang(meins)]}">${stadionbild(ort, Math.min(1, meins.z/platzBeim(meins, ort)), monatVon(t), meins)}<div class="paar"><div>${wp(meins.h,'gross-w')}<b>${vname(meins.h)}</b>${mensch(meins.h)}</div><div class="zahl">${meins.th}:${meins.tg}</div><div>${wp(meins.g,'gross-w')}<b>${vname(meins.g)}</b>${mensch(meins.g)}</div></div>
   ${meins.nv ? `<p class="mitte"><b>${meins.elf ? `${meins.elf[0]}:${meins.elf[1]} im Elfmeterschießen` : 'nach Verlängerung'}</b></p>` : ''}<p class="leise" style="text-align:center">Schiedsrichter ${esc(schiriVon(S,meins).name)} · ${meins.z.toLocaleString('de-DE')} Zuschauer${meins.stat?` · Ballbesitz ${meins.stat[0]} : ${100-meins.stat[0]} % · Torschüsse ${meins.stat[1]} : ${meins.stat[2]}${meins.stat[3]!==undefined?` · xG ${xgText(meins.stat[3]/100)} : ${xgText(meins.stat[4]/100)}`:''}`:''}<br>${kulisseText(meins)}</p>
   </div>${rueckZu(t, pokal) && !zwischen ? `<button class="knopf" data-rueck="${pokal?'pokal':'liga'}" style="width:100%;margin-bottom:12px">${symbol('elf')}${rueckZu(t, pokal).elf.length ? `${pokal?'Elf der Pokalrunde':'Elf des Spieltags'} und Besonderheiten` : 'Besonderheiten der Runde'}</button>` : ''}<div class="karte" style="padding:6px 12px">${zeilen?`<table class="ticker">${zeilen}</table>`:'<p class="mitte">Keine Tore, keine Wechsel.</p>'}</div>
   ${meins.h===S.eigen && meins.hb ? `<h3 id="heimbilanz">Rund ums Heimspiel</h3>${heimKarte(meins)}` : ''}
@@ -994,7 +994,6 @@ document.addEventListener('click', async e=>{
   if(akt==='wocheRest'){ wochenUhrStop(); wocheSpielen(S, true); speichern(); render(); window.scrollTo(0,0); return; }
   if(akt==='anpfiff'){ const r = spieltagStarten(S); speichern(); zeige('live'); if(r&&r.aufgefuellt) melde('Aufstellung war unvollständig, die beste Elf in deiner Formation spielt.'); return; }
   if(akt==='sofort'){ if(terminHalt()) return; const r = spieltagSpielen(S); speichern(); zeige(berichtNach()); rueckMelden(); if(r&&r.aufgefuellt) melde('Aufstellung war unvollständig, die beste Elf in deiner Formation hat gespielt.'); return; }
-  if(akt==='vogel'){ vogelSetzen(!vogelAn); uhrStop(); uhrStart(); return; }
   if(akt==='uhrStart'){ uhrStart(); return; }
   if(akt==='uhrPause'){ uhrStop(); speichern(); render(); window.scrollTo(0,0); return; }
   if(akt==='naechster' || akt==='bisEnde'){
@@ -1054,6 +1053,7 @@ document.addEventListener('change', e=>{
   if(t.id==='liveForm' && t.value){ const f = t.value; liveFormation(S, f); deckModus = anwModus = false; wechselRaus = null; speichern(); renderHalten(); melde(`${f} steht. Die Verteilung ist ein Vorschlag, zieh die Spieler dorthin, wo du sie haben willst.`); const x = document.querySelector('#inhalt .feld'); if(x) x.scrollIntoView({block:'center'}); return; }
   if(t.id==='themaWahl'){ themaSetzen(t.value); renderHalten(); return; }
   if(t.id==='wTempoWahl'){ wTempo = t.value; try{ localStorage.setItem('fm_wochentempo', wTempo); }catch(err){} return; }
+  if(t.id==='feldSicht'){ sichtSetzen(t.value); uhrStop(); uhrStart(); return; }
   if(t.id==='tempoWahl'){ tempo = +t.value; try{ localStorage.setItem('fm_tempo', String(tempo)); }catch(err){} if(uhr){ uhrStop(); uhrStart(); } return; }
   if(t.id==='formWahl'){ elfOrdnen(S, vereinVon(S,S.eigen), t.value); feldWahl = null; speichern(); renderHalten(); melde(`Deine Elf steht jetzt im ${t.value}.`); return; }
   if(t.id==='besteWahl' && t.value){ aufstellen(S, vereinVon(S,S.eigen), t.value); feldWahl = null; speichern(); renderHalten(); melde(`Beste Elf im ${t.value} aufgestellt.`); return; }
