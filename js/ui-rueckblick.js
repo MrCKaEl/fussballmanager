@@ -32,7 +32,7 @@ function rueckHtml(r){
   const tab = pokal ? [] : tabelle(S), ich = platzVon(tab, S.eigen), zeigen = tab.map((x,i)=>[x,i+1]).filter(([,p])=>p<=3 || Math.abs(p-ich)<=1);
   return `<div class="pkarte rueck" role="dialog" aria-modal="true" aria-label="Rückblick ${rueckTitel(r)}">
     <div class="pleiste"><h2 style="margin:0">${rueckTitel(r)}</h2><button class="knopf voll" data-rueck="zu">${meins && ['spieltag','pokalspiel'].includes(ansicht) ? 'Zum Spielbericht' : 'Schließen'}</button></div>
-    ${rueckMeins(meins)}
+    ${rueckMeins(meins)}${pokal ? '' : rueckPresse(r)}
     <div class="${r.elf.length ? 'rspalten' : ''}"><div>${rueckElfTeil(r)}
       ${tab.length ? `<div class="karte" style="padding:6px 8px"><table>${zeigen.map(([x,p])=>`<tr class="${x.id===S.eigen?'eigen':''}"><td class="r">${p}.</td><td>${wp(x.id)}${vname(x.id,1)}</td><td class="r"><b>${x.pkt}</b> Pkt</td></tr>`).join('')}</table></div>` : ''}</div><div>
       <div class="karte"><h3>Das war los</h3>${r.txt.length ? `<ul class="rliste">${r.txt.map(x=>`<li class="${x.v.includes(S.eigen)?'an':''}">${rueckBild(x.typ)}<span>${esc(x.text)}</span></li>`).join('')}</ul>` : '<p>Ein Spieltag ohne besondere Vorkommnisse. Auch das gibt es.</p>'}
@@ -57,6 +57,7 @@ function rueckKlick(d){
   if(!d.rueck) return false;
   if(d.rueck==='liga' || d.rueck==='pokal'){ rueckZeigen((S.rueck||{})[d.rueck]); return true; }
   const r = rueckAuf; rueckSchliessen();
+  if(d.rueck==='presse'){ zeige('presse'); return true; }
   if(d.rueck==='heim'){ if(!$('heimbilanz')) zeige(r && r.pk!==undefined ? 'pokalspiel' : 'spieltag'); const e = $('heimbilanz'); if(e) e.scrollIntoView(); }
   return true;
 }

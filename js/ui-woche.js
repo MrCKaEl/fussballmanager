@@ -10,20 +10,22 @@ const EREIGNIS = {
   medizin:{s:'verletzt'},
   markt:{s:'markt', k:()=>'<button class="knopf" data-nav="markt">Zum Markt</button>'},
   jugend:{s:'jugend', k:()=>probeOffen(jugendHier()) ? '<button class="knopf" data-nav="jugend">Ansehen</button>' : ''},
-  termin:{s:'leute'}, krank:{s:'verletzt'}, stadion:{s:'stadion'}, plus:{s:'bericht'}, minus:{s:'training'}, stab:{s:'stab'}, fans:{s:'fans'}, notiz:{s:'tasse'},
-  privat:{s:'sofa', k:()=>`<button class="knopf" data-nav="privat">${heimFall() ? 'Entscheiden' : 'Zuhause'}</button>`}};
+  termin:{s:'leute'}, krank:{s:'verletzt'}, stadion:{s:'stadion'}, plus:{s:'bericht'}, minus:{s:'training'}, stab:{s:'stab'}, fans:{s:'fans'}, notiz:{s:'tasse'}, vorfall:{s:'blitz'},
+  privat:{s:'sofa', k:()=>`<button class="knopf" data-nav="privat">${heimFall() ? 'Entscheiden' : 'Zuhause'}</button>`},
+  presseruf:{s:'zeitung', k:()=>presseAnfrage(S) ? '<button class="knopf" data-nav="presse">Hingehen</button>' : ''}};
 
 function wochenStartKnopf(){
   const f = terminFaellig(S);
   if(f) return `<button class="gross" data-nav="woche">Zum Gespräch: ${pname(spielerMap(S)[f.pid])}</button>`;
+  if(vorfallOffen(S)) return `<button class="gross" data-nav="woche">Entscheiden: ${esc(VORFALL[vorfallOffen(S).k].titel)}</button>`;
   return `<button class="gross" data-akt="woche">${wocheLaeuft(S) ? `Trainingswoche fortsetzen (${WOCHENTAG[S.woche.tage.length]})` : 'Trainingswoche starten'}</button>`;
 }
 // Wer die Woche für etwas anderes angehalten hat, kommt von jeder Seite direkt zurück
 function wochenRueckweg(){
-  return ansicht==='woche' || ansicht==='buero' || !(terminFaellig(S) || wocheLaeuft(S) && !pokalHalt(S)) || S.live ? '' : `<button class="knopf voll" data-nav="woche" style="width:100%;margin-bottom:12px">‹ Zurück zur Trainingswoche</button>`;
+  return ansicht==='woche' || ansicht==='buero' || !(terminFaellig(S) || vorfallOffen(S) || wocheLaeuft(S) && !pokalHalt(S)) || S.live ? '' : `<button class="knopf voll" data-nav="woche" style="width:100%;margin-bottom:12px">‹ Zurück zur Trainingswoche</button>`;
 }
 function wochenKopf(){
-  const tage = wocheDa(S) ? S.woche.tage : [], wartet = wochenUhr || terminFaellig(S), halt = pokalHalt(S) && !wartet, fertig = wocheFertig(S) && !wartet, i = halt ? 2 : fertig ? 5 : tage.length-1, d = plusTage(datumVon(S,S.spieltag), i-5), x = tage[i], mitTermin = new Set(termineOffen(S).filter(y=>y.t===S.spieltag).map(y=>y.tag));
+  const tage = wocheDa(S) ? S.woche.tage : [], wartet = wochenUhr || terminFaellig(S) || vorfallOffen(S), halt = pokalHalt(S) && !wartet, fertig = wocheFertig(S) && !wartet, i = halt ? 2 : fertig ? 5 : tage.length-1, d = plusTage(datumVon(S,S.spieltag), i-5), x = tage[i], mitTermin = new Set(termineOffen(S).filter(y=>y.t===S.spieltag).map(y=>y.tag));
   return `<p class="leise mitte">Woche vor dem ${S.spieltag}. Spieltag</p><h2 class="mitte" style="margin:4px 0 0">${wtagName(i)}, ${d.getUTCDate()}. ${MONATE[d.getUTCMonth()]}</h2>
     <p class="mitte" style="margin:4px 0 0">${halt ? 'Pokalabend. Das Training geht am Donnerstag weiter' : fertig ? 'Die Trainingswoche ist gelaufen' : x ? EINHEIT[x.e] : terminFaellig(S) ? 'Trainingsfrei' : 'Gleich geht es los'}</p>
     <div class="wlauf">${planJetzt(S).map((e,k)=>`<span class="${k===i?'an':k<i?'vorbei':''}"><b>${WTAGE[k]}${mitTermin.has(k)?'<em title="Gespräch"></em>':''}</b><i>${EINHEIT[tage[k] ? tage[k].e : e]}</i></span>`).join('')}<span class="${fertig?'an':''}"><b>Sa</b><i>Spiel</i></span></div>${vorverkaufZeile()}`;
@@ -41,13 +43,14 @@ function wochenSeite(){
   if(wocheDa(S) && !S.woche.tage && !f) return buero();
   trainingVon(S);
   if(f) return `<div class="tafel">${wochenKopf()}</div>${gespraechSeite(f)}${wochenLog()}`;
-  if(wocheBereit(S) && !wochenUhr) return `<div class="tafel">${wochenKopf()}</div>${gespraechErgebnis()}
+  if(!wochenUhr && vorfallOffen(S)) return `<div class="tafel">${wochenKopf()}</div>${vorfallKarte()}${wochenLog()}`;
+  if(wocheBereit(S) && !wochenUhr) return `<div class="tafel">${wochenKopf()}</div>${gespraechErgebnis()}${vorfallErgebnis()}
     <div class="karte">${ausfallTeil()}</div><div style="margin-bottom:12px">${spielKnoepfe()}</div>${wochenLog()}`;
   const n = terminNaechster(S);
   return `<div class="leiste"><div class="tafel"><div id="wKopf">${wochenKopf()}</div>
     <div class="reihe" style="margin-top:10px"><button class="knopf voll" data-akt="${wochenUhr?'wochePause':'woche'}" style="flex:1 1 110px">${wochenUhr?'Pause':'Weiter'}</button>
       ${!wochenUhr?'<button class="knopf" data-akt="wocheRest" style="flex:1 1 110px">'+(n?'Bis zum Gespräch':pokalDran(S)?'Bis zum Pokalspiel':'Bis Samstag')+'</button>':`<select id="wTempoWahl" aria-label="Tempo">${Object.keys(TEMPO_NAME).map(k=>`<option value="${k}" ${k===wTempo?'selected':''}>${TEMPO_NAME[k]}</option>`).join('')}</select>`}</div></div></div>
-  ${wochenUhr?'':`${gespraechErgebnis()}<div class="karte"><p>${wocheDa(S)?'Die Woche ist angehalten. ':''}Was noch kommt, kannst du umplanen.${n?` Nächster Termin: ${terminText(n)}, ${esc(terminName(S, n))}.`:''}</p><div class="reihe"><button class="knopf" data-nav="training">Training und Gespräche</button><button class="knopf" data-nav="elf">Aufstellung</button><button class="knopf" data-nav="fans">Fanarbeit</button></div></div>`}
+  ${wochenUhr?'':`${gespraechErgebnis()}${vorfallErgebnis()}<div class="karte"><p>${wocheDa(S)?'Die Woche ist angehalten. ':''}Was noch kommt, kannst du umplanen.${n?` Nächster Termin: ${terminText(n)}, ${esc(terminName(S, n))}.`:''}</p><div class="reihe"><button class="knopf" data-nav="training">Training und Gespräche</button><button class="knopf" data-nav="elf">Aufstellung</button><button class="knopf" data-nav="fans">Fanarbeit</button></div></div>`}
   <div id="wLog">${wochenLog()}</div>`;
 }
 
@@ -55,13 +58,13 @@ function wochenSeite(){
 function wochenUhrStop(){ clearTimeout(wochenUhr); wochenUhr = null; wSicht = null; }
 function wochenPause(){ if(!wochenUhr) return; wochenUhrStop(); renderHalten(); }
 function wochenUhrStart(){
-  if(wochenUhr || wocheBereit(S) || terminFaellig(S)) return;
+  if(wochenUhr || wocheBereit(S) || terminFaellig(S) || vorfallOffen(S)) return;
   wochenUhr = setTimeout(wochenSchritt, 500); render(); window.scrollTo(0,0);
 }
 function wochenSchritt(){
   const W = wocheDa(S) ? S.woche : null, x = W && W.tage[W.tage.length-1];
   if(x && wSicht!==null && wSicht<x.ev.length) wSicht++;
-  else if(wocheBereit(S) || terminFaellig(S)){ wochenUhrStop(); render(); window.scrollTo(0,0); return; }
+  else if(wocheBereit(S) || terminFaellig(S) || vorfallOffen(S)){ wochenUhrStop(); render(); window.scrollTo(0,0); return; }
   else { wochenTag(S); wSicht = 0; speichern(); }
   const k = $('wKopf'), l = $('wLog');
   if(k) k.innerHTML = wochenKopf();

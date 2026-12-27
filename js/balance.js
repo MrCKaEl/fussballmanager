@@ -483,6 +483,17 @@ const BALANCE = {
     ultUnter: 20, ultSpiele: 4, ultPunkte: 5, ultGeld: 6, ultDanach: 35, ultPause: 5, schonzeit: 8, sperreSpiele: 8, // Ultimatum; frühestens nach so vielen Spieltagen im Amt
     ende: {platz:[10,5], jePlatz:2, max:20, pokal:[4,-3], kasse:[3,-8], wunsch:[4,-1]}, gewicht: {vor:0.7, normal:1, kampf:1.4}, // Wertung am Saisonende
     gedaechtnis: 0.7, endeUnter: 12, abstieg: 10},   // so viel Vertrauen bleibt über den Sommer, Entlassung am Saisonende darunter, neue Vereine haben so viel weniger Ansehen
+  presse: {               // Schlagzeilen, Pressekonferenzen, Interviews (js/presse.js)
+    archiv: 24, ruhe: 9,  // so viele Schlagzeilen bleiben liegen, so viele Spieltage kommt dieselbe Frage nicht wieder
+    abstand: {1:4, 2:3, 3:2}, chance: {1:0.35, 2:0.55, 3:0.9}, // Spieltage seit der letzten Einladung und Chance, je Wichtigkeit des Anlasses
+    ansage: 6, pleite: 4, // angekündigter Sieg: höchster Lohn bei Fans und Vorstand (gegen einen gleich starken Gegner), Preis der Blamage
+    verdrehtAb: 38, verdreht: 0.4, absage: 4, vergessen: 0.03, // ab dieser Laune verdreht Die Grätsche Sätze und wie oft; Ärger, wenn niemand kommt; Rückkehr zur Mitte je Woche
+    stimmung: 0.8,        // so viel ändert die Presselaune je Spieltag höchstens an der Fanstimmung
+    gebot: 0.7, gebotHoehe: [0.9,1.15], wortbruch: 6, strafe: 20000, // Chance und Höhe (Marktwert) eines angelockten Gebots; Verkauf trotz „unverkäuflich“; Schiedsrichterschelte
+    rufAbstand: 4, fordern: 7, zuschuss: 400000}, // eigene Ansagen: Spieltage dazwischen, Vertrauen und Zuschuss (bei Ansehen 65) für die Forderung nach Verstärkung
+  vorfall: {              // größere Zufallsereignisse mit Entscheidung (js/vorfall.js)
+    ab: 4, bis: 29, chance: 0.2, abstand: 5, ruhe: 45, // Spieltage, Chance je Woche, Mindestabstand, so lange kommt derselbe Vorfall nicht wieder: ergibt etwa drei je Saison
+    wildschwein: 35, sturmPlaetze: 0.15, abzug: 3, entdeckt: 0.35, erbeJugend: 1.2, reise: 18, bleibt: 9, praemie: 70000}, // Rasenverlust, gesperrte Plätze, Punktabzug und seine Wahrscheinlichkeit, Schub für die U19, Frische, Bleibeprämie in Spieltagsgehältern, Siegprämie
   managerMax: 6,          // Mitspieler an einem Gerät
   abschnitte: 6,          // Spiel in 6 Abschnitte zu 15 Minuten
   ausrichtung: {'-2':[0.85,1.15], '-1':[0.93,1.07], '0':[1,1], '1':[1.07,0.93], '2':[1.15,0.85]}

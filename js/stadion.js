@@ -46,7 +46,7 @@ function nachfrageBasis(v, plus){ // plus: {sitz, steh} zum Durchrechnen eines A
   return basis + (gut*b.zugInnen + (neu-gut)*b.zugAussen)*(sitz + steh*b.zugSteh)/neu;
 }
 // Während des Baus ist die halbe Tribüne gesperrt
-const gesperrtePlaetze = v => v.stadion ? v.stadion.bau.reduce((a,x)=> a + (x.trib ? Math.round(v.stadion.trib[x.trib]*BALANCE.stadion.sperrung/100)*100 : 0), 0) : 0;
+const gesperrtePlaetze = v => v.stadion ? v.stadion.bau.reduce((a,x)=> a + (x.trib ? Math.round(v.stadion.trib[x.trib]*BALANCE.stadion.sperrung/100)*100 : 0), 0) + (v.stadion.sperre ? v.stadion.sperre.n : 0) : 0; // sperre: {n: Plätze, t: Spieltage}, siehe js/vorfall.js
 const platzAngebot = v => v.plaetze - gesperrtePlaetze(v);
 const platzBeim = (sp, v) => sp.pl || v.plaetze; // Plätze am Tag des Spiels
 function stadionAndrang(v, t){
@@ -151,7 +151,8 @@ const bauAbschliessen = (S, v) => { const st = v.stadion, fertig = st.bau.filter
 // ----- Einhängepunkte im Spielablauf -----
 function stadionTag(S, v){ // nach jedem Spieltag, auch wenn der Computer den Verein inzwischen führt
   const st = v.stadion, b = BALANCE.stadion; if(!st) return;
-  rasenTag(S, v); if(!st.bau.length) return;
+  rasenTag(S, v); if(st.sperre && --st.sperre.t<=0){ delete st.sperre; bauMelden(S, v, 'Das Tribünendach ist repariert, alle Plätze sind wieder offen.'); }
+  if(!st.bau.length) return;
   const pech = b.pech*(1 - BALANCE.gelaende.bauleiter.pech*stelle(S,v,'bauleiter'));
   st.bau.forEach(x=>{ x.rest--;
     if(x.rest<1) return;

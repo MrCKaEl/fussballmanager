@@ -2,7 +2,7 @@
 // Jede Seite hat genau einen Platz. Eine neue Seite bekommt hier einen Reiter, sonst nirgends. Höchstens vier Reiter je Bereich, mehr passen auf dem Handy nicht.
 // Die erste Seite öffnet der Knopf in der Leiste. ohne: Seiten des Bereichs ohne eigenen Reiter und der Reiter, der dabei hell bleibt.
 const BEREICHE = [
-  {name:'Büro', bild:'buero', reiter:[['buero','Übersicht'],['plan','Kalender'],['vorstand','Vorstand'],['privat','Zuhause']], ohne:{optionen:'optionen', bericht:'', planung:'', winter:'', sommer:''}},
+  {name:'Büro', bild:'buero', reiter:[['buero','Übersicht'],['plan','Kalender'],['vorstand','Vorstand'],['presse','Presse']], ohne:{optionen:'optionen', bericht:'', planung:'', winter:'', sommer:'', privat:'privat'}},
   {name:'Elf', bild:'elf', reiter:[['elf','Aufstellung'],['taktik','Taktik'],['deckung','Deckung'],['gegner','Gegner']], ohne:{anweisung:'taktik'}},
   {name:'Training', bild:'training', reiter:[['training','Wochenplan'],['einzeln','Individuell'],['gespraeche','Gespräche'],['medizin','Medizin']]},
   {name:'Kader', bild:'kader', reiter:[['kader','Spieler'],['vertraege','Verträge'],['jugend','Jugend']]},
@@ -11,7 +11,7 @@ const BEREICHE = [
   {name:'Verein', bild:'stadion', reiter:[['geld','Finanzen'],['fans','Fans'],['stadion','Stadion'],['stab','Personal']], ohne:{heimspiele:'stadion'}}];
 const bereichVon = a => BEREICHE.find(b=>b.reiter.some(([k])=>k===a) || (b.ohne && a in b.ohne)) || BEREICHE[0];
 // Zahl am Reiter: dort wartet eine Entscheidung
-const REITER_ZAHL = {vorstand:()=>vorstandZahl(), privat:()=>heimFall() ? 1 : 0, verkaufen:()=>(S.angebote||[]).length, vertraege:()=>S.spieltag>=17 ? auslaufende().length : 0, fans:()=>fanpostKarte() ? 1 : 0, jugend:()=>probeOffen(jugendHier()), medizin:()=>medOffen(S).length};
+const REITER_ZAHL = {privat:()=>heimFall() ? 1 : 0, presse:()=>presseAnfrage(S) ? 1 : 0, vorstand:()=>vorstandZahl(), verkaufen:()=>(S.angebote||[]).length, vertraege:()=>S.spieltag>=17 ? auslaufende().length : 0, fans:()=>fanpostKarte() ? 1 : 0, jugend:()=>probeOffen(jugendHier()), medizin:()=>medOffen(S).length};
 const auslaufende = () => spielerVon(S,S.eigen).filter(p=>laeuftAus(S,p)).sort((a,c)=>c.staerke-a.staerke);
 
 function leisteTeil(){
@@ -22,7 +22,7 @@ function reiterTeil(){
   if(ansicht==='woche' || ansicht==='planung' || ansicht==='winter' || ansicht==='sommer') return ''; // geführte Seiten brauchen den Platz
   const b = bereichVon(ansicht), an = b.ohne && ansicht in b.ohne ? b.ohne[ansicht] : ansicht;
   return `<div class="haupt ${b===BEREICHE[0]?'eng':''}">${b.reiter.map(([k,t])=>{ const n = REITER_ZAHL[k] ? REITER_ZAHL[k]() : 0;
-    return `<button data-nav="${k}" class="${k===an?'an':''}" ${k===an?'aria-current="page"':''}>${t}${n?`<b class="mzahl">${n}</b>`:''}</button>`; }).join('')}${b===BEREICHE[0]?`<button data-nav="optionen" class="zahnrad ${an==='optionen'?'an':''}" aria-label="Optionen">${symbol('zahnrad')}</button>`:''}</div>`;
+    return `<button data-nav="${k}" class="${k===an?'an':''}" ${k===an?'aria-current="page"':''}>${t}${n?`<b class="mzahl">${n}</b>`:''}</button>`; }).join('')}${b===BEREICHE[0]?`<button data-nav="privat" class="zahnrad ${an==='privat'?'an':''}" aria-label="Zuhause">${symbol('sofa')}${heimFall()?'<b class="mzahl">1</b>':''}</button><button data-nav="optionen" class="zahnrad ${an==='optionen'?'an':''}" aria-label="Optionen">${symbol('zahnrad')}</button>`:''}</div>`;
 }
 
 // ----- Kader, Reiter „Verträge“ -----

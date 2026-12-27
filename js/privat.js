@@ -115,13 +115,13 @@ function privatLage(S){ const x = privatVon(S), w = Object.keys(BEDARF_PRIVAT).m
 // Faktor auf die Wirkung von Lob, Kritik und Versprechen, die einzige Wirkung auf den Fußball
 const privatFaktor = S => { const b = BALANCE.privat; return 1 + b.gespraech*begrenzt((privatLage(S)-b.mitte)/b.spanne, -1, 1); };
 
-// Montag: Einführung, unbeantwortete Frage selbst entscheiden, vielleicht eine neue stellen
+// Montag: Einführung, unbeantwortete Frage selbst entscheiden, vielleicht eine neue stellen, aber nicht in einer Woche mit Presseanfrage
 function privatWoche(S, melden){
   const x = privatVon(S), b = BALANCE.privat, jetzt = zeitNr(S);
   if(x.saison!==S.saison){ x.saison = S.saison; privatAendern(x, {ruhe:b.sommer, leute:b.sommer, kopf:b.sommer}); }
   if(!x.intro){ x.intro = 1; x.zuletzt = jetzt; melden('privat', 'Du hast gestern in deinen Kühlschrank gesehen. Darin standen Senf und ein Taktikblatt. Ab sofort gehört dir der Donnerstagabend.'); return; }
   if(x.fall){ if(x.fall.t<S.spieltag || x.fall.s!==S.saison) melden('privat', heimEntscheiden(S)); return; }
-  if(jetzt-x.zuletzt<b.fallAbstand || Math.random()>=b.fall) return;
+  if(presseAnfrage(S) || jetzt-x.zuletzt<b.fallAbstand || Math.random()>=b.fall) return;
   const alt = k => x.z[k]||0, l = Object.keys(HEIMFALL).filter(k=>!alt(k) || jetzt-alt(k)>=b.ruhe); if(!l.length) return;
   const min = Math.min(...l.map(alt)), k = wahl(l.filter(y=>alt(y)===min));
   x.fall = {k, t:S.spieltag, s:S.saison}; x.zuletzt = x.z[k] = jetzt;

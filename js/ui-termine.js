@@ -41,6 +41,7 @@ function terminKlick(d){
 }
 // Wer die Woche überspringt, landet trotzdem beim vereinbarten Gespräch
 function terminHalt(){
+  if(vorfallOffen(S) && !terminFaellig(S)){ zeige('woche'); melde('Hier wartet noch eine Entscheidung.'); return true; }
   if(!terminFaellig(S) && !terminNaechster(S)) return false;
   wocheSpielen(S, true); speichern(); zeige('woche'); if(terminFaellig(S)) melde('Hier steht das vereinbarte Gespräch an.');
   return true;

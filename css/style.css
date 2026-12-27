@@ -505,6 +505,26 @@ body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung
 .kbalken{height:10px;border-radius:5px;background:var(--linie);overflow:hidden;margin-bottom:6px}.kbalken i{display:block;height:100%;background:#d9a521}.kbalken i.gut{background:var(--gruen)}.kbalken i.schlecht{background:var(--rot)}
 @media(max-width:480px){.kfelder{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kfeld span{font-size:13px}.kfeld select{font-size:15px;padding-left:9px;padding-right:24px}}
 /* Zuhause */
+.haupt .zahnrad{position:relative}.haupt .zahnrad .mzahl{position:absolute;top:4px;right:4px;min-width:18px;padding:0 4px;margin:0;font-size:12px}
 .karte.zkarte{padding-top:0;overflow:hidden}.karte.zkarte>.zimmer{display:block;width:calc(100% + 32px);margin:0 -16px 12px;border-radius:11px 11px 0 0}.zimmer [data-ding]{cursor:pointer;-webkit-tap-highlight-color:transparent}.zimmer [data-ding]:focus{outline:none}.zimmer [data-ding]:focus-visible rect{stroke:#fff;stroke-width:2}
 .pwahl.voll small{color:#e0f1e7}.zkarte p:last-child{margin-bottom:0}
-@media(max-width:400px){.haupt.eng{padding:0 2px}.haupt.eng button{font-size:14px;padding-left:3px;padding-right:3px}.haupt.eng .zahnrad{flex-basis:44px}.haupt.eng .mzahl{min-width:17px;padding:0 4px;margin-left:3px;font-size:12px}}
+@media(max-width:400px){.haupt.eng{padding:0 2px}.haupt.eng button{font-size:14px;padding-left:3px;padding-right:3px}.haupt.eng .zahnrad{flex:0 0 42px;padding:0}.haupt.eng .mzahl{min-width:17px;padding:0 4px;margin-left:3px;font-size:12px}}
+/* Presse und Vorfälle */
+.portraet.reporter{width:64px;height:64px;border-radius:50%;flex:none}
+.pfrage{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;margin:8px 0 14px}
+.blase{position:relative;margin:8px 0 0;padding:12px 14px;border-radius:4px 14px 14px 14px;background:var(--hell);font-size:18px;line-height:1.4}
+.folgen{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.folgen span{padding:2px 9px;border-radius:12px;border:1px solid var(--linie);font-size:14px;font-weight:600}
+.pprot+.pprot{border-top:1px solid var(--linie);margin-top:12px;padding-top:12px}.pprot p{margin:4px 0}
+.pspalten{display:grid;gap:0 12px}@media(min-width:740px){.pspalten{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.zeitung{margin-bottom:12px;padding:14px 16px 16px;border-radius:3px;background:#f6f1e4;color:#1c1a16;box-shadow:0 1px 2px #0005,0 8px 22px #0623142e}
+.zkopf{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-bottom:6px;border-bottom:3px double #1c1a16}
+.zkopf b{font:700 26px/1 Georgia,"Noto Serif",serif;white-space:nowrap}.zkopf span{font-size:13px;color:#575043;text-align:right}
+.zeitung.m-g .zkopf{margin:-14px -16px 0;padding:12px 16px;border:0;background:#c0271b;color:#fff}.zeitung.m-g .zkopf b{font:700 28px/1 "Barlow Condensed",sans-serif;font-style:italic;text-transform:uppercase}.zeitung.m-g .zkopf span{color:#ffe1dc}
+.zeitung.m-r .zkopf b{font:600 22px/1 Barlow,sans-serif}
+.ztitel{padding-top:12px}.ztitel.mitbild{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}
+.ztitel h2{margin:0;font-size:34px;line-height:1.02;overflow-wrap:break-word}.zeitung.m-b h2{font-family:Georgia,"Noto Serif",serif;font-size:27px;line-height:1.15}.zeitung.m-g h2{font-size:42px}.ztitel p{margin:8px 0 0}
+.portraet.zbild{width:104px;height:104px;filter:grayscale(.55)}.zwappen{display:flex;flex-direction:column;gap:6px}.zwappen .wappen.gross-w{width:48px;height:48px;margin:0}
+.bzeile{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:9px 0;border-top:1px solid var(--linie)}.karte>.bzeile:first-child,h3+.bzeile{border-top:0}.btag{color:var(--leise);font-weight:600}
+.medium{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0}.medium .portraet.reporter{width:52px;height:52px}.medium .balken{height:8px;margin-top:6px}.mton{font-weight:600;font-size:14px;max-width:88px;text-align:right}
+button.rpresse{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12px;align-items:center;width:100%;text-align:left}.rpresse b{font-size:18px}
+.pfall h3 .sym{vertical-align:-5px}

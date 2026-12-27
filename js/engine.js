@@ -76,7 +76,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand','privat'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand','presse','vorfall','privat'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -799,7 +799,7 @@ function aufAbwertung(S, titel){
 // {t, texte}, dort war die Woche immer schon ganz gelaufen.
 const wocheDa = S => !!S.woche && S.woche.t===S.spieltag;
 const wocheFertig = S => wocheDa(S) && (!S.woche.tage || S.woche.tage.length>=5);
-const wocheBereit = S => (wocheFertig(S) || pokalHalt(S)) && !terminFaellig(S); // Jetzt kann angepfiffen werden
+const wocheBereit = S => (wocheFertig(S) || pokalHalt(S)) && !terminFaellig(S) && !vorfallOffen(S); // Jetzt kann angepfiffen werden
 const wocheLaeuft = S => wocheDa(S) && !wocheFertig(S);
 // Plan mit den Einheiten, die an den gelaufenen Tagen wirklich dran waren
 const planJetzt = S => S.training.plan.map((e,i)=> wocheLaeuft(S) && S.woche.tage[i] ? S.woche.tage[i].e : i===2 && !wocheFertig(S) && pokalSpielAm(S, S.eigen, S.spieltag) ? 'pokal' : i===jugendtagAm(S, S.spieltag + (wocheFertig(S) ? 1 : 0)) ? 'jugendtag' : e);
@@ -814,7 +814,7 @@ function wocheBeginnen(S){
   ev.push(...medWoche(S), ...belWoche(S), ...itWoche(S));
   spielerVon(S,S.eigen).forEach(p=>{ if(p.verl>0) p.frische = Math.min(100, p.frische + BALANCE.training.frische.erholung[0]); });
   // An welchem Tag etwas passieren kann, steht am Montag fest, ob es passiert, entscheidet sich am Tag selbst
-  S.woche = {t:S.spieltag, wurf:{post:ganz(1,3), krank:ganz(0,4), knoechel:ganz(0,4), glanz:ganz(0,4), spaet:ganz(0,4), wunsch:ganz(1,4), notiz:notizTage()}, tage:[]};
+  S.woche = {t:S.spieltag, wurf:{post:ganz(1,3), krank:ganz(0,4), knoechel:ganz(0,4), glanz:ganz(0,4), spaet:ganz(0,4), wunsch:ganz(1,4), notiz:notizTage(), vorfall:vorfallTag(S)}, tage:[]};
   return ev;
 }
 // Die gleiche Einheit wirkt in einer Woche jedes weitere Mal schwächer: Wert der n-ten (ab 0) und Summe der ersten n
@@ -867,6 +867,7 @@ function wochenTag(S){
     if(BALANCE.transferFenster.some(([a])=>a===S.spieltag)) melden('markt', 'Das Transferfenster ist jetzt offen.');
     else if(BALANCE.transferFenster.some(([,c])=>c===S.spieltag)) melden('markt', 'Letzte Woche im Transferfenster. Nach dem Spieltag schließt es, und für einen Kauf brauchst du zwei Gespräche an zwei Tagen.');
     fangen('fans', ()=>fansWochenstart(S, v));
+    const presse = presseWoche(S); if(presse) melden('presseruf', presse);
     privatWoche(S, melden);
   }
   if(i===W.wurf.post) fangen('post', ()=>fanpostWuerfeln(S, v));
@@ -884,6 +885,7 @@ function wochenTag(S){
   vorverkaufTag(S, v, i).forEach(sp=> melden('stadion', `Ausverkauft! Für das ${istPokal(sp) ? 'Pokalspiel' : istDerby(v, vereinVon(S,sp.g)) ? 'Derby' : 'Heimspiel'} gegen ${vereinVon(S,sp.g).name} gibt es keine Karten mehr.`));
   if((W.wurf.notiz||[]).includes(i)){ const text = notizTag(S, e); if(text) melden('notiz', text); }
   if(i===BALANCE.privat.tag) melden('privat', privatAbend(S));
+  if(i===W.wurf.vorfall){ const x = vorfallEintritt(S); if(x) melden('vorfall', `${x.titel}. Das musst du entscheiden.`); }
   const m = spielerMap(S), elf = v.elf.map(id=>m[id]).filter(Boolean);
   termineOffen(S).filter(x=>x.t===S.spieltag && x.tag===i).forEach(x=> ev.push({typ:'termin', text:`${terminName(S, x)}.`, pid:x.pid, art:terminArt(x)}));
   const tag = {e, text:wahl(TRAININGSTEXT[e]), fr:Math.round(elf.reduce((a,p)=>a+p.frische,0)/Math.max(1,elf.length)), ev};
@@ -1035,7 +1037,12 @@ function versprechenPruefen(S, gespielt){
 // Spieltag: alle fremden Spiele sofort, das eigene Spiel als Liveticker
 // Den Rest der Trainingswoche ohne Halt durchrechnen (nur einmal je Spieltag)
 // halt: bei einem fälligen Gesprächstermin stehen bleiben
-function wocheSpielen(S, halt){ while(!(halt && terminFaellig(S)) && wochenTag(S)); return S.woche; }
+// und bei einem Vorfall. Ohne Halt entscheidet das Team
+function wocheSpielen(S, halt){
+  do { if(!halt) vorfallEntscheiden(S); else if(terminFaellig(S) || vorfallOffen(S)) break; } while(wochenTag(S));
+  if(!halt) vorfallEntscheiden(S);
+  return S.woche;
+}
 // Vor dem Anpfiff: Computergegner stellen auf, und wer heute fehlt, sitzt dieses Spiel ab
 function antreten(S, runde){
   const dabei = new Set(runde.flatMap(sp=>[sp.h,sp.g])), tag = tagNr(S);
@@ -1066,6 +1073,7 @@ function spieltagStarten(S){
 function elfFertigstellen(S){
   meldungenAblegen(S); // vor der Woche: was sie noch bringt, bleibt neu
   wocheSpielen(S);
+  if(!pokalDran(S)) presseAnpfiff(S);
   const t = S.spieltag, eigen = vereinVon(S,S.eigen), m = spielerMap(S);
   if(dauerkartenOffen(S,eigen)) S.nachrichten.push({t, text:dauerkartenVerkaufen(S,eigen,'fair'), typ:'fans'});
   vorverkaufTag(S, eigen, pokalDran(S) ? 1 : 4); // holt nur nach, was die Woche ausgelassen hat
@@ -1177,7 +1185,9 @@ function kasseAbrechnen(S, t){
   Object.keys(STAB).forEach(r=>{ const st = stabVon(S)[r]; if(st) buch(`${STAB[r].titel} ${STAB[r].namen[st-1]}`, -BALANCE.stab[r][st], 'Personal'); });
   (S.kredite||[]).forEach(k=>{ const r = Math.min(k.rate, k.rest); k.rest -= r; buch(k.bau?'Rate Baukredit':'Kreditrate', -r, 'Kredit'); });
   S.kredite = (S.kredite||[]).filter(k=>k.rest>0);
+  vorfallSpieltag(S, t); // vor dem Vorstand, damit Kosten dieses Tages mitzählen
   vorstandTag(S, meins, buch);
+  presseSpieltag(S, meins);
 }
 function spieltagSpielen(S){ // ohne Eingriffe, für Tests und „Sofort spielen“
   const r = spieltagStarten(S); if(!r) return null;
@@ -1289,7 +1299,7 @@ function neueSaison(S){
   kaderStutzen(S);
   S.spiele = spielplan(S.vereine.map(v=>v.id));
   jederManager(S, m=>{ const a = abgang[m.verein], j = jugend[m.verein];
-    S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; planungSaisonwechsel(S); handratenZahlen(S); const rat = vorstandSaisonstart(S);
+    S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; planungSaisonwechsel(S); vorfallSaison(S); presseSaison(S); handratenZahlen(S); const rat = vorstandSaisonstart(S);
     S.bericht = {titel:'Saisonwechsel: Abgänge und Jugend', liste:[], neu:true, gezeigt:0, jugend:1,
       teile:[['Der Vorstand',rat], ['Ansehen',ansehenBericht(S, m.verein, ruf)], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
   stadionSommer(S, tab);
