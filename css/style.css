@@ -4,14 +4,14 @@
 @font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(../fonts/barlow-600.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 @font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../fonts/barlow-condensed-700-ext.woff2) format("woff2");unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
 @font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../fonts/barlow-condensed-700.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-/* Farben: Grün und Weiß geben den Ton an, Gold und Rot stehen nur für Bedeutung. Erst hell, dann dunkel. */
-:root{color-scheme:light;
+/* Farben: Grün und Weiß geben den Ton an, Gold und Rot stehen nur für Bedeutung. Erst hell, dann dunkel. „only“ verbietet dem Browser, die Seite selbst einzufärben, ältere kennen das Wort nicht und nehmen die Angabe davor. */
+:root{color-scheme:light;color-scheme:only light;
 --gruen:#1d9053;--knopf:#17804a;--gtext:#13713f;--dunkel:#0c3d24;--dunkel2:#0f4a2c;--bg:#edf2ee;--karte:#fff;--ink:#11201a;--leise:#53655b;--linie:#d8e2db;
 --hell:#e0f1e7;--rot:#c0392b;--gelb:#8f6200;--warnbg:#fff4d6;--warnrand:#ecd189;--posTW:#f3d98b;--posAB:#cfe0ea;--posMF:#c4e6d1;--posST:#f3cdbd;--posInk:#16241c;--ball:#0c3d24}
-:root[data-theme=dark]{color-scheme:dark;
+:root[data-theme=dark]{color-scheme:dark;color-scheme:only dark;
 --knopf:#1b8850;--gtext:#5fcf92;--dunkel:#0a2a1a;--dunkel2:#0e3722;--bg:#0b1410;--karte:#14231a;--ink:#e6efe9;--leise:#9bb0a3;--linie:#25392d;
 --hell:#18392a;--rot:#ff8375;--gelb:#f0c048;--warnbg:#352b10;--warnrand:#665020;--posTW:#6a5318;--posAB:#2b4a5a;--posMF:#1f5a3a;--posST:#6d3a27;--posInk:#f2f7f4;--ball:#3f7a57}
-@media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;
+@media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;color-scheme:only dark;
 --knopf:#1b8850;--gtext:#5fcf92;--dunkel:#0a2a1a;--dunkel2:#0e3722;--bg:#0b1410;--karte:#14231a;--ink:#e6efe9;--leise:#9bb0a3;--linie:#25392d;
 --hell:#18392a;--rot:#ff8375;--gelb:#f0c048;--warnbg:#352b10;--warnrand:#665020;--posTW:#6a5318;--posAB:#2b4a5a;--posMF:#1f5a3a;--posST:#6d3a27;--posInk:#f2f7f4;--ball:#3f7a57}}
 

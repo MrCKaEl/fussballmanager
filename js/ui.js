@@ -249,6 +249,7 @@ function ausfallTeil(){
 }
 // Woche starten, Spiel anpfeifen oder das Gerät weitergeben, je nachdem, was als Nächstes dran ist
 function spielKnoepfe(){
+  if(planungOffen(S)) return planungsKnoepfe();
   if(winterOffen(S)) return winterKnoepfe();
   if(mehrere(S)) return zugKnoepfe();
   return wocheBereit(S) ? `<button class="gross" data-akt="anpfiff">Anpfiff</button>
@@ -880,6 +881,7 @@ function optionenSeite(){
   <div class="reihe"><button class="knopf voll" data-akt="export">Als Datei speichern</button><button class="knopf" data-akt="kopieren">Text kopieren</button></div></div>
   <div class="karte"><h3>Darstellung</h3><select id="themaWahl" aria-label="Darstellung">${Object.keys(THEMEN).map(k=>`<option value="${k}" ${k===thema?'selected':''}>Farben: ${THEMEN[k]}</option>`).join('')}</select>
   <p class="leise">Dunkel schont den Akku und die Augen am Abend. Diese Wahl gilt für dieses Gerät.</p>
+  ${/SamsungBrowser/.test(navigator.userAgent) ? '<p class="leise">Bleibt Hell trotzdem dunkel, färbt der Samsung-Browser die Seite selbst ein. Dann im Menü des Browsers „Dunkles Webseiten-Theme“ ausschalten.</p>' : ''}
   <button class="knopf ${szenenAn?'voll':''}" data-akt="szenen">${szenenAn?'✓ Szenen bei Toren und Karten':'Szenen bei Toren und Karten einschalten'}</button></div>
   <div class="karte"><h3>Bedienung</h3><p><b>Zurück:</b> eine freie Stelle der Seite kurz gedrückt halten. Die Zurück-Geste des Geräts macht dasselbe.</p><p><b>Spielerprofil:</b> einen Spieler gedrückt halten.</p></div>
   <div class="karte"><h3>Schwierigkeit</h3><select id="stufeWahl" aria-label="Schwierigkeit">${Object.keys(STUFE).map(k=>`<option value="${k}" ${k===(S.stufe||'mittel')?'selected':''}>${STUFE[k]}</option>`).join('')}</select>
@@ -910,7 +912,7 @@ document.addEventListener('click', async e=>{
   if(d.coach!==undefined){ aktivieren(S, +d.coach); wechselRaus = null; platzTauschAn = false; speichern(); renderHalten(); return; }
   if(d.mweg!==undefined){ $('mwegBest'+d.mweg).innerHTML = `<p><b>Wirklich? Der Computer übernimmt den Verein.</b></p><div class="reihe" style="margin-bottom:8px"><button class="knopf voll" data-mwegja="${d.mweg}">Ja, steigt aus</button><button class="knopf" data-nav="optionen">Abbrechen</button></div>`; return; }
   if(d.mwegja!==undefined){ const n = managerName(S,+d.mwegja), r = managerWeg(S, +d.mwegja); speichern(); renderHalten(); melde(r || `${n} ist ausgestiegen.`); return; }
-  if(d.neu!==undefined){ S = neuesSpiel(+d.neu); S.stufe = stufeStart; ansicht='planung'; speichern(); render(); window.scrollTo(0,0); melde('Neues Spiel gestartet. Viel Erfolg!'); return; }
+  if(d.neu!==undefined){ S = neuesSpiel(+d.neu); S.stufe = stufeStart; ansicht='buero'; speichern(); render(); window.scrollTo(0,0); melde('Neues Spiel gestartet. Viel Erfolg!'); return; }
   if(d.profil){ offen = offen===d.profil ? null : d.profil; renderHalten(); return; }
   if(d.elf){
     const v = vereinVon(S,S.eigen), i = v.elf.indexOf(d.elf);
@@ -949,7 +951,6 @@ document.addEventListener('click', async e=>{
   if(d.akt==='profilWeiter'){ profilNaechster(); return; }
   if(d.akt==='zeileWeiter'){ zeileWeiter(); return; }
   if(d.akt==='szenen'){ szenenSetzen(!szenenAn); renderHalten(); return; }
-  if(d.akt==='thema'){ themaSetzen(istDunkel() ? 'hell' : 'dunkel'); renderHalten(); return; }
   if(d.kredit){ const r = kreditAufnehmen(S, +d.kredit); speichern(); renderHalten(); melde(r); return; }
   if(d.feld && platzTauschAn && feldWahl && d.feld!==feldWahl){ plaetzeTauschenUndSagen(feldWahl, d.feld); return; }
   if(d.feld || d.platz){ const neu = d.feld || 'platz:'+d.platz; if(feldWahl===null) wechselOrtMerken(); platzTauschAn = false; feldWahl = feldWahl===neu ? null : neu; if(feldWahl) wechselZeigen(); else wechselFertig(); return; }

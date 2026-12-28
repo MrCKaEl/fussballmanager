@@ -82,5 +82,5 @@ function buero(){
     ${meldungenKarte()}${lageTeil(v)}</div></div>
   ${mitspielerKarte(tab)}
   ${S.historie.length?`<details class="karte" style="padding:4px 16px"><summary>Frühere Saisons</summary>${S.historie.map(h=>`<p>${saisonText(h.saison)}: Platz ${h.platz}, ${h.punkte} Punkte. Meister ${vname(h.meister)}${h.pokal?`. Pokal: ${h.pokal}`:''}</p>`).join('')}</details>`:''}
-  <div class="reihe">${b&&!b.neu?`<button class="knopf" data-nav="bericht">${esc(b.titel)}</button>`:''}<button class="knopf" data-akt="thema">${istDunkel()?symbol('sonne')+'Heller Modus':symbol('mond')+'Dunkler Modus'}</button></div>`;
+  <div class="reihe">${b&&!b.neu?`<button class="knopf" data-nav="bericht">${esc(b.titel)}</button>`:''}</div>`;
 }
