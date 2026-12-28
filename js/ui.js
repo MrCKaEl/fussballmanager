@@ -32,7 +32,7 @@ function speichern(){
   if(!S || probe) return; // Im Probelauf bleibt der echte Spielstand unberührt
   if(fremdOffen || fremdGespeichert()){ fremdZeigen(); return; } // ein anderes Fenster hat inzwischen weitergespielt
   S.gespeichert = Date.now();
-  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ melde('Speichern hat nicht geklappt, der Speicher des Browsers ist voll. Sichere deinen Stand unter „Optionen“ als Datei.'); }
   fensterZeichnen();
   cloudSchreiben();
 }
@@ -808,6 +808,7 @@ function termine(){
   freiZugaenge(S,S.eigen).forEach(p=> add(new Date(Date.UTC(S.saison+1,6,1)), 'termin', `${p.vorname} ${p.name} kommt ablösefrei`));
   add(plusTage(datumVon(S,SPIELTAGE),1), 'termin', 'Auf- und Abwertungen zum Saisonende, Sommerpause und Transferfenster');
   add(new Date(Date.UTC(S.saison+1,5,30)), 'termin', `Verträge bis ${vertragJahr(S.saison)} laufen aus. 18-Jährige aus der Jugend brauchen einen Profivertrag, danach kommt der neue Jahrgang`);
+  for(const k in T) if(T[k].some(x=>x.typ==='spiel')) T[k] = T[k].filter(x=>x.typ!=='training'); // in englischen Wochen liegt ein Spiel auf einem Trainingstag
   return T;
 }
 const fensterAm = d => { const k = tagKey(d); return BALANCE.transferFenster.some(([a,c])=> k>=tagKey(plusTage(datumVon(S,a),-6)) && k<=tagKey(datumVon(S,c))) || k<tagKey(plusTage(datumVon(S,1),-6)) || k>tagKey(datumVon(S,SPIELTAGE)); };
