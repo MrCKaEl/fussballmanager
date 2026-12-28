@@ -216,6 +216,10 @@ Anweisungen stehen in der Taktik als `anw` (`{Spieler-ID: {w, e, b}}`), im Spiel
 Hinweise („passt gut“) kommen aus `anwPasst`, die angezeigte Wirkung aus `anwWirkung`. Werte in `BALANCE.anweisung`. Keine Anweisung darf sich für alle immer lohnen, nach Änderungen gegen `gegnerBericht` nachrechnen.
 Neue Möglichkeiten brauchen einen Eintrag in `ANW`, bei Aufgaben am Ball auch in `ANW_BALL`, dazu ein Zeichen in `ANW_ZEICHEN`.
 
+## Aufrücken und Konter
+
+`taktikWirkung` zählt, wie weit eine Mannschaft aufrückt (`aufgerueckt`): offensiv 1 Stufe, sehr offensiv 2, hohes Pressing 1. Mit jeder Stufe schrumpft der eigene Konterbonus (`konterRaum`), und die eigene Abwehr verliert, je nachdem wie weit der gegnerische Angriff ihr überlegen ist (`aufrueckenLuecke`, höchstens `aufrueckenMax`). Auf Augenhöhe kostet Aufrücken nichts extra. Das gilt für Computergegner genauso, und Scout und Prognose rechnen damit. Werte in `BALANCE.taktik`.
+
 ## Matchplan und Scout
 
 Computergegner weichen manchmal von ihrer üblichen Spielweise ab (`matchplan`), Werte in `BALANCE.gegnerPlan`. Der Plan kommt aus festem Zufall je Verein und Spieltag und steht deshalb nicht im Spielstand.

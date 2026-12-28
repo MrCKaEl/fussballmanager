@@ -128,6 +128,8 @@ const BALANCE = {
     konterJeStufe: 0.05,      // Konter: je Offensivstufe des Gegners +5 % Angriff
     konterGegenPressing: 0.06,// Konter gegen hohes Pressing: +6 % Angriff
     konterAbwehr: 1.02,       // Konter: tiefe Grundordnung
+    konterRaum: [1, 0.5, 0],  // so viel vom Konterbonus bleibt, wenn die eigene Mannschaft 0, 1 oder mehr Stufen aufrückt (offensiv 1, sehr offensiv 2, hohes Pressing 1)
+    aufrueckenLuecke: 0.5, aufrueckenMax: 0.15, // Aufrücken gegen einen überlegenen Angriff: Abzug auf die eigene Abwehr je Stufe mal Überlegenheit, höchstens 15 %
     kurzpassGut: 1.06,        // Kurzpass ohne Störung
     kurzpassGegenPressing: 0.92,
     kurzpassGegenTief: 1.0,
