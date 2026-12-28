@@ -77,7 +77,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand','presse','vorfall','privat','beob','jobs','akte'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand','presse','vorfall','privat','beob','jobs','akte','kabine'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -789,6 +789,7 @@ function nachSpiel(S, vid, diff, gespielt){
   const name = p => `${p.vorname} ${p.name}`;
   kader.forEach(rueckfallAbbau);
   let moralAuf = 0, moralAb = 0;
+  const kab = istMensch(S, vid) ? kabineVon(S, vid) : null, halt = kab ? kapitaenHalt(S, vid, dabei) : 1, ohneFuehrung = kab && kabineLuecke(S, kab) ? BALANCE.kabine.lueckeErholung : 1; // js/kabine.js
   kader.forEach(p=>{
     const fVor = p.form;
     if(dabei.has(p.id)){
@@ -797,8 +798,8 @@ function nachSpiel(S, vid, diff, gespielt){
       const r = Math.random() - res*0.15, schritt = p.charakter==='Launisch' ? 2 : 1;
       if(r<0.3) p.form += schritt; else if(r>0.7) p.form -= schritt;
       if(res>0 && Math.random()<0.4 && p.moral<3){ p.moral++; moralAuf++; }
-      else if(res<0 && Math.random()<0.35 && p.moral>-3){ p.moral--; moralAb++; }
-      else if(p.moral!==0 && Math.random()<0.15) p.moral -= Math.sign(p.moral);
+      else if(res<0 && Math.random()<0.35*halt && p.moral>-3){ p.moral--; moralAb++; }
+      else if(p.moral!==0 && Math.random()<0.15*(p.moral<0 ? ohneFuehrung : 1)) p.moral -= Math.sign(p.moral);
       p.form = begrenzt(p.form,-3,3);
       if(p.form!==fVor && (p.form===3 || p.form===-3 || Math.abs(p.form-fVor)>=2))
         msg(p.form>fVor ? `${name(p)} ist ${p.form===3?'in Topform':'deutlich formverbessert'} (Form ${vz(p.form)}).` : `${name(p)} ${p.form<0?'steckt im Formtief':'lässt in der Form nach'} (Form ${vz(p.form)})${p.charakter==='Launisch'?', typisch für einen launischen Spieler':''}.`, p.form>fVor ? 'plus' : 'minus');
@@ -809,7 +810,7 @@ function nachSpiel(S, vid, diff, gespielt){
       const geduld = geduldBank(p);
       if(konnte && p.bank>=geduld && p.staerke>=schnitt && (p.bank-geduld)%2===0 && p.moral>-3){
         p.moral--; msg(`${name(p)} ist unzufrieden: seit ${p.bank} Spielen nicht eingesetzt (Moral ${MORAL[p.moral]}). Ein Einsatz hebt die Stimmung.`, 'gespraech');
-      } else if(p.moral!==0 && Math.random()<0.15) p.moral -= Math.sign(p.moral);
+      } else if(p.moral!==0 && Math.random()<0.15*(p.moral<0 ? ohneFuehrung : 1)) p.moral -= Math.sign(p.moral);
     }
     p.moral = begrenzt(p.moral,-3,3);
   });
@@ -930,6 +931,7 @@ function wochenTag(S){
     fangen('fans', ()=>fansWochenstart(S, v));
     const presse = presseWoche(S); if(presse) melden('presseruf', presse);
     privatWoche(S, melden);
+    kabineWoche(S, melden);
   }
   if(i===W.wurf.post) fangen('post', ()=>fanpostWuerfeln(S, v));
   trainingstag(S, e, mehr, melden);
@@ -1077,7 +1079,7 @@ function vertragWille(S, p, jahre, gehalt, kl){
 function gespraechFuehren(S, p, art, jahre, gehalt, kl){
   const nm = `${p.vorname} ${p.name}`, w = gespraechWirkung(S, p)*privatFaktor(S);
   if(art==='loben'){ const ok = Math.random() < (p.moral>=2 ? 0.3 : 0.65) * (p.charakter==='Egoist' ? 1.2 : 1) * w;
-    if(ok){ p.moral = Math.min(3, p.moral+1); return `${nm} freut sich über das Lob. Moral jetzt ${MORAL[p.moral]}.`; } return `${nm} nimmt das Lob zur Kenntnis.`; }
+    if(ok){ p.moral = Math.min(3, p.moral+1); return `${nm} freut sich über das Lob. Moral jetzt ${MORAL[p.moral]}.${lobStrahlt(S, p)}`; } return `${nm} nimmt das Lob zur Kenntnis.`; }
   if(art==='kritik'){ const r = Math.random(), gut = p.charakter==='Ehrgeizig' || p.charakter==='Führungsspieler' ? 0.6 : 0.35, sauer = gut+0.35;
     if(r < gut*w){ p.form = Math.min(3, p.form+1); return `${nm} nimmt die Kritik an und will es zeigen (Form ${vz(p.form)}).`; }
     if(r >= gut && r < sauer){ p.moral = Math.max(-3, p.moral-1); return `${nm} ist beleidigt (Moral ${MORAL[p.moral]}).`; } return `${nm} hört zu, ohne Reaktion.`; }
@@ -1086,6 +1088,7 @@ function gespraechFuehren(S, p, art, jahre, gehalt, kl){
     const plus = p.bank ? 2 : 1; p.versprechen = S.spieltag; // wer ohnehin spielt, hat weniger davon
     if(Math.random()>=w) return `${nm} nimmt dich beim Wort, wirkt aber wenig beeindruckt. Er rechnet mit seinem Einsatz am ${S.spieltag}. Spieltag.`;
     p.moral = Math.min(3, p.moral+plus); return `${nm} ist erleichtert. Er rechnet fest damit, am ${S.spieltag}. Spieltag zu spielen.`; }
+  if(art==='rat' || art==='aussprache') return kabineGespraech(S, p, art, w);
   if(art==='vertrag'){
     const forderung = vertragForderung(S,p), wunsch = verlaengerungWunsch(S,p), wille = vertragWille(S, p, jahre, gehalt, kl);
     if(Math.random() < wille){ p.vertragBis = S.saison + jahre; p.gehalt = gehalt; klAnlegen(p, kl, p.verein, klSaison(S), p.einsaetze-(p.sn ? p.sn[0] : 0));
@@ -1194,7 +1197,7 @@ function liveFormation(S, f){ const L = S.live.L; umstellen(S, liveSpiel(S), L, 
 function spieltagAbschliessen(S){
   const meins = liveSpiel(S), L = S.live.L;
   spielEnde(S, meins, L);
-  if(!istPokal(meins)) managerImSpiel(S, meins).forEach(i=> mitManager(S, i, ()=> versprechenPruefen(S, L.gespielt[meins.h===S.eigen?0:1])));
+  if(!istPokal(meins)) managerImSpiel(S, meins).forEach(i=> mitManager(S, i, ()=>{ const g = L.gespielt[meins.h===S.eigen?0:1]; versprechenPruefen(S, g); kabineSpiel(S, g); }));
   S.live = null;
   if(mehrere(S)) S.nachspiel = true;
   if(!(S.schlange||[]).length) istPokal(meins) ? pokaltagAbschliessen(S) : tagAbschliessen(S);
@@ -1360,7 +1363,7 @@ function neueSaison(S){
       S.spieler[i] = neu; return;
     }
     if(p.vertragBis<S.saison && abgang[p.verein] && spielerVon(S,p.verein).filter(q=>!q.ende).length>BALANCE.kaderMin){
-      const ziel = wahl(S.vereine.filter(v=>!istMensch(S,v.id))), von = vereinVon(S,p.verein); abgang[p.verein].weg.push(`${p.vorname} ${p.name} verlässt den Verein ablösefrei und wechselt zu ${ziel.name}.${fansAbgang(S,von,p,ziel)}`);
+      const ziel = wahl(S.vereine.filter(v=>!istMensch(S,v.id))), von = vereinVon(S,p.verein); abgang[p.verein].weg.push(`${p.vorname} ${p.name} verlässt den Verein ablösefrei und wechselt zu ${ziel.name}.${fansAbgang(S,von,p,ziel,BALANCE.kabine.abgang.fremd)}`);
       von.elf = von.elf.filter(id=>id!==p.id); p.verein = ziel.id; p.vk = null; }
     if(p.vertragBis<S.saison){ p.vertragBis = S.saison+computerJahre(p)-1; p.gehalt = gehaltFuer(p.staerke); }
     medSommer(p);

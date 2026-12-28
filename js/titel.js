@@ -130,7 +130,7 @@ function feierDaten(S, saison, vid){
   const tw = kader.find(x=>x.p.pos==='TW'), elf = [tw, ...kader.filter(x=>x.p.pos!=='TW')].filter(Boolean).slice(0,11), viel = kader.filter(x=>x.z[0]>=10), schnitt = x => x.z[2]/2/x.z[0];
   const chronik = (S.chronik||[]).find(c=>c.saison===saison), tab = chronik ? chronik.tab : tabelle(S).map(r=>[r.id, r.pkt]);
   return {saison, vid, elf, tab, spiele:saison===S.saison ? tabelle(S).find(r=>r.id===vid) : null,
-    kapitaen:elf.find(x=>x.p.charakter==='Führungsspieler') || elf.filter(x=>x!==tw).sort((a,b)=>b.p.alter-a.p.alter)[0] || elf[0],
+    kapitaen:(saison>=S.saison-1 && elf.find(x=>x.p.id===kapitaenId(S, vid))) || elf.find(x=>x.p.charakter==='Führungsspieler') || elf.filter(x=>x!==tw).sort((a,b)=>b.p.alter-a.p.alter)[0] || elf[0],
     tor:kader.filter(x=>x.z[1]).sort((a,b)=>b.z[1]-a.z[1])[0], note:viel.slice().sort((a,b)=>schnitt(a)-schnitt(b))[0], dauer:kader[0], jung:viel.slice().sort((a,b)=>a.p.alter-b.p.alter)[0], schnitt};
 }
 // Rede auf dem Rathausbalkon, einmal je Titel. Liefert den Text danach

@@ -120,7 +120,7 @@ function notverkaufPruefen(S){
 function notVerkaufen(S, pid){
   const x = vorstandVon(S), p = S.spieler.find(q=>q.id===pid), ich = vereinVon(S,S.eigen);
   if(!x.notverkauf || !x.notverkauf.pids.includes(pid) || !p || p.verein!==ich.id || amSpieltag(S)) return 'Das geht gerade nicht.';
-  const preis = notPreis(p), ziel = S.vereine.filter(v=>!istMensch(S,v.id)).sort((a,b)=>b.konto-a.konto)[0], echo = fansAbgang(S, ich, p, ziel);
+  const preis = notPreis(p), ziel = S.vereine.filter(v=>!istMensch(S,v.id)).sort((a,b)=>b.konto-a.konto)[0], echo = fansAbgang(S, ich, p, ziel, BALANCE.kabine.abgang.fremd);
   ich.konto += preis; ziel.konto -= preis; S.buchungen.push({t:S.spieltag, text:`Notverkauf ${p.vorname} ${p.name} an ${ziel.kurz}`, betrag:preis, k:'Transfers'}); weiterverkauf(S, p, ich.id, preis);
   ich.elf = ich.elf.filter(id=>id!==pid); S.angebote = (S.angebote||[]).filter(a=>a.pid!==pid);
   Object.assign(p, {verein:ziel.id, vk:null, versprechen:null, gehalt:gehaltFuer(p.staerke), vertragBis:vertragEnde(S, computerJahre(p)), stamm:0, bank:0});
