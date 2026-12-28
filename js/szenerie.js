@@ -21,11 +21,17 @@ const szP = (x, y, z) => { const s = szS(y); return [52.5+(x-52.5)*s, (SZ.hoehe-
 const WETTER = {klar:'', regen:'Regen', schnee:'Schneefall', nebel:'Nebel'};
 const szGroesse = n => n>=65000 ? 3 : n>=40000 ? 2 : n>=25000 ? 1 : 0;
 function szLage(){ const sp = liveSpiel(S), ort = spielort(S, sp); return szLageVon(sp, ort, !!S.live.pk, monatVon(Math.min(S.spieltag, SPIELTAGE)), besuchLive(S, sp, S.live.L)/(sp.neutral ? ort.plaetze : platzAngebot(ort))); }
+// Titelkampf des Gastgebers: 0 nichts, bis 1 Choreo auf den Rängen, 2 schon Meister. Nach dem Spiel steht der Wert am Spiel, davor kommt er aus der Tabelle
+function titelRang(sp, ort, pokal){
+  if(!S || pokal || sp.g==='-' || sp.h!==ort.id) return 0;
+  const x = sp.titel!==undefined ? sp.titel : S.live && liveSpiel(S)===sp ? titelHeute(S, sp, S.live.L)[sp.h] : sp.th===null ? titelLage(S, sp.h, sp.t) : 0;
+  const k = x && x.k ? (x.sicher ? 2 : x.k) : x || 0; return k>=BALANCE.titel.zeigen ? k : 0;
+}
 function szLageVon(sp, ort, pokal, monat, voll){
   const r = festerZufall(`${S ? S.saison : 0}|${sp.h}|${sp.g}|${pokal ? 'pokal' : 'liga'}`), a = r(), b = r(), geg = S && vereinVon(S, sp.g);
   const winter = monat===11 || monat<=1, grau = winter || monat===10 || monat===2 || monat===9, zu = ort.stadion && ort.stadion.stufe && ort.stadion.stufe.dach>=4;
   const wetter = zu ? 'klar' : winter && a<0.35 ? 'schnee' : a<(grau ? 0.6 : 0.2) ? 'regen' : grau && a>0.93 ? 'nebel' : 'klar';
-  return {sp, ort, wetter, zu, nacht: zu || b<(pokal ? 0.8 : winter ? 0.6 : 0.35), schnee:winter && wetter==='schnee', voll:Math.min(1, voll), gast:geg ? vereinsfarben(geg).f : ['#c9ced1','#54606a'], gr:szGroesse(ort.plaetze), rasen: ort.stadion && ort.stadion.rasen!==undefined ? ort.stadion.rasen : 80};
+  return {sp, ort, titel:titelRang(sp, ort, pokal), wetter, zu, nacht: zu || b<(pokal ? 0.8 : winter ? 0.6 : 0.35), schnee:winter && wetter==='schnee', voll:Math.min(1, voll), gast:geg ? vereinsfarben(geg).f : ['#c9ced1','#54606a'], gr:szGroesse(ort.plaetze), rasen: ort.stadion && ort.stadion.rasen!==undefined ? ort.stadion.rasen : 80};
 }
 const szLageText = () => { const l = szLage(), w = l.zu ? 'Dach geschlossen' : WETTER[l.wetter]; return [l.nacht && !l.zu ? 'Flutlicht' : '', w].filter(Boolean).join(', '); };
 const BANDEN = ['Wurst-Wolle: heiß seit 1974','Fliesen Fuchsbau','Taxi Blitz & Donner','Bäckerei Krümel','Autohaus Rostfrei','Möbel Wackelig','Optik Abseits','Umzüge Rückpass'];
@@ -57,10 +63,11 @@ function szBuehne(ppu, lage, feinheit){
   const beton = nacht ? '#2a3833' : '#8e9a94', wand = nacht ? '#18231f' : '#5e6c66', seiteDa = gr>0;
   const farben = new Map(), farben2 = new Map(), mal = (m, f, x, y, b, h) => { let l = m.get(f); if(!l) m.set(f, l = []); l.push(x,y,b,h); };
   const dunst = lage.zu ? .8 : 1, haut = ['#e9bf98','#c98f62','#f0cda8','#7d5236'], zivil = ['#2f3b46','#54606a','#7a2f2f','#c9ccc9','#3f4f3f','#23303a'];
+  const choreo = lage.titel ? Math.min(1, lage.titel) : 0; // im Titelkampf weicht die Alltagskleidung breiten Streifen in den Vereinsfarben
   const platz = (x, y, z, s, g) => { // ein Sitz: leer oder mit Zuschauer, in der zweiten Fassung reißen manche die Arme hoch
     const q = [52.5+(x-52.5)*s, (SZ.hoehe-z)*s], b = .62*s;
     if(r()>lage.voll*dunst){ mal(farben, nacht ? '#3b4b45' : '#a9b4ae', q[0]-b/2, q[1]-.5*s, b, .4*s); mal(farben2, nacht ? '#3b4b45' : '#a9b4ae', q[0]-b/2, q[1]-.5*s, b, .4*s); return; }
-    const w = r(), f = w<.44 ? g[0] : w<.62 ? g[1] : zivil[Math.floor(r()*zivil.length)], h = haut[Math.floor(r()*4)], hoch2 = r()<.55 ? .42*s : 0, ruck = (r()-.5)*.14;
+    const w = r(), f = choreo && g!==gast && r()<.35+choreo*.55 ? g[Math.floor((x<0 || x>105 ? y : x)/8.5+40)%2] : w<.44 ? g[0] : w<.62 ? g[1] : zivil[Math.floor(r()*zivil.length)], h = haut[Math.floor(r()*4)], hoch2 = r()<.55 ? .42*s : 0, ruck = (r()-.5)*.14;
     mal(farben, f, q[0]-b/2+ruck, q[1]-.95*s, b, .95*s); mal(farben, h, q[0]-.2*s+ruck, q[1]-1.4*s, .4*s, .46*s);
     mal(farben2, f, q[0]-b/2+ruck, q[1]-.95*s-hoch2, b, .95*s+hoch2); mal(farben2, h, q[0]-.2*s+ruck, q[1]-1.4*s-hoch2, .4*s, .46*s);
     if(hoch2){ mal(farben2, h, q[0]-b*.72+ruck, q[1]-1.75*s-hoch2, .16*s, .8*s); mal(farben2, h, q[0]+b*.5+ruck, q[1]-1.75*s-hoch2, .16*s, .8*s); } };
@@ -82,7 +89,15 @@ function szBuehne(ppu, lage, feinheit){
   // Fassung 1 auf die Bühne, Fassung 2 auf ein eigenes Blatt nur mit den Rängen
   const schuetten = (c, m) => m.forEach((l,f)=>{ c.fillStyle = f; c.beginPath(); for(let i=0;i<l.length;i+=4) c.rect(l[i],l[i+1],l[i+2],l[i+3]); c.fill(); });
   const unten = SZ.y1-SZ.y0; let jubel = null;
-  const vordergrund = c => { // Schatten unter dem Dach, Dach, Masten, Banden: gehört in beide Fassungen
+  // Banner der Kurve und Fahnen im Publikum
+  const tuecher = c => { if(!choreo) return;
+    const fl = (ps, f) => { c.beginPath(); ps.forEach((p,i)=>{ const q = szP(...p); if(i) c.lineTo(q[0],q[1]); else c.moveTo(q[0],q[1]); }); c.closePath(); c.fillStyle = f; c.fill(); }, z = festerZufall(ort.name+'|tuch');
+    for(let i=0;i<8+gr*8;i++){ const k = Math.floor(z()*Math.min(reihen, 20)), x = vonX(0)+3+z()*(bisX(0)-vonX(0)-6), q = szP(x,-aussen(k),hoch(k)+1.2), s = szS(-aussen(k)), b = (2.6+z()*2.2)*s, h = b*.62, d = z()<.5 ? -1 : 1; if(x>88) continue;
+      c.strokeStyle = '#d9ddd6'; c.lineWidth = .14; c.beginPath(); c.moveTo(q[0],q[1]); c.lineTo(q[0]+d*.5,q[1]-3.4*s); c.stroke(); const X = q[0]+d*.5, Y = q[1]-3.4*s;
+      [0,1].forEach(j=>{ c.fillStyle = heim[(i+j)%2]; c.beginPath(); c.moveTo(X,Y+j*h/2); c.quadraticCurveTo(X+d*b*.5,Y+j*h/2-.5,X+d*b,Y+j*h/2+.2); c.lineTo(X+d*b,Y+(j+1)*h/2+.2); c.quadraticCurveTo(X+d*b*.5,Y+(j+1)*h/2-.5,X,Y+(j+1)*h/2); c.fill(); }); }
+    if(gr && lage.titel>=BALANCE.titel.matchball){ const k = 2, y = -aussen(k), u = hoch(k), text = lage.titel>1 ? 'HIER SPIELT DER MEISTER' : 'HOLT DAS DING'; fl([[29,y,u],[76,y,u],[76,y,u+4.4],[29,y,u+4.4]], '#10301f'); fl([[29.4,y,u+.3],[75.6,y,u+.3],[75.6,y,u+4.1],[29.4,y,u+4.1]], '#fbfbf4');
+      const q = szP(52.5,y,u+1), s = szS(y); c.font = `700 ${3.5*s}px "Barlow Condensed",sans-serif`; c.textAlign = 'center'; c.fillStyle = szHell(heim[0]) ? '#14241c' : heim[0]; c.fillText(text, q[0], q[1], 44*s); } };
+  const vordergrund = c => { tuecher(c); // Schatten unter dem Dach, Dach, Masten, Banden: gehört in beide Fassungen
     const fl = (ps,f) => { weg(c, ps); c.closePath(); c.fillStyle = f; c.fill(); };
     const g = c.createLinearGradient(0, szP(0,-rand,oben)[1], 0, szP(0,-7,0)[1]); g.addColorStop(0, nacht ? 'rgba(4,14,12,.62)' : 'rgba(10,30,24,.45)'); g.addColorStop(1,'rgba(10,30,24,0)');
     fl([[vonX(0),-7,0],[bisX(0),-7,0],[bisX(reihen),-rand,oben+2],[vonX(reihen),-rand,oben+2]], g);
@@ -393,6 +408,8 @@ function raumWichtig(e){
 // ----- Standbild des Stadions für Büro, Spielbericht, Stadionseite und Startseite: dieselbe Bühne, kleiner gemalt und gemerkt -----
 // Startseite: immer Flutlicht, immer ausverkauft
 const titelBild = () => { const html = stadionbild({name:'Fußballmanager', kurz:'BRE', plaetze:70000}, 1, 8, {h:'start', g:'-'}); Object.assign(szBestellt[szBestellt.length-1], {nacht:true, wetter:'klar', schnee:false}); return html; };
+// Meisterfeier: das eigene Stadion bei Flutlicht, voll und in Vereinsfarben
+const feierBild = v => { const html = stadionbild(v, 1, 4, {h:v.id, g:'-'}); Object.assign(szBestellt[szBestellt.length-1], {nacht:true, wetter:'klar', schnee:false, titel:2, voll:1}); return html; };
 let szBestellt = []; const szBilderLager = new Map();
 const naechstesDort = v => S && (S.spieltag<=SPIELTAGE || pokalDran(S)) ? [spielVon(S, v.id)].find(sp=>sp && spielort(S, sp)===v) : null;
 function stadionbild(v, auslastung, monat, sp){
@@ -404,7 +421,7 @@ function szBilder(){ // nach jedem Aufbau der Seite
   const da = document.querySelectorAll('canvas[data-bild]');
   da.forEach(cv=>{ const l = szBestellt[+cv.dataset.bild]; delete cv.dataset.bild; if(!l || !cv.clientWidth) return;
     const dpr = Math.min(window.devicePixelRatio||1, 2), b = cv.clientWidth, h = cv.clientHeight, w = begrenzt(b/h*46, 92, 136), hoch = w*h/b, ppu = Math.min(12, b*dpr/w), st = l.ort.stadion;
-    const k = JSON.stringify([l.ort.name, l.ort.plaetze, l.sp.h, l.sp.g, l.wetter, l.nacht, l.schnee, Math.round(l.voll*20), Math.round(l.rasen/8), st && st.bau && st.bau.length, Math.round(ppu*3)]);
+    const k = JSON.stringify([l.ort.name, l.ort.plaetze, l.sp.h, l.sp.g, l.wetter, l.nacht, l.schnee, l.titel, Math.round(l.voll*20), Math.round(l.rasen/8), st && st.bau && st.bau.length, Math.round(ppu*3)]);
     let B = szBilderLager.get(k); if(!B){ B = szBuehne(ppu, l, false); szBilderLager.set(k, B); if(szBilderLager.size>4) szBilderLager.delete(szBilderLager.keys().next().value); }
     cv.width = Math.round(b*dpr); cv.height = Math.round(h*dpr); const c = cv.getContext('2d'), p = B.ppu, x0 = 52.5-w/2, y0 = begrenzt(98-hoch*.98, SZ.y0, [50,45,39,36][l.gr]);
     c.drawImage(B.bild, (x0-SZ.x0)*p, (y0-SZ.y0)*p, w*p, hoch*p, 0, 0, cv.width, cv.height);

@@ -54,7 +54,7 @@ function stadionLaune(S, sp, L){
   x += begrenzt(diff,-3,3)*(b.tor + b.torSpaet*zeit); // ein Vorsprung zählt mehr, je näher der Abpfiff rückt
   x -= (1/(1+Math.exp(-(vH.niveau-vG.niveau+3)/6))-0.5)*2*b.erwartung*zeit*(diff>0 ? 0 : 1); // ein Favorit, der nicht führt, macht die Leute nervös
   sp.tore.forEach(t=>{ const her = L.min-t[0]; if(her>=0 && her<b.nachhall) x += (t[2] ? -1 : 1)*b.jubel*(1-her/b.nachhall); });
-  return Math.round(begrenzt(x, 0, 100));
+  return Math.round(begrenzt(x + titelLaune(S, sp, L), 0, 100));
 }
 const dauerkartenVon = (S, v) => v.fans && v.fans.dk.saison===S.saison ? v.fans.dk.n : 0;
 

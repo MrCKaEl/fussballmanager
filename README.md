@@ -45,6 +45,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-vorverkauf.js` | Seite „Heimspiele“, Vorverkaufszeile in Büro und Trainingswoche, Bilanz im Spielbericht |
 | `js/rueckblick.js` | Rückblick auf den Spieltag ohne Oberfläche: Elf des Spieltags, Besonderheiten aller Spiele |
 | `js/ui-rueckblick.js` | Fenster nach dem Spieltag |
+| `js/titel.js` | Titelkampf ohne Oberfläche: Lage je Spieltag, Andrang, Stimmung, Zwischenstände der Konkurrenz, Daten und Rede der Meisterfeier |
+| `js/ui-feier.js` | Meisterfeier in drei Bildern, Konfetti, goldenes Band im Büro |
 | `js/presse.js` | Presse ohne Oberfläche: Medien, Fragen und Antworten, Schlagzeilen, eigene Ansagen |
 | `js/vorfall.js` | Vorfälle ohne Oberfläche: größere Zufallsereignisse mit Entscheidung und späten Folgen |
 | `js/ui-presse.js` | Reiter „Presse“ im Büro, Zeile im Rückblick, Karte für Vorfälle in der Trainingswoche |
@@ -296,6 +298,12 @@ Die Ansicht (`stadion3d`) rechnet jede Fläche in ein SVG um, ohne WebGL. Alles 
 
 Für Vereine mit menschlichem Manager verkauft jeder Trainingstag (`vorverkaufTag`) einen Teil der Einzelkarten für die nächsten Heimspiele, auch im Pokal. Der Stand liegt am Spiel (`sp.vv`), der Rest geht beim Abpfiff an die Tageskasse (`vorverkaufEnde`). Jeder Tag rechnet mit dem Preis und der Stimmung dieses Tages, Änderungen wirken also nur auf unverkaufte Karten. Bleibt alles gleich, kommen so viele Zuschauer wie ohne Vorverkauf.
 Nach der Abrechnung ersetzt `heimBilanz` den Stand durch `sp.hb` (Karten, Umsatz je Posten, Vorschläge aus `heimTipps`). Neue Einnahmen, die nur beim Heimspiel anfallen, in `HEIMPOSTEN` eintragen. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.vorverkauf`.
+
+## Titelkampf und Meisterfeier
+
+`titelLage` liefert ab `BALANCE.titel.ab` für einen Verein, wie heiß das Rennen ist (`k` von 0 bis 1) und was am Spieltag zum Titel reicht. Davon hängen der Andrang (`titelAndrang` in `ligaAuslastung`, für alle Vereine), die angezeigte Stimmung, Choreo und Banner im Stadionbild (`titelRang`), Zeilen in Büro und Spiel sowie Meldungen der Woche ab. Auf Spielstärke und Heimvorteil hat es keinen Einfluss.
+Die Parallelspiele sind beim Anpfiff schon berechnet. `titelMinute` und `blitzTabelle` zeigen daraus nur, was bis zur laufenden Minute gefallen ist. Das Endergebnis verraten sie so nicht vorab.
+Die Feier öffnet sich je Manager und Titel einmal (`feierMelden`, `S.manager[i].feier`), auch bei vorzeitigem Titel und nachträglich für die Vorsaison, danach folgt wie gewohnt der Rückblick. Sie ist die Ausnahme von der Regel „ein Fenster nach dem Abpfiff“. Mannschaft und Zahlen kommen aus `p.hist` und `S.chronik`. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.titel`.
 
 ## Rückblick nach dem Spieltag
 
