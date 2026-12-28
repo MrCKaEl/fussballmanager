@@ -176,17 +176,19 @@ function seiteBauen(){
 }
 
 function startSeite(){
-  const lokal = lokalLaden();
-  const rolle = n => n>=72 ? 'Spitzenklub' : n>=66 ? 'Mittelfeld' : 'Außenseiter';
-  return `<div class="band titel">${titelBild()}<h1>Fußballmanager</h1><p>Such dir einen von achtzehn fiktiven Klubs aus, stell deine Elf auf und coach sie durch 34 Spieltage.</p></div>
+  const lokal = lokalLaden(), D = neueWelt(); dsWelt(D && dsKern(D)); // ab hier gelten die Vereine des neuen Spiels
+  const rolle = (n, i) => D ? (i<5 ? 'Spitzenklub' : i<12 ? 'Mittelfeld' : 'Außenseiter') : n>=72 ? 'Spitzenklub' : n>=66 ? 'Mittelfeld' : 'Außenseiter';
+  return `<div class="band titel">${titelBild()}<h1>Fußballmanager</h1><p>Such dir einen von achtzehn ${D ? '' : 'fiktiven '}Klubs aus, stell deine Elf auf und coach sie durch 34 Spieltage.</p></div>
   ${lokal?`<button class="gross" data-akt="fortsetzen">Fortsetzen: ${esc(vereinVon(lokal,lokal.eigen).name)}, Saison ${saisonText(lokal.saison)}</button>`:''}
-  ${lokal?'':appStartHinweis()}
+  ${ablageStart()}
+  ${lokal || ablageName() ?'':appStartHinweis()}
   <h2 style="margin-top:18px">Neues Spiel</h2>
+  ${weltKarte()}
   ${mehrModus ? mehrTeil() : `<button class="knopf" data-akt="mehrAn" style="width:100%;margin-bottom:10px">${symbol('leute')}Zu mehreren an einem Gerät spielen</button>
   <div class="reihe" style="margin-bottom:8px"><select id="stufeStart" aria-label="Schwierigkeit">${Object.keys(STUFE).map(k=>`<option value="${k}" ${k===stufeStart?'selected':''}>Schwierigkeit: ${STUFE[k]}</option>`).join('')}</select></div>
   <p class="leise">Leicht gibt deiner Mannschaft 7 % mehr Stärke, Schwer nimmt ihr 7 %. Lässt sich später unter Optionen ändern.</p>`}
   ${mehrModus?'':'<h3>Welchen Verein übernimmst du?</h3>'}
-  ${['Spitzenklub','Mittelfeld','Außenseiter'].map(g=>`<p class="leise" style="margin:14px 0 6px;font-weight:600">${{Spitzenklub:'Spitzenklubs',Mittelfeld:'Mittelfeld',Außenseiter:'Außenseiter'}[g]}</p><div class="wahl">${VEREINE.map(([n,k,niv,pl],i)=>rolle(niv)!==g?'':`<button data-neu="${i}" ${mehrModus && (neuListe.some(x=>x.idx===i) || neuListe.length>=BALANCE.managerMax)?'disabled':''}>${wappen({name:n,kurz:k},'mittel')}<span><b>${esc(n)}</b><span class="leise">${pl.toLocaleString('de-DE')} Plätze</span></span></button>`).join('')}</div>`).join('')}
+  ${['Spitzenklub','Mittelfeld','Außenseiter'].map(g=>`<p class="leise" style="margin:14px 0 6px;font-weight:600">${{Spitzenklub:'Spitzenklubs',Mittelfeld:'Mittelfeld',Außenseiter:'Außenseiter'}[g]}</p><div class="wahl">${VEREINE.map(([n,k,niv,pl],i)=>rolle(niv,i)!==g?'':`<button data-neu="${i}" ${mehrModus && (neuListe.some(x=>x.idx===i) || neuListe.length>=BALANCE.managerMax)?'disabled':''}>${wappen({name:n,kurz:k},'mittel')}<span><b>${esc(n)}</b><span class="leise">${pl.toLocaleString('de-DE')} Plätze</span></span></button>`).join('')}</div>`).join('')}
   <h3>Spielstand importieren</h3>
   <div class="karte">${importTeil()}</div>`;
 }
@@ -887,14 +889,14 @@ function ansehenKarte(v){
 }
 
 function namenKarte(){
-  const n = namenDoppelt(S).length; if(n<NAMEN_GRENZE) return '';
+  if(S.ds) return ''; const n = namenDoppelt(S).length; if(n<NAMEN_GRENZE) return '';
   return `<div class="karte"><h3>Spielernamen</h3><p>${n} Spieler anderer Vereine tragen einen Nachnamen, den es schon gibt. Sie können neue Namen bekommen, danach gibt es fast jeden nur noch einmal.</p>
   <p class="leise">Es ändert sich nur der Name, Gesicht und Werte bleiben. Deine eigenen Spieler, deine Jugend, deine Merkliste, laufende Verhandlungen und alle, die in Meldungen vorkommen, behalten ihren Namen. Zurücknehmen lässt es sich nicht.</p>
   <div class="reihe"><button class="knopf voll" data-akt="namenNeu">Namen auffrischen</button>${S.namen ? '' : '<button class="knopf" data-akt="namenAlt">Alles so lassen</button>'}</div></div>`;
 }
 function optionenSeite(){
   return `<h2>Optionen</h2>
-  ${namenKarte()}
+  ${namenKarte()}${dsFehltKarte()}
   <div class="karte"><h3>Sichern</h3><p class="leise">Das Spiel speichert automatisch auf diesem Gerät${cloudRef?' und in deinem Claude-Konto':''}. Für eine Sicherung oder den Umzug auf ein anderes Gerät den Spielstand exportieren.</p>
   <div class="reihe"><button class="knopf voll" data-akt="export">Als Datei speichern</button><button class="knopf" data-akt="kopieren">Text kopieren</button></div></div>
   ${appKarte()}
@@ -908,10 +910,11 @@ function optionenSeite(){
   ${probeKarte()}
   ${mitspielerOptionen()}
   <div class="karte"><h3>Importieren</h3>${importTeil()}</div>
-  <div class="karte"><h3>Neues Spiel</h3><p class="leise">Beendet den aktuellen Spielstand. Vorher exportieren, falls du ihn behalten willst.</p><button class="knopf" data-akt="neuFrage">Neues Spiel beginnen</button><div id="neuBest"></div></div>`;
+  ${standKarte()}`;
 }
 
 function laden(x, quelle){
+  if(x && x.art==='fm-datensatz'){ dsSpeichern(x); return; }
   if(probe){ melde('Erst den Probelauf beenden.'); return; }
   if(!gueltig(x)){ melde('Das ist kein gültiger Spielstand.'); return; }
   S = migrieren(x); ansicht = 'buero'; speichern(); render(); feierMelden(); melde(`Spielstand geladen (${quelle}).`);
@@ -932,7 +935,7 @@ document.addEventListener('click', async e=>{
   if(d.coach!==undefined){ aktivieren(S, +d.coach); wechselRaus = null; platzTauschAn = false; speichern(); renderHalten(); return; }
   if(d.mweg!==undefined){ $('mwegBest'+d.mweg).innerHTML = `<p><b>Wirklich? Der Computer übernimmt den Verein.</b></p><div class="reihe" style="margin-bottom:8px"><button class="knopf voll" data-mwegja="${d.mweg}">Ja, steigt aus</button><button class="knopf" data-nav="optionen">Abbrechen</button></div>`; return; }
   if(d.mwegja!==undefined){ const n = managerName(S,+d.mwegja), r = managerWeg(S, +d.mwegja); speichern(); renderHalten(); melde(r || `${n} ist ausgestiegen.`); return; }
-  if(d.neu!==undefined){ S = neuesSpiel(+d.neu); S.stufe = stufeStart; ansicht='buero'; speichern(); render(); window.scrollTo(0,0); melde('Neues Spiel gestartet. Viel Erfolg!'); return; }
+  if(d.neu!==undefined){ S = neuesSpiel(+d.neu, neueWelt()); S.stufe = stufeStart; ansicht='buero'; speichern(); render(); window.scrollTo(0,0); melde('Neues Spiel gestartet. Viel Erfolg!'); return; }
   if(d.profil){ offen = offen===d.profil ? null : d.profil; renderHalten(); return; }
   if(d.elf){
     const v = vereinVon(S,S.eigen), i = v.elf.indexOf(d.elf);
@@ -982,7 +985,7 @@ document.addEventListener('click', async e=>{
   if(akt==='wechselAbbruch'){ platzTauschAn = false; wechselRaus = null; wechselFertig(); return; }
   if(akt==='fortsetzen'){ S = lokalLaden(); ansicht='buero'; render(); feierMelden(); return; }
   if(akt==='mehrAn' || akt==='mehrAus'){ mehrModus = akt==='mehrAn'; neuListe = []; render(); return; }
-  if(akt==='mehrStart'){ S = neuesSpiel(neuListe); S.uebergabe = true; mehrModus = false; neuListe = []; ansicht = 'buero'; speichern(); render(); window.scrollTo(0,0); return; }
+  if(akt==='mehrStart'){ S = neuesSpiel(neuListe, neueWelt()); S.uebergabe = true; mehrModus = false; neuListe = []; ansicht = 'buero'; speichern(); render(); window.scrollTo(0,0); return; }
   if(akt==='mHinzu'){ const name = $('mName').value.trim(); if(!S.manager[S.aktiv].name || !name){ melde('Bitte erst beide Namen eintragen.'); return; }
     const r = managerHinzu(S, $('mVerein').value, name, $('mStufe').value); speichern(); renderHalten(); melde(r || `${name} ist dabei und kommt dran, sobald du im Büro fertig bist.`); return; }
   if(akt==='uebernehmen'){ S.uebergabe = false; gWahl = null; vh = null; speichern(); zeige(S.live ? 'live' : startOrt()); rueckMelden(); return; }
@@ -1022,6 +1025,7 @@ document.addEventListener('click', async e=>{
   if(akt==='namenAlt'){ S.namen = 1; speichern(); render(); melde('Die Namen bleiben. Unter „Optionen“ kannst du es dir anders überlegen.'); return; }
   if(akt==='neuFrage'){ $('neuBest').innerHTML = '<p><b>Wirklich? Der aktuelle Spielstand wird überschrieben.</b></p><div class="reihe"><button class="knopf voll" data-akt="neuJa">Ja, neues Spiel</button><button class="knopf" data-akt="neuNein">Abbrechen</button></div>'; return; }
   if(akt==='neuNein'){ $('neuBest').innerHTML=''; return; }
+  if(akt && dsKlick(akt)) return;
   if(akt && akt.startsWith('app')){ appKlick(akt); return; }
   if(akt==='neuJa'){ if(fremdGespeichert()){ fremdZeigen(); return; } S = null; try{ localStorage.removeItem(KEY); }catch(err){} fensterZeichnen(); if(cloudRef){ try{ await cloudRef.delete(); }catch(err){} } render(); return; }
 });
@@ -1064,7 +1068,7 @@ document.addEventListener('change', e=>{
   const f = t.files[0]; if(!f) return;
   const r = new FileReader();
   r.onload = ()=>{ try{ laden(JSON.parse(r.result), 'Datei'); }catch(err){ melde('Die Datei ist kein gültiger Spielstand.'); } };
-  r.readAsText(f);
+  r.readAsText(f); t.value = '';
 });
 
 // Start: lokalen Stand zeigen, Cloud-Kopie nachladen, wenn sie neuer ist

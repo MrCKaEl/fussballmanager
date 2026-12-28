@@ -27,10 +27,12 @@ const WAPPENZEICHEN = {
  welle:'M4 18Q9 12 14 18T24 18T34 18T44 18V23Q39 29 34 23T24 23T14 23T4 23ZM4 30Q9 24 14 30T24 30T34 30T44 30V34Q39 40 34 34T24 34T14 34T4 34Z',
  tuerme:'M12 34V20L17 8L22 20V25H26V20L31 8L36 20V34Z',
  anker:'M22 15A4.5 4.5 0 1 1 26 15V18H32V22H26V35Q32 34 34 28L31 29L36 22L40 30L37 29Q35 40 24 41Q13 40 11 29L8 30L12 22L17 29L14 28Q16 34 22 35V22H16V18H22Z'};
-// Vereine ohne Eintrag (späterer Datensatz-Import) bekommen feste Farben aus ihrem Kürzel
+// Vereine aus einem Datensatz bringen ihre Farben mit (dsFarben), alle ohne Eintrag bekommen feste Farben aus ihrem Kürzel
 function vereinsfarben(v){
-  if(VEREINSFARBEN[v.kurz]) return VEREINSFARBEN[v.kurz];
+  if(VEREINSFARBEN[v.kurz] && !dsAktiv) return VEREINSFARBEN[v.kurz];
   const h = [...String(v.kurz||v.name)].reduce((a,c)=>(a*31+c.codePointAt(0))%9973, 7);
+  const e = dsFarben[v.kurz]; if(e){ const [a,b] = ['#'+e[0], '#'+e[1]], hell = [1,3,5].reduce((x,i)=>x+parseInt(a.slice(i,i+2),16)*[.3,.59,.11][(i-1)/2],0)>150;
+    return {f:[a,b], form:['schild','rund','sechs'][h%3], m:WAPPENMUSTER[e[2]]!==undefined ? e[2] : ['fuss','halb','quer','schraeg','winkel','viertel'][(h>>3)%6], t:[a, b, hell ? '#17181a' : '#fff']}; }
   const f = [['#c8202f','#fff'],['#1c5aa6','#fff'],['#17181a','#fff'],['#f7d117','#17181a'],['#1d9053','#fff'],['#163a63','#f5c92c'],['#7a1f3d','#fff'],['#2b6fc2','#17181a']][h%8];
   return {f, form:['schild','rund','sechs'][h%3], m:['halb','laengs','quer','schraeg','winkel','viertel'][(h>>3)%6], t:[f[0],f[1],f[1]]};
 }
@@ -95,6 +97,7 @@ function tickerZeichen(e){
 }
 // Ortsname für schmale Bildschirme; teilen sich zwei Vereine die Stadt, bleibt der Zusatz stehen
 function kurzname(v, alle){
+  if(S.ds) return dsKurzname(v.name);
   if(v.land){ const L = ligaVon(S, v.id), w = v.name.split(' '), n = /^(La|Las|Le|San)$/.test(w.at(-2)) ? -2 : -1, ort = w.slice(n).join(' '); // im Ausland steht der Ort hinten, teilen ihn sich zwei Vereine, der ganze Name
     return L && L.klubs.concat(L.warte).some(x=>x.id!==v.id && x.name.endsWith(' '+ort)) ? v.name : ort; }
   const w = v.name.split(' '), letzt = w[w.length-1];

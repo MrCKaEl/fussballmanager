@@ -34,6 +34,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ausland-daten.js` | Länder, Vereine und Namen der vier Auslandsligen |
 | `js/ligen-daten.js` | 1. bis 3. Liga in Deutschland: Vereine der 2. und 3. Liga |
 | `js/ligen.js` | Auf- und Abstieg, Wechsel der eigenen Liga, ohne Oberfläche |
+| `js/datensatz.js` | Eigener Datensatz ohne Oberfläche: prüfen, Welt tauschen, Kader und Stärken umrechnen |
 | `js/ausland.js` | Auslandsligen ohne Oberfläche: Spieltage, Entwicklung, Transfers, Beobachten |
 | `js/ui-ausland.js` | Ligaauswahl über der Tabelle, Vereine im Ausland, Suche im Ausland |
 | `js/saison.js` | Saisonplanung ohne Oberfläche: Preise je Gegnerart, Sponsoren, Stadionname, Haushaltsplan, Trainingslager, Testspiele |
@@ -93,6 +94,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/spielfeld.js` | Das laufende Spiel auf dem Feld: Laufwege, Pässe, Szenen, dazu die schlichte Ansicht von oben. Reine Anzeige, wie man es ausbaut, steht am Dateianfang |
 | `js/szenerie.js` | Dasselbe Spiel wie im Fernsehen: Stadion, Publikum, Wetter, Spielerfiguren, Kamera, entweder durchgehend oder nur für kurze Szenen (Voreinstellung „Tore in 3D“), dazu das Stadionbild auf den Seiten und die Bremse für langsame Geräte |
 | `js/ui-zurueck.js` | Zurück per langem Druck und Zurück-Geste, einmaliger Hinweis |
+| `js/ui-datensatz.js` | Datensatz laden und wählen, zweiter Spielstand zum Beiseitelegen |
 | `js/ui-app.js` | Installieren als App, Hinweis auf neue Versionen, Schutz bei zwei offenen Fenstern |
 | `sw.js` | Hintergrundprogramm der App: ohne Internet spielen, neue Versionen vollständig holen und prüfen |
 | `manifest.webmanifest`, `icons/` | Name, Farben und Symbole der installierten App |
@@ -459,4 +461,26 @@ Ab 1000 Pixel Breite wandert die Navigation an den linken Rand.
 ## Datensätze
 
 Vereine stehen in `js/daten.js` als Liste `[Name, Kürzel, Niveau, Stadionplätze]`, Spieler werden zu Spielbeginn erzeugt.
-Ein späterer Import fremder Datensätze (Phase 4) liest Dateien vom Gerät ein. Solche Dateien gehören nicht ins Repository, dafür ist `daten/import/` in `.gitignore` ausgeschlossen.
+
+Wer eigene Vereine und Spieler hat, lädt sie auf der Startseite oder in den Optionen als eine JSON-Datei. Sie liegt danach nur auf dem Gerät (`localStorage`, `fm_datensatz`) und gilt erst für das nächste neue Spiel. Die erfundene Welt bleibt der Normalfall. Solche Dateien gehören nicht ins Repository, dafür ist `daten/import/` in `.gitignore` ausgeschlossen.
+
+Aufbau (`dsFehler` prüft ihn beim Laden):
+
+```
+{ "art":"fm-datensatz", "format":1, "id":"…", "name":"…", "saison":2025,
+  "nationen": { "GER":["Deutschland","de","de"] },          Name, Sprache, Namensvorrat für erzeugte Spieler
+  "sprachen": { "de":"Deutsch" },
+  "ligen":    { "GER":[Verein, …], "GE2":[…], "GE3":[…], "ENG":[…], "EN2":[…], … },
+  "europa":   { "POR":["Portugal","aus Portugal",[Verein, …]] },
+  "derbys":   ["ABC-DEF"] }
+Verein:  [Name, Kürzel, Stadionplätze, "Farbe Farbe Muster", [Spieler, …]]
+Spieler: [Vorname, Nachname, Nation, Position, Alter, Stärke, Maximalstärke, "Nebenpositionen", Fuß, Fähigkeiten, Aussehen]
+```
+
+Vereine stehen je Liga nach Ansehen sortiert. Sind es mehr als die Liga Plätze hat, warten die übrigen darunter. Stärken gehen von 1 bis 12, `BALANCE.datensatz` rechnet sie um. Fuß: 1 rechts, 2 links, 3 beidfüßig. Aussehen: Hautton mal zehn plus Haarfarbe. Gehälter, Verträge und Marktwerte erzeugt das Spiel.
+
+`dsWelt(S.ds)` tauscht die Listen `VEREINE`, `ZWEITE`, `EUROPA` und so weiter gegen die des Spielstands, `migrieren` ruft das bei jedem Laden zuerst auf. Der Kern (Vereine, Nationen, Derbys) steckt in `S.ds`, deshalb läuft ein solcher Spielstand auch auf einem Gerät ohne die Datei. Dort bekommen neu auftauchende Gegner erfundene Spieler.
+
+### Zweiter Spielstand
+
+Gespielt wird immer der Stand unter `KEY`. In den Optionen lässt er sich beiseitelegen (`KEY_ablage`), beide tauschen dann nur die Plätze. Schlägt ein Schritt fehl, stellt `ablageTauschen` den alten Zustand wieder her.

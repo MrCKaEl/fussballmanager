@@ -130,7 +130,7 @@ function managerWeg(S, i){
 // ----- Ablauf reihum: erst alle Büros, dann die Spiele rückwärts. Wer zuletzt im Büro war, spielt zuerst, und wer zuletzt spielt,
 // beginnt die nächste Woche. So wird das Gerät möglichst selten weitergereicht. Wer anfängt, wechselt jede Halbserie. -----
 const amSpieltag = S => !!S.live || (S.schlange||[]).length>0;
-function reihenfolge(S){ const n = S.manager.length, a = ((S.saison-SAISONSTART)*2 + (S.spieltag>HINRUNDE?1:0)) % n; return S.manager.map((_,i)=>(a+i)%n); }
+function reihenfolge(S){ const n = S.manager.length, a = ((S.saison-SAISONSTART+n*100)*2 + (S.spieltag>HINRUNDE?1:0)) % n; return S.manager.map((_,i)=>(a+i)%n); }
 const tagNr = S => { const C = dranIn(S); return S.saison*100+S.spieltag+(!C ? 0 : istEuro(C.w) ? 0.51+EUROS.indexOf(C.w)/100 : C.w ? 0.6+pyramide(C.f).indexOf(C.f)/10+C.runde/100 : 0.5); };
 const imEinsatz = (S, i) => !pokalDran(S) || !!spielVon(S, S.manager[i].verein); // Ist der Pokal dran, sind nur Manager an der Reihe, die noch dabei sind
 const naechsterImBuero = S => reihenfolge(S).find(i=>i!==S.aktiv && S.manager[i].fertig!==tagNr(S) && imEinsatz(S,i));
@@ -156,17 +156,19 @@ function naechstesLive(S){
 // Nach dem Spielbericht: nächstes Spiel oder nächste Woche
 function weitergeben(S){ S.nachspiel = false; if((S.schlange||[]).length) naechstesLive(S); else uebergeben(S, ersterImBuero(S)); }
 
-// wer: Index des Vereins oder Liste [{name, idx, stufe}] für mehrere Manager
-function neuesSpiel(wer){
+// wer: Index des Vereins oder Liste [{name, idx, stufe}] für mehrere Manager. D: Datensatz (js/datensatz.js), sonst die erfundene Welt
+function neuesSpiel(wer, D){
   const leute = Array.isArray(wer) ? wer : [{name:'', idx:wer, stufe:'leicht'}];
   const S = {format:FORMAT, saison:SAISONSTART, spieltag:1, vereine:[], spieler:[], spiele:[], letzterSpieltag:null, naechsteId:1, live:null, schlange:[], namen:1, sfSchwelle:BALANCE.spezial.schwelle};
+  if(D){ S.ds = dsKern(D); S.saison = D.saison; } dsWelt(S.ds);
   const nmin = Math.min(...VEREINE.map(v=>v[2])), nmax = Math.max(...VEREINE.map(v=>v[2]));
   VEREINE.forEach(([name,kurz,niveau,plaetze],i)=>{
-    const niv = niveau + gauss()*BALANCE.vereinStreuung, rel = (niveau-nmin)/(nmax-nmin);
+    const niv = niveau + gauss()*BALANCE.vereinStreuung, rel = D ? 1-i/(VEREINE.length-1) : (niveau-nmin)/(nmax-nmin); // Datensätze sind nach Ansehen sortiert
     const v = {id:'v'+(i+1), name, kurz, niveau, plaetze, taktik:{ausrichtung:0},
       ansehen:Math.round(40+rel*50), konto:Math.round((BALANCE.startkapitalMin+rel*(BALANCE.startkapitalMax-BALANCE.startkapitalMin))/50000)*50000, elf:[]};
     stilWuerfeln(v);
     S.vereine.push(v);
+    if(D){ S.ds.weg.push(kurz); dsStartKader(D.ligen.GER[i][4]).forEach(z=>S.spieler.push(dsSpieler(S, z, v.id))); return; }
     const plan = BALANCE.kaderPlan;
     for(const pos in plan) for(let k=0;k<plan[pos];k++) S.spieler.push(neuerSpieler(S, pos, niv, ganz(18,34), v.id));
   });
@@ -182,6 +184,7 @@ function neuesSpiel(wer){
 
 // Alte Spielstände um die neuen Felder ergänzen
 function migrieren(S){
+  dsWelt(S.ds);
   ligaMass(S);
   sfSchwelleRichten(S);
   if(S.format>=FORMAT) winterLiga(S); // Stände, die beim Update schon vor dem 18. Spieltag waren
