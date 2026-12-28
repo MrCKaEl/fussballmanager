@@ -249,6 +249,7 @@ function ausfallTeil(){
 }
 // Woche starten, Spiel anpfeifen oder das Gerät weitergeben, je nachdem, was als Nächstes dran ist
 function spielKnoepfe(){
+  if(planungOffen(S)) return planungsKnoepfe();
   if(winterOffen(S)) return winterKnoepfe();
   if(mehrere(S)) return zugKnoepfe();
   return wocheBereit(S) ? `<button class="gross" data-akt="anpfiff">Anpfiff</button>
@@ -376,6 +377,7 @@ function tickerText(e, sp, m){
   if(typ==='elfer') return e[4] ? `<b>Elfmeter nach einem Fall im Strafraum, sehr umstritten. ${pname(m[e[3]])} verwandelt zum ${e[5]}:${e[6]}.</b> <span class="leise">(${kurz})</span>` : `Umstrittener Elfmeter für ${kurz}, doch ${pname(m[e[3]])} scheitert vom Punkt!`;
   if(typ==='elfmeter') return e[4] ? `<b>${pname(m[e[3]])} trifft, ${e[5]}:${e[6]}.</b> <span class="leise">(${kurz})</span>` : `${pname(m[e[3]])} verschießt! Es bleibt beim ${e[5]}:${e[6]}. <span class="leise">(${kurz})</span>`;
   if(typ==='wechsel') return `Wechsel ${kurz}: ${pname(m[e[4]])} kommt für ${pname(m[e[3]])}.`;
+  if(typ==='radio') return `<span class="radio">${esc(e[2])}</span>`;
   return `<b>${esc(e[2])}</b>`;
 }
 
@@ -419,6 +421,14 @@ function heatKarte(hm, kurzWir, kurzSie, text){
 }
 
 // Heimspiele: Besuch und Stimmung direkt unter dem Ergebnis, im laufenden Spiel und im Spielbericht
+// Titelkampf im laufenden Spiel: Blitztabelle und die Plätze der Konkurrenz
+function titelLive(sp, L){
+  const x = titelHeute(S, sp, L)[S.eigen]; if(!x || x.k<BALANCE.titel.zeigen) return '';
+  if(x.sicher || L.min===0) return `<p class="titelzeile">${symbol('schale')}<span>${esc(titelSatz(S, x))}</span></p>`;
+  const tab = blitzTabelle(S, sp, L.min), platz = platzVon(tab, S.eigen), ich = tab[platz-1], v = tab[platz===1 ? 1 : 0], d = ich.pkt-v.pkt, n = Math.abs(d);
+  const andere = titelRivalen(S, sp, S.eigen, tabelle(S)).map(r=>{ const [a,b] = standZu(r.x, r.x.h, L.min); return `${esc(vereinVon(S,r.x.h).kurz)} ${a}:${b} ${esc(vereinVon(S,r.x.g).kurz)}`; });
+  return `<p class="titelzeile ${platz===1 && (sp.t===SPIELTAGE || d>titelOffen(v)) ? 'gold' : ''}">${symbol('schale')}<span>${platz===1 && (sp.t===SPIELTAGE || d>titelOffen(v)) ? '<b>So wärt ihr Meister</b>' : `Blitztabelle: <b>Platz ${platz}</b>, ${d ? `${n} ${n===1?'Punkt':'Punkte'} ${d>0?'vor':'hinter'}` : 'punktgleich mit'} ${esc(vereinVon(S,v.id).kurz)}`}</span>${andere.map(t=>`<span>${t}</span>`).join('')}</p>`;
+}
 function rangZeile(sp, z, kap, laune){
   const voll = z>=kap ? 'ausverkauft' : `${Math.min(99, Math.round(z/kap*100))} % ausgelastet`;
   return `<p class="raenge"><span>${z.toLocaleString('de-DE')} Zuschauer</span><span>${voll}</span>${laune===undefined ? '' : `<span>Stimmung <b class="${launeFarbe(laune)}">${STADIONLAUNE(laune)}</b></span>`}</p>`;
@@ -429,7 +439,7 @@ function liveKopf(){
   const stand = min===0 ? 'vor dem Anpfiff' : L.es ? 'Elfmeterschießen' : min===45 && !uhr ? 'Halbzeit' : L.nv && min===90 && !uhr ? 'Vor der Verlängerung' : '';
   const tor = min>0 && sp.tore.some(x=>x[0]===min), bb = L.st && min>0 ? Math.round(L.st.bb[0]/min*100) : 0;
   return `<div class="paar ${uhr&&tor?'jubel':''}"><div>${wp(sp.h,'gross-w')}<b>${vname(sp.h,1)}</b></div><div class="zahl">${sp.th}:${sp.tg}</div><div>${wp(sp.g,'gross-w')}<b>${vname(sp.g,1)}</b></div></div>
-    <p class="minute">${stand || min+"'"}${L.es ? ` ${L.es.stand[0]}:${L.es.stand[1]}` : ''}</p>${L.es ? elferPunkte(L) : ''}${mitRaengen(sp) ? rangZeile(sp, besuchLive(S,sp,L), platzAngebot(vereinVon(S,sp.h)), stadionLaune(S,sp,L)) : ''}
+    <p class="minute">${stand || min+"'"}${L.es ? ` ${L.es.stand[0]}:${L.es.stand[1]}` : ''}</p>${L.es ? elferPunkte(L) : ''}${mitRaengen(sp) ? rangZeile(sp, besuchLive(S,sp,L), platzAngebot(vereinVon(S,sp.h)), stadionLaune(S,sp,L)) : ''}${titelLive(sp, L)}
     <div class="balken"><i style="width:${Math.round(min/spielLaenge(L)*100)}%"></i></div>
     ${L.st && min>0 ? `<p class="leise mitte" style="margin:6px 0 0">Schüsse ${L.st.sch[0]}:${L.st.sch[1]} · ${L.st.eck ? `Ecken ${L.st.eck[0]}:${L.st.eck[1]} · ` : ''}Ballbesitz ${bb}:${100-bb} % · xG ${xgText((L.st.xg||[0,0])[0])}:${xgText((L.st.xg||[0,0])[1])}</p>` : ''}`;
 }
@@ -881,6 +891,7 @@ function optionenSeite(){
   <div class="reihe"><button class="knopf voll" data-akt="export">Als Datei speichern</button><button class="knopf" data-akt="kopieren">Text kopieren</button></div></div>
   <div class="karte"><h3>Darstellung</h3><select id="themaWahl" aria-label="Darstellung">${Object.keys(THEMEN).map(k=>`<option value="${k}" ${k===thema?'selected':''}>Farben: ${THEMEN[k]}</option>`).join('')}</select>
   <p class="leise">Dunkel schont den Akku und die Augen am Abend. Diese Wahl gilt für dieses Gerät.</p>
+  ${/SamsungBrowser/.test(navigator.userAgent) ? '<p class="leise">Bleibt Hell trotzdem dunkel, färbt der Samsung-Browser die Seite selbst ein. Dann im Menü des Browsers „Dunkles Webseiten-Theme“ ausschalten.</p>' : ''}
   <button class="knopf ${szenenAn?'voll':''}" data-akt="szenen">${szenenAn?'✓ Szenen bei Toren und Karten':'Szenen bei Toren und Karten einschalten'}</button></div>
   <div class="karte"><h3>Bedienung</h3><p><b>Zurück:</b> eine freie Stelle der Seite kurz gedrückt halten. Die Zurück-Geste des Geräts macht dasselbe.</p><p><b>Spielerprofil:</b> einen Spieler gedrückt halten.</p></div>
   <div class="karte"><h3>Schwierigkeit</h3><select id="stufeWahl" aria-label="Schwierigkeit">${Object.keys(STUFE).map(k=>`<option value="${k}" ${k===(S.stufe||'mittel')?'selected':''}>${STUFE[k]}</option>`).join('')}</select>
@@ -894,7 +905,7 @@ function optionenSeite(){
 function laden(x, quelle){
   if(probe){ melde('Erst den Probelauf beenden.'); return; }
   if(!gueltig(x)){ melde('Das ist kein gültiger Spielstand.'); return; }
-  S = migrieren(x); ansicht = 'buero'; speichern(); render(); melde(`Spielstand geladen (${quelle}).`);
+  S = migrieren(x); ansicht = 'buero'; speichern(); render(); feierMelden(); melde(`Spielstand geladen (${quelle}).`);
 }
 
 document.addEventListener('click', async e=>{
@@ -902,7 +913,7 @@ document.addEventListener('click', async e=>{
   const d = b.dataset;
   if(probeSperre(d)) return;
   if(d.nav){ zeige(d.nav); return; }
-  if(rueckKlick(d) || pausenKlick(d) || saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d) || presseKlick(d) || privatKlick(d)) return;
+  if(feierKlick(d) || rueckKlick(d) || pausenKlick(d) || saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d) || presseKlick(d) || privatKlick(d)) return;
   if(klauselKlick(d, b) || raumKlick(d) || anwKlick(d) || gelbKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || belKlick(d) || einzelnKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
@@ -911,7 +922,7 @@ document.addEventListener('click', async e=>{
   if(d.coach!==undefined){ aktivieren(S, +d.coach); wechselRaus = null; platzTauschAn = false; speichern(); renderHalten(); return; }
   if(d.mweg!==undefined){ $('mwegBest'+d.mweg).innerHTML = `<p><b>Wirklich? Der Computer übernimmt den Verein.</b></p><div class="reihe" style="margin-bottom:8px"><button class="knopf voll" data-mwegja="${d.mweg}">Ja, steigt aus</button><button class="knopf" data-nav="optionen">Abbrechen</button></div>`; return; }
   if(d.mwegja!==undefined){ const n = managerName(S,+d.mwegja), r = managerWeg(S, +d.mwegja); speichern(); renderHalten(); melde(r || `${n} ist ausgestiegen.`); return; }
-  if(d.neu!==undefined){ S = neuesSpiel(+d.neu); S.stufe = stufeStart; ansicht='planung'; speichern(); render(); window.scrollTo(0,0); melde('Neues Spiel gestartet. Viel Erfolg!'); return; }
+  if(d.neu!==undefined){ S = neuesSpiel(+d.neu); S.stufe = stufeStart; ansicht='buero'; speichern(); render(); window.scrollTo(0,0); melde('Neues Spiel gestartet. Viel Erfolg!'); return; }
   if(d.profil){ offen = offen===d.profil ? null : d.profil; renderHalten(); return; }
   if(d.elf){
     const v = vereinVon(S,S.eigen), i = v.elf.indexOf(d.elf);
@@ -950,7 +961,6 @@ document.addEventListener('click', async e=>{
   if(d.akt==='profilWeiter'){ profilNaechster(); return; }
   if(d.akt==='zeileWeiter'){ zeileWeiter(); return; }
   if(d.akt==='szenen'){ szenenSetzen(!szenenAn); renderHalten(); return; }
-  if(d.akt==='thema'){ themaSetzen(istDunkel() ? 'hell' : 'dunkel'); renderHalten(); return; }
   if(d.kredit){ const r = kreditAufnehmen(S, +d.kredit); speichern(); renderHalten(); melde(r); return; }
   if(d.feld && platzTauschAn && feldWahl && d.feld!==feldWahl){ plaetzeTauschenUndSagen(feldWahl, d.feld); return; }
   if(d.feld || d.platz){ const neu = d.feld || 'platz:'+d.platz; if(feldWahl===null) wechselOrtMerken(); platzTauschAn = false; feldWahl = feldWahl===neu ? null : neu; if(feldWahl) wechselZeigen(); else wechselFertig(); return; }
@@ -960,7 +970,7 @@ document.addEventListener('click', async e=>{
   if(akt==='gelesen'){ meldungenAblegen(S); speichern(); renderHalten(); return; }
   if(akt==='hinweisWeg' || akt==='hinweisElf'){ delete S.hinweis; speichern(); if(akt==='hinweisElf') zeige('elf'); else renderHalten(); return; }
   if(akt==='wechselAbbruch'){ platzTauschAn = false; wechselRaus = null; wechselFertig(); return; }
-  if(akt==='fortsetzen'){ S = lokalLaden(); ansicht='buero'; render(); return; }
+  if(akt==='fortsetzen'){ S = lokalLaden(); ansicht='buero'; render(); feierMelden(); return; }
   if(akt==='mehrAn' || akt==='mehrAus'){ mehrModus = akt==='mehrAn'; neuListe = []; render(); return; }
   if(akt==='mehrStart'){ S = neuesSpiel(neuListe); S.uebergabe = true; mehrModus = false; neuListe = []; ansicht = 'buero'; speichern(); render(); window.scrollTo(0,0); return; }
   if(akt==='mHinzu'){ const name = $('mName').value.trim(); if(!S.manager[S.aktiv].name || !name){ melde('Bitte erst beide Namen eintragen.'); return; }
@@ -1050,6 +1060,7 @@ document.addEventListener('change', e=>{
 S = lokalLaden();
 if(S && S.live) ansicht = 'live';
 render();
+feierMelden();
 window.fmBereit = true; // das Notprogramm in index.html greift nur, wenn es bis hierher nicht kommt
 cloudHolen().then(async ref=>{
   cloudRef = ref; if(!ref) return;
@@ -1057,7 +1068,7 @@ cloudHolen().then(async ref=>{
     const snap = await ref.get();
     if(snap.exists){
       const dat = snap.data(), c = dat.z ? JSON.parse(await entpacken(dat.z)) : dat.spiel ? JSON.parse(JSON.stringify(dat.spiel)) : JSON.parse(dat.json);
-      if(gueltig(c) && (!S || (c.gespeichert||0) > (S.gespeichert||0))){ S = migrieren(c); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} render(); melde('Spielstand aus deinem Konto geladen.'); }
+      if(gueltig(c) && (!S || (c.gespeichert||0) > (S.gespeichert||0))){ S = migrieren(c); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} render(); feierMelden(); melde('Spielstand aus deinem Konto geladen.'); }
     } else if(S) cloudSchreiben();
   }catch(e){}
 });

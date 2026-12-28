@@ -45,6 +45,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-vorverkauf.js` | Seite „Heimspiele“, Vorverkaufszeile in Büro und Trainingswoche, Bilanz im Spielbericht |
 | `js/rueckblick.js` | Rückblick auf den Spieltag ohne Oberfläche: Elf des Spieltags, Besonderheiten aller Spiele |
 | `js/ui-rueckblick.js` | Fenster nach dem Spieltag |
+| `js/titel.js` | Titelkampf ohne Oberfläche: Lage je Spieltag, Andrang, Stimmung, Zwischenstände der Konkurrenz, Daten und Rede der Meisterfeier |
+| `js/ui-feier.js` | Meisterfeier in drei Bildern, Konfetti, goldenes Band im Büro |
 | `js/presse.js` | Presse ohne Oberfläche: Medien, Fragen und Antworten, Schlagzeilen, eigene Ansagen |
 | `js/vorfall.js` | Vorfälle ohne Oberfläche: größere Zufallsereignisse mit Entscheidung und späten Folgen |
 | `js/ui-presse.js` | Reiter „Presse“ im Büro, Zeile im Rückblick, Karte für Vorfälle in der Trainingswoche |
@@ -298,6 +300,12 @@ Die Ansicht (`stadion3d`) rechnet jede Fläche in ein SVG um, ohne WebGL. Alles 
 Für Vereine mit menschlichem Manager verkauft jeder Trainingstag (`vorverkaufTag`) einen Teil der Einzelkarten für die nächsten Heimspiele, auch im Pokal. Der Stand liegt am Spiel (`sp.vv`), der Rest geht beim Abpfiff an die Tageskasse (`vorverkaufEnde`). Jeder Tag rechnet mit dem Preis und der Stimmung dieses Tages, Änderungen wirken also nur auf unverkaufte Karten. Bleibt alles gleich, kommen so viele Zuschauer wie ohne Vorverkauf.
 Nach der Abrechnung ersetzt `heimBilanz` den Stand durch `sp.hb` (Karten, Umsatz je Posten, Vorschläge aus `heimTipps`). Neue Einnahmen, die nur beim Heimspiel anfallen, in `HEIMPOSTEN` eintragen. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.vorverkauf`.
 
+## Titelkampf und Meisterfeier
+
+`titelLage` liefert ab `BALANCE.titel.ab` für einen Verein, wie heiß das Rennen ist (`k` von 0 bis 1) und was am Spieltag zum Titel reicht. Davon hängen der Andrang (`titelAndrang` in `ligaAuslastung`, für alle Vereine), die angezeigte Stimmung, Choreo und Banner im Stadionbild (`titelRang`), Zeilen in Büro und Spiel sowie Meldungen der Woche ab. Auf Spielstärke und Heimvorteil hat es keinen Einfluss.
+Die Parallelspiele sind beim Anpfiff schon berechnet. `titelMinute` und `blitzTabelle` zeigen daraus nur, was bis zur laufenden Minute gefallen ist. Das Endergebnis verraten sie so nicht vorab.
+Die Feier öffnet sich je Manager und Titel einmal (`feierMelden`, `S.manager[i].feier`), auch bei vorzeitigem Titel und nachträglich für die Vorsaison, danach folgt wie gewohnt der Rückblick. Sie ist die Ausnahme von der Regel „ein Fenster nach dem Abpfiff“. Mannschaft und Zahlen kommen aus `p.hist` und `S.chronik`. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.titel`.
+
 ## Rückblick nach dem Spieltag
 
 Nach dem letzten Spiel einer Runde öffnet sich das Fenster „Rückblick“ (`rueckMelden`), im Mehrspieler für jeden Manager einmal (`S.manager[i].rueck` ist die Kennung des zuletzt gesehenen). Es soll das einzige Fenster nach dem Abpfiff bleiben: Neue Berichte bekommen dort eine Zeile, die in den Spielbericht führt, wie die Bilanz des Heimspiels.
@@ -306,7 +314,7 @@ Neue Besonderheiten sind ein Aufruf von `neu` in `rueckTexte` (Gewicht, Symbol, 
 
 ## Saisonplanung
 
-Vor dem ersten Spieltag führt die Seite „planung“ durch sieben Schritte. Der Stand liegt in `S.vorb` und gehört dem Manager, ebenso `S.zuschlag` (Auf- und Abschlag je Gegnerart) und `S.plan` (Haushaltsplan für den Vergleich in den Finanzen). Der verkaufte Stadionname hängt am Verein (`v.arena`). Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
+Vor dem ersten Spieltag führt die Seite „planung“ durch sieben Schritte. Ein neues Spiel beginnt im Büro, dort führen die Zeile unter „Zu erledigen“ und der große Knopf (`planungsKnoepfe`) hinein. Aus der Sommerpause geht es direkt weiter (`startOrt`). Der Stand liegt in `S.vorb` und gehört dem Manager, ebenso `S.zuschlag` (Auf- und Abschlag je Gegnerart) und `S.plan` (Haushaltsplan für den Vergleich in den Finanzen). Der verkaufte Stadionname hängt am Verein (`v.arena`). Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 `gegnerArt` teilt die Gegner vor der Saison nach Derby und Ansehen ein, `preisGegen` liefert den Eintritt für ein Spiel. Preise in Liga und Kasse immer darüber holen, der Pokal nimmt den normalen Preis.
 Trainingslager, Testspiele und Fanfeste laufen im Zeitraffer (`juliSchritte`, siehe unten), das Protokoll steht danach in `S.vorb.log`. Wer nicht plant, bekommt am ersten Montag eine einfache Vorbereitung (`planungNachholen`). Verletzungen laufen nur über `vorbVerletzung`. Das Trainingslager wirkt danach über `lagerSchub` und `kondFaktor` in den ersten Spieltagen nach.
 Der Probelauf (Optionen) rechnet auf einer Kopie bis zum letzten Spieltag. Solange `probe` gesetzt ist, speichert `speichern` nichts.
@@ -389,6 +397,7 @@ In der U19 gibt es keine Sterne, dort steht die unsichere Prognose des Jugendtra
 ## Optik
 
 Farben stehen als Variablen oben in `css/style.css`, je ein Block für hell und dunkel (der dunkle steht zweimal: feste Wahl und Geräteeinstellung).
+Handybrowser im Dunkelmodus färben helle Seiten sonst selbst ein. Dagegen stehen `color-scheme` mit „only“ im Stylesheet und das Meta-Tag `color-scheme` in `index.html` (Samsung-Browser). Umgeschaltet wird nur in den Optionen.
 Wappen und Trikots entstehen aus `VEREINSFARBEN` in `js/optik.js`. Vereine ohne Eintrag bekommen feste Farben aus ihrem Kürzel, ein importierter Datensatz sieht deshalb sofort ordentlich aus.
 Porträts (`portraet` in `js/bilder.js`) entstehen aus Kennung und Name des Spielers und stehen nicht im Spielstand. Moral, Frische, Alter, Verletzung und Sperre verändern das Gesicht.
 Das Stadion (`stadionbild`) richtet sich nach Plätzen, Vereinsfarben, Auslastung und Monat. Szenen (`szeneZeigen`) laufen einmal ab, die Texte stehen in `SZENENTEXT` und `KULISSE` in `js/daten.js`, abschalten lassen sie sich in den Optionen.
