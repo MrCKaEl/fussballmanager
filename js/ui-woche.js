@@ -25,16 +25,16 @@ function wochenRueckweg(){
   return ansicht==='woche' || ansicht==='buero' || !(terminFaellig(S) || vorfallOffen(S) || wocheLaeuft(S) && !pokalHalt(S)) || S.live ? '' : `<button class="knopf voll" data-nav="woche" style="width:100%;margin-bottom:12px">‹ Zurück zur Trainingswoche</button>`;
 }
 function wochenKopf(){
-  const tage = wocheDa(S) ? S.woche.tage : [], wartet = wochenUhr || terminFaellig(S) || vorfallOffen(S), halt = pokalHalt(S) && !wartet, fertig = wocheFertig(S) && !wartet, i = halt ? 2 : fertig ? 5 : tage.length-1, d = plusTage(datumVon(S,S.spieltag), i-5), x = tage[i], mitTermin = new Set(termineOffen(S).filter(y=>y.t===S.spieltag).map(y=>y.tag));
+  const tage = wocheDa(S) ? S.woche.tage : [], wartet = wochenUhr || terminFaellig(S) || vorfallOffen(S), halt = pokalHalt(S) && !wartet, fertig = wocheFertig(S) && !wartet, i = halt ? 2 : fertig ? 5 : tage.length-1, d = plusTage(datumVon(S,S.spieltag), i-5), x = tage[i], wMehr = mehrJetzt(S), mitTermin = new Set(termineOffen(S).filter(y=>y.t===S.spieltag).map(y=>y.tag));
   return `<p class="leise mitte">Woche vor dem ${S.spieltag}. Spieltag</p><h2 class="mitte" style="margin:4px 0 0">${wtagName(i)}, ${d.getUTCDate()}. ${MONATE[d.getUTCMonth()]}</h2>
-    <p class="mitte" style="margin:4px 0 0">${halt ? 'Pokalabend. Das Training geht am Donnerstag weiter' : fertig ? 'Die Trainingswoche ist gelaufen' : x ? EINHEIT[x.e] : terminFaellig(S) ? 'Trainingsfrei' : 'Gleich geht es los'}</p>
-    <div class="wlauf">${planJetzt(S).map((e,k)=>`<span class="${k===i?'an':k<i?'vorbei':''}"><b>${WTAGE[k]}${mitTermin.has(k)?'<em title="Gespräch"></em>':''}</b><i>${EINHEIT[tage[k] ? tage[k].e : e]}</i></span>`).join('')}<span class="${fertig?'an':''}"><b>Sa</b><i>Spiel</i></span></div>${vorverkaufZeile()}`;
+    <p class="mitte" style="margin:4px 0 0">${halt ? 'Pokalabend. Das Training geht am Donnerstag weiter' : fertig ? 'Die Trainingswoche ist gelaufen' : x ? einheitenName(x.e, x.mehr) : terminFaellig(S) ? 'Trainingsfrei' : 'Gleich geht es los'}</p>
+    <div class="wlauf">${planJetzt(S).map((e,k)=>`<span class="${k===i?'an':k<i?'vorbei':''}"><b>${WTAGE[k]}${mitTermin.has(k)?'<em title="Gespräch"></em>':''}</b><i>${EINHEIT[tage[k] ? tage[k].e : e]}${wMehr[k].length?`<small>+${wMehr[k].length}</small>`:''}</i></span>`).join('')}<span class="${fertig?'an':''}"><b>Sa</b><i>Spiel</i></span></div>${vorverkaufZeile()}`;
 }
 function wochenLog(){ // neuester Tag oben, damit er auf dem Handy ohne Scrollen zu sehen ist
   const tage = wocheDa(S) ? S.woche.tage||[] : [];
   return tage.map((x,i)=>{
     const ev = i===tage.length-1 && wSicht!==null ? x.ev.slice(0,wSicht) : x.ev, vor = i ? x.fr-tage[i-1].fr : 0;
-    return `<div class="karte wtag"><div class="reihe" style="justify-content:space-between"><b>${WOCHENTAG[i]}: ${EINHEIT[x.e]}</b><span class="leise">Frische der Elf ${x.fr}${vor?` (${vz(vor)})`:''}</span></div><p class="leise">${esc(x.text)}</p>
+    return `<div class="karte wtag"><div class="reihe" style="justify-content:space-between"><b>${WOCHENTAG[i]}: ${einheitenName(x.e, x.mehr)}</b><span class="leise">Frische der Elf ${x.fr}${vor?` (${vz(vor)})`:''}</span></div><p class="leise">${esc(x.text)}</p>
       ${ev.map(e=>{ const E = EREIGNIS[e.typ], k = E.k ? E.k(e) : ''; return `<div class="wereignis ${e.typ==='notiz'?'rand':''}">${symbol(E.s)}<span>${esc(e.text)}</span>${wocheDa(S)?k:''}</div>`; }).join('')}</div>`; }).reverse().join('');
 }
 function wochenSeite(){

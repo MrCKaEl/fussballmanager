@@ -36,7 +36,7 @@ function schrittAdvent(x){
 function schrittWinterlager(v, x){
   const B = BALANCE.winter.lager;
   return `<div class="karte liste">${Object.keys(WINTERLAGER).map(k=>{ const L = WINTERLAGER[k], g = k==='golf' ? golfErloes(v)-B[k].kosten : -B[k].kosten;
-    return wahlZeile(`data-wlager="${k}"`, x.lager===k, L.name, `${L.text}<br>Wirkung: ${L.wirkt}${k==='klausur'?` (${SF[trainingVon(S).sf][0]})`:''}`, `<span class="${g>0?'plus':''}">${geldKurz(g)}</span>`, B[k].kosten>Math.max(0, freiesGeld(S))); }).join('')}</div>${winterFrische()}
+    return wahlZeile(`data-wlager="${k}"`, x.lager===k, L.name, `${L.text}<br>Wirkung: ${L.wirkt}${k==='klausur'?` (${SF[trainingVon(S).sf][0]})`:''}`, `<span class="${g>0?'plus':''}">${geldKurz(g)}</span>`, B[k].kosten>Math.max(0, freiesGeld(S))); }).join('')}</div>${pensumWahl(x)}${winterFrische()}
     <p class="leise">Wer jetzt noch verpflichtet wird, fährt mit. Wer erst nach dem Lager kommt, nicht.</p>`;
 }
 function schrittWintertests(v, x){
@@ -51,7 +51,7 @@ function schrittWinterkader(v, x){
   return `<div class="karte"><h3>Der Kader für die Rückrunde</h3><p>${kader.length} Spieler. ${eng.length ? `Dünn besetzt: ${eng.join(', ')}.` : 'Auf dem Papier fehlt nirgends jemand.'} ${endet ? `${endet===1?'Ein Vertrag läuft':endet+' Verträge laufen'} im Sommer aus.` : ''}</p>
       <p>Das Transferfenster ist offen und schließt nach dem ${BALANCE.transferFenster[1][1]}. Spieltag. In der Pause finden Gespräche sofort statt, auch wenn du den Zeitraffer unterwegs anhältst, ${frei>0 ? `noch ${frei===1?'eines ist':frei+' sind'} möglich` : 'mehr sind aber nicht drin'}.</p>
       <div class="reihe"><button class="knopf" data-nav="markt">Kaufen</button><button class="knopf" data-nav="verkaufen">Verkaufen</button><button class="knopf" data-nav="leihen">Leihen</button><button class="knopf" data-nav="vertraege">Verträge</button></div></div>
-    <div class="karte"><h3>Euer Winter</h3><p>Urlaub: ${URLAUB[x.urlaub].name.replace(/^./, c=>c.toLowerCase())}. ${WINTERLAGER[x.lager].name}. Testspiele: ${T.map(t=>TESTGEGNER[t.art].name).join(', ')||'keine'}. ${x.halle?'Dazu das Hallenturnier. ':''}${x.feier==='keine'?'':`${FEIER[x.feier].name}. `}${x.fans.length?`Für die Fans: ${x.fans.map(a=>WINTERFANS[a].name).join(', ')}.`:''}</p>
+    <div class="karte"><h3>Euer Winter</h3><p>Urlaub: ${URLAUB[x.urlaub].name.replace(/^./, c=>c.toLowerCase())}. ${WINTERLAGER[x.lager].name}, Training ${VORBPENSUM[x.pensum||0].name.toLowerCase().replace('tag','Tag')}. Testspiele: ${T.map(t=>TESTGEGNER[t.art].name).join(', ')||'keine'}. ${x.halle?'Dazu das Hallenturnier. ':''}${x.feier==='keine'?'':`${FEIER[x.feier].name}. `}${x.fans.length?`Für die Fans: ${x.fans.map(a=>WINTERFANS[a].name).join(', ')}.`:''}</p>
       <p>Kosten <b>${tsdT(k.aus)}</b>${k.ein?`, sichere Einnahmen <b class="plus">${tsdT(k.ein)}</b>`:''}. Auf dem Konto: <b>${mio(v.konto)}</b>.</p></div>${winterFrische()}
     ${zuTeuer?`<p class="minus">So viel Geld ist nicht frei. Streich etwas.</p>`:''}
     ${f ? `<p class="gelb">Vorher steht noch ein Gespräch an: ${esc(terminName(S, f))}.</p><button class="gross" data-nav="woche">Zum Gespräch</button>` : `<button class="gross" data-akt="winterStart" ${zuTeuer?'disabled':''}>Ab in die Winterpause</button>`}`;
@@ -89,6 +89,7 @@ function winterKlick(d){
   if(d.wschritt!==undefined){ winterVon(S).schritt = +d.wschritt; speichern(); render(); window.scrollTo(0,0); return true; }
   if(d.wurlaub){ winterVon(S).urlaub = d.wurlaub; return halten(); }
   if(d.wlager){ winterVon(S).lager = d.wlager; return halten(); }
+  if(d.vpensum){ winterVon(S).pensum = +d.vpensum; return halten(); }
   if(d.weinsatz){ winterVon(S).einsatz = d.weinsatz; return halten(); }
   if(d.wfeier){ winterVon(S).feier = d.wfeier; return halten(); }
   if(d.whalle){ const x = winterVon(S); x.halle = !x.halle; return halten(); }

@@ -53,7 +53,6 @@ function itWeiter(S, p){
   if(!a){ delete p.it; return 'Im Individualtraining ist ein Platz frei.'; }
   p.it = {v:S.eigen, a, n:0}; return `Im Individualtraining geht es mit ${itName(a)} weiter.`;
 }
-const itHarterTag = e => e==='spielform' || e==='athletik' || e==='spezial';
 // Montag: Wer den Verein verlassen hat, verliert sein Programm
 const itAufraeumen = S => S.spieler.forEach(p=>{ if(p.it && !istMensch(S, p.verein)) delete p.it; });
 // Ein Trainingstag. nr: wie viele Belastungstage diese Woche schon waren. dabei(p): trainiert der Spieler heute mit?
@@ -102,7 +101,7 @@ const itZurTaktik = tk => ({tempo:tk.sw==='konter', passspiel:tk.sw==='kurzpass'
 const itLuecke = (kader, p, k) => itPaar('nah',p.pos,k) && BEDARF[k] && kader.filter(q=>q.pos===k || (q.np||[]).includes(k)).length<=BEDARF[k] && kader.filter(q=>q.pos===p.pos).length>BEDARF[p.pos];
 // Welche Belastung bestimmt die Woche? Häufigste Einheit zuerst, danach verteilen sich die Plätze reihum auf die Belastungstage
 function itSchwerpunkte(S){
-  const n = {}; trainingVon(S); planJetzt(S).filter(itHarterTag).forEach(e=>n[e]=(n[e]||0)+1);
+  const n = {}; trainingVon(S); planJetzt(S).filter(itHarterTag).map(e=>e==='athletik' || e==='spezial' ? e : 'spielform').forEach(e=>n[e]=(n[e]||0)+1); // alles mit Ball zählt wie Spielform
   const arten = Object.keys(n).sort((x,y)=>n[y]-n[x]), folge = [];
   for(let i=0;i<5;i++) arten.forEach(e=>{ if(n[e]>i) folge.push(e); });
   return folge;

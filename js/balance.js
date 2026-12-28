@@ -17,19 +17,25 @@ const BALANCE = {
     elfer: 0.05, reflexe: 0.06, // Elfmeter: +5 % Trefferquote je Schützenstufe, −6 % je Torwartstufe
     schwelle: 12},        // Trainingspunkte für Stufe 1; Stufe 2 braucht 24, Stufe 3 36
   training: {              // Listen: Wirkung der ersten, zweiten, dritten … gleichen Einheit der Woche, danach gilt der letzte Wert
-    frische: {erholung:[3,2,0], spielform:[-1], athletik:[-2], spezial:[-1], frei:[1,0], jugendtag:[1]}, // Frischeänderung je Einheit
+    frische: {erholung:[3,2,0], spielform:[-1], athletik:[-2], spezial:[-1], frei:[1,0], jugendtag:[1], angriff:[-1], abwehr:[-1], standards:[0], video:[0], stabil:[0], team:[0]}, // Frischeänderung je Einheit
+    zusatz: {erholung:[1,0], athletik:0.5}, // Nachmittag und Abend (js/einheiten.js): Frische durch Erholung, Anteil der Athletik an der Entwicklung
+    pensum: {frei:7, frische:[1,1,2], verletzung:0.003, murrenAb:11, murren:0.04}, // so viele Einheiten je Woche ohne Aufschlag; Frischeverlust der ersten, zweiten, dritten … darüber, dabei Verletzungsrisiko je Spieler, ab der elften Chance auf sinkende Moral
+    vorbereitung: [{last:0}, {last:4, tp:3, stamm:1, verletzung:0.1}, {last:12, tp:5, stamm:1.5, verletzung:0.25, moral:-0.12}], // eine, zwei, drei Einheiten am Tag in Sommer und Winter; last: fehlende Frische zum Start, tp: wie so viele Athletik-Einheiten
+    teamMoral: [0.12,0.04,0], // Teamabend: Chance für jeden, dessen Moral nicht gut ist
     moral: [0.35,0.1,0], moralSauer: 1.5, // Chance je Spieler, dass die Moral an einem freien Tag steigt, und Faktor bei schlechter Laune
     stamm: 0.5,           // Einsatzserie (Eingespieltheit) je Spielform-Einheit für die Elf
     spielformBonus: [0.025,0.015,0.01,0], // mehr Angriff und Abwehr im nächsten Spiel je Spielform-Einheit
-    kondition: 0.08,      // −8 % Frischeverbrauch im nächsten Spiel je Athletik-Einheit
+    angriffBonus: [0.04,0.02,0.01,0], abwehrBonus: [0.04,0.02,0.01,0], videoBonus: [0.01,0.005,0], // nur Angriff, nur Abwehr, beides
+    standardBonus: [0.15,0.07,0], stabilBonus: [0.25,0.1,0], // mehr eigene Tore nach Ecken und Freistößen, weniger Verletzungen im nächsten Spiel
+    kondition: 0.08, konditionMax: 5, // −8 % Frischeverbrauch im nächsten Spiel je Athletik-Einheit, höchstens so viele zählen
     entwicklung: 0.3,     // Entwicklungsbonus bei der Auf- und Abwertung je Trainingspunkt
     computer: 16,         // so viele Athletik-Einheiten je Halbserie rechnet die Auf- und Abwertung den Spielern der Computervereine an (0: sie trainieren nicht)
     verletzung: 0.004},   // Verletzungsrisiko je Spieler und Athletik-Einheit
-  belastung: {            // Belastung je Spieler an Tagen mit Spielform, Athletik oder Spezialtraining (js/belastung.js)
+  belastung: {            // Belastung je Spieler an Belastungstagen (js/belastung.js, itHarterTag). Belastende Zusatzeinheiten lässt aus, wer nicht voll trainiert
     anteil: {voll:1, dosiert:0.5, schonen:0}, // so viel vom Training kommt an (Eingespieltheit, Fähigkeiten, Entwicklung, Verletzungsrisiko)
-    frische: {dosiert:{spielform:0, spezial:0, athletik:-1}, schonen:{spielform:1, spezial:1, athletik:1}}, // Frischeänderung statt der Werte in training.frische
+    frische: {dosiert:{spielform:0, spezial:0, athletik:-1, angriff:0, abwehr:0, standards:0}, schonen:{spielform:1, spezial:1, athletik:1, angriff:1, abwehr:1, standards:1}}, // Frischeänderung statt der Werte in training.frische
     min: 70, schonen: 10, grenzen: [55,60,65,70,75,80,85]}, // Automatik: unter dieser Frische dosiert, noch einmal so viel darunter geschont
-  einzeln: {              // Individualtraining (js/einzeln.js), je Extraschicht an Tagen mit Spielform, Athletik oder Spezialtraining
+  einzeln: {              // Individualtraining (js/einzeln.js), je Extraschicht an Belastungstagen
     plaetze: [2,3,4,6],   // so viele Spieler zugleich, je Stufe des Trainingsassistenten
     frische: [1,1,0],     // Frischeverlust der ersten, zweiten, dritten … Extraschicht der Woche
     pauseUnter: 50, grenzen: [40,50,55,60,65,70,75,80,85,90], // Mindestfrische zu Beginn und zur Auswahl: müdere Spieler setzen aus und werden nicht gezogen
@@ -48,6 +54,7 @@ const BALANCE = {
     stammZiel: 6, stamm: 0.5,        // je fehlendem Einsatzpunkt mehr Spielform
     kurzDavor: 0.7, talent: 0.06, // Spieler vor der nächsten Stufe, je Talent im Kader
     moralZiel: 1, moral: 0.8, sauer: 0.2, // freier Tag: je fehlender Moralstufe im Kaderschnitt, je schlecht gelauntem Spieler (ab Stufe 3)
+    zusatz: {jeStufe:[0,1,2,2], grund:{video:1.2, standards:1.1, erholung:0.9, stabil:0.9, team:0.8, spiel:1.35}, passt:0.3, muede:0.06, sauer:0.15}, // Zusatzeinheiten: höchstens so viele je Stufe des Assistenten, Nutzen wie oben
     klar: 4, heim: 2},               // ab diesem Stärkeunterschied ist ein Gegner klar schwächer oder stärker, Heimvorteil in Stärkepunkten
   gespraeche: {           // höchstens ein Gespräch am Tag, an Spieltagen keines (js/termine.js)
     sommer: 30, juli: 15, winter: 12, // so viele Gespräche passen in die Sommerpause bis zum 30. Juni, in die Wochen danach und in die Winterpause
@@ -534,7 +541,7 @@ const STUFE = {leicht:'Leicht', mittel:'Mittel', schwer:'Schwer'};
 const skW = x => begrenzt((x-BALANCE.skalaNull)/BALANCE.skalaSchritt, 1, 15);
 const sk = x => Math.round(skW(x)), sk1 = x => skW(x).toLocaleString('de-DE',{minimumFractionDigits:1, maximumFractionDigits:1});
 const SF = {freistoss:['Freistoß',['AB','MF','ST']], kopfball:['Kopfball',['AB','ST']], tempo:['Tempo',['MF','ST']], zweikampf:['Zweikampf',['AB','MF']], passspiel:['Passspiel',['MF']], reflexe:['Reflexe',['TW']]};
-const EINHEIT = {erholung:'Erholung', spielform:'Spielform', athletik:'Athletik', spezial:'Spezialtraining', frei:'Frei'};
+const EINHEIT = {erholung:'Erholung', spielform:'Spielform', angriff:'Angriffsspiel', abwehr:'Abwehrarbeit', standards:'Standards', athletik:'Athletik', spezial:'Spezialtraining', video:'Videoanalyse', stabil:'Stabilisation', team:'Teamabend', frei:'Frei'};
 Object.defineProperty(EINHEIT, 'jugendtag', {value:'Jugendtag'});
 Object.defineProperty(EINHEIT, 'pokal', {value:'Pokalspiel'}); // hat einen Namen, taucht aber in keiner Auswahl auf
 const sfStufe = (p, k) => (p.sf && p.sf[k]) || 0;

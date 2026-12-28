@@ -65,11 +65,13 @@ function schrittSponsoren(v){
     <div class="reihe"><button class="knopf voll" data-arena="1">Namen verkaufen</button><button class="knopf" data-arena="0">Der Name bleibt</button></div></div>` : ''}`;
 }
 const lastText = x => x<=4 ? 'frisch' : x<=14 ? 'leicht müde' : x<=24 ? 'müde' : 'auf dem Zahnfleisch';
+// Wie viel am Tag trainiert wird, für Sommer und Winter
+const pensumWahl = x => `<h3>Wie oft am Tag?</h3><div class="karte liste">${VORBPENSUM.map((P,i)=>wahlZeile(`data-vpensum="${i}"`, (x.pensum||0)===i, P.name, `${P.text}<br>Wirkung: ${P.wirkt}`, BALANCE.training.vorbereitung[i].last ? `−${BALANCE.training.vorbereitung[i].last}<small>Frische</small>` : '')).join('')}</div>`;
 const lastKarte = () => { const l = Math.round(vorbLast(S)); return `<div class="karte"><p style="margin-bottom:4px">Die Elf startet mit Frische <b>${100-l}</b>, ${lastText(l)}</p><div class="balken ${l>24?'N':l>14?'U':''}"><i style="width:${100-l}%"></i></div></div>`; };
 function schrittLager(v, x){
   const B = BALANCE.saison.lager;
   return `<div class="karte liste">${Object.keys(LAGER).map(k=>{ const L = LAGER[k], g = k==='reise' ? reiseErloes(v)-B[k].kosten : -B[k].kosten;
-    return wahlZeile(`data-lager="${k}"`, x.lager===k, L.name, `${L.text}<br>Wirkung: ${L.wirkt}`, `<span class="${g>0?'plus':''}">${geldKurz(g)}</span>`, B[k].kosten>v.konto); }).join('')}</div>${lastKarte()}
+    return wahlZeile(`data-lager="${k}"`, x.lager===k, L.name, `${L.text}<br>Wirkung: ${L.wirkt}`, `<span class="${g>0?'plus':''}">${geldKurz(g)}</span>`, B[k].kosten>v.konto); }).join('')}</div>${pensumWahl(x)}${lastKarte()}
     <p class="leise">Wer erst nach dem Trainingslager zum Kader stößt, war nicht dabei. Neuzugänge also am besten vorher holen, die Planung wartet so lange.</p>`;
 }
 function schrittTests(v, x){
@@ -94,7 +96,7 @@ function schrittHaushalt(v, x){
       <p class="leise">Fanartikel und Zuschauer sind geschätzt, der Pokal ist nur mit der ersten Runde eingerechnet. In den Finanzen siehst du während der Saison, wie weit Plan und Wirklichkeit auseinanderliegen.</p></div>
     <div class="karte"><h3>Kader</h3><p>${spielerVon(S,v.id).length} Spieler. Das Transferfenster ist offen und schließt nach dem ${BALANCE.transferFenster[0][1]}. Spieltag. Bis zum ersten Spieltag gehen Gespräche sofort, auch wenn du den Zeitraffer unterwegs anhältst, ${frei>0 ? `noch ${frei===1?'eines ist':frei+' sind'} möglich` : 'mehr sind aber nicht drin'}.</p>
       <div class="reihe"><button class="knopf" data-nav="markt">Kaufen</button><button class="knopf" data-nav="verkaufen">Verkaufen</button><button class="knopf" data-nav="leihen">Leihen</button><button class="knopf" data-nav="kader">Kader</button></div></div>
-    <div class="karte"><h3>Eure Vorbereitung</h3><p>${LAGER[x.lager].name}. Testspiele: ${vorbTests(S).filter(t=>t.art!=='frei').map(t=>TESTGEGNER[t.art].name).join(', ')||'keine'}. ${x.blitz?'Dazu das Blitzturnier. ':''} ${fansGeplant(x).length?`Für die Fans: ${fansGeplant(x).map(f=>FANSAISON[f].name).join(', ')}.`:'Für die Fans ist nichts geplant.'}</p></div>${lastKarte()}
+    <div class="karte"><h3>Eure Vorbereitung</h3><p>${LAGER[x.lager].name}, Training ${VORBPENSUM[x.pensum||0].name.toLowerCase().replace('tag','Tag')}. Testspiele: ${vorbTests(S).filter(t=>t.art!=='frei').map(t=>TESTGEGNER[t.art].name).join(', ')||'keine'}. ${x.blitz?'Dazu das Blitzturnier. ':''} ${fansGeplant(x).length?`Für die Fans: ${fansGeplant(x).map(f=>FANSAISON[f].name).join(', ')}.`:'Für die Fans ist nichts geplant.'}</p></div>${lastKarte()}
     ${zuTeuer?`<p class="minus">Die Vorbereitung kostet ${tsdT(k.aus)}, so viel ist nicht frei. Streich etwas.</p>`:''}
     ${f ? `<p class="gelb">Vorher steht noch ein Gespräch an: ${esc(terminName(S, f))}.</p><button class="gross" data-nav="woche">Zum Gespräch</button>` : `<button class="gross" data-akt="planStart" ${zuTeuer?'disabled':''}>Vorbereitung starten</button>`}`;
 }
@@ -127,6 +129,7 @@ function saisonKlick(d){
   if(d.planschritt!==undefined){ x.schritt = +d.planschritt; sponsorOffen = null; return oben(); }
   if(d.planplatz){ x.platz = +d.planplatz; return fertig(); }
   if(d.lager){ x.lager = d.lager; return fertig(); }
+  if(d.vpensum){ x.pensum = +d.vpensum; return fertig(); }
   if(d.einsatz){ x.einsatz = d.einsatz; return fertig(); }
   if(d.fansaison){ x.fans = x.fans.includes(d.fansaison) ? x.fans.filter(k=>k!==d.fansaison) : [...x.fans, d.fansaison]; return fertig(); }
   if(d.blitz){ x.blitz = !x.blitz; return fertig(); }

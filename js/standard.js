@@ -25,10 +25,10 @@ function stdLage(elf, rolle, T, tw){
   const E = wahl('ecke') || bester(ecke), F = wahl('frei') || bester(p=>stdFrei(p)*1000+heute(p)), P = wahl('elfer') || bester(p=>elferQuote(p, tw));
   return {ecke:E, frei:F, elfer:P, kopf, eckeWert:ecke(E), eckeVon:ecke, freiStufe:stdFrei(F), quote:elferQuote(P, tw)};
 }
-// Erwartete Tore x auf Spiel und Standards verteilen: erwartete Tore je Art, elfer: erwartete Elfmeter, summe: alles zusammen
-function stdTeile(x, l){
+// Erwartete Tore x auf Spiel und Standards verteilen: erwartete Tore je Art, elfer: erwartete Elfmeter, summe: alles zusammen. f: Zuschlag aus dem Training der Standards
+function stdTeile(x, l, f = 1){
   const a = BALANCE.standard.anteil; if(!l) return {offen:x, ecke:0, frei:0, elfer:0, summe:x};
-  const frei = Math.min(a.freiMax, a.frei + a.freiStufe*l.freiStufe), t = {offen:x*(1-a.ecke-frei-a.elfer), ecke:x*a.ecke*l.eckeWert, frei:x*frei, elfer:x*a.elfer/BALANCE.standard.normElfer};
+  const frei = Math.min(a.freiMax, a.frei + a.freiStufe*l.freiStufe), t = {offen:x*(1-a.ecke-frei-a.elfer), ecke:x*a.ecke*l.eckeWert*f, frei:x*frei*f, elfer:x*a.elfer/BALANCE.standard.normElfer};
   t.summe = t.offen + t.ecke + t.frei + t.elfer*l.quote; return t;
 }
 const stdTorwart = (elf, rolle) => elf.find(p=>((rolle && rolle[p.id]) || p.pos)==='TW') || null;

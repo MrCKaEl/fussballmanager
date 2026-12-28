@@ -1,5 +1,5 @@
 // ================= Saisonplanung: Preise je Gegnerart, Sponsoren, Haushaltsplan, Trainingslager, Testspiele (ohne Oberfläche, in Node ladbar) =================
-// S.vorb = {saison, schritt, platz, lager, tests, blitz, einsatz, fans, arena, fertig, log, kond}: Stand der Planung, gehört dem Manager.
+// S.vorb = {saison, schritt, platz, lager, pensum, tests, blitz, einsatz, fans, arena, fertig, log, kond}: Stand der Planung, gehört dem Manager.
 // S.zuschlag = {derby, top, keller}: Auf- oder Abschlag auf den Eintritt. S.plan = {saison, platz, posten}: Haushaltsplan zum Vergleich in den Finanzen.
 // v.arena = {name, fix, bis}: verkaufter Stadionname. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Stellschrauben: BALANCE.preise und BALANCE.saison.
 const GEGNERART = {derby:'Derbys', top:'Spitzenteams', normal:'Alle anderen', keller:'Abstiegskandidaten'};
@@ -151,7 +151,7 @@ function vorbKosten(S, v){
 // Belastung bis zum ersten Spieltag: So viel Frische fehlt dem Stamm dann ungefähr
 function vorbLast(S){
   const x = planungVon(S), B = BALANCE.saison;
-  return Math.max(0, BALANCE.sommer.urlaub[sommerUrlaub(S)].last + B.lager[x.lager].last + (x.blitz ? B.blitz.last : 0) + vorbTests(S).reduce((a,t)=>a+B.test[t.art].last,0)*(x.einsatz==='alle' ? B.alleLast : 1) + fansGeplant(x).reduce((a,k)=>a+B.fans[k].last,0));
+  return Math.max(0, BALANCE.sommer.urlaub[sommerUrlaub(S)].last + B.lager[x.lager].last + vorbPensum(x).last + (x.blitz ? B.blitz.last : 0) + vorbTests(S).reduce((a,t)=>a+B.test[t.art].last,0)*(x.einsatz==='alle' ? B.alleLast : 1) + fansGeplant(x).reduce((a,k)=>a+B.fans[k].last,0));
 }
 // ----- Vorbereitung durchführen -----
 // Einzige Stelle, an der die Vorbereitung jemanden verletzt. Gibt es die medizinische Abteilung (js/medizin.js), stellt sie die Diagnose
@@ -199,6 +199,7 @@ function juliSchritte(S, v, x){
     if(x.lager==='reise'){ const e = reiseErloes(v), f = K.f; K.buch('Erlös der Marketingreise', e); fanGefuehl(f, L.wirkung); f.mitglieder = Math.round(f.mitglieder*(1+L.mitglieder)); texte.push(`${mioT(e)} Einnahmen und Fotos mit einem Hai in einem Einkaufszentrum. Die Kurve hängt ein Banner auf: „Fußball gehört nach Hause“.`); }
     if(x.lager==='heim') texte.push('Solide Arbeit auf dem eigenen Platz. Der Platzwart hat sich nur zweimal beschwert.');
     if(reise){ fanGefuehl(K.f, B.fans.reise.wirkung); K.buch(FANSAISON.reise.name, -B.fans.reise.kosten); texte.push('Zwei Busse mit Fans stehen am Trainingsplatz. Die Lieder hört man bis ins Tal.'); }
+    texte.push(...vorbPensumWirken(K, x));
     K.merken('training', LAGER[x.lager].name, texte, 'plus'); }});
   l.push({tag:25, f:pausenMarkt});
   vorbTests(S).forEach((t,i)=> l.push(testSchritt(S, v, x, t, i)));

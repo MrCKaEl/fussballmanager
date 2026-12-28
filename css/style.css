@@ -533,3 +533,12 @@ body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung
 .medium{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0}.medium .portraet.reporter{width:52px;height:52px}.medium .balken{height:8px;margin-top:6px}.mton{font-weight:600;font-size:14px;max-width:88px;text-align:right}
 button.rpresse{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12px;align-items:center;width:100%;text-align:left}.rpresse b{font-size:18px}
 .pfall h3 .sym{vertical-align:-5px}
+/* Wochenplan mit bis zu drei Einheiten je Tag */
+.tagkopf,.tagplan{display:grid;grid-template-columns:96px repeat(3,minmax(0,1fr));gap:8px;align-items:center}
+.tagkopf{font-size:13px;color:var(--leise);padding-bottom:4px}
+.tagplan{padding:5px 0}.tagplan select{width:100%;min-width:0}.tagplan select.leer{color:var(--leise)}.tagplan.vorbei{opacity:.6}
+.tagplan .ruhig{grid-column:3/-1}.tagplan.spez select{grid-column:2/-1}
+.pensum p{margin:4px 0}.pensum .balken{margin:6px 0 10px}.wirkung{margin-top:12px}.wirkung p{margin:4px 0}
+.wlauf small{display:inline-block;margin-left:4px;font-size:12px;font-weight:700}
+@media(max-width:600px){.tagkopf{display:none}.tagplan{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px 0;border-top:1px solid var(--linie)}
+.tagplan>b{grid-column:1}.tagplan select[data-tag]{grid-column:2}.tagplan .ruhig{grid-column:1/-1}.tagplan.spez select{grid-column:1/-1}}
