@@ -59,6 +59,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/jugend.js` | Jugend ohne Oberfläche: U19, Prognosen, Profiverträge, Karriereende, neuer Jahrgang |
 | `js/sichtung.js` | Talente finden ohne Oberfläche: Jugendtag, Talentsichter, Bewerber und Fehlgriffe |
 | `js/medizin.js` | Medizinische Abteilung ohne Oberfläche: Verletzungen, Reha, Rückfälle, Einzelbetreuung |
+| `js/einheiten.js` | Trainingseinheiten ohne Oberfläche: Zusatzeinheiten, Pensum, Wirkung der Woche, Pensum der Vorbereitung |
+| `js/ui-einheiten.js` | Reiter „Wochenplan“ im Bereich Training |
 | `js/einzeln.js` | Individualtraining ohne Oberfläche: Programme, Fortschritt, Vorschlag des Assistenten |
 | `js/belastung.js` | Belastung je Spieler ohne Oberfläche: voll, dosiert, geschont, Automatik nach Frische |
 | `js/ui-belastung.js` | Karte „Belastung je Spieler“ im Wochenplan, Auswahl im Spielerprofil |
@@ -154,6 +156,14 @@ Den Vorschlag des Trainingsassistenten macht `planVorschlag`: Jeder offene Tag g
 
 Gespräche stehen im eigenen Abschnitt „Gesprächstermine“. Steht einer an (`terminFaellig`), ist `wocheBereit` falsch und die Woche wartet.
 
+## Einheiten und Pensum
+
+Ein Tag hat eine Haupteinheit (`S.training.plan`) und bis zu zwei Zusatzeinheiten (`S.training.mehr`, gelesen mit `mehrJetzt`). Ein gelaufener Tag trägt sie in `x.mehr`. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
+Bis `BALANCE.training.pensum.frei` Einheiten je Woche kostet die Menge nichts, danach jede weitere zusätzlich Frische, dazu kommen Verletzungen und Murren. Ein Pokalspiel zählt wie zwei Einheiten, freie Tage zählen nicht.
+Spezialtraining gibt es nur als Haupteinheit, und Extraschichten (`einzelnTag`) hängen nur an der Haupteinheit. Zusatzeinheiten dürfen Fähigkeitssterne nicht beschleunigen. Wer dosiert trainiert oder geschont wird, lässt belastende Zusatzeinheiten aus.
+`S.tw` zählt, was die Elf geübt hat, `wochenWirkung` macht daraus die Faktoren für das nächste Spiel. Eine neue Einheit braucht Einträge in `EINHEIT`, `EINHEIT_TEXT`, `TRAININGSTEXT`, `ZUSATZTEXT` und `BALANCE.training.frische`, wirkt sie im Spiel, auch in `einheitRechnen` und `wochenWirkung`.
+In Sommer und Winter steht das Pensum als `x.pensum` im Plan (`VORBPENSUM`, `vorbPensumWirken`), gerechnet wird es im Schritt des Trainingslagers.
+
 ## Gesprächstermine
 
 Höchstens ein Gespräch am Tag, für alle Arten zusammen (`TERMINART` in `js/termine.js`): Einzel- und Vertragsgespräche mit eigenen Spielern, Vereins-, Berater- und Leihgespräche, Nachverhandeln von Geboten. Möglich sind Sonntag bis Freitag dieser und der nächsten Woche, nicht der Pokalmittwoch. Sonntag heißt: Die Trainingswoche hat noch nicht begonnen. In der Sommer- und Winterpause gehen Gespräche sofort, höchstens `BALANCE.gespraeche.sommer`, `.juli` und `.winter`.
@@ -169,14 +179,14 @@ Die Plätze der Einzelbetreuung (`S.betreut`) gehören dem Manager, ihre Zahl h�
 
 ## Individualtraining
 
-`p.it` ist das Programm eines Spielers: Stärke, eine Fähigkeit (`sf:tempo`) oder eine neue Nebenposition (`pos:LM`). `einzelnTag` rechnet es am Ende von `trainingstag`, nur an Tagen mit Spielform, Athletik oder Spezialtraining. Verletzte, müde Spieler und Spieler in der Einzelbetreuung setzen aus.
+`p.it` ist das Programm eines Spielers: Stärke, eine Fähigkeit (`sf:tempo`) oder eine neue Nebenposition (`pos:LM`). `einzelnTag` rechnet es am Ende von `trainingstag`, nur an Belastungstagen (`itHarterTag` der Haupteinheit). Verletzte, müde Spieler und Spieler in der Einzelbetreuung setzen aus.
 Fähigkeiten zählen auf denselben Fortschritt (`p.sfp`) wie das Spezialtraining der Mannschaft, Stärke auf dieselben Trainingspunkte (`p.tp`) wie Athletik, Umschulungen auf `p.npp`. Computervereine trainieren nicht individuell. Statt einer Trainingswoche rechnet `aufAbwertung` ihren Spielern pauschal Trainingspunkte an (`BALANCE.training.computer`).
 Ein Programm gilt dauerhaft, außer es trägt `p.it.auto`: Dann hat die Automatik den Spieler gezogen (`itBesetzen`), verteilt nach den Belastungstagen im Wochenplan. Montags zieht `itWoche` neu, unter der Woche rücken nur Spieler nach. Einschalten und Mindestfrische stehen in `S.training.it`. Setzt ein dauerhafter Spieler aus, darf solange ein automatisch gezogener auf seinen Platz.
 Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.einzeln`.
 
 ## Belastung je Spieler
 
-An Tagen mit Spielform, Athletik oder Spezialtraining trainiert jeder Spieler voll, dosiert oder geschont (`belastungVon`). Eine feste Vorgabe steht in `p.bl`, sonst entscheidet die Automatik nach Frische (`S.training.bl`), ist sie aus, gilt „voll“. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
+An Belastungstagen (`itHarterTag`) trainiert jeder Spieler voll, dosiert oder geschont (`belastungVon`). Eine feste Vorgabe steht in `p.bl`, sonst entscheidet die Automatik nach Frische (`S.training.bl`), ist sie aus, gilt „voll“. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 Wer weniger trainiert, bekommt entsprechend weniger Eingespieltheit, Fähigkeiten und Entwicklung. Spielform und Kondition der Mannschaft zählen anteilig nach der Elf (`belElfAnteil`), `S.tw.sp` und `S.tw.at` können deshalb Brüche sein. Geschonte Spieler setzen auch im Individualtraining aus, die Einzelbetreuung geht vor.
 Torhüter verbrauchen im Spiel nur `BALANCE.frischeTorwart` der üblichen Frische, Pressing und Einsatz zählen für sie nicht. Werte in `BALANCE.belastung`.
 

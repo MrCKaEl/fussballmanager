@@ -64,9 +64,24 @@ const TRAININGSTEXT = { // Ein Satz je Trainingstag
  spielform:['Elf gegen elf auf dem ganzen Platz, die Laufwege sitzen immer besser.','Die Elf übt den Spielaufbau, bis jeder Pass passt.','Kleines Feld, große Lautstärke. Es geht zur Sache.','Alt gegen Jung im Trainingsspiel. Über das Ergebnis gibt es zwei Versionen.'],
  athletik:['Bergläufe und Medizinbälle. Heute wird geschwitzt.','Intervalle bis zum Umfallen, danach noch Kraftraum.','Sprints, Sprünge, Stabilität. Morgen gibt es Muskelkater.','Treppenläufe auf der Tribüne. Jetzt kennt jeder die Zahl der Stufen, nämlich zu viele.'],
  spezial:['Kleine Gruppen, viele Wiederholungen, jeder arbeitet an seinen Stärken.','Extraschicht mit dem Trainerteam, geübt wird bis ins Detail.','Übungen im Viertelstundentakt, die Fortschritte sind zu sehen.','Heute wird gefeilt. Manche nehmen die feine Feile, andere die grobe.'],
+ angriff:['Flanke, Kopfball, Flanke, Kopfball. Der Zaun hinter dem Tor hat die meisten Bälle gehalten.','Abschlüsse aus allen Lagen. Aus einigen Lagen besser nicht.','Zwei Stürmer gegen einen Verteidiger. Der Verteidiger bittet um Nachbesserung der Regeln.'],
+ abwehr:['Die Viererkette verschiebt nach links, nach rechts und einmal versehentlich in die Werbebande.','Zweikämpfe eins gegen eins. Das Gras hat verloren.','Abstände halten, Räume schließen. Am Ende kommt nicht einmal der Trainer durch.'],
+ standards:['Ecken von links, Ecken von rechts. Der Rasen an der Eckfahne gibt auf.','Freistoßvarianten. Bei der vierten laufen drei Mann los und keiner schießt.','Die Mauer übt Hochspringen, die Schützen üben Drüberschießen.'],
+ video:['Zwei Stunden Gegner in Zeitlupe. Danach reden alle etwas langsamer.','Der Beamer streikt, dann läuft das Band rückwärts. Der Gegner sieht so harmloser aus.','Pfeile, Kreise, rote Zonen. In der letzten Reihe schläft nur einer.'],
+ stabil:['Balancieren auf einem Bein. Gestandene Profis fallen um wie Kegel.','Unterarmstütz, bis der Physiotherapeut mit dem Zeitunglesen fertig ist.','Gummibänder und Gleichgewicht. Es sieht albern aus und hilft trotzdem.'],
  frei:['Der Platz bleibt leer, die Mannschaft hat frei.','Freier Tag. Einige sind beim Angeln gesehen worden.','Kein Training heute, die Köpfe werden frei.','Frei. In der Kabine tropft ein Wasserhahn, sonst passiert nichts.'],
  jugendtag:['Kein Training heute. Die Profis schreiben Autogramme und bauen Hütchen auf.','Die Profis dürfen heute nur zuschauen und Bälle aufpumpen.','Statt Training: Jugendtag. Der Torwart hält auf Wunsch auch daneben.'],
  pokal:['Pokalabend. Nach dem Duschen gab es Nudeln, danach die Rückfahrt durch die Nacht.','Flutlicht, Pokal, müde Beine. Am Samstag geht es schon weiter.','Mittwochabend im Pokal. Der Physiotherapeut macht Überstunden.']};
+const ZUSATZTEXT = { // Ein Satz je Zusatzeinheit am Nachmittag oder Abend
+ erholung:['Danach Massage und Beine hoch.','Den Rest des Tages übernimmt das Eisbad.'],
+ spielform:['Am Nachmittag wird noch einmal elf gegen elf gespielt.','Die zweite Halbzeit des Trainingsspiels gibt es nach dem Mittagessen.'],
+ angriff:['Nachmittags kommt das Tor dran, Ball für Ball.','Danach schießen die Stürmer, bis es dämmert.'],
+ abwehr:['Nachmittags übt die Kette das Verschieben.','Danach bleiben alle da, bis hinten nichts mehr offen ist.'],
+ standards:['Zum Ausklang noch dreißig Ecken.','Danach Freistöße, wer trifft, darf duschen.'],
+ athletik:['Und dann ruft noch der Kraftraum.','Nach der Mittagsruhe warten die Hügel.'],
+ video:['Hinterher läuft der Gegner auf der Leinwand.','Danach Videoraum, das Licht geht aus, die Augen bleiben offen.'],
+ stabil:['Zum Schluss Gymnastik auf wackligen Matten.','Danach noch Gummibänder und Gleichgewicht.'],
+ team:['Abends wird gekegelt. Der Zeugwart gewinnt.','Abends gibt es Kartoffelsalat und eine lange Partie Karten.','Abends singt die Mannschaft. Die Nachbarn haben Verständnis, noch.']};
 const KULISSE = [ // Ein Satz unter dem Stadionbild nach dem Spiel, von ausverkauft bis leer
  ['Ausverkauft. Selbst der Zeugwart musste stehen.','Kein Platz mehr frei, die Bratwurst war zur Pause weg.','Volles Haus. Wer zu spät kam, sah nur Hinterköpfe.'],
  ['Gut gefüllt, die Schlange am Bierstand war länger als die Abwehrkette.','Prächtige Kulisse, nur im Gästeblock war noch Platz für die Jacken.','Fast voll. Der Stadionsprecher hat sich gleich zweimal verzählt.'],
