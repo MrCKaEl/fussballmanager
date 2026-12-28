@@ -14,7 +14,7 @@ function freiTeil(p){
   if(!p.frei && (!vertragEndet(S, p) || istMensch(S, p.verein))) return '';
   const nein = freiHindernis(S, p), g = freiGespraech(S, p.id), log = freiLog(g);
   if(nein) return `<h4>Ablösefrei im Sommer</h4>${log}<p>${esc(nein)}</p>`;
-  return `<h4>Ablösefrei im Sommer</h4>${g ? log : `<p>Sein Vertrag endet. Er käme zur neuen Saison ohne Ablöse und erwartet etwa ${mio(freiHandgeld(p))} Handgeld. Rechne damit, dass sein Verein nachlegt, sobald ihr euch einig seid. Solange er nicht unterschrieben hat, kann er verlängern oder woanders zusagen.</p>`}${terminWahl(p, 'frei')}`;
+  return `<h4>Ablösefrei im Sommer</h4>${g ? log : `<p>Sein Vertrag endet. Er käme zur neuen Saison ohne Ablöse und erwartet etwa ${mio(freiHandgeld(p))} Handgeld. ${willWeg(S, p) ? 'Seinem Verein hat er bereits abgesagt, er will etwas Neues. Das hat sich auch anderswo herumgesprochen.' : halteEifer(p, spielerVon(S, p.verein))>0.6 ? 'Sein Verein will ihn unbedingt halten und wird kräftig nachlegen, sobald ihr euch einig seid, womöglich zweimal.' : 'Rechne damit, dass sein Verein nachlegt, sobald ihr euch einig seid.'} Solange er nicht unterschrieben hat, kann er verlängern oder woanders zusagen.</p>`}${terminWahl(p, 'frei')}`;
 }
 // Was das gewählte Handgeld wann kostet, folgt der Auswahl von Handgeld und Laufzeit
 function handPlan(hand, jahre){

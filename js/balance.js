@@ -272,9 +272,10 @@ const BALANCE = {
     torwart: 2,           // Torwarte gelten hier als so viele Jahre jünger
     kurz: 0.04, lang: 0.04, sicherheitAb: 29}, // Abzug je Jahr zu wenig oder zu viel (Anteil am Gehaltswunsch); ab diesem Alter stört ein längerer Vertrag nicht mehr
   frei: {ab: 17,          // Ablösefreie Wechsel: ab der Woche vor diesem Spieltag darf man mit Spielern reden, deren Vertrag im Sommer endet
-    winter: {'Leistungsträger':0.6, Stammspieler:0.5, Rotation:0.4, 'Ergänzung':0.25},     // Anteil, der zur Winterpause noch schnell verlängert
-    woche: {'Leistungsträger':0.035, Stammspieler:0.03, Rotation:0.025, 'Ergänzung':0.015}, // danach je Spieltag
-    abwerben: 0.015, abwerbenKonkurrenz: 0.15, // Chance je Spieltag, dass er woanders unterschreibt; höher, wenn du verhandelst und jemand mitbietet
+    vorab: [0,0.7], winter: [0.2,0.8], woche: [0.01,0.09], // Chance auf eine Verlängerung vor der letzten Vertragssaison, zur Winterpause und danach je Spieltag: für den Verein entbehrlich bis unverzichtbar (halteEifer)
+    perspektive: 0.5, perspektiveAlter: 23,    // bis zu diesem Alter sieht ein Verein schon diesen Teil der Entwicklung bis zum Potenzial
+    wegwill: {grund:0.08, jePunkt:0.02, ab:4, jung:[21,0.5], charakter:{Ehrgeizig:0.08, Egoist:0.06, Teamplayer:-0.05}, faktor:0.12}, // Anteil der Spieler, die nicht verlängern wollen: mehr, wenn sie dem Verein entwachsen (je Punkt ab so vielen über dem Schnitt der besten Elf), weniger bis zum Alter jung; so viel der Chancen bleibt dann
+    abwerben: [0.012,0.04], abwerbenKonkurrenz: 0.15, // Chance je Spieltag, dass er woanders unterschreibt; höher, wenn du verhandelst und jemand mitbietet
     handgeld: 0.15, handgeldJeStaerke: 0.008, handgeldMin: 0.1, handgeldMax: 0.35, // Handgeld als Anteil am Marktwert bei Stärke 60, Zuschlag je Punkt. Gezahlt wird in Jahresraten
     gehalt: 1.15, handgeldZaehlt: 0.5,         // Gehaltswunsch im Verhältnis zum üblichen Gehalt; ein Euro Handgeld zählt wie so viel Jahresgehalt
     geduld: 3, interesseMin: 0.25,             // Verhandlungsrunden, Wechselwille, unter dem er gar nicht redet
@@ -297,8 +298,8 @@ const BALANCE = {
     nachSpiele: 20, nachChance: {Stamm:0.75, Rotation:0.45, 'Ergänzung':0.15}, // Nachzahlung nach so vielen Einsätzen, wie wahrscheinlich der Verein sie findet
     tausch: {Stamm:0.9, Rotation:0.75}, // Tauschspieler als Anteil am Marktwert, je nach Rolle beim neuen Verein
     weiterMarkt: 0.15,                  // Chance je Fenster, dass ein Computerverein einen Spieler weiterverkauft, an dem du beteiligt bist
-    halten: {chance: {'Leistungsträger':0.85, Stammspieler:0.7, Rotation:0.45, 'Ergänzung':0.15}, // Gegenangebot des alten Vereins bei ablösefreien Wechseln
-      wert: {'Leistungsträger':[0.96,1.2], Stammspieler:[0.92,1.15], Rotation:[0.88,1.08], 'Ergänzung':[0.85,1.02]}, woche: 0.2}}, // Wert im Verhältnis zur Forderung, Chance je Spieltag, dass er danach verlängert
+    halten: {chance: [0.1,0.95], nochmal: 0.5, // Gegenangebot des alten Vereins bei ablösefreien Wechseln, für ihn entbehrlich bis unverzichtbar; Faktor für ein zweites
+      von: [0.85,1.02], bis: [1.02,1.35], wegwill: 0.12, woche: 0.2}}, // Wert im Verhältnis zur Forderung, Chance je Spieltag, dass er danach verlängert
   bilanz: {mindest: 150000, anteil: 0.3, vergleich: 3, gleich: 20000, zeilen: 4}, // Ausschlag ab diesem Betrag oder Anteil an den laufenden Ausgaben, Vergleich ab so vielen gleichartigen Spielen, gilt als gleich, Zeilen in der Liste
   vorverkauf: {
     tage: 17,             // so viele Trainings- und Spieltage vorher gehen Karten in den Verkauf (eine Woche hat sechs)
