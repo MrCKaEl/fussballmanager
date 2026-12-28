@@ -381,8 +381,12 @@ p.gelb{color:var(--gelb);font-weight:600}
 .bankplatz{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;min-height:52px;padding:6px 10px;border-radius:8px;background:var(--karte);border:1px solid var(--linie);color:var(--ink);text-align:left;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .karte .bankplatz{background:var(--bg)}
 .bankplatz.an{border-color:var(--gruen);outline:2px solid var(--gruen)}.bankplatz b,.bankplatz small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bankplatz small{color:var(--leise);font-size:12px}.bankplatz .zahl{font-size:22px}
-@media(max-width:480px){.bank{grid-template-columns:repeat(2,minmax(0,1fr))}.bankplatz{gap:6px;padding:6px 8px}}
 #bank{scroll-margin-top:190px}
+.feldbank .feld{max-width:470px}.ersatz .teil{margin-top:0}.ersatz h3{margin:0}.bankhilfe{margin:2px 0 8px;font-size:14px}.trib{margin-top:16px}.bankpanel{margin:10px 0}.karte .bankpanel{padding:12px 0 0;margin:0;border:0;box-shadow:none;background:none}
+@media(min-width:640px){.feldbank{display:grid;grid-template-columns:minmax(0,470px) minmax(210px,1fr);gap:0 14px;align-items:start}.feldbank .bank{grid-template-columns:minmax(0,1fr)}.feldbank .bankplatz{min-height:50px;padding:4px 10px}}
+@media(max-width:639px){.ersatz .bank{grid-template-columns:repeat(3,minmax(0,1fr))}.ersatz .bankplatz{grid-template-columns:auto 1fr;gap:2px 6px;padding:5px 7px}.ersatz .bankplatz>:nth-child(2){grid-row:2;grid-column:1/-1}.ersatz .bankplatz .zahl{text-align:right;font-size:20px}}
+.bankplatz.ziel{outline:3px dashed var(--gruen);outline-offset:1px}.bankplatz.weg{opacity:.4}.bankplatz.fehlt{opacity:.65}.mk.leer.ziel b{border-color:#ffd75e;color:#ffd75e}
+.zuggeist{position:fixed;z-index:30;transform:translate(-50%,-150%);background:#ffd75e;color:#1d1500;border-radius:8px;padding:8px 14px;font-size:15px;white-space:nowrap;pointer-events:none;box-shadow:0 6px 18px #0006}
 .bankplatz>:first-child{min-width:32px}.bankauf{padding:10px 12px}.bankauf summary{font-weight:600}.bankauf .bank{margin:10px 0 0}.bankauf summary .leise{font-weight:400;margin-left:8px}
 /* Statistik */
 .suchpos{margin-bottom:8px}.suchpos .knopf{flex:1 1 auto;padding:0 10px}

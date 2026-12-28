@@ -478,7 +478,7 @@ function spielStart(S, sp, mitTicker){
   const b = BALANCE, vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g);
   sp.th = 0; sp.tg = 0; sp.tore = []; sp.taktik = [];
   const L = {min:0, f:[1+zufall(-b.tagesform,b.tagesform), 1+zufall(-b.tagesform,b.tagesform)],
-    elf:[vH.elf.slice(), vG.elf.slice()], aus:[0,0], wechsel:[0,0], gespielt:[vH.elf.slice(), vG.elf.slice()], rolle:[vH,vG].map(v=>feldRollen(S,v)), ort:[vH,vG].map(v=>JSON.parse(JSON.stringify(v.ort||{}))),
+    elf:[vH.elf.slice(), vG.elf.slice()], bank:[vH,vG].map(v=>bankVon(S, v, p=>einsatzbereit(S,p))), aus:[0,0], wechsel:[0,0], gespielt:[vH.elf.slice(), vG.elf.slice()], rolle:[vH,vG].map(v=>feldRollen(S,v)), ort:[vH,vG].map(v=>JSON.parse(JSON.stringify(v.ort||{}))),
     ticker: mitTicker ? [[0,'info','Anpfiff']] : null, st: mitTicker ? {bb:[0,0], sch:[0,0]} : null};
   const m = spielerMap(S), W = [0,1].map(s=>werteVonIds(S,L.elf[s],m,L.rolle[s],null,{ort:L.ort[s]}));
   const plan = [vH,vG].map(v=> istMensch(S,v.id) ? null : matchplan(S, v));
@@ -495,7 +495,7 @@ const spielLaenge = L => L.nv ? 120 : 90; // L.nv: Verlängerung im Pokal
 const wechselMax = L => BALANCE.wechselMax + (L.nv ? BALANCE.pokal.wechselExtra : 0);
 function wechseln(S, sp, L, s, raus, rein, min){
   const i = L.elf[s].indexOf(raus);
-  if(i<0 || L.elf[s].includes(rein) || L.gespielt[s].includes(rein) || L.wechsel[s]>=wechselMax(L)) return false;
+  if(i<0 || L.elf[s].includes(rein) || L.gespielt[s].includes(rein) || (L.bank && !L.bank[s].includes(rein)) || L.wechsel[s]>=wechselMax(L)) return false;
   L.elf[s][i] = rein; L.wechsel[s]++; L.gespielt[s].push(rein);
   // Der Neue übernimmt den Platz. Fehlt der Torwart (Rote Karte), geht ein eingewechselter Torwart ins Tor
   const platz = L.rolle[s][raus], neu = spielerMap(S)[rein]; delete L.rolle[s][raus];
@@ -524,7 +524,7 @@ function ersatzFuer(ps, platz, mindestens){
 // KI wechselt ab der 60. Minute müde Spieler; liegt sie hinten, kommt ein zusätzlicher Stürmer
 function kiWechsel(S, sp, L, s, min, m, vorsprung){
   const vid = s ? sp.g : sp.h;
-  const bank = spielerVon(S,vid).filter(p=>!L.elf[s].includes(p.id) && !L.gespielt[s].includes(p.id) && einsatzbereit(S,p));
+  const bank = wechselbar(S, L, s, vid);
   if(vorsprung<0 && min>=60 && !L.kiSturm){
     const st = bank.filter(q=>q.pos==='ST').sort((a,b)=>heute(b)-heute(a))[0];
     const raus = L.elf[s].map(id=>m[id]).filter(p=>['AB','MF'].includes(GRUPPE[L.rolle[s][p.id]||p.pos])).sort((a,b)=>heute(a)-heute(b))[0];
@@ -668,7 +668,7 @@ function phase(S, sp, L, bis){
       if(!L.elf[s].includes(pid)) return;
       const p = m2[pid], art = verletzen(S, p, e[4], e[5] && p.rf ? p.rf.a : null);
       if(L.ticker) L.ticker.push(e);
-      const ers = ersatzFuer(spielerVon(S, ids[s]).filter(q=>!L.elf[s].includes(q.id) && !L.gespielt[s].includes(q.id) && einsatzbereit(S,q)), L.rolle[s][pid]||p.pos);
+      const ers = ersatzFuer(wechselbar(S, L, s, ids[s]), L.rolle[s][pid]||p.pos);
       if(!(ers && wechseln(S, sp, L, s, pid, ers.id, e[0]))) L.elf[s] = L.elf[s].filter(id=>id!==pid);
       if(mensch[s]){ nachrichtAn(S, ids[s], `${nm(p)} ${e[5]?'hat einen Rückfall erlitten':'hat sich verletzt'} (${art}) und fällt voraussichtlich ${spieleText(e[4])} aus.`, 'verletzt');
         halt(s, `${nm(p)} ${e[5]?'hat sich wieder':'hat sich'} verletzt (${art})${ers?`, ${nm(ers)} ist für ihn gekommen`:''}.`); }
