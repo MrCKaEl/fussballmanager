@@ -10,6 +10,7 @@ const kopie = x => JSON.parse(JSON.stringify(x));
 const DS_ALT = {vereine:kopie(VEREINE), land:Object.fromEntries(DS_LIGEN.map(k=>[k, kopie({vereine:LAND[k].vereine, stark:LAND[k].stark})])), zweite:kopie(ZWEITE), europa:kopie(EUROPA), nationen:kopie(NATIONEN), sprachen:kopie(SPRACHE), derbys:kopie(DERBYS)};
 let dsAktiv = null, dsFarben = {}; // Kennung der Welt, die gerade in den Tabellen steht, und ihre Vereinsfarben je Kürzel
 
+const dsText = x => typeof x==='string' && !!x && !/[<>"]/.test(x);
 // ----- Datei prüfen: liefert einen Fehlertext oder '' -----
 function dsFehler(D){
   if(!D || D.art!=='fm-datensatz') return 'Das ist kein Datensatz für dieses Spiel.';
@@ -21,11 +22,11 @@ function dsFehler(D){
   for(const k in D.europa) if(!/^[A-Z]{3}$/.test(k) || LAND[k] || !(D.nationen[k]||NATIONEN[k]) || !Array.isArray(D.europa[k]) || !Array.isArray(D.europa[k][2]) || !D.europa[k][2].length) return `Land ${k}: Die Angaben passen nicht.`;
   const kurz = new Set(), pos = Object.keys(GRUPPE).filter(x=>x!=='LA' && x!=='RA');
   for(const v of dsVereine(D)){
-    if(!Array.isArray(v) || typeof v[0]!=='string' || !v[0]) return 'Ein Verein hat keinen Namen.';
+    if(!Array.isArray(v) || !dsText(v[0])) return 'Ein Verein hat keinen oder einen ungültigen Namen.';
     if(!/^[A-Z0-9ÄÖÜÀ-Þ/]{2,4}$/.test(v[1]) || kurz.has(v[1])) return `${v[0]}: Das Kürzel fehlt oder ist doppelt.`; kurz.add(v[1]);
     if(!(v[2]>0) || !/^([0-9a-f]{6} [0-9a-f]{6}( [a-z]+)?)?$/.test(v[3]||'') || !Array.isArray(v[4])) return `${v[0]}: Stadion, Farben oder Kader passen nicht.`;
     if(v[4].length<11 || !v[4].some(p=>p[3]==='TW')) return `${v[0]}: Der Kader ist zu klein oder hat keinen Torwart.`;
-    for(const p of v[4]) if(typeof p[0]!=='string' || !p[0] || typeof p[1]!=='string' || !p[1] || !(D.nationen[p[2]]||NATIONEN[p[2]]) || !pos.includes(p[3]) || !(p[4]>=14 && p[4]<=50) || !(p[5]>=0 && p[5]<=15) || !(p[6]>=0 && p[6]<=15)) return `${v[0]}: Die Angaben zu ${p[1]||'einem Spieler'} passen nicht.`;
+    for(const p of v[4]) if(!dsText(p[0]) || !dsText(p[1]) || !(D.nationen[p[2]]||NATIONEN[p[2]]) || !pos.includes(p[3]) || !(p[4]>=14 && p[4]<=50) || !(p[5]>=0 && p[5]<=15) || !(p[6]>=0 && p[6]<=15)) return `${v[0]}: Die Angaben zu ${p[1]||'einem Spieler'} passen nicht.`;
   }
   return '';
 }
@@ -47,7 +48,8 @@ const besteListe = l => l.sort((a,b)=>b-a).slice(0,14);
 
 // ----- Welt umschalten. ds: Kern oder nichts für die erfundene Welt. Muss vor allem anderen laufen, was mit einem Spielstand rechnet -----
 function dsWelt(ds){
-  const id = ds ? ds.id : null; if(id===dsAktiv) return; dsAktiv = id; dsFarben = {};
+  const id = ds ? ds.id+JSON.stringify([ds.ligen, ds.europa]) : null; if(id===dsAktiv) return; // Inhalt statt nur Kennung: Eine ausgebesserte Datei darf dieselbe Kennung tragen
+  dsAktiv = id; dsFarben = {};
   const ersetzen = (ziel, neu) => { for(const k in ziel) delete ziel[k]; Object.assign(ziel, neu); }, liste = (ziel, neu) => ziel.splice(0, ziel.length, ...neu);
   liste(VEREINE, kopie(DS_ALT.vereine)); DS_LIGEN.forEach(k=>Object.assign(LAND[k], kopie(DS_ALT.land[k]))); ersetzen(ZWEITE, kopie(DS_ALT.zweite)); ersetzen(EUROPA, kopie(DS_ALT.europa));
   ersetzen(NATIONEN, kopie(DS_ALT.nationen)); ersetzen(SPRACHE, kopie(DS_ALT.sprachen)); liste(DERBYS, DS_ALT.derbys);
@@ -79,6 +81,10 @@ function dsSpieler(S, z, verein){
   const w = dsWerte(z, S.ds.schnitt), p = {id:'p'+(S.naechsteId++), alter:z[4], pos:z[3], staerke:w.st, verein, gehalt:gehaltFuer(w.st), vertragBis:S.saison, vorname:z[0], name:z[1], nat:z[2], potenzial:w.pot, ds:w.zusatz};
   p.vertragBis += ganz(0, laufzeitStufe(p).computer[1]-1);
   return profilErgaenzen(dsProfil(p));
+}
+// Startkader der eigenen Liga: die Stärksten, davon mindestens zwei Torhüter, sofern der Verein sie hat
+function dsStartKader(l){
+  const s = [...l].sort((a,b)=>b[5]-a[5]), tw = s.filter(p=>p[3]==='TW').slice(0,3), rest = s.filter(p=>!tw.includes(p)).slice(0, BALANCE.kaderMax-tw.length); return [...tw, ...rest];
 }
 // Kader eines Vereins aus der Datei als schlanke Zeilen in L.sp. gast: nur für ein Europapokalspiel, der Verein bleibt draußen. false: Es gibt keinen, dann wird erfunden
 function dsKader(S, L, v, niv, zahl, gast){

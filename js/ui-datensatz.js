@@ -59,6 +59,7 @@ function dsKlick(akt){
   return true;
 }
 document.addEventListener('change', e=>{
-  if(e.target.id!=='dsDatei' || !e.target.files[0]) return; const r = new FileReader();
-  r.onload = ()=>{ let D = null; try{ D = JSON.parse(r.result); }catch(err){} dsSpeichern(D); }; r.readAsText(e.target.files[0]);
+  const f = e.target.id==='dsDatei' && e.target.files[0]; if(!f) return; const r = new FileReader();
+  r.onload = ()=>{ let D = null; try{ D = JSON.parse(r.result); }catch(err){} dsSpeichern(D); }; r.onerror = ()=>melde('Die Datei ließ sich nicht lesen.'); r.readAsText(f);
+  e.target.value = ''; // sonst meldet der Browser dieselbe, inzwischen ausgebesserte Datei kein zweites Mal
 });

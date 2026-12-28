@@ -1067,7 +1067,7 @@ document.addEventListener('change', e=>{
   const f = t.files[0]; if(!f) return;
   const r = new FileReader();
   r.onload = ()=>{ try{ laden(JSON.parse(r.result), 'Datei'); }catch(err){ melde('Die Datei ist kein gültiger Spielstand.'); } };
-  r.readAsText(f);
+  r.readAsText(f); t.value = '';
 });
 
 // Start: lokalen Stand zeigen, Cloud-Kopie nachladen, wenn sie neuer ist

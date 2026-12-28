@@ -168,7 +168,7 @@ function neuesSpiel(wer, D){
       ansehen:Math.round(40+rel*50), konto:Math.round((BALANCE.startkapitalMin+rel*(BALANCE.startkapitalMax-BALANCE.startkapitalMin))/50000)*50000, elf:[]};
     stilWuerfeln(v);
     S.vereine.push(v);
-    if(D){ S.ds.weg.push(kurz); D.ligen.GER[i][4].slice(0, BALANCE.kaderMax).forEach(z=>S.spieler.push(dsSpieler(S, z, v.id))); return; }
+    if(D){ S.ds.weg.push(kurz); dsStartKader(D.ligen.GER[i][4]).forEach(z=>S.spieler.push(dsSpieler(S, z, v.id))); return; }
     const plan = BALANCE.kaderPlan;
     for(const pos in plan) for(let k=0;k<plan[pos];k++) S.spieler.push(neuerSpieler(S, pos, niv, ganz(18,34), v.id));
   });
