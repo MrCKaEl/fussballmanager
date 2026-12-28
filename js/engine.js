@@ -476,8 +476,9 @@ function kiAusrichtung(eigen, gegner, minute, vorsprung, stil){
 // ----- Spiel: Start, Phase (1 bis 15 Minuten), Wechsel, Umstellung, Ende -----
 function spielStart(S, sp, mitTicker){
   const b = BALANCE, vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g);
+  const ausl = mitTicker ? auslastungHeute(S, sp) : null; // im Live-Spiel steht der Besuch schon beim Anpfiff fest
   sp.th = 0; sp.tg = 0; sp.tore = []; sp.taktik = [];
-  const L = {min:0, f:[1+zufall(-b.tagesform,b.tagesform), 1+zufall(-b.tagesform,b.tagesform)],
+  const L = {min:0, ausl, f:[1+zufall(-b.tagesform,b.tagesform), 1+zufall(-b.tagesform,b.tagesform)],
     elf:[vH.elf.slice(), vG.elf.slice()], aus:[0,0], wechsel:[0,0], gespielt:[vH.elf.slice(), vG.elf.slice()], rolle:[vH,vG].map(v=>feldRollen(S,v)), ort:[vH,vG].map(v=>JSON.parse(JSON.stringify(v.ort||{}))),
     ticker: mitTicker ? [[0,'info','Anpfiff']] : null, st: mitTicker ? {bb:[0,0], sch:[0,0]} : null};
   const m = spielerMap(S), W = [0,1].map(s=>werteVonIds(S,L.elf[s],m,L.rolle[s],null,{ort:L.ort[s]}));
@@ -691,13 +692,26 @@ function ligaAuslastung(S, sp, r){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), platz = tabelle(S).findIndex(x=>x.id===sp.h)+1;
   return (0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>=15?-0.08:0) + r)*preisAndrang(S, vH, vG, preisGegen(S,vH,vG))*fanAndrang(S,sp);
 }
+function auslastungHeute(S, sp){
+  const r = sp.vv ? sp.vv.r : zufall(-0.05,0.05); // mit Vorverkauf steht der Andrang schon fest
+  return istPokal(sp) ? pokalAuslastung(S, sp, r) : ligaAuslastung(S, sp, r);
+}
+// Zuschauer aus der Auslastung. nurSchau: für die Anzeige im laufenden Spiel, verändert nichts
+function besucherZahl(S, sp, ausl, nurSchau){
+  const vH = vereinVon(S,sp.h);
+  if(sp.neutral) return Math.round(POKALSTADION.plaetze*begrenzt(ausl,0.3,1)/10)*10;
+  return Math.max(istPokal(sp) ? 0 : dauerkartenVon(S,vH), nurSchau ? besuchBerechnen(S, vH, ausl, sp.vv ? {...sp, vv:{...sp.vv}} : sp).z : stadionBesuch(S, vH, ausl, sp));
+}
+function besuchLive(S, sp, L){
+  if(typeof L.ausl!=='number') L.ausl = auslastungHeute(S, sp); // Spielstand von früher, mitten im Spiel gespeichert
+  return besucherZahl(S, sp, L.ausl, true);
+}
 function spielEnde(S, sp, L){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), pk = istPokal(sp), d = heimDiff(sp);
   sp.tore.sort((x,y)=>x[0]-y[0]);
   const duell_ = istMensch(S,sp.h) && istMensch(S,sp.g);
-  const zufallZ = sp.vv ? sp.vv.r : zufall(-0.05,0.05); // mit Vorverkauf steht der Andrang schon fest
-  const ausl = pk ? pokalAuslastung(S, sp, zufallZ) : ligaAuslastung(S, sp, zufallZ);
-  sp.z = sp.neutral ? Math.round(POKALSTADION.plaetze*begrenzt(ausl,0.3,1)/10)*10 : Math.max(pk ? 0 : dauerkartenVon(S,vH), stadionBesuch(S, vH, ausl, sp));
+  if(L.ticker && istMensch(S,sp.h) && !sp.neutral) sp.laune = stadionLaune(S, sp, L);
+  sp.z = besucherZahl(S, sp, typeof L.ausl==='number' ? L.ausl : auslastungHeute(S, sp));
   if(L.ticker) sp.ticker = L.ticker.filter(e=>e[1]!=='chance' && e[1]!=='szene');
   if(L.st){ sp.stat = [Math.round(L.st.bb[0]/L.min*100), L.st.sch[0], L.st.sch[1], Math.round((L.st.xg||[0,0])[0]*100), Math.round((L.st.xg||[0,0])[1]*100)];
     if(L.st.hm) sp.hm = L.st.hm.map(r=>r.map(x=>Math.round(x*10))); }
