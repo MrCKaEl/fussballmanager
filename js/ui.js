@@ -278,7 +278,7 @@ function scoutKarte(r){
     ${e.prog[0]-e.progJetzt[0]<0.005 && e.progJetzt[2]-e.prog[2]<0.005 ? '<p class="plus">Deine aktuelle Taktik entspricht schon der Empfehlung.</p>' : `<p class="leise">Sieg damit ${prozent(e.prog[0])} statt ${prozent(e.progJetzt[0])}, Niederlage ${prozent(e.prog[2])} statt ${prozent(e.progJetzt[2])}.</p>
     <button class="knopf voll" data-akt="tkUebernehmen">Empfehlung übernehmen</button>`}` : `<p class="leise">Ab dem Chefscout gibt es auch eine Taktikempfehlung.</p>`;
   return `<div class="karte"><h3 style="margin-top:0">Scoutbericht von ${STAB.scout.namen[st-1]}</h3>
-    ${r.mensch?'':`<p class="leise">Eine Vermutung, keine Gewissheit: ${STAB.scout.namen[st-1]} liegt in etwa ${scoutQuote(st)} von 100 Spielen richtig. Ob der Gegner wirklich so antritt, siehst du beim Anpfiff.</p>`}
+    ${r.mensch?'':`<p class="leise">Eine Vermutung, keine Gewissheit: ${STAB.scout.namen[st-1]} liegt in etwa ${scoutQuote(S, st, r.g)} von 100 Spielen richtig. Ob der Gegner wirklich so antritt, siehst du beim Anpfiff.</p>`}
     <p class="leise" style="text-align:center">Voraussichtliche Aufstellung ${esc(r.g.kurz)}, ${r.formation}. Langes Drücken zeigt das Profil.</p>
     ${feldAufstellung(r.G.elf, r.G.rolle, p=>`data-sid="${p.id}"`, null)}
     <p>Schwächster Mannschaftsteil: <b>${reihen[schwach]}</b> (im Schnitt ${sk1(schnitt(schwach))}).</p>${empf}</div>`;
@@ -321,7 +321,7 @@ function gegnerSeite(){
       <div class="reihe" style="justify-content:space-between;margin-top:6px"><span><b class="zahl" style="font-size:30px">${prozent(r.prognose[0])}</b><br>Sieg</span><span><b class="zahl" style="font-size:30px">${prozent(r.prognose[1])}</b><br>${istPokal(r.sp) && !r.sp.liga && r.sp.bein!==1?'Verlängerung':'Remis'}</span><span><b class="zahl" style="font-size:30px">${prozent(r.prognose[2])}</b><br>Niederlage</span></div>
       <p class="leise">Erwartete Tore ${r.xIch.toFixed(1)} zu ${r.xGeg.toFixed(1)}</p></div>
   </div>
-  ${scoutKarte(r)}
+  ${trainerKarte(r)}${scoutKarte(r)}
   <div class="karte"><div class="reihe" style="justify-content:space-between"><b>${wp(S.eigen)} Wir</b><b>${esc(kurzname(r.g, S.vereine))} ${wappen(r.g)}</b></div>
     ${vglZeile('Teamstärke (Summe der Elf)', teamSumme(r.W.elf), teamSumme(r.G.elf), 150)}${vglZeile('Angriff', skW(r.W.A), skW(r.G.A), 15)}${vglZeile('Abwehr', skW(r.W.D), skW(r.G.D), 15)}
     ${vglZeile('Unsere Außen gegen ihre Außenverteidiger', skW(r.W.sf.aussen), skW(r.G.sf.hinten), 15)}${vglZeile('Unsere Außenverteidiger gegen ihre Außen', skW(r.W.sf.hinten), skW(r.G.sf.aussen), 15)}${vglZeile('Zentrum (DM und OM)', skW(r.W.sf.zentrum), skW(r.G.sf.zentrum), 15)}
@@ -687,7 +687,7 @@ function stabSeite(){
     fanartikel:['schlägt Bestellungen für den Fanshop vor und bestellt auf Wunsch jede Woche selbst', 'plant mit Jahreszeit und Spielplan und schlägt Preise vor', `kauft ${Math.round(BALANCE.fans.assistentEinkauf*100)} % günstiger ein`],
     jugend:['betreut die U19 und schätzt ein, wie weit es ein Talent bringt', 'liegt mit seinen Prognosen seltener daneben', 'macht aus Talenten Profis'],
     medizin:['beugt vor und betreut einen Spieler einzeln', 'beugt vor und betreut zwei Spieler einzeln', 'beugt vor und betreut vier Spieler einzeln']};
-  const wirkung = {training: st => `${BALANCE.einzeln.plaetze[st]} Plätze im Individualtraining. Trainingsfortschritt +${Math.round(BALANCE.stab.trainerBonus*st*100)} %, Verletzungsrisiko im Athletiktraining −${Math.round(BALANCE.stab.trainerSchutz*st*100)} %.`, scout: st => `Vermutet den Matchplan des Gegners in etwa ${scoutQuote(st)} % der Spiele richtig. ${st+1} Transfertipps.`, jugend: st => `Jugendspieler wachsen ${Math.round(BALANCE.jugend.trainerWachstum*st*100)} % schneller, Prognosen auf etwa ± ${(BALANCE.jugend.unschaerfe[st]/BALANCE.skalaSchritt).toLocaleString('de-DE',{maximumFractionDigits:1})} Stärkestufen genau.`, medizin: st => `Verletzungen −${Math.round(BALANCE.medizin.schutz*st*100)} %, Rückfälle −${Math.round(BALANCE.medizin.rueckfallSchutz*st*100)} %.`, fanartikel: st => `Verkäufe +${Math.round(BALANCE.fans.assistentVerkauf*st*100)} %.`};
+  const wirkung = {training: st => `${BALANCE.einzeln.plaetze[st]} Plätze im Individualtraining. Trainingsfortschritt +${Math.round(BALANCE.stab.trainerBonus*st*100)} %, Verletzungsrisiko im Athletiktraining −${Math.round(BALANCE.stab.trainerSchutz*st*100)} %.`, scout: st => `Vermutet den Matchplan des Gegners in etwa ${scoutQuote(S, st)} % der Spiele richtig. ${st+1} Transfertipps.`, jugend: st => `Jugendspieler wachsen ${Math.round(BALANCE.jugend.trainerWachstum*st*100)} % schneller, Prognosen auf etwa ± ${(BALANCE.jugend.unschaerfe[st]/BALANCE.skalaSchritt).toLocaleString('de-DE',{maximumFractionDigits:1})} Stärkestufen genau.`, medizin: st => `Verletzungen −${Math.round(BALANCE.medizin.schutz*st*100)} %, Rückfälle −${Math.round(BALANCE.medizin.rueckfallSchutz*st*100)} %.`, fanartikel: st => `Verkäufe +${Math.round(BALANCE.fans.assistentVerkauf*st*100)} %.`};
   const karte = r => { const st = s[r];
     return `<div class="karte"><h3 style="margin-top:0">${STAB[r].titel}</h3>
     <p>${st ? `<b>${STAB[r].namen[st-1]}</b>, ${STAB[r].stufen[st-1]}, ${euro(kosten(r)[st])} je Spieltag.` : '<span class="leise">Niemand verpflichtet.</span>'}</p>

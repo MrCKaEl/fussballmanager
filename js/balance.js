@@ -170,10 +170,27 @@ const BALANCE = {
     regieAb: 0.01, regiePass: 0.03, regieWucht: 0.5, regieMax: 0.05, regieGedeckt: 0.05, // wirkt auf den Angriff der ganzen Mannschaft
     kiChance: 0.25},      // Chance je Viertelstunde, dass ein Computergegner deinen Spielmacher in Manndeckung nimmt
   gegnerPlan: {           // Computergegner weichen manchmal von ihrer üblichen Spielweise ab
-    anders: 0.35,         // Chance je Spiel auf einen anderen Matchplan
+    anders: 0.31,         // Chance je Spiel auf einen anderen Matchplan im Schnitt, nur für die Anzeige beim Personal. Gerechnet wird mit BALANCE.gegentrainer.typ
     formation: 0.6, spielweise: 0.5, pressing: 0.35, haltung: 0.35, // was sich dann ändert (mindestens eins davon)
     schont: 0.12,         // Chance je Spiel, dass ein Stammspieler überraschend draußen bleibt
     formationMin: 0.96},  // andere Formation nur, wenn die Elf darin mindestens 96 % ihrer Stärke behält
+  gegentrainer: {         // Trainer der Computervereine (js/trainer.js)
+    typ: {                // oft: Häufigkeit, anders: Chance je Spiel auf einen anderen Matchplan, merkt: wie gut er Wiederholungen nutzt, live: Chance je Gelegenheit, im Spiel umzustellen
+      fuchs:    {oft:20, anders:0.35, merkt:0.9, live:0.85},
+      daten:    {oft:18, anders:0.25, merkt:1, live:0.35, mehr:0.2}, // mehr: ist sich bei einem Muster früher sicher
+      stur:     {oft:16, anders:0.1, merkt:0.1, live:0.1},
+      zocker:   {oft:14, anders:0.65, merkt:0.4, live:0.6},
+      maurer:   {oft:14, anders:0.25, merkt:0.55, live:0.4},
+      motivator:{oft:18, anders:0.3, merkt:0.3, live:0.3, predigt:1.04}}, // predigt: Angriff und Abwehr nach der Halbzeit, wenn er nicht führt
+    fenster: 5, ab: 3, abPressing: 4, // so viele Spiele schaut er zurück, ab so vielen gleichen erkennt er ein Muster, beim Pressing allein später
+    sicher: [0,0,0,0.5,0.75,1], // wie sicher er dann ist, nach Zahl der gleichen Spiele
+    rache: 0.4, racheDazu: 0.25, // er hat gegen diese Spielweise zuletzt verloren: Sicherheit allein deshalb, zusätzlich zum Muster
+    vorbereitet: {angriff:0.93, abwehr:0.97, ueberrascht:1.04}, // dein Angriff und deine Abwehr, wenn du spielst, was er geübt hat, dein Angriff, wenn nicht
+    geheim: 0.5,          // einen eigens geübten Gegenplan erkennt der Scout nur halb so oft wie andere Umstellungen
+    fremd: 0.012,         // so viel muss eine Abweichung von der Lieblingstaktik im Gegenplan mindestens bringen
+    wann: [30,45,60], umstellungen: 2, lohnt: 0.03, fuehrung: 0.4, // Zeitpunkte im Spiel (vor der Pause nur bei Rückstand), Höchstzahl, Mindestnutzen, seltener in Führung
+    akte: 80, wartend: 12, bekannt: 0.45, rente: 67, heimisch: 0.75, // Länge des Gedächtnisses in Spielen, Trainer ohne Verein, Chance auf einen von ihnen, Ruhestand, Anteil aus dem eigenen Land
+    raus: {ab:8, schluss:3, schonzeit:8, spiele:6, punkte:3, chance:0.4}, spruch:0.6}, // Entlassung: frühestens, nicht kurz vor Schluss, Schonzeit, höchstens so viele Punkte aus so vielen Spielen, Chance je Spieltag. spruch: Chance auf einen Satz nach dem Spiel
   gehaltBasis: 400000,    // Jahresgehalt (€) bei Stärke 60
   gehaltExponent: 3,
   ticketpreis: 18,        // € je Zuschauer (Standard, selbst einstellbar)
