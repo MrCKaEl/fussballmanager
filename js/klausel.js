@@ -76,6 +76,27 @@ function klAnlegen(p, kl, vid, ab, e0){
 }
 const klSaison = S => S.saison+(S.spieltag>SPIELTAGE ? 1 : 0); // Saison, in der ein heute beginnender Vertrag zuerst zählt
 
+// ----- Siegprämie für ein Pokal-, Relegations- oder Europaspiel. sp.pr = {Verein: Stufe 1 bis 3}, S.praemien = {g: gewohnte Stufe, saison} gehört dem Manager -----
+const PRAEMIENSTUFE = ['keine','klein','ordentlich','üppig'];
+const praemieGewohnt = (S, vid) => { const x = feldVon(S, vid, 'praemien'); return x && x.saison===S.saison ? x.g : 0; };
+const praemieBetrag = (S, vid, stufe) => Math.round(gehaltKader(S, vid)/SPIELTAGE*BALANCE.siegpraemie.anteil[stufe]/1000)*1000;
+const praemieWirkung = (S, vid, stufe) => { const b = BALANCE.siegpraemie; return Math.max(b.minus, b.schub[stufe] - b.gewohnt*praemieGewohnt(S, vid)); };
+const praemieStufe = (sp, vid) => (sp.pr && sp.pr[vid])||0;
+const praemienSchub = (S, sp, vid) => istPokal(sp) && istMensch(S, vid) ? 1 + praemieWirkung(S, vid, praemieStufe(sp, vid)) : 1;
+// Gezahlt wird für einen Sieg, im Rückspiel und bei Entscheidung nach Elfmetern fürs Weiterkommen
+const praemieVerdient = (sp, vid) => { if(sp.bein===2) return pokalSieger(sp)===vid; const d = heimDiff(sp); return (sp.h===vid ? d : -d)>0; };
+function praemieSpiel(S, sp, vid, gespielt){
+  if(!istPokal(sp) || !istMensch(S, vid)) return;
+  const b = BALANCE.siegpraemie, stufe = praemieStufe(sp, vid), g = praemieGewohnt(S, vid)*(1-b.merkt) + stufe*b.merkt, i = managerIdx(S, vid);
+  if(stufe && praemieVerdient(sp, vid)){
+    const v = vereinVon(S, vid), betrag = praemieBetrag(S, vid, stufe), dabei = new Set(gespielt); let n = 0;
+    v.konto -= betrag; feldVon(S, vid, 'buchungen').push({t:S.spieltag, text:`${rundeText(S, sp)}: Siegprämie an die Mannschaft`, betrag:-betrag, k:istEuro(sp.w) ? 'Europa' : 'Pokal'});
+    spielerVon(S, vid).forEach(p=>{ if(dabei.has(p.id) && p.moral<3 && Math.random()<b.moral[stufe]){ p.moral++; n++; } });
+    pokalNachricht(S, vid, `Die Siegprämie von ${tsdT(betrag)} ist verdient und ausgezahlt.${n ? ` Bei ${n===1?'einem Spieler':n+' Spielern'} steigt die Moral.` : ''}`);
+  }
+  mitManager(S, i, ()=>{ S.praemien = {g:Math.round(g*100)/100, saison:S.saison}; });
+}
+
 // ----- Nach jedem Pflichtspiel: Prämien, Verlängerung, Stammplatz, Nachzahlungen. Läuft in spielEnde, auch für nicht aktive Manager -----
 function klauselSpiel(S, sp, vid, gespielt){
   if(!istMensch(S, vid)) return;

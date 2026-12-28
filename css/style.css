@@ -460,6 +460,7 @@ body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung
 .vvraster{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
 .hkopf{display:flex;gap:12px;align-items:center}.hkopf h3{margin:0}.vvraster .zahl small{font:400 16px Barlow,sans-serif}
 .spielpreis{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,auto);gap:4px 12px;align-items:center;margin:12px 0 4px}
+.praemie{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;margin-top:12px;padding:8px 12px;border-radius:8px;background:#ffffff1c;text-align:left}.praemie select{width:100%;background-color:#ffffff1c;color:#fff;border-color:#ffffff3d}.praemie option{background:#0c3d24;color:#fff}.praemie small{grid-column:1/-1}
 .vvtage{display:flex;gap:8px;align-items:flex-end;margin-top:14px}.vvtage div{flex:1 1 0;max-width:64px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}.vvtage i{display:block;background:var(--gruen);border-radius:3px 3px 0 0;margin:2px 0}.vvtage small{color:var(--leise)}
 .tipp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--linie)}
 .heimb h4{margin:18px 0 6px}.liste .heimb{border-radius:0;margin:0}
