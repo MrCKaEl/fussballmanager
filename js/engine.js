@@ -702,8 +702,8 @@ function phase(S, sp, L, bis){
 
 // Auslastung eines Ligaspiels, r: Zufall von Spiel zu Spiel
 function ligaAuslastung(S, sp, r){
-  const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), platz = tabelle(S).findIndex(x=>x.id===sp.h)+1;
-  return (0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>=15?-0.08:0) + r)*preisAndrang(S, vH, vG, preisGegen(S,vH,vG))*fanAndrang(S,sp);
+  const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), tab = tabelle(S), platz = platzVon(tab, sp.h);
+  return titelAndrang(S, sp, tab)*(0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>=15?-0.08:0) + r)*preisAndrang(S, vH, vG, preisGegen(S,vH,vG))*fanAndrang(S,sp);
 }
 function auslastungHeute(S, sp){
   const r = sp.vv ? sp.vv.r : zufall(-0.05,0.05); // mit Vorverkauf steht der Andrang schon fest
@@ -723,7 +723,7 @@ function spielEnde(S, sp, L){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), pk = istPokal(sp), d = heimDiff(sp);
   sp.tore.sort((x,y)=>x[0]-y[0]);
   const duell_ = istMensch(S,sp.h) && istMensch(S,sp.g);
-  if(L.ticker && istMensch(S,sp.h) && !sp.neutral) sp.laune = stadionLaune(S, sp, L);
+  if(L.ticker && istMensch(S,sp.h) && !sp.neutral){ sp.laune = stadionLaune(S, sp, L); const x = titelHeute(S, sp, L)[sp.h]; if(x) sp.titel = x.sicher ? 2 : x.k; }
   sp.z = besucherZahl(S, sp, typeof L.ausl==='number' ? L.ausl : auslastungHeute(S, sp));
   if(L.ticker) sp.ticker = L.ticker.filter(e=>e[1]!=='chance' && e[1]!=='szene');
   if(L.st){ sp.stat = [Math.round(L.st.bb[0]/L.min*100), L.st.sch[0], L.st.sch[1], Math.round((L.st.xg||[0,0])[0]*100), Math.round((L.st.xg||[0,0])[1]*100)];
@@ -1147,7 +1147,7 @@ function liveMinute(S){
   umbauMelden(S, L);
   if(L.es){ if(!elferSchuss(S, sp, L)) return false; }
   else {
-    phase(S, sp, L, L.min+1);
+    phase(S, sp, L, L.min+1); titelMinute(S, sp, L);
     if(L.min<spielLaenge(L)) return false;
     if(istPokal(sp) && sp.th===sp.tg){ elferStart(S, sp, L); return false; }
   }
@@ -1218,6 +1218,7 @@ function kasseAbrechnen(S, t){
   fansAbrechnung(S, eigen, meins, buch);
   if(meins.h===S.eigen){ const neu = S.buchungen.slice(davor); heimBilanz(S, eigen, meins, neu, neu[0].betrag); }
   const notiz = notizSpiel(S, meins); if(notiz) S.nachrichten.push({t, text:notiz, typ:'notiz'});
+  titelMeldung(S, t);
   const platz = platzVon(tabelle(S), S.eigen);
   buch(`Fernsehgeld (Platz ${platz})`, tvGeldFuer(S, platz), 'Fernsehen');
   if(S.sponsor){ buch(`Sponsor ${S.sponsor.name}`, S.sponsor.fix, 'Sponsor');
