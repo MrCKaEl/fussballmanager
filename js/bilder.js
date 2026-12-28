@@ -30,7 +30,7 @@ function festerZufall(text){
 }
 const ausWahl = (r, paare) => { let x = r()*paare.reduce((a,p)=>a+p[1],0); for(const p of paare){ x -= p[1]; if(x<0) return p[0]; } return paare[0][0]; };
 function aussehen(p){
-  const r = festerZufall(`${p.id}|${p.vorname}|${p.name}`), pool = (NATIONEN[p.nat]||NATIONEN.GER)[3];
+  const r = festerZufall(`${p.id}|${p.gesicht || `${p.vorname}|${p.name}`}`), pool = (NATIONEN[p.nat]||NATIONEN.GER)[3];
   const ton = ausWahl(r, (HAUT_POOL[pool]||HAUT_POOL.de).map((g,i)=>[i,g])), nord = ['de','nl','da','pl','en'].includes(pool);
   const farbe = ton>=3 || pool==='ja' || pool==='ko' ? 'dunkel' : ausWahl(r, nord ? [['dunkel',22],['braun',45],['hell',33]] : [['dunkel',55],['braun',40],['hell',5]]);
   const kraus = ton>=4, alt = p.alter;

@@ -11,6 +11,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/balance.js` | Alle Stellschrauben (BALANCE) und feste Tabellen wie Taktiken, Spezialfähigkeiten, Assistenten |
 | `js/daten.js` | Vereine, Nationen, Namenspools, Charaktere, Reportertexte |
 | `js/engine.js` | Spiellogik ohne Oberfläche: Spielerzeugung, Spielberechnung, Training, Transfers, Finanzen |
+| `js/namen.js` | Spielernamen ohne Oberfläche: möglichst jeder Nachname nur einmal, Auffrischen in laufenden Spielständen |
 | `js/ansehen.js` | Ansehen und Niveau der Vereine ohne Oberfläche: Entwicklung nach jeder Saison, Bericht |
 | `js/randnotiz.js` | Randnotizen ohne Auswirkung: Texte, Auswahl, Fortsetzungsgeschichten |
 | `js/privat.js` | Zuhause ohne Oberfläche: freier Abend des Trainers, Vorhaben, Entscheidungen, alle Texte |
