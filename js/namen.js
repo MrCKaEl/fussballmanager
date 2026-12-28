@@ -27,7 +27,7 @@ function namenDoppelt(S){
   const fest = namenFest(S), da = new Set(), liste = [...S.spieler.map(p=>[p, fest(p) ? 0 : 1]), ...jugendAlle(S).map(p=>[p,0]), ...pokalAlle(S).map(p=>[p,2])];
   return liste.sort((a,b)=>a[1]-b[1] || b[0].staerke-a[0].staerke).filter(([p,r])=>{ const alt = da.has(p.name); da.add(p.name); return alt && r>0; }).map(x=>x[0]);
 }
-const namenOffen = S => !S.namen && namenDoppelt(S).length>=NAMEN_GRENZE;
+const namenOffen = S => !S.namen && !S.ds && namenDoppelt(S).length>=NAMEN_GRENZE;
 function namenAuffrischen(S){
   const l = namenDoppelt(S);
   l.forEach(p=>{ p.gesicht = p.gesicht || `${p.vorname}|${p.name}`; namenVergeben(S, p); }); // gesicht: das Porträt hängt am ersten Namen (js/bilder.js)

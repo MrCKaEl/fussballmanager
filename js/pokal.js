@@ -110,7 +110,7 @@ function kaderAnlegen(S, C, vid){
   if(!v.elf){ v.elf = []; stilWuerfeln(v); }
   const L = v.src && S.welt.ligen.find(x=>x.klubs.some(y=>y.id===v.src)), rein = p => { if(da.has(`${p.vorname} ${p.name}`)) return; p.verein = vid; p.stamm = ganz(3,8); C.spieler.push(p); };
   if(L) kaderAusland(L)[v.src].forEach(z=>{ const p = auslandVoll(z); p.id = 'p'+S.naechsteId++; rein(p); });
-  else if(EUROPA[v.land]){ const T = {land:v.land, sp:[]}; auslandKader(S, T, {id:'a0'}, v.niveau+1, {}); T.sp.forEach(z=>rein(auslandVoll(z))); }
+  else if(EUROPA[v.land]){ const T = {land:v.land, sp:[]}; auslandKader(S, T, {id:'a0', kurz:v.kurz}, v.niveau+1, {}, true); T.sp.forEach(z=>rein(auslandVoll(z))); }
   else { const plan = {...BALANCE.kaderPlan, IV:3, ST:3}; for(const pos in plan) for(let k=0;k<plan[pos];k++) rein(neuerSpieler(S, pos, v.niveau, ganz(18,34), vid)); }
 }
 function pokalNachricht(S, vid, text){ const n = feldVon(S, vid, 'nachrichten'); if(n) n.push({t:S.spieltag, text, typ:'pokal', pk:1}); }

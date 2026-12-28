@@ -319,6 +319,8 @@ const BALANCE = {
     el: {start:500000, sieg:60000, remis:20000, top:80000, runde:[200000,300000,500000,800000], titel:600000},
     ec: {start:350000, sieg:50000, remis:20000, top:50000, runde:[100000,150000,250000,450000], titel:350000},
     streuung: 2.2, pokal: 0.18, andrang: 0.22}, // Zufall bei den Teilnehmern der übrigen Länder, Einfluss der Stärke auf die Pokalsieger anderer Länder, so viel voller ist das Stadion
+  datensatz: {schnitt: 70, spreizung: 1.7, // Eigener Datensatz (js/datensatz.js): Schnitt der ersten Liga (beste 14 je Verein), so stark werden Unterschiede gestreckt
+    stufeZwei: 76, jahre: 6}, // ab dieser Stärke beginnt eine Fähigkeit mit Stufe 2, so viele Jahre nach dem Datensatz kommen noch echte Kader dazu
   ligen: {vorsprung: 15, luecke: 5, // Italien: Keine Playoffs, wenn der Dritte so viele Punkte vor dem Vierten liegt, keine Ausspielung ab so vielen Punkten zwischen 16. und 17.
     ansehen: 6, ansehenMin: 20, gehaltAb: 0.25, // Ansehen durch den Aufstieg und Verlust durch den Abstieg, Gehaltskürzung nach dem Abstieg
     // spanne: Ansehen, das zu Platz 1 und Platz 18 passt. tv, betrieb: Anteil von Fernsehgeld und Betriebskosten der 1. Liga

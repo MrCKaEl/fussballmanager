@@ -31,8 +31,9 @@ function festerZufall(text){
 const ausWahl = (r, paare) => { let x = r()*paare.reduce((a,p)=>a+p[1],0); for(const p of paare){ x -= p[1]; if(x<0) return p[0]; } return paare[0][0]; };
 function aussehen(p){
   const r = festerZufall(`${p.id}|${p.gesicht || `${p.vorname}|${p.name}`}`), pool = (NATIONEN[p.nat]||NATIONEN.GER)[3];
-  const ton = ausWahl(r, (HAUT_POOL[pool]||HAUT_POOL.de).map((g,i)=>[i,g])), nord = ['de','nl','da','pl','en'].includes(pool);
-  const farbe = ton>=3 || pool==='ja' || pool==='ko' ? 'dunkel' : ausWahl(r, nord ? [['dunkel',22],['braun',45],['hell',33]] : [['dunkel',55],['braun',40],['hell',5]]);
+  const echt = p.ds ? +p.ds.split('|')[3] : -1; // Haut mal zehn plus Haar aus dem Datensatz
+  const ton = ausWahl(r, (echt>=0 ? [[60,40],[0,25,60,15],[0,0,0,20,45,35],HAUT_POOL.ja][Math.floor(echt/10)] || HAUT_POOL.de : HAUT_POOL[pool]||HAUT_POOL.de).map((g,i)=>[i,g])), nord = ['de','nl','da','pl','en'].includes(pool);
+  const farbe = echt>=0 && ton<3 ? ['dunkel','braun','hell'][echt%10]||'dunkel' : ton>=3 || pool==='ja' || pool==='ko' ? 'dunkel' : ausWahl(r, nord ? [['dunkel',22],['braun',45],['hell',33]] : [['dunkel',55],['braun',40],['hell',5]]);
   const kraus = ton>=4, alt = p.alter;
   const frisur = ausWahl(r, kraus ? [['stoppel',34],['afro',14],['undercut',16],['glatze',12],['locken',18],['zopf',6]]
     : [['kurz',24],['scheitel',22],['buerste',13],['undercut',14],['locken',ton===3?20:9],['stoppel',7],['zopf',4],['vokuhila',4],['lang',4],['glatze',2]]);
