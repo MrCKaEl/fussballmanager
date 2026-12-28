@@ -59,6 +59,7 @@ const gruppeVon = (G, pid) => G.find(g=>g.leute.some(x=>x.p.id===pid));
 // ----- Rivalen: der Letzte, der auf einer Position noch spielt, und der Erste dahinter, wenn sie ähnlich stark sind -----
 const RIVALENSTUFE = ['Gesunde Konkurrenz','Angespannt','Offener Streit'];
 const spannungStufe = n => { const b = BALANCE.kabine.rivalen; return n>=b.streit ? 2 : n>=b.gespannt ? 1 : 0; };
+const ZOFF = ['reden nur noch über Zeugwart Pahl miteinander.', 'haben im Training zwanzig Minuten gegeneinander gespielt. Es war ein Aufwärmspiel, und sie waren in derselben Mannschaft.', 'streiten um einen Spind. Es geht nicht um den Spind.', 'haben beide angekündigt, am Samstag zu spielen. Auf derselben Position.'];
 const HITZIG = ['Egoist','Launisch','Ehrgeizig'];
 function rivalen(S, vid, K){
   const v = vereinVon(S, vid||S.eigen), kader = spielerVon(S, v.id).filter(p=>!p.ende), plaetze = {}; K = K || kabineVon(S, v.id);
@@ -92,7 +93,7 @@ function kabineWoche(S, melden){
     if(x.p.moral<=-2){ const n = launeAendern(rest.filter(p=>p.charakter!=='Ruhig'), -b.runter); if(n) zeilen.push([3, 'minus', `${kName(x.p)} ist ${MORAL[x.p.moral]}, und ${g.mit}. ${launeText(n, false)}`, x.p]); }
     else if(x.p.moral>=2){ const n = launeAendern(rest.filter(p=>p.moral<0), b.hoch); if(n) zeilen.push([1, 'plus', `${kName(x.p)} hat in der Kabine die richtigen Worte gefunden. ${launeText(n, true)}`, x.p]); } });
   rivalen(S, S.eigen, K).forEach(r=>{ const raus = r.wer===r.a.id ? r.c : r.wer===r.c.id ? r.a : null; if(!raus) return;
-    if(r.stufe===2 && Math.random()<b.rivalen.zoff){ launeAendern([r.a,r.c], -1); zeilen.push([4, 'kabine', `${kName(r.a)} und ${kName(r.c)} reden nur noch über den Zeugwart miteinander. Beide wollen den Platz als ${POSITION[r.pos]}, bei beiden sinkt die Moral.`, raus]); }
+    if(r.stufe===2 && Math.random()<b.rivalen.zoff){ launeAendern([r.a,r.c], -1); zeilen.push([4, 'kabine', `${kName(r.a)} und ${kName(r.c)} ${wahl(ZOFF)} Beide wollen den Platz als ${POSITION[r.pos]}, bei beiden sinkt die Moral.`, raus]); }
     else if(r.stufe===0 && raus.form<3 && !fehltHeute(raus) && Math.random()<b.rivalen.ansporn){ raus.form++; zeilen.push([1, 'plus', `${kName(raus)} will ${kName(raus===r.a ? r.c : r.a)} den Platz abnehmen und hängt sich rein (Form ${vz(raus.form)}).`, raus]); } });
   zeilen.sort((x,y)=>y[0]-x[0]).slice(0, b.meldungen).forEach(z=>melden(z[1], z[2], z[3]));
 }
