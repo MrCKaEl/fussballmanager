@@ -30,7 +30,7 @@ function schrittAbschluss(v){
       <div class="karte"><p class="leise">Kaderstärke in der Liga</p><p class="zahl">Rang ${rang}</p></div>
       <div class="karte"><p class="leise">Kontostand</p><p class="zahl ${v.konto<0?'minus':''}">${mio(v.konto)}</p><p class="leise">${summe>=0?'+':'−'}${mio(Math.abs(summe))} im Betrieb</p></div></div>
     <div class="karte"><h3>Die Saison ${saisonText(S.saison)}</h3><p>${saisonUrteil(platz, rang)}</p>
-      <p>${platz===1?'':`${meisterVon(S.liga)}: ${vname(tab[0].id)}. `}${pokal?`Pokal: ${esc(pokal)}.`:''}</p>
+      <p>${platz===1?'':`${meisterVon(S.liga)}: ${vname(tab[0].id)}. `}${pokal?`Pokal: ${esc(pokal)}.`:''}${euroVon(S, S.eigen) ? ` ${esc(euroWeg(S, S.eigen))}.` : ''}</p>
       <p>${tor ? `Bester Torschütze: ${pname(tor)} mit ${tor.sn[1]===1?'einem Tor':tor.sn[1]+' Toren'}. ` : ''}${note ? `Beste Durchschnittsnote: ${pname(note)} (${notenSchnitt(note).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})}). ` : ''}${jung ? `Bei den Jungen fiel ${pname(jung)} auf (${jung.alter}, ${jung.sn[0]} Spiele).` : ''}</p>
       <div class="reihe"><button class="knopf" data-nav="tabelle">Tabelle</button><button class="knopf" data-nav="geld">Finanzen</button>${S.bericht?`<button class="knopf" data-nav="bericht">${esc(S.bericht.titel)}</button>`:''}</div></div>
     ${typeof vorstandUrteilTeil==='function' ? vorstandUrteilTeil() : ''}

@@ -273,6 +273,14 @@ Fremde Stärken zeigt das Spiel nur als Spanne (`auslandSchaetzung`), sie darf n
 
 `weltEntwickeln` hält den Abstand jeder Auslandsliga zur eigenen Liga fest (`LAND[..].stark`), sonst liefen die Stärken über die Jahre auseinander. Wer Listen über `S.spieler` baut, muss Gäste mit `istAusland(p.verein)` aussortieren.
 
+## Internationale Wettbewerbe
+
+Sternenliga (`S.cl`), Europatrophäe (`S.el`) und Brückencup (`S.ec`) folgen dem Aufbau der Saison 2026/27: 36 Klubs, acht (im Brückencup sechs) Gegner in einer gemeinsamen Tabelle, die ersten acht direkt im Achtelfinale, 9 bis 24 in der Zwischenrunde. Sie haben dieselbe Form wie ein Pokal, ihre Spiele tragen `w` und in der Ligaphase `liga:1` (Unentschieden erlaubt). Ablauf in `js/europa.js`, Seite in `js/ui-europa.js`, Prämien in `BALANCE.europa`.
+
+Wer mitspielt, legt `euroSaisonende` in `neueSaison` fest, solange die Tabellen der beendeten Saison stehen (`S.welt.euroq`). Startplätze je Land stehen in `EUROPLATZ`. Der Pokalsieger bekommt einen Platz in der Europatrophäe, steht er schon weiter oben, rückt die Tabelle nach. Titelträger sind im nächsthöheren Wettbewerb dabei, die beiden Länder mit der besten Bilanz bekommen einen Platz mehr. Farben und Legende der Tabelle liefert `euroPlatz`.
+
+Weitere Länder stehen mit je einer Zeile in `EUROPA` (`js/europa-daten.js`), ohne Ligabetrieb. Mehr Länder brauchen nur eine weitere Zeile und eine Nation für die Namen. Vereinfacht: eine Qualifikationsrunde statt mehrerer, Viertel- und Halbfinale werden frei gelost.
+
 ## Zweite und dritte Liga
 Ausführlich gerechnet wird immer nur die Liga, in der gespielt wird (`S.liga`, fehlt bei der ersten). Sie steht in `S.vereine`, die beiden anderen deutschen Ligen liegen schlank neben dem Ausland in `S.welt.ligen`. Aus der 3. Liga geht es in eine Regionalliga ohne Spielbetrieb. Werte in `BALANCE.ligen`.
 

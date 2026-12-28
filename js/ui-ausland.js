@@ -13,13 +13,13 @@ const ligaWahl = () => { const knopf = k => `<button class="knopf ${(tabLand||li
   const P = pyramide(ligaKey(S));
   return [...(P===DEUTSCH ? [] : [P]), DEUTSCH, LAENDER.filter(k=>!P.includes(k))].map(l=>`<div class="reihe suchpos landwahl">${l.map(knopf).join('')}</div>`).join(''); };
 // Farbe des Tabellenplatzes und die Erklärung dazu
-const platzFarbe = (liga, platz) => ({auf:'plus', po:'U', rel:'U', ab:'minus'})[platzFolge(liga, platz)]||'';
+const platzFarbe = (liga, platz) => ({auf:'plus', po:'U', rel:'U', ab:'minus'})[platzFolge(liga, platz)]||({cl:'plus', clq:'plus', el:'U', ecq:'U'})[euroPlatz(S, liga, platz)]||'';
 // Beispiel: „Plätze 1 bis 2 steigen auf (grün), 3 spielt in der Relegation um den Aufstieg (gelb).“
 const folgeLegende = liga => { const n = GROESSE[liga], T = [], von = {}; for(let p=1;p<=n;p++){ const w = platzFolge(liga, p); if(w) (von[w+(p>n/2 ? 2 : '')] = von[w+(p>n/2 ? 2 : '')]||[]).push(p); }
   const zahl = l => l.length>1 ? `Plätze ${l[0]} ${l.length>2 ? 'bis' : 'und'} ${l.at(-1)}` : `Platz ${l[0]}`, P = pyramide(liga), i = P.indexOf(liga), oben = GRENZEN[P[i-1]];
   if(von.auf) T.push(`${zahl(von.auf)}: Aufstieg`); if(von.po) T.push(`${zahl(von.po)}: ${oben.po ? 'Playoffs' : 'Relegation'} um den Aufstieg`);
   if(von.rel2) T.push(`${zahl(von.rel2)}: ${GRENZEN[liga].out ? 'Abstiegsspiel bei weniger als fünf Punkten Abstand' : 'Relegation gegen den Abstieg'}`); if(von.ab2) T.push(`${zahl(von.ab2)}: Abstieg${P[i+1] || !i ? '' : ` in die ${POKALE[P[0]].amateur}`}`);
-  return T.join('. ')+'.'; };
+  return T.join('. ')+'.'+euroLegende(liga); };
 const folgeText = platz => { const w = folgeAmEnde(S, S.eigen, platz); return w==='auf' ? ' <b class="U">Aufgestiegen!</b>' : w==='ab' ? ' <b class="U">Abstiegsplatz.</b>' : ''; };
 function auslandLigaSeite(){
   if(tabVerein && ligaVon(S,tabVerein)) return auslandVereinTeil(tabVerein);
@@ -89,6 +89,7 @@ function auslandZeigen(land, vor){ statSuche = {...SUCHE_LEER, land, vor:vor||''
 
 // ----- Bedienung -----
 function auslandKlick(d){
+  if(d.pokalsicht){ pokalSicht = d.pokalsicht==='pokal' ? '' : d.pokalsicht; offen = null; renderHalten(); return true; }
   if(d.tland!==undefined){ tabLand = d.tland==='hier' ? '' : d.tland; tabVerein = null; offen = null; renderHalten(); return true; }
   if(d.averein){ const vid = d.averein; if(vid!=='alle') ansichtSetzen('tabelle'); tabVerein = vid==='alle' ? null : vid; if(tabVerein) tabLand = auslandVerein(S,vid).land; offen = null; render(); window.scrollTo(0,0); return true; }
   if(d.asuche){ auslandZeigen(d.asuche==='hier' ? '' : d.asuche); return true; }

@@ -199,5 +199,6 @@ function ligaBetreten(S, vid){
   if(A!==N && A!==DEUTSCH) zweiteAufloesen(S, A[0]);
   S.vereine.forEach(v=>{ aufstellen(S, v, v.stil.formation, true); }); delete S.niveauStufen; ansehenAnlegen(S);
   S.spiele = spielplan(S.vereine.map(v=>v.id)); delete S.abzug; delete S.rueck; delete S.rel; delete S.relErg; pokalNeu(S, 1);
+  euroZeilen(S, id).forEach(text=>nachrichtAn(S, id, text, 'pokal'));
   return id;
 }

@@ -131,7 +131,7 @@ function managerWeg(S, i){
 // beginnt die nächste Woche. So wird das Gerät möglichst selten weitergereicht. Wer anfängt, wechselt jede Halbserie. -----
 const amSpieltag = S => !!S.live || (S.schlange||[]).length>0;
 function reihenfolge(S){ const n = S.manager.length, a = ((S.saison-SAISONSTART)*2 + (S.spieltag>HINRUNDE?1:0)) % n; return S.manager.map((_,i)=>(a+i)%n); }
-const tagNr = S => { const C = dranIn(S); return S.saison*100+S.spieltag+(!C ? 0 : C.w ? 0.6+pyramide(C.f).indexOf(C.f)/10+C.runde/100 : 0.5); };
+const tagNr = S => { const C = dranIn(S); return S.saison*100+S.spieltag+(!C ? 0 : istEuro(C.w) ? 0.51+EUROS.indexOf(C.w)/100 : C.w ? 0.6+pyramide(C.f).indexOf(C.f)/10+C.runde/100 : 0.5); };
 const imEinsatz = (S, i) => !pokalDran(S) || !!spielVon(S, S.manager[i].verein); // Ist der Pokal dran, sind nur Manager an der Reihe, die noch dabei sind
 const naechsterImBuero = S => reihenfolge(S).find(i=>i!==S.aktiv && S.manager[i].fertig!==tagNr(S) && imEinsatz(S,i));
 const ersterImBuero = S => reihenfolge(S).find(i=>imEinsatz(S,i));
@@ -176,7 +176,7 @@ function neuesSpiel(wer){
   const m = spielerMap(S); // wer in der Startelf steht, kennt seine Nebenleute schon
   S.vereine.forEach(v=> v.elf.forEach(id=> m[id].stamm = ganz(4,8)));
   S.spiele = spielplan(S.vereine.map(v=>v.id));
-  ligaMass(S); weltNeu(S); schirisErzeugen(S); pokalNeu(S, 1); freieVorab(S); marktAuffrischen(S); jederManager(S, ()=>sponsorAngebote(S));
+  ligaMass(S); weltNeu(S); schirisErzeugen(S); pokalNeu(S, 1); freieVorab(S); marktAuffrischen(S); jederManager(S, ()=>{ sponsorAngebote(S); euroZeilen(S, S.eigen).forEach(text=>S.nachrichten.push({t:1, text, typ:'pokal'})); });
   return S;
 }
 
@@ -1324,7 +1324,7 @@ function neueSaison(S){
   jederManager(S, ()=>juniNachholen(S)); // Abschlussfahrt und Juni, soweit sie noch nicht gelaufen sind
   const tab = tabelle(S);
   saisonFesthalten(S); // nur für Spielstände, die beim Update schon in der Sommerpause waren
-  jederManager(S, ()=> S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt, pokal:pokalWeg(S, S.eigen), ...(S.liga ? {liga:S.liga} : {}), ...saisonBilanz(S)}));
+  jederManager(S, ()=> S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt, pokal:pokalWeg(S, S.eigen), ...(euroVon(S, S.eigen) ? {euro:euroWeg(S, S.eigen)} : {}), ...(S.liga ? {liga:S.liga} : {}), ...saisonBilanz(S)}));
   jederManager(S, ()=>vorstandSaisonende(S)); // vor der Wertung der Fans, deren Stimmung ein Ziel sein kann
   fansSaisonende(S, tab);
   const ruf = ansehenSaison(S, tab), rufText = {}; S.manager.forEach(m=>{ rufText[m.verein] = ansehenBericht(S, m.verein, ruf); }); // js/ansehen.js, vor dem Wechsel der Ligen
@@ -1353,6 +1353,7 @@ function neueSaison(S){
     p.frische = 100; p.form = 0; p.bank = 0; p.einsaetzeHalb = 0; p.sn = [0,0,0]; p.gelb = 0;
   });
   S.spieler = S.spieler.filter(p=>!schluss.has(p.id));
+  euroSaisonende(S, tab);
   const tabs = {[ligaKey(S)]:tab.map(r=>r.id), ...weltSaison(S)}, hier = pyramide(ligaKey(S)), wandel = ligenTausch(S, tabs, hier); // Auf- und Abstieg, js/ligen.js
   if(hier!==DEUTSCH) ligenTausch(S, tabs, DEUTSCH);
   delete S.rel; delete S.relErg; ligaMass(S);
@@ -1363,10 +1364,10 @@ function neueSaison(S){
   jederManager(S, m=>{ const a = abgang[m.verein], j = jugend[m.verein];
     S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; planungSaisonwechsel(S); vorfallSaison(S); presseSaison(S); handratenZahlen(S); const rat = vorstandSaisonstart(S);
     S.bericht = {titel:'Saisonwechsel: Abgänge und Jugend', liste:[], neu:true, gezeigt:0, jugend:1,
-      teile:[['Auf- und Abstieg',ligenBericht(S, m.verein, wandel)], ['Der Vorstand',rat], ['Ansehen',rufText[m.verein]], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
+      teile:[['Auf- und Abstieg',ligenBericht(S, m.verein, wandel)], ['Der Vorstand',rat], ['Europa',euroZeilen(S, m.verein)], ['Ansehen',rufText[m.verein]], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
   freieVorab(S);
   weltTausch(S, ganz(...BALANCE.ausland.tausch)); marktAuffrischen(S); gaesteHeim(S);
-  jederManager(S, ()=>{ beobMelden(S); jobAngebote(S, wandel); });
+  jederManager(S, ()=>{ beobMelden(S); jobAngebote(S, wandel); euroZeilen(S, S.eigen).forEach(text=>S.nachrichten.push({t:1, text, typ:'pokal'})); });
 }
 // ----- Transfers -----
 function marktwert(p){

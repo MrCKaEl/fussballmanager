@@ -13,7 +13,7 @@ function meldungZeile(n, alt){
 // Alle Meldungen eines Spieltags, für den Spielbericht
 function nachrichtenKarte(t, pokal){ // pokal: nur die Meldungen zum Pokalspiel in der Woche vor diesem Spieltag
   const ns = S.nachrichten.filter(n=>n.t===t && !n.pk===!pokal);
-  return ns.length ? `<div class="karte"><h3>Nachrichten ${pokal ? 'zum Pokal' : `vom ${t}. Spieltag`}</h3>${ns.map(n=>meldungZeile(n)).join('')}</div>` : '';
+  return ns.length ? `<div class="karte"><h3>Nachrichten ${pokal ? 'zum Spiel unter der Woche' : `vom ${t}. Spieltag`}</h3>${ns.map(n=>meldungZeile(n)).join('')}</div>` : '';
 }
 function meldungenKarte(){
   const alle = S.nachrichten.filter(n=>!MELDUNG_AUFGABE.includes(n.typ)).reverse(), neu = alle.filter(n=>meldungNeu(S,n)), alt = alle.filter(n=>!meldungNeu(S,n));
@@ -57,7 +57,7 @@ function spielTafel(tab, platz){
     ${sommerKnoepfe()}</div>`;
   const sp = naechstesSpiel(), heim = sp.h===S.eigen, H = vereinVon(S,sp.h), G = vereinVon(S,sp.g), pr = elfPruefen(S,S.eigen), schiri = schiriVon(S,sp), ort = spielort(S,sp), geg = heim ? G : H;
   const gt = tab.findIndex(r=>r.id===(heim?sp.g:sp.h))+1;
-  return `<div class="tafel b-spiel">${stadionbild(ort, istPokal(sp) && (sp.neutral || H.liga) ? 1 : Math.min(1, zuschauerSchaetzung(H)/H.plaetze*(istPokal(sp) ? 1 : titelAndrang(S, sp, tab))), monatVon(S.spieltag), sp)}<p class="leise mitte">${anlass()} · ${ortText(sp)}${geg.liga?` · Gegner aus der ${esc(geg.liga)}`:S.spieltag>1?` · Gegner auf Platz ${gt}`:''}${istDerby(H,G)?' · <b class="U">Derby</b>':''}</p>${istPokal(sp) ? '' : titelZeile(tab)}
+  return `<div class="tafel b-spiel">${stadionbild(ort, istPokal(sp) && (sp.neutral || H.liga) ? 1 : Math.min(1, zuschauerSchaetzung(H)/H.plaetze*(istPokal(sp) ? 1 : titelAndrang(S, sp, tab))), monatVon(S.spieltag), sp)}<p class="leise mitte">${anlass()} · ${ortText(sp)}${geg.liga?` · Gegner ${esc(gegnerAus(geg))}`:S.spieltag>1?` · Gegner auf Platz ${gt}`:''}${istDerby(H,G)?' · <b class="U">Derby</b>':''}</p>${istPokal(sp) ? '' : titelZeile(tab)}
     <div class="paar"><div>${wp(sp.h,'gross-w')}<b>${vname(sp.h)}</b>${mensch(sp.h)}</div><div class="zahl vs">gegen</div><div>${wp(sp.g,'gross-w')}<b>${vname(sp.g)}</b>${mensch(sp.g)}</div></div>
     <p class="leise mitte">${pr.formation}, ${AUSRICHTUNG[taktikVon(vereinVon(S,S.eigen)).ausrichtung]} · Schiedsrichter ${esc(schiri.name)}, ${STRENGE[schiri.strenge]}</p>
     <div class="reihe" style="justify-content:center"><button class="knopf" data-nav="gegner">${stabVon(S).scout?'Scoutbericht':'Gegner'}</button><button class="knopf" data-nav="elf">Aufstellung</button><button class="knopf" data-nav="taktik">Taktik</button></div>${vorverkaufZeile()}

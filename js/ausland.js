@@ -37,7 +37,7 @@ function auslandName(L, nat, zahl){
 }
 const namenZahl = L => { const z = {}; L.sp.forEach(x=>{ z[x[AZ.name]] = (z[x[AZ.name]]||0)+1; }); return z; };
 function auslandNeu(S, L, v, pos, niv, alter, zahl){
-  const st = Math.round(begrenzt(niv + gauss()*BALANCE.spielerStreuung - (alter<21?4:0), 30, 95)), nat = gewichtet(LAND[L.land].mix), [vor, name] = auslandName(L, nat, zahl);
+  const st = Math.round(begrenzt(niv + gauss()*BALANCE.spielerStreuung - (alter<21?4:0), 30, 95)), nat = gewichtet((LAND[L.land]||EUROPA[L.land]).mix), [vor, name] = auslandName(L, nat, zahl);
   const talent = gewichtet([[1,15],[2,30],[3,30],[4,18],[5,7]]), pot = Math.min(95, Math.round(st + Math.max(0,27-alter)*talent*0.6 + ganz(0,3)));
   const z = [S.naechsteId++, vor, name, nat, pos, alter, st, pot, S.saison+ganz(0, laufzeitStufe({alter, pos}).computer[1]-1), +v.id.slice(1), 0];
   L.sp.push(z); return z;

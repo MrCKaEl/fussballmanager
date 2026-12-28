@@ -3,7 +3,7 @@ const anlass = () => { const sp = liveSpiel(S) || spielVon(S, S.eigen); return i
 const ortText = sp => sp.neutral ? 'im Pokalstadion' : sp.h===S.eigen ? 'Heimspiel' : 'Auswärtsspiel';
 // Welcher Bericht nach dem Abpfiff kommt: Pokal oder Liga
 const berichtNach = () => (amSpieltag(S) ? pokalDran(S) : !!zuletztIn(S)) ? 'pokalspiel' : 'spieltag';
-const pokalspielSeite = () => berichtNach()==='pokalspiel' ? spieltagSeite(true) : pokalSeite();
+const pokalspielSeite = () => { const C = berichtNach()==='pokalspiel' && (amSpieltag(S) ? dranIn(S) : zuletztIn(S)); if(!C) return pokalSeite(); pokalSicht = istEuro(C.w) ? C.w : ''; return spieltagSeite(true); };
 const relDatum = r => plusTage(datumVon(S,SPIELTAGE), 3+3*r);
 const pokalDatum = r => { const t = S.pokal.termine[r]; return t<=SPIELTAGE ? plusTage(datumVon(S,t), -3) : S.rel ? relDatum(planVon(S.rel).length+1) : plusTage(datumVon(S,SPIELTAGE), 7); };
 const ligaMarke = vid => { const v = vereinVon(S,vid); return v.liga ? ` <small class="leise">${esc(v.liga)}</small>` : ''; };
@@ -19,7 +19,8 @@ const POKALTEXT = {
   ITA:'44 Klubs, gesetzt nach der Vorsaison, der Stärkere hat Heimrecht. Die ersten acht steigen im Achtelfinale ein, nur das Halbfinale hat Hin- und Rückspiel.',
   FRA:'Die 2. Liga beginnt in der 7. Runde, die 1. Liga im Zweiunddreißigstelfinale. Bis zum Halbfinale folgt nach 90 Minuten sofort das Elfmeterschießen. Wer zwei Klassen tiefer spielt, hat Heimrecht.'};
 
-function pokalSeite(){
+function pokalSeite(){ return pokalWahl()+(S[pokalSicht] ? europaSeite(pokalSicht) : pokalTeil()); }
+function pokalTeil(){
   const P = S.pokal, sieger = (S.pokalsieger||[]).slice().reverse();
   const tafel = sieger.length ? `<div class="karte"><h3>Pokalsieger</h3>${sieger.map(x=>`<p>${saisonText(x.saison)}${x.land ? `, ${LAND[x.land].name}` : ''}: <b>${esc(x.name)}</b></p>`).join('')}</div>` : '';
   if(!P || !P.termine) return `<h2>Pokal</h2><div class="karte"><p>Für diese Saison ist es zu spät, der Pokal beginnt mit der nächsten.</p></div>${tafel}`;
@@ -51,7 +52,7 @@ function relKarte(){
 function pokalTage(){
   const eigene = (C, datum) => C.spiele.filter(sp=>spieltMit(sp, S.eigen)).map(sp=>{ const heim = sp.h===S.eigen, gesp = sp.th!==null && liveSpiel(S)!==sp;
     return [datum(sp.pk), 'spiel', `${rundeText(S, sp)}: ${sp.neutral||heim?'gegen':'bei'} ${vereinVon(S, heim?sp.g:sp.h).name}${gesp?`, ${ergebnis(sp)}`:''}`, {erg:gesp?ausgang(sp):'', heim}]; });
-  const P = S.pokal, T = S.rel ? eigene(S.rel, relDatum) : []; if(!P || !P.termine) return T;
+  const P = S.pokal, T = [...(S.rel ? eigene(S.rel, relDatum) : []), ...EUROS.filter(w=>S[w]).flatMap(w=>eigene(S[w], euroDatum(S[w])))]; if(!P || !P.termine) return T;
   const plan = planVon(P), letzte = P.spiele.filter(sp=>spieltMit(sp, S.eigen)).pop(); T.push(...eigene(P, pokalDatum));
   const ab = letzte ? (letzte.th===null || !P.sieger && letzte.pk===P.runde ? letzte.pk+1 : 99) : (P.spaeter||{})[S.eigen]>=P.runde ? P.spaeter[S.eigen] : 99;
   for(let r=ab;r<plan.length;r++) T.push([pokalDatum(r), 'termin', `Pokal, ${plan[r].n}`, {}]);
