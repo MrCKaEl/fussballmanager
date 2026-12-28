@@ -176,11 +176,7 @@ function neuesSpiel(wer){
   const m = spielerMap(S); // wer in der Startelf steht, kennt seine Nebenleute schon
   S.vereine.forEach(v=> v.elf.forEach(id=> m[id].stamm = ganz(4,8)));
   S.spiele = spielplan(S.vereine.map(v=>v.id));
-<<<<<<< HEAD
-  schirisErzeugen(S); pokalNeu(S, 1); marktAuffrischen(S); jederManager(S, ()=>sponsorAngebote(S)); weltNeu(S);
-=======
-  schirisErzeugen(S); pokalNeu(S, 1); freieVorab(S); marktAuffrischen(S); jederManager(S, ()=>sponsorAngebote(S));
->>>>>>> origin/main
+  schirisErzeugen(S); pokalNeu(S, 1); freieVorab(S); marktAuffrischen(S); jederManager(S, ()=>sponsorAngebote(S)); weltNeu(S);
   return S;
 }
 
@@ -1357,13 +1353,9 @@ function neueSaison(S){
     S.bericht = {titel:'Saisonwechsel: Abgänge und Jugend', liste:[], neu:true, gezeigt:0, jugend:1,
       teile:[['Der Vorstand',rat], ['Ansehen',ansehenBericht(S, m.verein, ruf)], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
   stadionSommer(S, tab);
-<<<<<<< HEAD
+  freieVorab(S);
   weltSaison(S); marktAuffrischen(S); gaesteHeim(S);
   jederManager(S, ()=>beobMelden(S));
-=======
-  freieVorab(S);
-  marktAuffrischen(S);
->>>>>>> origin/main
 }
 // ----- Transfers -----
 function marktwert(p){

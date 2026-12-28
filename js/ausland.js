@@ -177,10 +177,15 @@ function auslandRolle(L, z){
   const k = L.sp.filter(x=>x[AZ.v]===z[AZ.v]), rang = k.filter(x=>x[AZ.st]>z[AZ.st]).length, besser = k.filter(x=>x[AZ.pos]===z[AZ.pos] && x[AZ.st]>z[AZ.st]).length, n = BEDARF[z[AZ.pos]];
   return rang<BALANCE.anfrage.stars ? 'Leistungsträger' : besser<n ? 'Stammspieler' : besser<=n ? 'Rotation' : 'Ergänzung';
 }
+// Rolle im Verein und Schnitt der besten Elf [Planwert, Stärke], daran misst js/frei.js, wie sehr der Verein ihn halten will
+function auslandUmfeld(S, p){
+  const L = ligaVon(S, p.verein), elf = f => mittel(L.sp.filter(x=>'a'+x[AZ.v]===p.verein && 'p'+x[0]!==p.id).map(x=>f({staerke:x[AZ.st], potenzial:x[AZ.pot], alter:x[AZ.alt]})).concat(f(p)).sort((a,b)=>b-a).slice(0, 11));
+  p.gast = auslandRolle(L, auslandSchlank(p)); p.umfeld = [Math.round(elf(planWert)), elf(q=>q.staerke)]; return p;
+}
 // Der beobachtete Spieler zieht als Gast nach S.spieler um. p.gast ist seine Rolle im Verein, denn sein übriger Kader steht dort nicht
 function auslandHolen(S, pid){
-  const da = S.spieler.find(x=>x.id===pid); if(da) return da; if(!kennt(S,pid)) return null;
-  const z = auslandZeile(S, pid); if(!z) return null; const L = ligaVon(S,'a'+z[AZ.v]), p = auslandVoll(z); p.gast = auslandRolle(L, z);
+  const da = S.spieler.find(x=>x.id===pid); if(da){ if(istAusland(da.verein)) auslandUmfeld(S, da); return da; } if(!kennt(S,pid)) return null;
+  const z = auslandZeile(S, pid); if(!z) return null; const L = ligaVon(S,'a'+z[AZ.v]), p = auslandUmfeld(S, auslandVoll(z));
   L.sp.splice(L.sp.indexOf(z),1); S.spieler.push(p); return p;
 }
 // Gäste, mit denen niemand mehr zu tun hat, gehen zurück. Wer in der eigenen Liga gespielt hat, behält seine Laufbahn und bleibt vollständig, bis er aufhört
@@ -188,7 +193,7 @@ function gaesteHeim(S){
   if(!S.welt) return;
   const bleibt = new Set([...(S.markt||[]), ...(S.leihmarkt||[])].map(e=>e.id)); alleVorvertraege(S).forEach(x=>bleibt.add(x.pid));
   S.manager.forEach(m=>{ Object.entries(feldVon(S, m.verein, 'freigespraeche')||{}).forEach(([id,g])=>{ if(g.phase==='offen') bleibt.add(id); }); });
-  S.spieler = S.spieler.filter(p=>{ if(!istAusland(p.verein)){ delete p.gast; return true; }
+  S.spieler = S.spieler.filter(p=>{ if(!istAusland(p.verein)){ delete p.gast; delete p.umfeld; return true; }
     if(bleibt.has(p.id) || p.frei || p.leihe || p.hist || (p.sn && p.sn[0]) || p.nz || (p.wv && istMensch(S,p.wv.von)) || hatTermin(S,p.id)) return !(p.ende && p.ende<S.saison);
     if(p.ende) return false;
     const L = ligaVon(S,p.verein); if(L && L.klubs.some(v=>v.id===p.verein)) L.sp.push(auslandSchlank(p)); return false; });
