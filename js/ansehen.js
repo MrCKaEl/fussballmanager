@@ -6,14 +6,14 @@ const ansehenRang = (S, vid) => { const v = vereinVon(S, vid); return 1 + S.vere
 function ansehenAnlegen(S){
   if(S.niveauStufen) return;
   S.vereine.forEach(v=>{ v.niveau = v.niveau||65; });
-  S.niveauStufen = S.vereine.map(v=>v.niveau).sort((a,b)=>b-a); // so verteilt sich das Niveau in der Liga, für immer: Einer steigt nur, wenn andere fallen
-  const [oben, unten] = [S.niveauStufen[0], S.niveauStufen.at(-1)], spanne = BALANCE.ansehen.oben-BALANCE.ansehen.unten;
-  S.vereine.forEach(v=>{ v.herkunft = Math.round(BALANCE.ansehen.unten + (oben>unten ? (v.niveau-unten)/(oben-unten) : 0.5)*spanne); });
+  S.niveauStufen = S.vereine.map(v=>v.niveau).sort((a,b)=>b-a); // so verteilt sich das Niveau in der Liga, bis der Manager sie verlässt: Einer steigt nur, wenn andere fallen
+  const [oben, unten] = [S.niveauStufen[0], S.niveauStufen.at(-1)], [ao, au] = ligaTeil(S).spanne;
+  S.vereine.forEach(v=>{ v.herkunft = Math.round(au + (oben>unten ? (v.niveau-unten)/(oben-unten) : 0.5)*(ao-au)); });
 }
 // Wohin das Ansehen nach einer Saison auf diesem Platz geht. Ein Teil des Ziels ist die Herkunft: Große Vereine zehren lange vom alten Glanz, kleine müssen sich ihren Ruf jedes Jahr neu verdienen
 function ansehenNach(S, v, platz){
   ansehenAnlegen(S);
-  const b = BALANCE.ansehen, ziel = (b.oben - (b.oben-b.unten)*(platz-1)/(S.vereine.length-1))*(1-b.herkunft) + v.herkunft*b.herkunft;
+  const b = BALANCE.ansehen, [ao, au] = ligaTeil(S).spanne, ziel = (ao - (ao-au)*(platz-1)/(S.vereine.length-1))*(1-b.herkunft) + v.herkunft*b.herkunft;
   return Math.round(begrenzt(v.ansehen + begrenzt((ziel-v.ansehen)*b.tempo, -b.sprung, b.sprung) + (platz===1 ? b.meister : 0), b.min, b.max));
 }
 // Nach der Saison, für alle Vereine. Liefert je Verein {alt, neu, platz, nalt, nneu}

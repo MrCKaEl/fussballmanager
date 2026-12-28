@@ -34,7 +34,7 @@ const WINTERGESCHICHTE = [
   ['advent', null, ()=>'Der Platzwart hat die Eckfahnen mit Lichterketten geschmückt. Abnehmen darf sie nur er.'],
   ['fest', null, ()=>'Ein Fan hat dir einen Schal gestrickt. Er ist vier Meter lang und in den Farben des Nachbarvereins.']];
 
-const winterOffen = S => S.spieltag===18 && !amSpieltag(S) && !wocheDa(S) && !(S.winter && S.winter.saison===S.saison && S.winter.fertig);
+const winterOffen = S => S.spieltag===HINRUNDE+1 && !amSpieltag(S) && !wocheDa(S) && !(S.winter && S.winter.saison===S.saison && S.winter.fertig);
 function winterVon(S){
   if(!S.winter || S.winter.saison!==S.saison) S.winter = {saison:S.saison, schritt:0, urlaub:'normal', lager:'heim', tests:['dorf','zweite','dorf'], einsatz:'elf', halle:false, feier:'kegeln', fans:[], fertig:false};
   return S.winter;
@@ -65,7 +65,7 @@ function winterRuhe(ps){
 }
 // Pause der Computervereine, einmal je Saison nach dem 17. Spieltag
 function winterLiga(S){
-  if(S.spieltag!==18 || S.winterLiga===S.saison || amSpieltag(S) || !S.manager.some(m=>{ const w = feldVon(S, m.verein, 'woche'); return !(w && w.t===18); })) return;
+  if(S.spieltag!==HINRUNDE+1 || S.winterLiga===S.saison || amSpieltag(S) || !S.manager.some(m=>{ const w = feldVon(S, m.verein, 'woche'); return !(w && w.t===HINRUNDE+1); })) return;
   S.winterLiga = S.saison;
   const ps = S.spieler.filter(p=>!istMensch(S, p.verein)); winterRuhe(ps);
   ps.forEach(p=>{ p.frische = Math.max(p.frische, BALANCE.winter.ligaFrische); });
@@ -99,11 +99,11 @@ function vierTurnier(S, v, B){
 // Was beim Start feststeht: Last und Einnahmen der Testspiele, die kleinen Geschichten
 function winterStart(S, v, x){
   const auftakt = URLAUB[x.urlaub].zurueck;
-  return {von:tageBis(datumVon(S,18), datumVon(S,17))-1, bis:6, auftakt, lager:lagerBeginn(x), last:winterLast(S), erloes:testErloes(S, v, winterTests(x).map(t=>t.art)), rund:[], tor:{}, g:geschichtenWahl(WINTERGESCHICHTE, spielerVon(S,v.id), BALANCE.winter.ereignisse)};
+  return {von:tageBis(datumVon(S,HINRUNDE+1), datumVon(S,HINRUNDE))-1, bis:6, auftakt, lager:lagerBeginn(x), last:winterLast(S), erloes:testErloes(S, v, winterTests(x).map(t=>t.art)), rund:[], tor:{}, g:geschichtenWahl(WINTERGESCHICHTE, spielerVon(S,v.id), BALANCE.winter.ereignisse)};
 }
 // Alle Schritte des Plans: {tag: Tage vor dem 18. Spieltag, f(K), kosten, name: steht als Termin im Zeitraffer}
 function winterSchritte(S, v, x){
-  const B = BALANCE.winter, U = B.urlaub[x.urlaub], L = B.lager[x.lager], z = x.lauf.z, start = datumVon(S,18), am = (monat, tag) => tageBis(start, Date.UTC(monat===11 ? S.saison : S.saison+1, monat, tag)), l = [];
+  const B = BALANCE.winter, U = B.urlaub[x.urlaub], L = B.lager[x.lager], z = x.lauf.z, start = datumVon(S,HINRUNDE+1), am = (monat, tag) => tageBis(start, Date.UTC(monat===11 ? S.saison : S.saison+1, monat, tag)), l = [];
   if(x.halle) l.push({tag:35, name:'Hallenturnier', f:K=>{ const b = B.halle, r = vierTurnier(S, v, b), i = r.platz-1; K.buch('Hallenturnier, Antrittsgeld', b.antritt); K.buch(`Hallenturnier, Preisgeld für Platz ${r.platz}`, b.preis[i]);
     fanGefuehl(K.f, b.wirkung[i]); const n = r.platz===1 ? launeAendern(r.feld, b.moral) : 0; let pech = '';
     if(Math.random()<b.verletzung && r.feld.length){ const p = wahl(r.feld), was = vorbVerletzung(S, p, B.heilt+ganz(1,3)); pech = `${K.nm(p)} verletzt sich an der Bande${was?` (${was})`:''}. Das zieht sich bis in die Rückrunde.`; }

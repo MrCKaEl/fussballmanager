@@ -95,6 +95,8 @@ function tickerZeichen(e){
 }
 // Ortsname für schmale Bildschirme; teilen sich zwei Vereine die Stadt, bleibt der Zusatz stehen
 function kurzname(v, alle){
+  if(v.land){ const L = ligaVon(S, v.id), w = v.name.split(' '), n = /^(La|Las|Le|San)$/.test(w.at(-2)) ? -2 : -1, ort = w.slice(n).join(' '); // im Ausland steht der Ort hinten, teilen ihn sich zwei Vereine, der ganze Name
+    return L && L.klubs.concat(L.warte).some(x=>x.id!==v.id && x.name.endsWith(' '+ort)) ? v.name : ort; }
   const w = v.name.split(' '), letzt = w[w.length-1];
   if(letzt.length<4 || /\d/.test(letzt)) return v.name;
   return alle.some(x=>x!==v && x.name.split(' ').pop()===letzt) ? w.slice(-2).join(' ') : letzt;

@@ -31,6 +31,11 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-termine.js` | Tagesauswahl, Terminkalender im Reiter „Gespräche“, das Gespräch am Tag des Termins |
 | `js/statistik.js` | Statistik ohne Oberfläche: Vereinszahlen, Rückblick auf Saisons, Merkliste, Kaufanfragen |
 | `js/ui-statistik.js` | Seite „Statistik“ mit Vereinsprofilen und Bestenlisten, Spielersuche im Markt |
+| `js/ausland-daten.js` | Länder, Vereine und Namen der vier Auslandsligen |
+| `js/ligen-daten.js` | 1. bis 3. Liga in Deutschland: Vereine der 2. und 3. Liga |
+| `js/ligen.js` | Auf- und Abstieg, Wechsel der eigenen Liga, ohne Oberfläche |
+| `js/ausland.js` | Auslandsligen ohne Oberfläche: Spieltage, Entwicklung, Transfers, Beobachten |
+| `js/ui-ausland.js` | Ligaauswahl über der Tabelle, Vereine im Ausland, Suche im Ausland |
 | `js/saison.js` | Saisonplanung ohne Oberfläche: Preise je Gegnerart, Sponsoren, Stadionname, Haushaltsplan, Trainingslager, Testspiele |
 | `js/ui-saison.js` | Geführte Saisonplanung, Preise und Sponsor in den Finanzen, Probelauf |
 | `js/winter.js` | Winterpause ohne Oberfläche: Urlaub, Hallenturnier, Trainingslager, Testspiele, kleine Geschichten |
@@ -55,7 +60,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
 | `js/artikel.js` | Neue Fanartikel ohne Oberfläche: Ideen (`NEUHEIT`), Entwicklung, Reiz des Neuen, Auslauf |
 | `js/ui-artikel.js` | Karte „Neue Artikel“ im Fanshop |
-| `js/pokal.js` | Pokal ohne Oberfläche: Klubs aus den unteren Ligen, Auslosung, Runden, Elfmeterschießen, Prämien |
+| `js/pokal.js` | Pokal ohne Oberfläche: Teilnehmer, Auslosung, Runden, Hin- und Rückspiel, Elfmeterschießen, Prämien |
+| `js/relegation.js` | Relegation und Aufstiegsplayoffs je Land |
 | `js/stadion.js` | Stadionausbau ohne Oberfläche: Tribünen, Einrichtungen, Baustellen, Nachfrage |
 | `js/gelaende.js` | Stadiongelände ohne Oberfläche: Bauplätze, Gebäude, Rasen, Angestellte, Veranstaltungen |
 | `js/jugend.js` | Jugend ohne Oberfläche: U19, Prognosen, Profiverträge, Karriereende, neuer Jahrgang |
@@ -215,10 +221,10 @@ Torhüter verbrauchen im Spiel nur `BALANCE.frischeTorwart` der üblichen Frisch
 
 ## Pokal
 
-32 Klubs: die 18 der Liga und 14 aus unteren Ligen (`POKALKLUBS` in `js/daten.js`, jede Saison neu gezogen). Alles liegt in `S.pokal` (ab Format 11), auch die Spieler der kleinen Klubs. `vereinVon`, `spielerVon` und `spielerMap` finden sie, `S.vereine` und `S.spieler` enthalten nur die Liga.
-Ein Pokalspiel erkennt man an `sp.pk` (Runde ab 0, `istPokal`). `S.live` und `S.schlange` tragen dann `pk:1`, das Spiel dazu liefert `spielZu` oder `liveSpiel`, nie `S.spiele[i]`.
-Gespielt wird am Mittwoch vor den Spieltagen in `BALANCE.pokal.termine`, das Finale nach dem letzten Spieltag. Steht eine Runde mit eigenem Spiel an, ist `pokalDran(S)` wahr: Die Trainingswoche hält nach Dienstag, `spielVon` liefert das Pokalspiel, `spieltagStarten` startet die Pokalrunde, und nur Manager im Pokal sind an der Reihe. Danach läuft die Woche weiter. `S.spieltag` bleibt dabei gleich.
-Ob angepfiffen werden kann, sagt `wocheBereit`, wer gewonnen hat, `heimDiff` (mit Elfmeterschießen).
+Jedes Land hat seinen Pokal mit den echten Runden, Einstiegen und Heimrechten (`POKALE` in `js/ligen-daten.js`). Relegation und Playoffs (`js/relegation.js`, `S.rel`) haben dieselbe Form und laufen nach dem letzten Spieltag vor dem Pokalfinale. Klubs aus anderen Ligen haben eine Nummer mit `k` und zunächst keinen Kader, den legt `kaderAnlegen` erst an, wenn es gegen einen Manager geht. Spiele ohne Manager, an denen ein solcher Klub beteiligt ist, sind ein Ergebnis aus der Stärke (`leichtRechnen`). `vereinVon`, `spielerVon` und `spielerMap` finden sie, `S.vereine` und `S.spieler` enthalten nur die Liga. Pokale aus älteren Spielständen haben kein `f` und laufen mit `POKAL_ALT` zu Ende.
+Ein Pokalspiel erkennt man an `sp.pk` (Runde ab 0, `istPokal`). `S.live` und `S.schlange` tragen dann `pk:1` (in Relegation und Playoffs dazu `w:'rel'`), das Spiel dazu liefert `spielZu` oder `liveSpiel`, nie `S.spiele[i]`.
+Gespielt wird am Mittwoch vor einem Spieltag: `pokalTermine` sucht zum echten Datum den nächsten Mittwoch ohne Ligaspiel, Runden ohne Datum kommen nach dem letzten Spieltag. Steht eine Runde mit eigenem Spiel an, ist `pokalDran(S)` wahr: Die Trainingswoche hält nach Dienstag, `spielVon` liefert das Pokalspiel, `spieltagStarten` startet die Pokalrunde, und nur Manager im Pokal sind an der Reihe. Danach läuft die Woche weiter. `S.spieltag` bleibt dabei gleich.
+Ob angepfiffen werden kann, sagt `wocheBereit`, wer weiterkommt, `pokalSieger` (mit Hinspiel, Elfmeterschießen und Vorteil des Besserplatzierten), wie dieses eine Spiel ausging, `heimDiff`.
 
 ## Positionen
 
@@ -251,7 +257,7 @@ Computergegner weichen manchmal von ihrer üblichen Spielweise ab (`matchplan`),
 ## Leihen
 
 Ein Leihspieler trägt `p.leihe` (Stammverein `von`, Ende `bis`, Gehaltsanteil, Kaufoption, Werte bei Beginn). `p.verein` ist immer der Verein, bei dem er gerade spielt.
-Zurück geht es in `leihenBeenden` nach dem 17. oder 34. Spieltag (steht das Pokalfinale noch aus, erst danach), also vor `neueSaison`. In der Sommerpause vereinbarte Leihen laufen über `neueSaison` hinweg, dort Spieler mit `p.leihe` nicht entlassen oder verschieben.
+Zurück geht es in `leihenBeenden` nach dem letzten Spieltag der Hin- oder Rückrunde (stehen Relegation oder Pokalfinale noch aus, erst danach), also vor `neueSaison`. In der Sommerpause vereinbarte Leihen laufen über `neueSaison` hinweg, dort Spieler mit `p.leihe` nicht entlassen oder verschieben.
 Spieler, deren Vertrag vorher endet oder die älter als `alterMax` sind, lassen sich nicht leihen. Alle Werte stehen in `BALANCE.leihe`. Leihen zwischen zwei Mitspielern gibt es noch nicht.
 
 ## Statistik und Kaufanfragen
@@ -259,6 +265,40 @@ Spieler, deren Vertrag vorher endet oder die älter als `alterMax` sind, lassen 
 `ligaZahlen` rechnet alle Vereinszahlen bei jedem Aufruf aus Spielplan und Kadern, im Spielstand steht davon nichts. Nur öffentlich Sichtbares gehört hinein: keine Aufstellung und kein Matchplan eines Gegners vor dem Anpfiff.
 Nach dem letzten Spieltag legt `saisonFesthalten` die Zahlen in `p.hist` und `S.chronik` ab. Merkliste (`S.merkliste`) und gesperrte Anfragen (`S.anfragen`) gehören dem Manager. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 `anfragen` setzt einen Spieler, der nicht zum Verkauf steht, mit `e.anfrage` auf den gemeinsamen Transfermarkt. Ab da läuft die übliche Verhandlung. Der Preis hängt an der Rolle im Verein, Werte in `BALANCE.anfrage`.
+
+## Ausland
+England, Spanien, Italien und Frankreich laufen in schlanker Form mit (`S.welt`), dazu je Land einige Vereine, die auf den Aufstieg warten. Ein Spieler ist dort nur eine Zeile mit wenigen Zahlen (Reihenfolge in `AZ`), ein Ergebnis entsteht aus der Vereinsstärke statt aus einer Simulation. Alle vier Ligen kosten je Spieltag weniger als eine Millisekunde am Rechner und rund 110 KB im Spielstand. Werte in `BALANCE.ausland`.
+
+Fremde Stärken zeigt das Spiel nur als Spanne (`auslandSchaetzung`), sie darf nie den wahren Wert verraten. Erst nach dem Beobachten (`beobachten`, `S.beob` je Manager) oder mit der Datenmappe ist jemand bekannt. Plätze und Dauer hängen vom Scout ab. Wird ein bekannter Spieler geöffnet, zieht `auslandHolen` ihn als vollen Spieler nach `S.spieler` (`p.gast` ist seine Rolle, sein Verein bleibt im Ausland). Anfrage, Verhandlung und ablösefreier Wechsel laufen damit wie in der eigenen Liga. `gaesteHeim` räumt nach dem Spieltag alle wieder auf, mit denen niemand verhandelt.
+
+`weltEntwickeln` hält den Abstand jeder Auslandsliga zur eigenen Liga fest (`LAND[..].stark`), sonst liefen die Stärken über die Jahre auseinander. Wer Listen über `S.spieler` baut, muss Gäste mit `istAusland(p.verein)` aussortieren.
+
+## Internationale Wettbewerbe
+
+Sternenliga (`S.cl`), Europatrophäe (`S.el`) und Brückencup (`S.ec`) folgen dem Aufbau der Saison 2026/27: 36 Klubs, acht (im Brückencup sechs) Gegner in einer gemeinsamen Tabelle, die ersten acht direkt im Achtelfinale, 9 bis 24 in der Zwischenrunde. Sie haben dieselbe Form wie ein Pokal, ihre Spiele tragen `w` und in der Ligaphase `liga:1` (Unentschieden erlaubt). Ablauf in `js/europa.js`, Seite in `js/ui-europa.js`, Prämien in `BALANCE.europa`.
+
+Wer mitspielt, legt `euroSaisonende` in `neueSaison` fest, solange die Tabellen der beendeten Saison stehen (`S.welt.euroq`). Startplätze je Land stehen in `EUROPLATZ`. Der Pokalsieger bekommt einen Platz in der Europatrophäe, steht er schon weiter oben, rückt die Tabelle nach. Titelträger sind im nächsthöheren Wettbewerb dabei, die beiden Länder mit der besten Bilanz bekommen einen Platz mehr. Farben und Legende der Tabelle liefert `euroPlatz`.
+
+Weitere Länder stehen mit je einer Zeile in `EUROPA` (`js/europa-daten.js`), ohne Ligabetrieb. Mehr Länder brauchen nur eine weitere Zeile und eine Nation für die Namen. Vereinfacht: eine Qualifikationsrunde statt mehrerer, Viertel- und Halbfinale werden frei gelost.
+
+## Zweite und dritte Liga
+Ausführlich gerechnet wird immer nur die Liga, in der gespielt wird (`S.liga`, fehlt bei der ersten). Sie steht in `S.vereine`, die beiden anderen deutschen Ligen liegen schlank neben dem Ausland in `S.welt.ligen`. Aus der 3. Liga geht es in eine Regionalliga ohne Spielbetrieb. Werte in `BALANCE.ligen`.
+
+Größe und Regeln folgen der Saison 2026/27: `GROESSE` nennt die Vereine je Liga (18 bis 24), `GRENZEN`, wer direkt auf- und absteigt, wer in Playoffs oder Relegation muss. `platzFolge` liefert das für einen Platz, `S.relErg` die Ergebnisse je Grenze. `SPIELTAGE` und `HINRUNDE` sind deshalb keine festen Zahlen mehr, `ligaMass` setzt sie nach jedem Laden und Ligawechsel. Wer mit Spieltagen rechnet, nimmt diese beiden, für Jahreszeiten `kalTag(t)`. Ab 20 Vereinen gibt es Spieltage am Mittwoch (`englischeWoche`).
+
+`ligenTausch` läuft in `neueSaison` vor Spielplan und Pokal. Steigt der Manager auf oder ab, wird die neue Liga ausgebaut und die alte verschlankt. Dabei wechselt ein Verein seine Nummer: `v12` ausführlich ist `a1012` schlank (`schlankId`, `vollId`). `vereinVon` findet ihn unter beiden, Laufbahnen und alte Tabellen bleiben also lesbar. Wer Vereine vergleicht, nimmt die aktuelle Nummer aus `S.vereine`.
+
+Mehrere Manager bleiben immer in einer Liga. Es zählt die beste, die einer von ihnen erreicht, die anderen rettet das Lizenzverfahren, dafür weicht ein Computerverein. Dasselbe schützt vor dem Sturz aus der 3. Liga. Nach einem Abstieg sinken die Gehälter der eigenen Spieler um `gehaltAb`.
+
+`klein(v)` heißt: spielt unter der eigenen Liga.
+
+## Trainerwechsel und Ligen im Ausland
+
+Zu Saisonbeginn legt `jobAngebote` je Manager Angebote anderer Vereine an (`S.jobs`), Zahl und Niveau folgen der letzten Saison (`BALANCE.jobs`). Sie gelten bis zum ersten Spieltag. Ein einzelner Manager kann in jede Liga wechseln, mehrere nur innerhalb der eigenen. Dasselbe gilt nach einer Entlassung, während der Saison bleibt es immer bei der eigenen Liga (`jobWeit`).
+
+`vereinAntreten` ist der gemeinsame Weg für Zusagen und Entlassungen. Liegt der Verein in einer schlanken Liga, baut `ligaBetreten` sie aus und verschlankt die alte, danach entstehen Spielplan und Pokal neu.
+
+`PYRAMIDEN` nennt die Ligen je Land. Die zweite Liga im Ausland gibt es nur, solange dort gespielt wird: `zweiteAnlegen` bildet sie aus den wartenden Vereinen und `ZWEITE`, `zweiteAufloesen` schickt sie zurück in die Warteliste. `ligenTausch` regelt Auf- und Abstieg für ein Land mit mehreren Ligen, auch wenn dort niemand spielt (Deutschland), sonst macht es `weltSaison`.
 
 ## Vertragslaufzeiten
 

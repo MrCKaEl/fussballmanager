@@ -60,7 +60,7 @@ function feierBalkon(D, v, b, h){
 function feierZahlen(D, v){
   const kopf = (titel, x, text) => x ? `<button class="fheld" ${spielerMap(S)[x.p.id] ? `data-fprofil="${x.p.id}"` : 'disabled'}>${portraet({...x.p, verein:D.vid, moral:3, verl:0, sperre:0})}<span><span class="leise">${titel}</span><b>${esc(x.p.vorname)} ${esc(x.p.name)}</b><span>${text}</span></span></button>` : '';
   const t = D.spiele, eigene = D.tab.find(x=>x[0]===D.vid), zweiter = D.tab.find(x=>x[0]!==D.vid), d = eigene[1]-zweiter[1], n = titelZahl(S);
-  return `<div class="fblatt"><p class="leise mitte">Meister ${saisonText(D.saison)}</p><h2 class="mitte">${esc(v.name)}</h2>
+  return `<div class="fblatt"><p class="leise mitte">${meisterVon(saisonLiga(S, D.saison))} ${saisonText(D.saison)}</p><h2 class="mitte">${esc(v.name)}</h2>
     <p class="mitte">${eigene[1]} Punkte, ${d ? `${d===1?'einer':d} mehr als ${esc(vereinVon(S,zweiter[0]).name)}` : `punktgleich mit ${esc(vereinVon(S,zweiter[0]).name)} und nur durch die Tore vorn`}.${t ? ` ${t.s} Siege, ${t.u} Unentschieden, ${t.n} Niederlagen, ${t.tp}:${t.tm} Tore.` : ''} ${n>1 ? `Es ist dein ${n}. Titel. Die Vitrine wird eng.` : 'Dein erster Titel. Zeugwart Pahl hat die Vitrine zweimal geputzt.'}</p>
     <div class="fhelden">${kopf('Kapitän', D.kapitaen, `${D.kapitaen ? D.kapitaen.z[0] : 0} Spiele`)}${kopf('Bester Torschütze', D.tor, D.tor ? `${D.tor.z[1]} ${D.tor.z[1]===1?'Tor':'Tore'}` : '')}${kopf('Beste Noten', D.note, D.note ? `im Schnitt ${noteText(D.schnitt(D.note))}` : '')}${kopf('Dauerbrenner', D.dauer!==D.note && D.dauer!==D.kapitaen && D.dauer, `${D.dauer ? D.dauer.z[0] : 0} Spiele`)}${kopf('Jüngster Meister', D.jung, D.jung ? `${D.saison===S.saison ? '' : 'heute '}${D.jung.p.alter} Jahre` : '')}</div>
     <div class="karte" style="padding:6px 8px"><table>${D.tab.slice(0,5).map(([id,p],i)=>`<tr class="${id===D.vid?'eigen':''}"><td class="r">${i+1}.</td><td>${wp(id)}${vname(id,1)}</td><td class="r"><b>${p}</b> Pkt</td></tr>`).join('')}</table></div></div>`;
@@ -69,7 +69,7 @@ function feierHtml(){
   const x = feierAuf, D = x.D, v = vereinVon(S, x.vid), m = S.manager[S.aktiv], schon = (m.rede||0)>=x.saison;
   const punkte = `<span class="fpunkte" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i===x.seite?'an':''}"></i>`).join('')}</span>`;
   const fuss = `<div class="ffuss">${x.seite ? '<button class="knopf" data-fseite="-1">‹ Zurück</button>' : '<button class="knopf" data-feier="zu">Überspringen</button>'}${punkte}${x.seite<2 ? '<button class="knopf voll" data-fseite="1">Weiter ›</button>' : '<button class="knopf voll" data-feier="zu">Fertig gefeiert</button>'}</div>`;
-  const seite = [()=>`<div class="fbild" data-feier="konfetti">${feierBild(v)}</div><div class="ftext"><h1>${esc(v.name)} ist Meister!</h1><p>${D.kapitaen ? `${esc(D.kapitaen.p.vorname)} ${esc(D.kapitaen.p.name)} stemmt die Schale in den Nachthimmel.` : ''} Zeugwart Pahl wollte sie vorher noch einmal putzen, kam aber nicht durch.</p></div>`,
+  const seite = [()=>`<div class="fbild" data-feier="konfetti">${feierBild(v)}</div><div class="ftext"><h1>${esc(v.name)} ist ${meisterVon(saisonLiga(S, D.saison))}!</h1><p>${D.kapitaen ? `${esc(D.kapitaen.p.vorname)} ${esc(D.kapitaen.p.name)} stemmt die Schale in den Nachthimmel.` : ''} Zeugwart Pahl wollte sie vorher noch einmal putzen, kam aber nicht durch.</p></div>`,
     ()=>`<div class="fbild rathaus"></div><div class="ftext"><h2>Auf dem Rathausbalkon</h2>${x.antwort ? `<p>${esc(x.antwort)}</p>` : schon ? `<p>${m.redeWahl && m.rede===x.saison ? `Deine Worte: ${esc(MEISTERREDE[m.redeWahl].name)}` : 'Der Platz singt bis in die Nacht.'}</p>`
       : `<p>Der Platz ist voll bis in die Seitenstraßen. Jemand drückt dir ein Mikrofon in die Hand.</p><div class="freden">${Object.keys(MEISTERREDE).map(k=>`<button class="knopf" data-frede="${k}"><b>${MEISTERREDE[k].name}</b><span>${MEISTERREDE[k].wirkt}</span></button>`).join('')}</div>`}</div>`,
     ()=>feierZahlen(D, v)][x.seite]();
@@ -96,7 +96,7 @@ function feierSchliessen(){
 }
 // Goldenes Band im Büro, solange der Titel gilt
 function feierBand(){
-  const x = titelTraeger(S); return x ? `<button class="meisterband" data-feier="${x.saison}|${x.verein}"><svg class="bandschale" viewBox="-52 -52 104 104" aria-hidden="true">${feierDefs}${schaleSvg(0, 0, 100, vereinVon(S, x.verein))}</svg><span><b>${x.saison===S.saison ? `Meister ${saisonText(x.saison)}` : 'Amtierender Meister'}</b> Zur Meisterfeier</span><i class="pfeil"></i></button>` : '';
+  const x = titelTraeger(S); return x ? `<button class="meisterband" data-feier="${x.saison}|${x.verein}"><svg class="bandschale" viewBox="-52 -52 104 104" aria-hidden="true">${feierDefs}${schaleSvg(0, 0, 100, vereinVon(S, x.verein))}</svg><span><b>${x.saison===S.saison ? `${meisterVon(S.liga)} ${saisonText(x.saison)}` : saisonLiga(S, x.saison) ? meisterVon(saisonLiga(S, x.saison)) : 'Amtierender Meister'}</b> Zur Meisterfeier</span><i class="pfeil"></i></button>` : '';
 }
 function feierKlick(d){
   if(d.fprofil && feierAuf){ profilZeigen(d.fprofil); return true; }

@@ -61,12 +61,12 @@ const NOTIZ_TAG = [
  ['kreide','Derbywoche. Jemand hat „{G}“ auf den Medizinball geschrieben. Die Übungen laufen seitdem mit mehr Hingabe.',{tr:1, wenn:x=>x.derby}],
  ['foto','Mannschaftsfoto. Nach 41 Aufnahmen haben alle die Augen offen, außer {P}. Genommen wird Nummer 17.',{wenn:x=>x.t<=2}],
  ['sprenger','31 Grad. Mitten im Training springt der Rasensprenger an. Nach dem Schuldigen sucht niemand besonders gründlich.',{tr:1, wenn:x=>x.t<=3}],
- ['nebel','Training im Nebel. Das Abschlussspiel endete je nach Spielfeldhälfte 3:1 oder 0:4.',{tr:1, wenn:x=>x.t>=8 && x.t<=17}],
+ ['nebel','Training im Nebel. Das Abschlussspiel endete je nach Spielfeldhälfte 3:1 oder 0:4.',{tr:1, wenn:x=>x.t>=8 && x.t<=HINRUNDE}],
  ['laub','Der Laubbläser hat die Taktikbesprechung unterbrochen. Er war besser zu verstehen.',{tr:1, wenn:x=>x.t>=8 && x.t<=16}],
- ['advent','In der Kabine hängt ein Adventskalender. {P} hat vorsorglich hinter alle Türchen geschaut.',{wenn:x=>x.t===17}],
- ['wichteln','Wichteln in der Kabine. {P} hat einen Trainingsplan bekommen und verdächtigt das Trainerteam.',{wenn:x=>x.t===17}],
- ['frost','Minus sechs Grad beim Vormittagstraining. {P} trägt so viele Schichten, dass ihn der eigene Torwart nicht erkennt.',{tr:1, p:p=>p.pos!=='TW', wenn:x=>x.t>=18 && x.t<=22}],
- ['schneemann','Vor dem Tor von Platz 2 steht ein Schneemann. Er hat heute mehr gehalten als {P}.',{tr:1, p:p=>p.pos==='TW', wenn:x=>x.t>=18 && x.t<=22}],
+ ['advent','In der Kabine hängt ein Adventskalender. {P} hat vorsorglich hinter alle Türchen geschaut.',{wenn:x=>x.t===HINRUNDE}],
+ ['wichteln','Wichteln in der Kabine. {P} hat einen Trainingsplan bekommen und verdächtigt das Trainerteam.',{wenn:x=>x.t===HINRUNDE}],
+ ['frost','Minus sechs Grad beim Vormittagstraining. {P} trägt so viele Schichten, dass ihn der eigene Torwart nicht erkennt.',{tr:1, p:p=>p.pos!=='TW', wenn:x=>x.t>HINRUNDE && x.t<=HINRUNDE+5}],
+ ['schneemann','Vor dem Tor von Platz 2 steht ein Schneemann. Er hat heute mehr gehalten als {P}.',{tr:1, p:p=>p.pos==='TW', wenn:x=>x.t>HINRUNDE && x.t<=HINRUNDE+5}],
  ['kiebitz','Auf dem Trainingsplatz brütet ein Kiebitz. {K} hat den Strafraum weiträumig abgesperrt. Die Abwehr würde das am Samstag gern beibehalten.',{wenn:x=>x.t>=27 && x.t<=32}],
  ['urlaub','Frau Behrens hat die Urlaubsliste ausgehängt. Eingetragen hat sich bisher nur Zeugwart Pahl, für den Harz.',{wenn:x=>x.t>=31}],
  // Freie Tage
@@ -144,7 +144,7 @@ function notizFuellen([, text, o = {}], x){
 const notizenVon = S => (S.notizen = S.notizen || {z:{}, f:{}});
 // Zufällig unter den Einträgen, die am längsten nicht dran waren. So wiederholt sich erst etwas, wenn alles Passende erzählt ist
 function notizWaehlen(S, liste, x){
-  const N = notizenVon(S), jetzt = S.saison*SPIELTAGE+S.spieltag, passt = liste.map(n=>[n, notizFuellen(n, x)]).filter(y=>y[1] && jetzt-(N.z[y[0][0]]||0) >= BALANCE.notizen.ruhe);
+  const N = notizenVon(S), jetzt = S.saison*34+kalTag(S.spieltag), passt = liste.map(n=>[n, notizFuellen(n, x)]).filter(y=>y[1] && jetzt-(N.z[y[0][0]]||0) >= BALANCE.notizen.ruhe);
   if(!passt.length) return null;
   const alt = Math.min(...passt.map(y=>N.z[y[0][0]]||0)), [n, text] = wahl(passt.filter(y=>(N.z[y[0][0]]||0)===alt));
   N.z[n[0]] = jetzt;
@@ -152,7 +152,7 @@ function notizWaehlen(S, liste, x){
 }
 // Nächster Teil einer Geschichte. Es läuft immer nur eine, danach ist eine Weile Ruhe
 function notizReihe(S, x){
-  const N = notizenVon(S), jetzt = S.saison*SPIELTAGE+S.spieltag, b = BALANCE.notizen, frei = ruhigerTag(x.e);
+  const N = notizenVon(S), jetzt = S.saison*34+kalTag(S.spieltag), b = BALANCE.notizen, frei = ruhigerTag(x.e);
   let k = Object.keys(N.f).find(r=>NOTIZ_REIHE[r] && N.f[r][0]<NOTIZ_REIHE[r].length);
   const zuletzt = Math.max(0, ...Object.values(N.f).map(f=>f[1]));
   if(k && N.f[k][2] && !x.kader.some(p=>p.id===N.f[k][2])){
@@ -163,7 +163,7 @@ function notizReihe(S, x){
   if(!k){
     const offen = Object.keys(NOTIZ_REIHE), alt = Math.min(...offen.map(r=>N.f[r] ? N.f[r][1] : 0));
     k = wahl(offen.filter(r=>(N.f[r] ? N.f[r][1] : 0)===alt));
-    if(REIHE_TRAINING[k] && frei || alt && jetzt-alt < 2*SPIELTAGE) return null; // dieselbe Geschichte frühestens nach zwei Saisons
+    if(REIHE_TRAINING[k] && frei || alt && jetzt-alt < 2*34) return null; // dieselbe Geschichte frühestens nach zwei Saisons
     N.f[k] = [0, jetzt, NOTIZ_REIHE[k][0].includes('{P}') ? wahl(x.kader).id : null];
   }
   if(REIHE_TRAINING[k] && frei) return null;

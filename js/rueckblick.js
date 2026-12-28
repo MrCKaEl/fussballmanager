@@ -53,13 +53,13 @@ function rueckTexte(S, runde, R, pk, t){
     const d = heimDiff(sp), sg = d>=0 ? sp.h : sp.g, vl = d>=0 ? sp.g : sp.h, erg = `${Math.max(sp.th,sp.tg)}:${Math.min(sp.th,sp.tg)}`, diff = Math.abs(sp.th-sp.tg), summe = sp.th+sp.tg, beide = [sp.h,sp.g];
     const vS = vereinVon(S,sg), vV = vereinVon(S,vl), art = sp.elf ? 'im Elfmeterschießen' : sp.nv ? 'nach Verlängerung' : `mit ${erg}`;
     // Überraschungen
-    if(pk && d && vS.liga && !vV.liga) neu(95, 'pokal', wahl([`Sensation: ${N(sg)} (${vS.liga}) wirft ${N(vl)} ${art} aus dem Pokal.`, `${N(sg)} aus der ${vS.liga} schlägt ${N(vl)} ${art}. Der Mannschaftsbus der Verlierer fuhr ohne Musik nach Hause.`]), beide, sp);
+    if(pk && d && klein(vS) && !vV.liga) neu(95, 'pokal', wahl([`Sensation: ${N(sg)} (${vS.liga}) wirft ${N(vl)} ${art} aus dem Pokal.`, `${N(sg)} aus der ${vS.liga} schlägt ${N(vl)} ${art}. Der Mannschaftsbus der Verlierer fuhr ohne Musik nach Hause.`]), beide, sp);
     if(!pk && d){ const pS = platz(vor,sg), pV = platz(vor,vl), frueh = t<=b.tabelleAb, um = frueh ? (vV.ansehen-vS.ansehen)/3 : pS-pV;
       if(um>=b.ueberraschung) neu(60+um*2, 'plus', frueh ? `Überraschung: Außenseiter ${N(sg)} schlägt ${N(vl)} ${art}.` : wahl([`Überraschung: Der ${pS}. ${N(sg)} schlägt den ${pV}. ${N(vl)} ${art}.`, `${N(sg)} schlägt ${N(vl)} ${art}. Vorher lagen ${pS-pV} Plätze dazwischen, zu sehen war das nicht.`]), beide, sp); }
     // Torreich oder deutlich
     if(diff>=b.kantersieg) neu(50+diff*7, 'ball', wahl([`${N(sg)} lässt ${N(vl)} keine Chance und gewinnt ${art}.`, `${N(vl)} kommt gegen ${N(sg)} mit ${Math.min(sp.th,sp.tg)}:${Math.max(sp.th,sp.tg)} unter die Räder.`]), beide, sp);
     else if(summe>=b.torreich) neu(40+summe*4, 'ball', wahl([`${summe} Tore zwischen ${N(sp.h)} und ${N(sp.g)}, Endstand ${sp.th}:${sp.tg}. Beide Abwehrreihen bekommen Post vom Trainer.`, `${N(sp.h)} gegen ${N(sp.g)} endet ${sp.th}:${sp.tg}. Wer zwischendurch Bier holte, hat etwas verpasst.`]), beide, sp);
-    if(!pk && istDerby(vereinVon(S,sp.h), vereinVon(S,sp.g))) neu(38, 'fans', d ? wahl([`Das Derby geht an ${N(sg)}, ${erg} gegen ${N(vl)}. ${t>17 ? 'Bis zur nächsten Saison' : 'Bis zum Rückspiel'} wird das regelmäßig erwähnt.`, `${N(sg)} gewinnt das Derby gegen ${N(vl)} ${art}. Montag im Büro wird es für manche ungemütlich.`, `Derbysieg für ${N(sg)}, ${erg} gegen ${N(vl)}. Die Kneipen meldeten Nachschubprobleme.`])
+    if(!pk && istDerby(vereinVon(S,sp.h), vereinVon(S,sp.g))) neu(38, 'fans', d ? wahl([`Das Derby geht an ${N(sg)}, ${erg} gegen ${N(vl)}. ${t>HINRUNDE ? 'Bis zur nächsten Saison' : 'Bis zum Rückspiel'} wird das regelmäßig erwähnt.`, `${N(sg)} gewinnt das Derby gegen ${N(vl)} ${art}. Montag im Büro wird es für manche ungemütlich.`, `Derbysieg für ${N(sg)}, ${erg} gegen ${N(vl)}. Die Kneipen meldeten Nachschubprobleme.`])
       : wahl([`Das Derby zwischen ${N(sp.h)} und ${N(sp.g)} endet ${sp.th}:${sp.tg}. Beide Seiten erklären sich zum Sieger.`, `${sp.th}:${sp.tg} im Derby zwischen ${N(sp.h)} und ${N(sp.g)}. Die Vorherrschaft bleibt ungeklärt.`]), beide, sp);
     // Torschützen
     const je = {}; sp.tore.forEach(x=>{ je[x[1]] = (je[x[1]]||0)+1; });
@@ -113,7 +113,7 @@ function rueckBauen(S, runde, pk){
   if(!R || R.sp.length<runde.length) return; // Update mitten im Spieltag: diesmal ohne Rückblick
   const t = S.spieltag, r = {k:S.saison*100+t-(pk ? 0.5 : 0), saison:S.saison, t, txt:rueckTexte(S, runde, R, pk, t), elf:[],
     tore:runde.reduce((a,sp)=>a+sp.th+sp.tg,0), z:runde.reduce((a,sp)=>a+(sp.z||0),0), gelb:R.sp.reduce((a,x)=>a+x.gelb,0), rot:R.sp.reduce((a,x)=>a+x.rot.length,0)};
-  if(pk) r.pk = runde[0].pk;
+  if(pk){ r.pk = runde[0].pk; r.n = rundeText(S, runde[0]); if(runde[0].w) r.w = runde[0].w; }
   const e = rueckElf(S, R.el), m = spielerMap(S);
   if(e){ r.form = e.f;
     r.elf = e.elf.map(([pid,platz,n,tore,vid])=>{ const p = m[pid]; let mal = 0;

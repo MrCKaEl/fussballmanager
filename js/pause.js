@@ -5,11 +5,11 @@
 // Die Schritte leiten sich jedes Mal neu aus dem Plan ab (winterSchritte, juniSchritte, juliSchritte), der Kader wird je Schritt frisch gelesen. Transfers unterwegs wirken also mit.
 // Ohne Halt (pausenRest) entscheidet das Team die offenen Fälle, neue kommen nicht dazu. Stellschrauben: BALANCE.pause.
 const PAUSENART = {
-  winter:{plan:S=>winterVon(S), v:S=>datumVon(S,17), schritte:(S,v,x)=>winterSchritte(S,v,x), start:(S,v,x)=>winterStart(S,v,x), ende:(S,v,x)=>winterEnde(S,v,x), t:18, posten:'Winterpause', fehlt:'fehlt zum Rückrundenstart'},
-  juni:  {plan:S=>sommerVon(S), schritte:(S,v,x)=>juniSchritte(S,v,x), start:(S,v,x)=>juniStart(S,v,x), ende:()=>{}, t:SPIELTAGE+1, posten:'Vorbereitung', fehlt:'fehlt zum Start'},
+  winter:{plan:S=>winterVon(S), v:S=>datumVon(S,HINRUNDE), schritte:(S,v,x)=>winterSchritte(S,v,x), start:(S,v,x)=>winterStart(S,v,x), ende:(S,v,x)=>winterEnde(S,v,x), get t(){ return HINRUNDE+1; }, posten:'Winterpause', fehlt:'fehlt zum Rückrundenstart'},
+  juni:  {plan:S=>sommerVon(S), schritte:(S,v,x)=>juniSchritte(S,v,x), start:(S,v,x)=>juniStart(S,v,x), ende:()=>{}, get t(){ return SPIELTAGE+1; }, posten:'Vorbereitung', fehlt:'fehlt zum Start'},
   juli:  {plan:S=>planungVon(S), schritte:(S,v,x)=>juliSchritte(S,v,x), start:(S,v,x)=>juliStart(S,v,x), ende:(S,v,x)=>juliEnde(S,v,x), t:0, posten:'Vorbereitung', fehlt:'fehlt zum Start'}};
 const tageBis = (start, tag) => Math.round((start-tag)/864e5);
-const pausenStart = (S, art) => art==='winter' ? datumVon(S,18) : art==='juni' ? datumVon({saison:S.saison+1},1) : datumVon(S,1); // der Tag, bis zu dem gezählt wird
+const pausenStart = (S, art) => art==='winter' ? datumVon(S,HINRUNDE+1) : art==='juni' ? datumVon({saison:S.saison+1},1) : datumVon(S,1); // der Tag, bis zu dem gezählt wird
 
 // Der laufende Abschnitt des aktiven Managers: {art, x: Plan, L: Lauf} oder null
 function pausenStand(S){
@@ -102,7 +102,7 @@ const PAUSENFALL = {
   gebot:{wo:['winter','juni','juli'], tage:F=>spanne(F.z.von-3, F.bis+3), egal:2, titel:'Ein Verein ruft an',
     such:K=>{ const S = K.S; if(!fensterOffen(S) || K.kader.length<=BALANCE.kaderMin) return null; const elf = new Set(besteElf(S, K.v.id, K.v.formation, true));
       const p = wahl(K.kader.filter(p=>!p.leihe && !p.ende && !p.frei && !(p.verl>0) && p.alter<=31 && !(S.angebote||[]).some(a=>a.pid===p.id)).sort((a,b)=>b.staerke-a.staerke).slice(0,14)); if(!p) return null;
-      const betrag = Math.round(marktwert(p)*zufall(...BALANCE.pause.gebot)/50000)*50000, w = S.vereine.filter(v=>!istMensch(S,v.id) && v.konto>betrag && spielerVon(S,v.id).length<26); if(!w.length) return null;
+      const betrag = Math.round(marktwert(p)*zufall(...BALANCE.pause.gebot)/50000)*50000, w = S.vereine.filter(v=>!istMensch(S,v.id) && v.konto>betrag && spielerVon(S,v.id).length<26).concat(mischen(auslandInteressenten(S, p, betrag)).slice(0,8)); if(!w.length) return null;
       (S.angebote = S.angebote||[]).push({pid:p.id, vid:wahl(w).id, betrag, t:S.spieltag}); return {pid:p.id, elf:elf.has(p.id) ? 1 : 0}; },
     gilt:(K,d)=>!!K.p(d.pid) && (K.S.angebote||[]).some(a=>a.pid===d.pid),
     text:(K,d)=>{ const a = K.S.angebote.find(a=>a.pid===d.pid), p = K.p(d.pid), v = vereinVon(K.S,a.vid);

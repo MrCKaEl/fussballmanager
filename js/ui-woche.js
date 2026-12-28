@@ -27,7 +27,7 @@ function wochenRueckweg(){
 function wochenKopf(){
   const tage = wocheDa(S) ? S.woche.tage : [], wartet = wochenUhr || terminFaellig(S) || vorfallOffen(S), halt = pokalHalt(S) && !wartet, fertig = wocheFertig(S) && !wartet, i = halt ? 2 : fertig ? 5 : tage.length-1, d = plusTage(datumVon(S,S.spieltag), i-5), x = tage[i], wMehr = mehrJetzt(S), mitTermin = new Set(termineOffen(S).filter(y=>y.t===S.spieltag).map(y=>y.tag));
   return `<p class="leise mitte">Woche vor dem ${S.spieltag}. Spieltag</p><h2 class="mitte" style="margin:4px 0 0">${wtagName(i)}, ${d.getUTCDate()}. ${MONATE[d.getUTCMonth()]}</h2>
-    <p class="mitte" style="margin:4px 0 0">${halt ? 'Pokalabend. Das Training geht am Donnerstag weiter' : fertig ? 'Die Trainingswoche ist gelaufen' : x ? einheitenName(x.e, x.mehr) : terminFaellig(S) ? 'Trainingsfrei' : 'Gleich geht es los'}</p>
+    <p class="mitte" style="margin:4px 0 0">${halt ? (istEuro((dranIn(S)||{}).w) ? 'Europapokalabend' : 'Pokalabend')+'. Das Training geht am Donnerstag weiter' : fertig ? 'Die Trainingswoche ist gelaufen' : x ? einheitenName(x.e, x.mehr) : terminFaellig(S) ? 'Trainingsfrei' : 'Gleich geht es los'}</p>
     <div class="wlauf">${planJetzt(S).map((e,k)=>`<span class="${k===i?'an':k<i?'vorbei':''}"><b>${WTAGE[k]}${mitTermin.has(k)?'<em title="Gespräch"></em>':''}</b><i>${EINHEIT[tage[k] ? tage[k].e : e]}${wMehr[k].length?`<small>+${wMehr[k].length}</small>`:''}</i></span>`).join('')}<span class="${fertig?'an':''}"><b>Sa</b><i>Spiel</i></span></div>${vorverkaufZeile()}`;
 }
 function wochenLog(){ // neuester Tag oben, damit er auf dem Handy ohne Scrollen zu sehen ist

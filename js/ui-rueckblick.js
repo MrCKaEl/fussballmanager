@@ -4,7 +4,7 @@
 let rueckAuf = null; // der gezeigte Rückblick
 const RUECK_BILD = {plus:'bericht', minus:'bericht'};
 const rueckBild = typ => typ==='karte' ? '<i class="tkarte r"></i>' : symbol(RUECK_BILD[typ] || typ);
-const rueckTitel = r => r.pk===undefined ? `${r.t}. Spieltag` : `Pokal, ${POKALRUNDE[r.pk]}`;
+const rueckTitel = r => r.pk===undefined ? `${r.t}. Spieltag` : r.n || `Pokal, ${POKAL_ALT[r.pk].n}`;
 // Rückblick zum Spielbericht, falls es noch der neueste seiner Art ist
 const rueckZu = (t, pokal) => { const r = (S.rueck||{})[pokal ? 'pokal' : 'liga']; return r && r.saison===S.saison && r.t===t ? r : null; };
 
@@ -28,7 +28,7 @@ function rueckMeins(sp){
     ${h ? `<button class="vvzeile" data-rueck="heim"><span>Dein Heimspiel: <b>${voll ? 'ausverkauft' : `${Math.min(99,Math.round(sp.z/h.kap*100))} % ausgelastet`}</b></span><span>${euro(heimUmsatz(h))} Umsatz ›</span></button>` : ''}</div>`;
 }
 function rueckHtml(r){
-  const pokal = r.pk!==undefined, runde = pokal ? pokalSpiele(S, r.pk) : S.spiele.filter(sp=>sp.t===r.t), meins = runde.find(sp=>sp.h===S.eigen || sp.g===S.eigen);
+  const pokal = r.pk!==undefined, runde = pokal ? pokalSpiele(S, r.pk, r.w) : S.spiele.filter(sp=>sp.t===r.t), meins = runde.find(sp=>sp.h===S.eigen || sp.g===S.eigen);
   const tab = pokal ? [] : tabelle(S), ich = platzVon(tab, S.eigen), zeigen = tab.map((x,i)=>[x,i+1]).filter(([,p])=>p<=3 || Math.abs(p-ich)<=1);
   return `<div class="pkarte rueck" role="dialog" aria-modal="true" aria-label="Rückblick ${rueckTitel(r)}">
     <div class="pleiste"><h2 style="margin:0">${rueckTitel(r)}</h2><button class="knopf voll" data-rueck="zu">${meins && ['spieltag','pokalspiel'].includes(ansicht) ? 'Zum Spielbericht' : 'Schließen'}</button></div>

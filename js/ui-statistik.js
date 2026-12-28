@@ -1,5 +1,5 @@
 // ================= Seite „Statistik“ mit Vereinen und Bestenlisten, dazu die Spielersuche im Markt =================
-const SUCHE_LEER = {pos:'', vor:'', name:'', verein:'', alter:'', preis:'', sort:'staerke'};
+const SUCHE_LEER = {pos:'', vor:'', name:'', verein:'', alter:'', preis:'', sort:'staerke', land:''};
 let statTab = 'vereine', statVerein = null, statSuche = {...SUCHE_LEER}, statZahl = BALANCE.statistik.zeilen, statAnsicht = 'teile', statSpalte = 0, statBest = 'tore';
 const komma = (x, n) => x.toLocaleString('de-DE',{minimumFractionDigits:n===undefined?1:n, maximumFractionDigits:n===undefined?1:n});
 const vereinKnopf = (vid, kurz) => `<button class="tknopf" data-sverein="${vid}">${wp(vid)}<span>${kurz ? esc(vereinVon(S,vid).kurz) : vname(vid,1)}</span></button>`;
@@ -13,7 +13,7 @@ function statistikSeite(){
 
 // ----- Kaufen, merken: Knöpfe für fremde Spieler, in der Suche und im Profil -----
 function fremdTeil(p){
-  if(!S || p.verein===S.eigen || amSpieltag(S) || S.nachspiel || S.uebergabe || !S.vereine.some(v=>v.id===p.verein)) return '';
+  if(!S || p.verein===S.eigen || amSpieltag(S) || S.nachspiel || S.uebergabe || !(istAusland(p.verein) || S.vereine.some(v=>v.id===p.verein))) return '';
   const e = (S.markt||[]).find(x=>x.id===p.id), leih = (S.leihmarkt||[]).some(x=>x.id===p.id), nein = e ? '' : anfrageHindernis(S,p), kader = spielerVon(S,p.verein);
   const aus = e && e.vh && e.vh.phase==='aus', preis = anfragePreis(S,p,kader), b = BALANCE.anfrage.streuung;
   const text = aus ? 'Die Verhandlung über ihn ist gescheitert.' : e ? `Er steht auf dem Transfermarkt, der Verein will ${mio(e.vh ? e.vh.ask : e.preis)}.`
@@ -46,7 +46,7 @@ const statDetail = p => `<div class="detail">${naechsterKnopf}${(x=>x?`<div styl
   <div><b>Saison</b>${statText(p)}${p.gelb?` · ${p.gelb} Gelbe`:''}${statusText(p)}</div>${laufbahnTeil(p)}</div>`;
 // Zeile einer Spielerliste, Antippen klappt sie auf. klein: kleine Zeile unter der Stärke, mein: als eigener Spieler hervorheben
 const istMeiner = p => p.verein===S.eigen;
-const vereinMarke = p => `<span class="${istMeiner(p)?'vmarke':''}">${esc(kurzname(vereinVon(S,p.verein), S.vereine))}</span>`;
+const vereinMarke = p => `<span class="${istMeiner(p)?'vmarke':''}">${esc(kurzname(vereinVon(S,p.verein), S.vereine))}${landText(p.verein)}</span>`;
 function statZeile(p, klein, zusatz, rechts, mein){
   const auf = offen===p.id;
   return `<button class="zeile ${auf?'an':''} ${mein?'mein':''}" data-sspieler="${p.id}" aria-expanded="${auf}">${posTafel(p.pos)}<span>${spielerName(p)}${gemerkt(S,p.id)?' <span class="U" title="auf der Merkliste">★</span>':''}<br><span class="info">${auchText(p)}${p.alter} J · ${zusatz||''}${statusText(p)}</span></span>
@@ -63,7 +63,7 @@ function sucheListe(){
   const form = (FORMATIONEN[vereinVon(S,S.eigen).formation]||FORMATIONEN['4-4-2']).map(r=>LERNPOS[r]||r), schwelle = {}; // Stärke, die der schwächste Stammspieler je Position hat
   Object.keys(BEDARF).forEach(pos=>{ const n = Math.max(1, form.filter(r=>r===pos).length); schwelle[pos] = mein.map(q=>q.staerke*eignung(q,pos)).sort((a,b)=>b-a)[n-1]||0; });
   const text = f.name.trim().toLowerCase(), maxP = f.preis==='frei' ? freiesGeld(S) : +f.preis||0, maxA = +f.alter||99;
-  const liste = S.spieler.filter(p=> (f.verein ? p.verein===f.verein : p.verein!==S.eigen) && p.alter<=maxA && (!f.pos || p.pos===f.pos || GRUPPE[p.pos]===f.pos || (f.pos.length===2 && (p.np||[]).includes(f.pos)))
+  const liste = S.spieler.filter(p=> (f.verein ? p.verein===f.verein : p.verein!==S.eigen) && (!istAusland(p.verein) || f.vor==='merk' || f.vor==='markt') && p.alter<=maxA && (!f.pos || p.pos===f.pos || GRUPPE[p.pos]===f.pos || (f.pos.length===2 && (p.np||[]).includes(f.pos)))
       && (!text || `${p.vorname} ${p.name}`.toLowerCase().includes(text))
       && (!f.vor || (f.vor==='besser' ? p.staerke>schwelle[p.pos] : f.vor==='talent' ? p.alter<=21 && p.potenzial-p.staerke>=4 : f.vor==='vertrag' ? vertragEndet(S,p) && !p.frei : f.vor==='markt' ? markt.has(p.id) : f.vor==='leihe' ? leih.has(p.id) : merk.has(p.id))))
     .map(p=>{ const e = markt.get(p.id), frei = freiZuHaben(S,p); return {p, e, frei, preis: frei ? freiHandgeld(p) : nurAbloesefrei(S,p) || istMensch(S,p.verein) || p.leihe || p.ende ? 0 : e ? (e.vh ? e.vh.ask : e.preis) : anfragePreis(S,p,kader[p.verein])}; })
@@ -71,9 +71,10 @@ function sucheListe(){
   const wert = SUCHSORT[f.sort][1]; return liste.map(x=>[wert(x), x]).sort((a,b)=>b[0]-a[0] || b[1].p.staerke-a[1].p.staerke).map(x=>x[1]);
 }
 function sucheTeil(){
+  if(statSuche.land) return auslandSuche();
   const f = statSuche, liste = sucheListe(), fg = GRUPPE[f.pos]||'', knopf = (k,t,an) => `<button class="knopf ${an?'voll':''}" data-spos="${k||'alle'}">${t}</button>`, klein = SUCHSORT[f.sort][2], anders = Object.keys(f).some(k=>f[k]!==SUCHE_LEER[k]);
   const zeigen = liste.slice(0, statZahl);
-  return `<div class="reihe suchpos">${[['','Alle'],['TW','Tor'],['AB','Abwehr'],['MF','Mittelfeld'],['ST','Sturm']].map(([k,t])=>knopf(k,t,fg===k)).join('')}</div>
+  return `${sucheWo()}<div class="reihe suchpos">${[['','Alle'],['TW','Tor'],['AB','Abwehr'],['MF','Mittelfeld'],['ST','Sturm']].map(([k,t])=>knopf(k,t,fg===k)).join('')}</div>
   ${fg && IN_GRUPPE[fg].length>1 ? `<div class="reihe suchpos">${knopf(fg,'alle',f.pos===fg)}${IN_GRUPPE[fg].map(k=>knopf(k,k,f.pos===k)).join('')}</div>` : ''}
   <div class="suchfelder">${wahlFeld('vor', VORAUSWAHL, f.vor, 'Vorauswahl')}${wahlFeld('sort', Object.entries(SUCHSORT).map(([k,x])=>[k,`Sortieren: ${x[0]}`]), f.sort, 'Sortierung')}
     ${wahlFeld('preis', [['','Preis: alle'],['frei','bezahlbar'],['500000','bis 0,5 Mio. €'],['1000000','bis 1 Mio. €'],['2000000','bis 2 Mio. €'],['4000000','bis 4 Mio. €'],['8000000','bis 8 Mio. €']], f.preis, 'Preis')}${wahlFeld('alter', [['','Alter: alle'],['21','bis 21'],['24','bis 24'],['28','bis 28'],['31','bis 31']], f.alter, 'Alter')}
@@ -140,10 +141,10 @@ const BESTEN = {
   chronik:['Meister und Torjäger früher']};
 function bestenTeil(){
   const kopf = `<div class="suchfelder zwei">${wahlFeld('besten', Object.entries(BESTEN).map(([k,x])=>[k,x[0]]), statBest, 'Liste')}</div>`, leer = t => `${kopf}<div class="karte"><p class="leise">${t}</p></div>`;
-  if(statBest==='chronik') return (S.chronik||[]).length ? `${kopf}<div class="karte">${S.chronik.slice().reverse().map(c=>`<p><b>${saisonText(c.saison)}</b><br>Meister ${esc(vereinVon(S,c.tab[0][0]).name)} mit ${c.tab[0][1]} Punkten${c.tor?`, Torjäger ${esc(c.tor[0])} (${esc(vereinVon(S,c.tor[1]).kurz)}) mit ${c.tor[2]} Toren`:''}</p>`).join('')}</div>` : leer('Die erste Saison läuft noch. Nach dem letzten Spieltag steht sie hier.');
+  if(statBest==='chronik') return (S.chronik||[]).length ? `${kopf}<div class="karte">${S.chronik.slice().reverse().map(c=>`<p><b>${saisonText(c.saison)}</b>${c.liga ? ', '+LAND[c.liga].name : ''}<br>Meister ${esc(vereinVon(S,c.tab[0][0]).name)} mit ${c.tab[0][1]} Punkten${c.tor?`, Torjäger ${esc(c.tor[0])} (${esc(vereinVon(S,c.tor[1]).kurz)}) mit ${c.tor[2]} Toren`:''}</p>`).join('')}</div>` : leer('Die erste Saison läuft noch. Nach dem letzten Spieltag steht sie hier.');
   if(statBest==='elf'){ const e = elfDerSaison(S); if(!e.elf.length) return leer('Noch keine Spiele in dieser Saison.');
     return `${kopf}<div class="karte">${feldAufstellung(e.elf, e.rolle, p=>`data-sid="${p.id}"`, e.elf.filter(istMeiner).map(p=>p.id))}<p class="leise mitte">${e.elf.some(istMeiner)?'Gelb markiert sind deine Spieler. ':''}Die besten Noten je Position ab ${e.mind===1?'einem Einsatz':e.mind+' Einsätzen'}. Die Zahl auf dem Trikot ist die Stärke heute. Langes Drücken zeigt das Profil.</p></div>`; }
-  const [, dabei, wert, zahl, klein] = BESTEN[statBest], liste = S.spieler.filter(dabei).map(p=>[wert(p),p]).sort((a,b)=>b[0]-a[0]).slice(0,25);
+  const [, dabei, wert, zahl, klein] = BESTEN[statBest], liste = S.spieler.filter(p=>!istAusland(p.verein) && dabei(p)).map(p=>[wert(p),p]).sort((a,b)=>b[0]-a[0]).slice(0,25);
   if(!liste.length) return leer('Noch keine Einträge in dieser Saison.');
   return `${kopf}<div class="karte liste">${liste.map(([,p],i)=>statZeile(p, klein(p), `${vereinMarke(p)} · Platz ${i+1}`, zahl(p), istMeiner(p))).join('')}</div>${statBest==='note'?`<p class="leise">Ab ${mindestSpiele(S)===1?'einem Einsatz':mindestSpiele(S)+' Einsätzen'}.</p>`:''}`;
 }
@@ -166,7 +167,7 @@ function statKlick(d){
     melde(an ? 'Auf der Merkliste. Du bekommst eine Meldung, wenn sein Verein ihn abgeben will.' : 'Von der Merkliste genommen.'); return true; }
   if(d.smarkt){ zurVerhandlung(d.smarkt); return true; }
   if(d.sanfrage){ const r = anfragen(S, d.sanfrage); speichern(); if(r.ok) zurVerhandlung(d.sanfrage); else renderHalten(); if(r.text) melde(r.text); return true; }
-  if(d.akt==='suchLeer'){ statSuche = {...SUCHE_LEER}; statZahl = BALANCE.statistik.zeilen; offen = null; renderHalten(); return true; }
+  if(d.akt==='suchLeer'){ statSuche = {...SUCHE_LEER, land:statSuche.land ? 'alle' : ''}; statZahl = BALANCE.statistik.zeilen; offen = null; renderHalten(); return true; }
   if(d.akt==='suchMehr'){ statZahl += BALANCE.statistik.zeilen; renderHalten(); return true; }
   return false;
 }

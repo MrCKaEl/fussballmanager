@@ -40,7 +40,7 @@ const preisAndrang = (S, v, g, preis) => { const a = gegnerArt(S,v,g), b = BALAN
 // Leere Ränge kosten Heimvorteil, volle bringen welchen: verglichen mit dem üblichen Preis
 const preisLaut = (S, v, g, preis) => istMensch(S, v.id) ? begrenzt((preisAndrang(S,v,g,preis || preisGegen(S,v,g))/preisAndrang(S,v,g,BALANCE.ticketpreis) - 1)*BALANCE.preise.laut, -BALANCE.preise.lautMax, BALANCE.preise.lautMax) : 0;
 function auslastungGegen(S, v, g, preis, platz){
-  return (0.5 + 0.35*v.ansehen/100 + 0.15*g.ansehen/100 + (platz<=4 ? 0.08 : platz>=15 ? -0.08 : 0))*preisAndrang(S,v,g,preis)*fanAndrang(S, {h:v.id, g:g.id});
+  return (0.5 + 0.35*v.ansehen/100 + 0.15*g.ansehen/100 + (platz<=4 ? 0.08 : platz>S.vereine.length-4 ? -0.08 : 0))*preisAndrang(S,v,g,preis)*fanAndrang(S, {h:v.id, g:g.id});
 }
 // Erwartete Zuschauer eines Ligaspiels ohne Zufall. platz: eigener Tabellenplatz, mit dem gerechnet wird
 function besuchErwartet(S, v, g, preis, platz){
@@ -106,17 +106,17 @@ function haushaltsplan(S, v, platz){
   plus('Dauerkarten', a.summe); plus('Fernsehen', tvGeldFuer(S,platz)*n);
   if(S.sponsor) plus('Sponsor', S.sponsor.fix*n + S.sponsor.sieg*siegeBei(platz) + (S.sponsor.bonus && platz<=S.sponsor.ziel ? S.sponsor.bonus : 0));
   if(v.arena) plus('Sponsor', v.arena.fix*n);
-  const alt = S.historie.length && S.historie[S.historie.length-1].posten, z = zahl/17;
+  const alt = S.historie.length && S.historie[S.historie.length-1].posten, z = zahl/HINRUNDE;
   plus('Fanartikel', alt && alt.Fanartikel ? alt.Fanartikel : Object.keys(ARTIKEL).reduce((s,k)=>{ const q = shopVon(S,v).preis[k]; let m = 0; for(let t=1;t<=n;t++) m += shopNachfrage(S,v,k,{t, zuschauer:t%2 ? z : 0, preis:q}); return s + m*(q-BALANCE.fans.artikel[k].einkauf); },0)*BALANCE.saison.shopVorsicht);
   plus('Pokal', BALANCE.pokal.praemie[0]);
-  if(v.stadion){ plus('Stadion', 17*(logenErloes(S,v,einrichtung(v,'logen')) + z*BALANCE.stadion.gastro[einrichtung(v,'gastro')]) - n*ausbauUnterhalt(v) + n*gelaendeErloes(S,v) + 17*extrasSumme(v,'heim') + n*extrasSumme(v,'woche')); }
-  plus('Gehälter', -(gehaltKader(S,v.id) + gehaltVerliehen(S,v.id))); plus('Betrieb', -BALANCE.betriebskosten*n);
+  if(v.stadion){ plus('Stadion', HINRUNDE*(logenErloes(S,v,einrichtung(v,'logen')) + z*BALANCE.stadion.gastro[einrichtung(v,'gastro')]) - n*ausbauUnterhalt(v) + n*gelaendeErloes(S,v) + HINRUNDE*extrasSumme(v,'heim') + n*extrasSumme(v,'woche')); }
+  plus('Gehälter', -(gehaltKader(S,v.id) + gehaltVerliehen(S,v.id))); plus('Betrieb', -betriebskosten(S)*n);
   plus('Personal', -Object.keys(STAB).reduce((s,r)=>s+(BALANCE.stab[r][stabVon(S)[r]]||0),0)*n);
   plus('Jugend', -BALANCE.jugend.etat[jugendVon(S,v).etat]*n);
   plus('Kredit', -(S.kredite||[]).reduce((s,k)=>s+Math.min(k.rest, k.rate*n),0));
   const x = planungVon(S); if(!x.fertig){ const k = vorbKosten(S,v); plus('Vorbereitung', x.lauf ? -x.lauf.rest : k.ein-k.aus); }
   plus('Vorbereitung', S.buchungen.filter(b=>b.k==='Vorbereitung').reduce((s,b)=>s+b.betrag,0));
-  return {posten:P, summe:Object.values(P).reduce((s,b)=>s+b,0), zuschauer:Math.round(zahl/17/100)*100};
+  return {posten:P, summe:Object.values(P).reduce((s,b)=>s+b,0), zuschauer:Math.round(zahl/HINRUNDE/100)*100};
 }
 // Zahlen der abgelaufenen Saison für den Rückblick, Aufruf vor dem Saisonwechsel
 function saisonBilanz(S){
@@ -161,7 +161,7 @@ function testspielRechnen(S, v, art, einsatz){
   const W = werteVonIds(S, auf.elf, null, auf.rolle), rotation = einsatz==='alle' ? 0.95 : 1, n = zufall(...B.niveau), e = BALANCE.saison.testExponent;
   const tore = poisson(BALANCE.saison.testTore*Math.pow(W.A*rotation/n, e)), gegen = poisson(BALANCE.saison.testTore*Math.pow(n/(W.D*rotation), e));
   const wer = {}, schuetzen = einsatz==='alle' ? fit.filter(p=>p.pos!=='TW') : W.elf; for(let i=0;i<tore && schuetzen.length;i++){ const p = torschuetze(schuetzen, einsatz==='alle' ? {} : auf.rolle); wer[p.id] = (wer[p.id]||0)+1; }
-  return {name:wahl(T.klubs), tore, gegen, wer, elf:new Set(auf.elf), fit};
+  return {name:wahl(T.klubs.filter(k=>!S.vereine.some(v=>v.name===k))), tore, gegen, wer, elf:new Set(auf.elf), fit};
 }
 // Ein Testspiel mit allen Folgen für Kader und Fans, für Sommer und Winterpause. tor: Tore je Spieler-ID, wird weitergezählt.
 // verletzt(Chance, Spieler, höchstens Spiele) liefert den Satz zur Verletzung. bericht: [Art, Titel, Texte, Ton] fürs Protokoll
@@ -246,7 +246,7 @@ function planungSaisonwechsel(S){
 // Nachwirkung des Trainingslagers: im Sommer in den ersten Spieltagen, nach der Winterpause ab dem 18. (js/winter.js).
 // Liefert {k: Lager, L: Werte, n: Spieltage seit dem Lager, von: so viele wirkt es, rest: Anteil am letzten} oder null
 function lagerStand(S, vid){
-  const winter = S.spieltag>17, x = feldVon(S, vid, winter ? 'winter' : 'vorb'), B = winter ? BALANCE.winter : BALANCE.saison, n = S.spieltag-(winter ? 18 : 1);
+  const winter = S.spieltag>HINRUNDE, x = feldVon(S, vid, winter ? 'winter' : 'vorb'), B = winter ? BALANCE.winter : BALANCE.saison, n = S.spieltag-(winter ? HINRUNDE+1 : 1);
   return x && x.fertig && x.saison===S.saison && n<B.lagerSpiele ? {k:x.lager, L:B.lager[x.lager], n, von:B.lagerSpiele, rest:B.lagerRest} : null;
 }
 const kondFaktor = (S, vid) => { const l = lagerStand(S,vid); return l && l.k==='kondition' ? 1-BALANCE.saison.kondWirkung : 1; };

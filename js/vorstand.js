@@ -1,13 +1,14 @@
 // ================= Vorstand: Saisonziele, Vertrauen, Folgen bei Schulden, Entlassung (ohne Oberfläche, in Node ladbar) =================
 // S.vorstand gehört dem Manager und wird bei Bedarf angelegt, ohne neue Formatnummer:
 // {vertrauen: 0 bis 100, seit: Spieltage im Amt unter Beobachtung, log: [[Spieltag, Änderung, Grund]], minus: Spieltage im Minus am Stück,
-//  saison, basis: Index des Vorschlags in ZIELPLATZ, wunsch, mut: gewählte Haltung oder null, ziel: {platz, pokal, wunsch, tore}, ab: Spieltag der Wahl, neu: schon nachverhandelt,
+//  saison, basis: Index des Vorschlags in zielPlaetze, wunsch, mut: gewählte Haltung oder null, ziel: {platz, pokal, wunsch, tore}, ab: Spieltag der Wahl, neu: schon nachverhandelt,
 //  bitte: Saison des letzten Zuschusses, ult: {art, bis, punkte, hat}, pause: Spieltage bis zum nächsten Ultimatum, sperre: Transfersperre bis Spieltag, notverkauf: {pids},
 //  urteil: Wertung der letzten Saison, entlassen: {grund, vids}, sicher: Entlassung abgeschaltet}
 // Punktabzug steht für alle Vereine in S.abzug = {saison, v:{Verein-ID: Punkte}} und wird in tabelle verrechnet. Stellschrauben: BALANCE.vorstand.
 const VORSTAND = {praesident:'Präsident Wilfried Oltmanns', kasse:'Schatzmeisterin Gudrun Kassebaum', beirat:'Beirat Kuno Stelljes'};
-const ZIELPLATZ = [1,3,6,9,12,15,17];
-const ZIELNAME = {1:'Meister werden', 3:'Unter die ersten drei kommen', 6:'Unter die ersten sechs kommen', 9:'In der oberen Tabellenhälfte landen', 12:'Mindestens Platz 12 erreichen', 15:'Die letzten drei Plätze vermeiden', 17:'Nicht Letzter werden'};
+// Tabellenplätze, die als Ziel taugen: unten hängt es davon ab, wie viele absteigen
+const zielPlaetze = S => { const k = ligaKey(S), n = S.vereine.length; return [1,3,6,9,12,...(n>20 ? [15] : []), sicherBis(k), n-1]; };
+const ZIELNAME = {1:'Meister werden', 3:'Unter die ersten drei kommen', 6:'Unter die ersten sechs kommen', 9:'In der oberen Tabellenhälfte landen'};
 const HALTUNG = {
   vor:   {name:'Tiefstapeln', schritt:1, text:'Du redest von einem Übergangsjahr. Der Präsident hört das seit 1998 jedes Jahr.'},
   normal:{name:'Vorschlag des Vorstands', schritt:0, text:'Realistisch, sagt der Präsident. Der Beirat hat genickt, wohl aus Müdigkeit.'},
@@ -21,8 +22,9 @@ const WUNSCH = {
 const gespielt = (S, s) => s.th!==null && !(amSpieltag(S) && s.t===S.spieltag);
 const heimAus = (s, vid) => (s.th-s.tg)*(s.h===vid ? 1 : -1); // Tordifferenz aus Sicht des Vereins
 const jungBest = (S, v) => Math.max(0, ...spielerVon(S,v.id).filter(p=>p.alter<=21 && p.sn).map(p=>p.sn[0]));
-const pokalRundeVon = (S, vid) => { const P = S.pokal; if(!P) return -1; if(P.sieger===vid) return 5; return Math.max(-1, ...P.spiele.filter(s=>s.h===vid || s.g===vid).map(s=>s.pk)); };
-const pokalDabei = (S, vid) => { const P = S.pokal; return !!P && !P.sieger && P.spiele.some(s=>s.pk===P.runde && (s.h===vid || s.g===vid)); };
+// Wie weit es im Pokal ging, als Stufe: 0 frühe Runden, 1 Achtelfinale bis 4 Finale, 5 gewonnen, -1 nicht dabei
+const pokalRundeVon = (S, vid) => { const P = S.pokal; if(!P) return -1; if(P.sieger===vid) return 5; return Math.max(-1, ...P.spiele.filter(s=>s.h===vid || s.g===vid).map(s=>planVon(P)[s.pk].s)); };
+const pokalDabei = (S, vid) => { const P = S.pokal; return !!P && !P.sieger && ((P.spaeter||{})[vid]>=P.runde || P.spiele.some(s=>s.pk===P.runde && (s.h===vid || s.g===vid))); };
 
 // ----- Ziele -----
 // Womit der Vorstand rechnet: Kaderstärke, Ansehen, bei laufender Saison zunehmend die Tabelle, dazu die Schwierigkeit
@@ -35,16 +37,16 @@ function vorstandErwartung(S){
 function vorstandVon(S){
   const x = S.vorstand || (S.vorstand = {vertrauen:BALANCE.vorstand.start, seit:0, log:[], minus:0}), v = vereinVon(S,S.eigen);
   if(x.saison!==S.saison){
-    const e = vorstandErwartung(S), i = ZIELPLATZ.findIndex(p=>p>=e-0.5);
-    Object.assign(x, {saison:S.saison, basis:i<0 ? ZIELPLATZ.length-2 : Math.min(i, ZIELPLATZ.length-2), mut:null, ziel:null, neu:false, log:[],
+    const e = vorstandErwartung(S), Z = zielPlaetze(S), i = Z.findIndex(p=>p>=e-0.5);
+    Object.assign(x, {saison:S.saison, basis:i<0 ? Z.length-2 : Math.min(i, Z.length-2), mut:null, ziel:null, neu:false, log:[],
       wunsch:wahl(Object.keys(WUNSCH).filter(k=>WUNSCH[k].da(S,v) && (S.spieltag===1 || !WUNSCH[k].ok(S,v,{tore:99}))))});
   }
   return x;
 }
 function zielBei(S, mut){
-  const x = vorstandVon(S), B = BALANCE.vorstand, roh = x.basis + HALTUNG[mut].schritt, i = begrenzt(roh, 0, ZIELPLATZ.length-1), platz = ZIELPLATZ[i];
-  let pokal = roh<0 ? 4 : B.pokal[platz]; const war = pokalRundeVon(S, S.eigen);
-  if(S.spieltag>1 && !pokalDabei(S, S.eigen)) pokal = 0; else if(war>=pokal && S.spieltag>1) pokal = Math.min(4, war+1); // schon Erreichtes ist kein Ziel mehr
+  const x = vorstandVon(S), B = BALANCE.vorstand, roh = x.basis + HALTUNG[mut].schritt, Z = zielPlaetze(S), i = begrenzt(roh, 0, Z.length-1), platz = Z[i];
+  let pokal = roh<0 ? 4 : B.pokal[platz]||0; const war = pokalRundeVon(S, S.eigen);
+  if(!pokalDabei(S, S.eigen)) pokal = 0; else if(war>=pokal && S.spieltag>1) pokal = Math.min(4, war+1); // schon Erreichtes ist kein Ziel mehr
   return {platz, pokal, wunsch:x.wunsch, tore:platz<=6 ? B.tore[0] : B.tore[1]};
 }
 const zielRest = S => (SPIELTAGE+1-Math.min(S.spieltag, SPIELTAGE))/SPIELTAGE;
@@ -60,8 +62,8 @@ function zielWaehlen(S, mut){
   return mut==='kampf' ? 'Abgemacht. Der Präsident hat es schon der Zeitung erzählt.' : mut==='vor' ? 'Abgemacht. Der Präsident hätte gern mehr gehört.' : 'Abgemacht, per Handschlag.';
 }
 // Einmal in der Winterpause: Ziel eine Stufe höher oder tiefer
-const zielAenderbar = S => { const x = vorstandVon(S); return S.spieltag===18 && !amSpieltag(S) && !!x.ziel && x.ab<=17 && !x.neu; };
-const zielStufe = (S, d) => ZIELPLATZ[ZIELPLATZ.indexOf(vorstandVon(S).ziel.platz)+d];
+const zielAenderbar = S => { const x = vorstandVon(S); return S.spieltag===HINRUNDE+1 && !amSpieltag(S) && !!x.ziel && x.ab<=HINRUNDE && !x.neu; };
+const zielStufe = (S, d) => { const Z = zielPlaetze(S), i = Z.indexOf(vorstandVon(S).ziel.platz); return i<0 ? undefined : Z[i+d]; };
 function zielAendern(S, d){
   const x = vorstandVon(S), platz = zielAenderbar(S) && zielStufe(S, d); if(!platz) return 'Das geht gerade nicht.';
   x.ziel.platz = platz; x.neu = true; x.mut = d>0 ? (x.mut==='kampf' ? 'normal' : 'vor') : x.mut==='vor' ? 'normal' : 'kampf'; // Prämie und Gewicht folgen dem neuen Ziel
@@ -71,8 +73,8 @@ function zielAendern(S, d){
 // Stand aller Ziele: [Text, Stand, erfüllt, Kennung]. Am Saisonende ist das die Abrechnung
 function zielStand(S, z){
   const v = vereinVon(S,S.eigen), W = WUNSCH[z.wunsch], platz = platzVon(tabelle(S), v.id), war = pokalRundeVon(S,v.id), los = S.spieltag>1;
-  const l = [[ZIELNAME[z.platz], los ? `derzeit Platz ${platz}` : '', los && platz<=z.platz, 'platz']];
-  if(z.pokal) l.push([`Im Pokal das ${POKALRUNDE[z.pokal]} erreichen`, war>=z.pokal ? 'geschafft' : pokalDabei(S,v.id) ? 'noch im Rennen' : 'ausgeschieden', war>=z.pokal, 'pokal']);
+  const l = [[zielName(S, z.platz), los ? `derzeit Platz ${platz}` : '', los && platz<=z.platz, 'platz']];
+  if(z.pokal) l.push([`Im Pokal das ${POKALSTUFE[z.pokal]} erreichen`, war>=z.pokal ? 'geschafft' : pokalDabei(S,v.id) ? 'noch im Rennen' : 'ausgeschieden', war>=z.pokal, 'pokal']);
   l.push(['Am Saisonende kein Minus auf dem Konto', `derzeit ${mioT(v.konto)}`, v.konto>=0, 'kasse']);
   if(W) l.push([W.text(z), W.stand ? W.stand(S,v) : W.ok(S,v,z) ? 'geschafft' : 'noch offen', W.ok(S,v,z), 'wunsch']);
   return l;
@@ -156,7 +158,7 @@ function vorstandTag(S, sp, buch){
     `Das Konto ist im Minus. ${VORSTAND.kasse} hat den Heizungsregler in der Geschäftsstelle an sich genommen. Je Spieltag fallen Zinsen an.`,
     `Ausgabensperre: Der Vorstand genehmigt keine Verpflichtungen und keine Neubauten mehr, bis das Konto im Plus ist. Auch die Kekse sind gestrichen.`,
     `Die Schulden sind zu hoch. Sobald das Transferfenster offen ist, verlangt der Vorstand einen Verkauf.`][stufe]);
-  if(t===17 && x.ziel) sagen(vor>=0 ? `Halbzeitgespräch mit dem Vorstand: Platz ${platz}, das Ziel ist auf Kurs. Es gab Schnittchen.` : `Halbzeitgespräch mit dem Vorstand: Platz ${platz} statt Platz ${z.platz}. Es gab Leitungswasser. Das Ziel lässt sich jetzt noch einmal verhandeln.`);
+  if(t===HINRUNDE && x.ziel) sagen(vor>=0 ? `Halbzeitgespräch mit dem Vorstand: Platz ${platz}, das Ziel ist auf Kurs. Es gab Schnittchen.` : `Halbzeitgespräch mit dem Vorstand: Platz ${platz} statt Platz ${z.platz}. Es gab Leitungswasser. Das Ziel lässt sich jetzt noch einmal verhandeln.`);
   ultimatumPruefen(S, t, d, sagen);
 }
 function ultimatumPruefen(S, t, d, sagen){
@@ -177,8 +179,8 @@ function ultimatumPruefen(S, t, d, sagen){
 function vorstandPokal(S, sp, raus){ // nach jeder Pokalrunde für den aktiven Manager
   const B = BALANCE.vorstand, v = vereinVon(S,S.eigen), g = vereinVon(S, sp.h===v.id ? sp.g : sp.h);
   if(vorstandVon(S).entlassen) return;
-  if(!raus) vertrauenAendern(S, sp.pk===4 ? B.pokalsieg : B.pokalWeiter, sp.pk===4 ? 'Pokalsieg' : `Pokal: ${POKALRUNDE[sp.pk]} überstanden`);
-  else if(g.liga) vertrauenAendern(S, -B.blamage, `Pokal-Aus gegen ${g.kurz}`);
+  const R = planVon(S.pokal)[sp.pk]; if(!raus) vertrauenAendern(S, R.s===4 ? B.pokalsieg : B.pokalWeiter, R.s===4 ? 'Pokalsieg' : `Pokal: ${rundeKurz(R)} überstanden`);
+  else if(klein(g)) vertrauenAendern(S, -B.blamage, `Pokal-Aus gegen ${g.kurz}`);
 }
 
 // ----- Entlassung und neuer Verein -----
@@ -187,13 +189,18 @@ function entlassen(S, grund, sagen){
   if(x.sicher){ x.vertrauen = B.ultDanach; x.pause = B.ultPause; x.sperre = S.spieltag+B.sperreSpiele;
     sagen(`${grund} Der Vorstand findet niemanden, der den Job will, und behält dich. Verpflichtungen sind bis auf Weiteres gesperrt.`); return; }
   const ich = vereinVon(S,S.eigen), frei = S.vereine.filter(v=>!istMensch(S,v.id)).sort((a,b)=>Math.abs(a.ansehen-ich.ansehen+B.abstieg)-Math.abs(b.ansehen-ich.ansehen+B.abstieg));
-  x.entlassen = {grund, vids:mischen(frei.slice(0,5)).slice(0,3).map(v=>v.id)};
+  x.entlassen = {grund, vids:jobWeit(S) ? jobKandidaten(S, ich.ansehen-B.abstieg, 3) : mischen(frei.slice(0,5)).slice(0,3).map(v=>v.id)};
   sagen(`${grund} Der Verein trennt sich von dir. Drei andere Klubs haben schon angerufen.`);
 }
 function vereinWechseln(S, vid){
-  const x = S.vorstand, neu = vereinVon(S,vid), alt = vereinVon(S,S.eigen);
+  const x = S.vorstand;
   if(!x || !x.entlassen || amSpieltag(S) || S.nachspiel) return 'Das geht gerade nicht.';
   if(!x.entlassen.vids.includes(vid) || istMensch(S,vid)) return 'Dieser Verein hat keinen Platz mehr für dich.';
+  return vereinAntreten(S, vid); // js/ligen.js
+}
+// Der aktive Manager gibt seinen Verein ab und führt den neuen, beide in der ausführlichen Liga. Kam er aus einer anderen, ist der alte schon schlank
+function vereinUebernehmen(S, vid){
+  const neu = vereinVon(S,vid), alt = vereinVon(S,S.eigen);
   spielerVon(S,alt.id).forEach(p=>{ p.vk = null; p.versprechen = null; });
   delete alt.jugend; alt.konto = Math.max(alt.konto, BALANCE.startkapitalMin); // der Computer beginnt mit geordneten Finanzen
   const bleibt = {historie:S.historie, notizen:S.notizen, privat:S.privat}, daten = managerDaten(S, vid, S.stufe); delete daten.vhs;
@@ -241,5 +248,5 @@ function vorstandWoche(S){
   notverkaufErzwingen(S);
   if(!zielOffen(S)) return;
   zielWaehlen(S, 'normal');
-  S.nachrichten.push({t:S.spieltag, text:`Der Vorstand hat dein Schweigen als Zustimmung gewertet. Saisonziel: ${ZIELNAME[S.vorstand.ziel.platz]}.`, typ:'vorstand'});
+  S.nachrichten.push({t:S.spieltag, text:`Der Vorstand hat dein Schweigen als Zustimmung gewertet. Saisonziel: ${zielName(S, S.vorstand.ziel.platz)}.`, typ:'vorstand'});
 }

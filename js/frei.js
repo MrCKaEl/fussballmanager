@@ -14,12 +14,13 @@ const planStaerke = p => p.staerke + (p.alter<=BALANCE.frei.perspektiveAlter ? M
 const planWert = p => marktwert({...p, staerke:planStaerke(p)});
 // 0 = entbehrlich, 1 = so wertvoll wie die besten Elf des Vereins im Schnitt oder wertvoller
 function halteEifer(p, kader){
+  if(p.umfeld && istAusland(p.verein)) return begrenzt(planWert(p)/p.umfeld[0], 0, 1); // js/ausland.js
   const l = kader.map(planWert).sort((a,c)=>c-a).slice(0, 11);
   return l.length ? begrenzt(planWert(p)/(l.reduce((a,x)=>a+x,0)/l.length), 0, 1) : 0;
 }
 // Will er seinen Verein verlassen? Die Neigung steht je Vertrag fest, damit er nicht bei jeder Nachfrage etwas anderes sagt
 function willWeg(S, p){
-  const b = BALANCE.frei.wegwill, l = spielerVon(S, p.verein).map(q=>q.staerke).sort((x,y)=>y-x).slice(0, 11), schnitt = l.reduce((a,x)=>a+x,0)/l.length;
+  const b = BALANCE.frei.wegwill, l = spielerVon(S, p.verein).map(q=>q.staerke).sort((x,y)=>y-x).slice(0, 11), schnitt = p.umfeld && istAusland(p.verein) ? p.umfeld[1] : l.reduce((a,x)=>a+x,0)/l.length;
   return klZufall(p, 53+p.vertragBis) < (b.grund + Math.max(0, p.staerke-schnitt-b.ab)*b.jePunkt + (b.charakter[p.charakter]||0))*(p.alter<=b.jung[0] ? b.jung[1] : 1);
 }
 const halteChance = (S, p, kader, spanne) => zwischen(spanne, halteEifer(p, kader))*(willWeg(S, p) ? BALANCE.frei.wegwill.faktor : 1);

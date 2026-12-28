@@ -43,7 +43,7 @@ function titelLage(S, vid, t, tab){
 const titelSatz = (S, x) => { if(!x) return ''; const v = vereinVon(S, x.v).name, n = Math.abs(x.ab), pkt = n===1 ? 'einen Punkt' : `${n} Punkte`;
   if(x.sicher) return 'Der Titel ist sicher, heute wird gefeiert';
   if(x.reicht==='punkt') return 'Ein Punkt reicht zur Meisterschaft';
-  if(x.reicht==='sieg') return 'Mit einem Sieg seid ihr Meister';
+  if(x.reicht==='sieg') return `Mit einem Sieg seid ihr ${meisterVon(S.liga)}`;
   if(x.reicht==='glueck') return `Mit einem Sieg könnt ihr heute Meister werden, wenn ${v} mitspielt`;
   return `Titelkampf: ${x.ab===0 ? `punktgleich mit ${v}` : x.ab>0 ? `${pkt} vor ${v}` : `${pkt} hinter ${v}`}, noch ${x.rest===1 ? 'ein Spiel' : x.rest+' Spiele'}`; };
 
@@ -101,7 +101,7 @@ function titelLaune(S, sp, L){
 function titelMeldung(S, t){
   const tab = tabelle(S), m = S.manager[S.aktiv], sag = text => S.nachrichten.push({t, text, typ:'titel'});
   if(t<BALANCE.titel.ab-1) return;
-  if(titelSicher(S, S.eigen, tab)){ if(m.titel!==S.saison){ m.titel = S.saison; sag(`${vereinVon(S,S.eigen).name} ist Meister ${S.saison}/${String(S.saison+1).slice(2)}${t<SPIELTAGE ? `, ${SPIELTAGE-t===1 ? 'einen Spieltag' : SPIELTAGE-t+' Spieltage'} vor Schluss` : ''}!`); return; } }
+  if(titelSicher(S, S.eigen, tab)){ if(m.titel!==S.saison){ m.titel = S.saison; sag(`${vereinVon(S,S.eigen).name} ist ${meisterVon(S.liga)} ${S.saison}/${String(S.saison+1).slice(2)}${t<SPIELTAGE ? `, ${SPIELTAGE-t===1 ? 'einen Spieltag' : SPIELTAGE-t+' Spieltage'} vor Schluss` : ''}!`); return; } }
   if(t>=SPIELTAGE) return;
   const x = titelLage(S, S.eigen, t+1, tab), sp = spielAm(S, vereinVon(S,S.eigen), t+1); if(!x || x.k<BALANCE.titel.zeigen || !sp) return;
   const l = TITELNOTIZ[x.sicher ? 'sicher' : sp.h===S.eigen ? 'heim' : 'aus'], g = vereinVon(S, sp.h===S.eigen ? sp.g : sp.h).name;

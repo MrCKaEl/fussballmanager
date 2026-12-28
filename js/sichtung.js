@@ -87,7 +87,7 @@ function sichterSchicken(S, v, r, d){
 function sichterZurueck(S, v){
   const j = v.jugend, {r, d} = j.reise, b = BALANCE.jugend, R = b.region[r]; delete j.reise;
   const ps = Array.from({length:ganz(...b.reise.namen[d])}, ()=>{
-    const p = bewerber(S, v, 'reise', {alter:wahl(REGION[r].alter), nat:gewichtet(REGION[r].nat), plus:R.plus+b.reise.plus[d], fehl:R.fehl*b.reise.fehl[d], vage:b.vageReise});
+    const p = bewerber(S, v, 'reise', {alter:wahl(REGION[r].alter), nat:gewichtet(r==='umland' && S.liga && S.liga[0]!=='G' ? LAND[S.liga].mix : REGION[r].nat), plus:R.plus+b.reise.plus[d], fehl:R.fehl*b.reise.fehl[d], vage:b.vageReise});
     p.abl = entschaedigung(S, v, p); return p; });
   (j.probe = j.probe||[]).push({art:'reise', r, frist:b.probeFrist, max:ps.length, ps:eindruecke(ps, 'reise')});
   nachrichtAn(S, v.id, `${SICHTER} ist zurück und hat ${ps.length===1 ? 'einen Namen' : `${ps.length} Namen`} mitgebracht: ${ps.map(p=>`${jname(p)} (${p.alter}, ${p.pos})`).join(', ')}.`, 'jugend');
