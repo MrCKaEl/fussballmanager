@@ -71,7 +71,7 @@ let kTab = 'woche', kMonat = 0, kWoche = 0, kTag = null, gWahl = null, meldTimer
 function melde(t){ const m=$('meldung'); m.textContent=t; m.style.display='block'; clearTimeout(meldTimer); meldTimer=setTimeout(()=>m.style.display='none',3200); }
 
 // ----- Spielerprofil per langem Druck, überall: legt sich über die Seite, Zurück führt an dieselbe Stelle -----
-const PID_ATTR = ['sid','anwspieler','mdeck','deck','bank','bankraus','profil','elf','feld','sspieler','markt','gwahl','raus','elfer','pid','freiauf','azeile'];
+const PID_ATTR = ['sid','anwspieler','mdeck','deck','bank','bankraus','profil','elf','feld','sspieler','markt','gwahl','raus','elfer','pid','freiauf','azeile','kabwahl'];
 let profilAuf = null, profilUhr = false, profilListe = [];
 // Reihenfolge für „Nächster Spieler“: ab der gedrückten Zeile durch dieselbe Liste und am Ende wieder von vorn, auf dem Spielfeld nur die eigene Mannschaft des Spielers
 function profilReihe(el, attr, pid){
@@ -170,7 +170,7 @@ function seiteBauen(){
   if(vorstandVorrang()) ansicht = 'vorstand';
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = leisteTeil();
-  const seiten = {buero, gespraeche:gespraecheSeite, medizin:medizinSeite, vertraege:vertraegeSeite, verkaufen:marktSeite, leihen:marktSeite, suche:sucheTeil, spiele:spieleSeite, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, anweisung:anweisungSeite, kader:kaderSeite, tabelle:tabellenSeite, geld:geldSeite, spieltag:spieltagSeite,
+  const seiten = {buero, gespraeche:gespraecheSeite, medizin:medizinSeite, kabine:kabineSeite, vertraege:vertraegeSeite, verkaufen:marktSeite, leihen:marktSeite, suche:sucheTeil, spiele:spieleSeite, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, anweisung:anweisungSeite, kader:kaderSeite, tabelle:tabellenSeite, geld:geldSeite, spieltag:spieltagSeite,
     optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, einzeln:einzelnSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, winter:winterSeite, sommer:sommerSeite, heimspiele:heimspieleSeite, pokalspiel:pokalspielSeite, vorstand:vorstandSeite, presse:presseSeite, privat:privatSeite};
   main.innerHTML = probeBand() + reiterTeil() + planungsRueckweg() + winterRueckweg() + sommerRueckweg() + wochenRueckweg() + zurueckTipp() + (seiten[ansicht]||buero)();
 }
@@ -641,7 +641,7 @@ function elfSeite(){
 
 const entwText = p => { const r = p.potenzial-p.staerke; return p.alter>=30 ? 'hat den Zenit überschritten' : r>=10 ? 'kann sich noch deutlich steigern' : r>=4 ? 'hat noch Luft nach oben' : 'ist weitgehend ausgereizt'; };
 function profilDetail(p, eigen){ const entw = entwText;
-  return `<div class="detail">${eigen?naechsterKnopf:''}${terminTeil(p)}${belProfil(p)}${itProfil(p)}
+  return `<div class="detail">${eigen?naechsterKnopf:''}${terminTeil(p)}${kabineProfil(p)}${belProfil(p)}${itProfil(p)}
         <div><b>Position</b>${posText(p)}</div><div><b>Nationalität</b>${esc(NATIONEN[p.nat][0])}</div><div><b>Sprachen</b>${spricht(p).map(s=>SPRACHE[s]).join(', ')}</div>
         <div><b>Charakter</b>${esc(p.charakter)}: ${esc(CHARAKTER[p.charakter][2])}</div><div><b>Starker Fuß</b>${p.fuss}</div>
         <div><b>Stärke</b>${sk1(p.staerke)} genau, heute ${sk1(heute(p))}. Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}.</div>
@@ -676,8 +676,8 @@ function kaderSeite(){
 // Das Gespräch selbst, auf der Trainingsseite und am Tag des Termins
 function gespraechKarte(p, nurVertrag){
   return `<div class="karte"><div class="reihe" style="flex-wrap:nowrap;gap:14px;margin-bottom:10px">${portraet(p, 'mittel-p')}<span><b>${esc(p.vorname)} ${esc(p.name)}</b> (${p.pos}, ${sk(p.staerke)}, Moral ${MORAL[p.moral]}, Vertrag bis ${vertragJahr(p.vertragBis)}, ${euro(p.gehalt)} im Jahr)</span></div>
-  ${nurVertrag ? vertragTeil(p) : `<div class="reihe"><button class="knopf" data-gpid="${p.id}" data-gespr="loben">Loben</button><button class="knopf" data-gpid="${p.id}" data-gespr="kritik">Kritisieren</button>${S.spieltag>SPIELTAGE || fehltHeute(p)?'':`<button class="knopf" data-gpid="${p.id}" data-gespr="einsatz">Einsatz versprechen</button>`}</div>
-  <p class="leise">Lob hilft bei gedrückter Stimmung, Kritik weckt Ehrgeizige, kann andere aber kränken. Ein versprochener Einsatz hebt die Moral, am stärksten bei Spielern von der Bank. Bleibt er aus, folgt Ärger.</p>
+  ${nurVertrag ? vertragTeil(p) : `<div class="reihe"><button class="knopf" data-gpid="${p.id}" data-gespr="loben">Loben</button><button class="knopf" data-gpid="${p.id}" data-gespr="kritik">Kritisieren</button>${S.spieltag>SPIELTAGE || fehltHeute(p)?'':`<button class="knopf" data-gpid="${p.id}" data-gespr="einsatz">Einsatz versprechen</button>`}${kabineKnoepfe(p)}</div>
+  <p class="leise">Lob hilft bei gedrückter Stimmung, Kritik weckt Ehrgeizige, kann andere aber kränken. Ein versprochener Einsatz hebt die Moral, am stärksten bei Spielern von der Bank. Bleibt er aus, folgt Ärger.</p>${kabineHilfe(p)}
   ${gespraechWirkung(S,p)<1 ? '<p class="gelb">Er hört heute nur mit halbem Ohr zu: Je mehr Einzelgespräche du in einer Woche führst und je öfter mit demselben Spieler, desto weniger wirken sie.</p>' : ''}`}</div>`;
 }
 function stabSeite(){
@@ -737,7 +737,7 @@ function kaufTeil(v_, m, kader, offen_){ const v = v_;
     return `<div class="detail">${naechsterKnopf}
       <div><b>Profil</b>${posText(p)}. ${esc(NATIONEN[p.nat][0])}, ${esc(p.charakter)}, Fuß ${p.fuss}, Talent ${sterne(p)}, Talent erlaubt bis etwa ${sk(Math.max(p.staerke,p.potenzial))}${sfText(p)?`, ${sfText(p)}`:''}</div>
       <div><b>Saison</b>${statText(p)}${statusText(p)}</div>
-      <div><b>Einordnung</b>${vergleich(p)}</div>
+      <div><b>Einordnung</b>${vergleich(p)}</div>${kabineKauf(p)}
       <div><b>Spieler</b>bisher ${euro(p.gehalt)} im Jahr, Vertrag bis ${vertragJahr(p.vertragBis)}. Wechselwille ${prozent(interesse(S,p))}.</div>
       <div style="grid-column:1/-1"><div class="fremd">${aus && !umsonst && !freiZuHaben(S,p) ? '' : zeitWahl(p)}${umsonst ? freiTeil(p) : zeit || aus ? kaufLog(v)+weiter : ''}</div></div>
     </div>`;
@@ -757,7 +757,7 @@ function gebotKarte(i, tisch){
   const a = S.angebote[i], p = spielerMap(S)[a.pid];
   return `<p><b>${esc(vereinVon(S,a.vid).name)}</b>${landText(a.vid)} bietet <b>${mio(a.betrag)}</b> für ${esc(p.vorname)} ${esc(p.name)} (${p.pos}, ${sk(p.staerke)}, Marktwert ${mio(marktwert(p))}, ${p.vk ? `dein Preis ${mio(p.vk)}` : 'nicht auf deiner Liste'}).${a.wv?` Dazu bekommst du ${anteilText(a.wv)} vom nächsten Verkauf.`:''}</p>
     ${(w=>w?`<p class="leise">${esc(vereinVon(S,w.von).kurz)} bekommt davon ${anteilText(w.pct)}, das sind ${mio(Math.round(a.betrag*w.pct/10000)*10000)}.</p>`:'')(beteiligung(p, S.eigen))}
-    ${fansVon(S,vereinVon(S,S.eigen)).liebling===p.id?'<p class="minus">Publikumsliebling: Ein Verkauf würde die Fans entsetzen.</p>':''}
+    ${fansVon(S,vereinVon(S,S.eigen)).liebling===p.id?'<p class="minus">Publikumsliebling: Ein Verkauf würde die Fans entsetzen.</p>':''}${kabineGebot(p)}
     <div class="reihe"><button class="knopf voll" data-annehmen="${i}">Annehmen</button>${tisch && !a.nach?`<button class="knopf" data-nachverh="${i}">Mehr Geld fordern</button>${[0.1,0.2].map(x=>`<button class="knopf" data-beteilig="${i}|${x}">${anteilText(x)} vom Weiterverkauf fordern</button>`).join('')}`:''}<button class="knopf" data-ablehnen="${i}">Ablehnen</button></div>${tisch || a.nach ? '' : terminWahl(p, 'gebot')}`;
 }
 function verkaufTeil(v, m, kader){
@@ -927,7 +927,7 @@ document.addEventListener('click', async e=>{
   if(d.nav==='ausland'){ auslandZeigen('alle', 'beob'); return; }
   if(d.nav){ zeige(d.nav); return; }
   if(feierKlick(d) || rueckKlick(d) || pausenKlick(d) || saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d) || presseKlick(d) || privatKlick(d)) return;
-  if(klauselKlick(d, b) || raumKlick(d) || anwKlick(d) || gelbKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || auslandKlick(d) || aufbauKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || belKlick(d) || einzelnKlick(d)) return;
+  if(klauselKlick(d, b) || raumKlick(d) || anwKlick(d) || gelbKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || auslandKlick(d) || aufbauKlick(d) || kabineKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || belKlick(d) || einzelnKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
   if(d.mraus!==undefined){ neuListe.splice(+d.mraus,1); renderHalten(); return; }

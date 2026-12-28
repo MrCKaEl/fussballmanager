@@ -67,6 +67,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/gelaende.js` | Stadiongelände ohne Oberfläche: Bauplätze, Gebäude, Rasen, Angestellte, Veranstaltungen |
 | `js/jugend.js` | Jugend ohne Oberfläche: U19, Prognosen, Profiverträge, Karriereende, neuer Jahrgang |
 | `js/sichtung.js` | Talente finden ohne Oberfläche: Jugendtag, Talentsichter, Bewerber und Fehlgriffe |
+| `js/kabine.js` | Kabine ohne Oberfläche: Rangordnung, Grüppchen, Rivalen, Kapitän, Folgen von Abgängen und Zugängen |
+| `js/ui-kabine.js` | Reiter „Kabine“ im Bereich Kader, dazu Zeilen im Profil, bei Geboten, im Markt und im Einzelgespräch |
 | `js/medizin.js` | Medizinische Abteilung ohne Oberfläche: Verletzungen, Reha, Rückfälle, Einzelbetreuung |
 | `js/einheiten.js` | Trainingseinheiten ohne Oberfläche: Zusatzeinheiten, Pensum, Wirkung der Woche, Pensum der Vorbereitung |
 | `js/ui-einheiten.js` | Reiter „Wochenplan“ im Bereich Training |
@@ -200,6 +202,12 @@ Höchstens ein Gespräch am Tag, für alle Arten zusammen (`TERMINART` in `js/te
 `S.termine` gehört dem Manager. Geführte Termine bleiben mit `ok` stehen, damit ihr Tag belegt ist. Einträge ohne `art` stammen aus älteren Spielständen und sind Einzelgespräche. Laufende Verhandlungen behalten ihren Stand und brauchen nur den nächsten Termin.
 Die Funktionen für die Verhandlungen prüfen selbst keinen Termin. Die Oberfläche ruft sie nur über `terminFuehren` auf, das den Termin abschließt, sobald `terminGilt` nicht mehr zutrifft. Wo ein Gespräch beginnen soll, steht `terminWahl(p, art)`, geführt wird es auf der Seite „woche“ (`gespraechSeite`).
 Lob, Kritik und Versprechen nutzen sich je Woche und je Spieler ab (`gespraechWirkung`, Werte in `BALANCE.gespraeche`), sonst wären sechs Gespräche je Woche zu stark.
+
+## Kabine
+
+Nur Manager haben eine Kabine. Rangordnung (`kabinenRang`), Grüppchen (`grueppchen`) und Rivalen (`rivalen`) werden bei jedem Aufruf aus den Spielern berechnet. In `S.kabine` (gehört dem Manager, wird bei Bedarf angelegt, ohne neue Formatnummer) stehen nur Zeit im Verein, Kapitän, Spannung je Rivalenpaar und die Lücke nach dem Abgang eines Wortführers.
+Alles wirkt über Moral und Form, es gibt keinen eigenen Faktor in der Spielberechnung. `kabineWoche` läuft montags, `kabineSpiel` nach dem Ligaspiel, `kapitaenHalt` in `nachSpiel`.
+Abgänge laufen über `fansAbgang` (mit `schuld`, wenn der Trainer nichts dafür kann), Zugänge über `fansZugang`. Neue Wege, einen Spieler abzugeben oder zu holen, müssen diese beiden aufrufen. `abgangVorschau` zeigt vor dem Verkauf, was `kabineAbgang` danach auswürfelt, beide rechnen mit `abgangWirkung`. Werte in `BALANCE.kabine`.
 
 ## Medizinische Abteilung
 

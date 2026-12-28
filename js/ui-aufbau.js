@@ -5,7 +5,7 @@ const BEREICHE = [
   {name:'Büro', bild:'buero', reiter:[['buero','Übersicht'],['plan','Kalender'],['vorstand','Vorstand'],['presse','Presse']], ohne:{optionen:'optionen', bericht:'', planung:'', winter:'', sommer:'', privat:'privat'}},
   {name:'Elf', bild:'elf', reiter:[['elf','Aufstellung'],['taktik','Taktik'],['deckung','Deckung'],['gegner','Gegner']], ohne:{anweisung:'taktik'}},
   {name:'Training', bild:'training', reiter:[['training','Wochenplan'],['einzeln','Individuell'],['gespraeche','Gespräche'],['medizin','Medizin']]},
-  {name:'Kader', bild:'kader', reiter:[['kader','Spieler'],['vertraege','Verträge'],['jugend','Jugend']]},
+  {name:'Kader', bild:'kader', reiter:[['kader','Spieler'],['vertraege','Verträge'],['kabine','Kabine'],['jugend','Jugend']]},
   {name:'Markt', bild:'markt', reiter:[['markt','Kaufen'],['verkaufen','Verkaufen'],['leihen','Leihen'],['suche','Suche']]},
   {name:'Liga', bild:'tabelle', reiter:[['tabelle','Tabelle'],['spiele','Spieltag'],['pokal','Pokale'],['statistik','Statistik']], ohne:{spieltag:'spiele', pokalspiel:'pokal'}},
   {name:'Verein', bild:'stadion', reiter:[['geld','Finanzen'],['fans','Fans'],['stadion','Stadion'],['stab','Personal']], ohne:{heimspiele:'stadion'}}];

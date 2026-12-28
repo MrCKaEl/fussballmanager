@@ -103,11 +103,12 @@ function lieblingBestimmen(S, v){
 // ----- Transfers aus Sicht der Fans -----
 const kaderPlatz = (S, v, p) => spielerVon(S,v.id).filter(q=>q.staerke>p.staerke).length + 1;
 function fansZugang(S, v, p){ // Aufruf, wenn p schon zum Kader gehört
+  kabineZugang(S, v, p);
   if(kaderPlatz(S,v,p)>3) return;
   fanGefuehl(fansVon(S,v), {kurve:3, stamm:4, familie:5});
   S.nachrichten.push({t:S.spieltag-1, text:`Der Transfer von ${p.vorname} ${p.name} elektrisiert die Fans.`, typ:'fans'});
 }
-function fansAbgang(S, v, p, ziel){ return fansTrauer(S, v, p, ziel) + presseWortbruch(S, v, p); } // Aufruf, bevor p den Kader verlässt; gibt Sätze für die Meldung zurück
+function fansAbgang(S, v, p, ziel, schuld){ return fansTrauer(S, v, p, ziel) + kabineAbgang(S, v, p, schuld) + presseWortbruch(S, v, p); } // Aufruf, bevor p den Kader verlässt; gibt Sätze für die Meldung zurück. schuld: siehe abgangWirkung
 function fansTrauer(S, v, p, ziel){
   const f = fansVon(S,v), k = ziel && istDerby(v,ziel) ? 1.5 : 1;
   if(f.liebling===p.id){ f.liebling = null; fanGefuehl(f, {kurve:-12*k, stamm:-10*k, familie:-9*k}); return ` Die Fans sind entsetzt, dass ihr Liebling geht${k>1?', und dann auch noch zum Rivalen':''}.`; }

@@ -120,7 +120,7 @@ function klauselJahr(S){
 // ----- Abgänge, die ein Vertrag erlaubt -----
 // Verkauf an einen Computerverein samt Beteiligung des früheren Vereins, für den aktiven Manager
 function klAbgeben(S, p, ziel, preis, wort){
-  const ich = vereinVon(S,S.eigen), nm = `${p.vorname} ${p.name}`, echo = fansAbgang(S, ich, p, ziel);
+  const ich = vereinVon(S,S.eigen), nm = `${p.vorname} ${p.name}`, echo = fansAbgang(S, ich, p, ziel, wort==='Tausch' ? 1 : BALANCE.kabine.abgang.fremd);
   ich.konto += preis; ziel.konto -= preis; S.buchungen.push({t:S.spieltag, text:`${wort} ${nm} an ${ziel.kurz}`, betrag:preis, k:'Transfers'});
   weiterverkauf(S, p, ich.id, preis);
   ich.elf = ich.elf.filter(id=>id!==p.id); S.angebote = (S.angebote||[]).filter(a=>a.pid!==p.id);

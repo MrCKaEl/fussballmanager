@@ -246,6 +246,17 @@ const BALANCE = {
     strafe: 5000, arzt: 8000, halle: 6000, stadtfest: 5000, // € für einzelne Entscheidungen
     durchziehen: 0.35,    // Chance auf eine Verletzung, wenn ein Angeschlagener weitertrainiert
     talent: 0.9},         // Stärkepunkte für den Jugendspieler, der mit ins Trainingslager darf
+  kabine: {               // Rangordnung, Grüppchen und Rivalen (js/kabine.js)
+    fuehrer: 3, gruppeMin: 3, gardeAb: 32, meldungen: 2, // so viele Wortführer, Mindestgröße für Sprach- und Altersgruppen, Meldungen je Montag
+    einfluss: {grund:4, alter:1.6, jahr:3, jahreMax:7, staerke:1.6, stamm:0.8, eigen:5, binde:8, leihe:15, // je Lebensjahr ab 18, je Jahr im Verein, je Punkt über dem Kaderschnitt, je gemeinsamen Einsatz zuletzt
+      charakter:{'Führungsspieler':20, 'Teamplayer':4, 'Ehrgeizig':3, 'Egoist':2, 'Launisch':-3, 'Ruhig':-6}},
+    runter: 0.15, hoch: 0.25, // Chance je Mitglied seines Grüppchens, dass ein saurer Wortführer es mitzieht oder ein gut gelaunter Schlechtgelaunte aufrichtet
+    abgang: {gruppe:[0.9,0.75,0.65], gruppeRest:0.35, gewicht:8, rest:[0.5,0.3,0.2], // Chance auf eine Moralstufe weniger nach dem Abgang von Rang 1, 2, 3: im Grüppchen und bei allen anderen; gruppeRest gilt bis Rang gewicht
+      wollteWeg:0.4, fremd:0.5, aufatmen:0.25, luecke:4}, // Anteil, wenn er unzufrieden war oder der Trainer nichts dafür kann; Chance auf bessere Laune nach einem Unruhestifter; Wochen ohne Wortführer
+    lueckeErholung: 0,    // solange die Lücke besteht, bessert sich schlechte Moral mit diesem Anteil der üblichen Chance von selbst
+    kapitaen: {rang:6, halt:0.65, sperre:6, murren:0.6}, // bis zu diesem Rang hört die Kabine auf ihn; Anteil der Moralverluste nach Niederlagen; Wochen bis zum nächsten Wechsel; Chance je Wortführer, dass ihn eine schwache Wahl ärgert
+    gespraech: {rat:0.7, ratSauer:0.3, helfen:3, aussprache:0.8, hitzig:0.55, ab:4, lob:0.35},
+    rivalen: {abstand:4, gespannt:3, streit:6, max:9, hitzig:1, ruhig:0.5, ruhe:1.5, zoff:0.35, ansporn:0.12}}, // Stärkepunkte Abstand; Spannung für die Stufen; Zuwachs je Spiel, in dem derselbe draußen bleibt; Abbau, wenn beide oder der andere spielt; Chancen je Woche
   marktwertBasis: 400000, // € Marktwert bei Stärke 60, 25 Jahre
   marktwertSteigung: 1.13,// Faktor je Stärkepunkt
   marktGroesse: 45,       // Spieler auf der Transferliste der Liga
