@@ -14,7 +14,7 @@ const wbZeile = (sp, offen) => `<tr class="${spieltMit(sp, S.eigen)?'eigen':''}"
 const wbOffen = C => sp => sp.th===null || (C.dran && amSpieltag(S) && sp.pk===C.runde);
 const POKALTEXT = {
   GER:'64 Klubs: 1. und 2. Liga, zwölf aus der 3. Liga und 16 aus den Regionalligen. In der ersten Runde haben die Kleinen Heimrecht, danach hat es, wer Amateur ist.',
-  ENG:'Die beiden ersten Ligen steigen erst in der 3. Runde ein, im Januar. Halbfinale und Finale werden auf neutralem Platz gespielt.',
+  ENG:'Die beiden ersten Ligen steigen erst in der 3. Runde ein. Halbfinale und Finale werden auf neutralem Platz gespielt.',
   ESP:'Der Kleinere hat Heimrecht. Die besten vier der Vorsaison steigen im Sechzehntelfinale ein, nur das Halbfinale hat Hin- und Rückspiel.',
   ITA:'44 Klubs, gesetzt nach der Vorsaison, der Stärkere hat Heimrecht. Die ersten acht steigen im Achtelfinale ein, nur das Halbfinale hat Hin- und Rückspiel.',
   FRA:'Die 2. Liga beginnt in der 7. Runde, die 1. Liga im Zweiunddreißigstelfinale. Bis zum Halbfinale folgt nach 90 Minuten sofort das Elfmeterschießen. Wer zwei Klassen tiefer spielt, hat Heimrecht.'};
@@ -51,7 +51,7 @@ function relKarte(){
 // Termine für den Kalender: eigene Spiele, dazu die kommenden Runden, solange man noch dabei ist
 function pokalTage(){
   const eigene = (C, datum) => C.spiele.filter(sp=>spieltMit(sp, S.eigen)).map(sp=>{ const heim = sp.h===S.eigen, gesp = sp.th!==null && liveSpiel(S)!==sp;
-    return [datum(sp.pk), 'spiel', `${rundeText(S, sp)}: ${sp.neutral||heim?'gegen':'bei'} ${vereinVon(S, heim?sp.g:sp.h).name}${gesp?`, ${ergebnis(sp)}`:''}`, {erg:gesp?ausgang(sp):'', heim}]; });
+    return [datum(sp.pk), 'spiel', `${rundeText(S, sp)}: ${sp.neutral||heim?'gegen':'bei'} ${vereinVon(S, heim?sp.g:sp.h).name}${gesp?`, ${ergebnis(heim ? sp : {...sp, th:sp.tg, tg:sp.th, elf:sp.elf && [sp.elf[1], sp.elf[0]]})}`:''}`, {erg:gesp?ausgang(sp):'', heim}]; });
   const P = S.pokal, T = [...(S.rel ? eigene(S.rel, relDatum) : []), ...EUROS.filter(w=>S[w]).flatMap(w=>eigene(S[w], euroDatum(S[w])))]; if(!P || !P.termine) return T;
   const plan = planVon(P), letzte = P.spiele.filter(sp=>spieltMit(sp, S.eigen)).pop(); T.push(...eigene(P, pokalDatum));
   const ab = letzte ? (letzte.th===null || !P.sieger && letzte.pk===P.runde ? letzte.pk+1 : 99) : (P.spaeter||{})[S.eigen]>=P.runde ? P.spaeter[S.eigen] : 99;

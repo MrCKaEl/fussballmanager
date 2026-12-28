@@ -821,7 +821,7 @@ function kalenderSeite(){
     const mo = plusTage(heuteD, -5 + kWoche*7);
     const tage = [0,1,2,3,4,5,6].map(i=>plusTage(mo,i));
     return `<h2>Kalender ${saisonText(S.saison)}</h2>${tabs}
-    <div class="reihe" style="justify-content:space-between;align-items:center;margin-bottom:8px"><button class="knopf" data-kw="-1">‹ Woche</button><b>${tage[0].getUTCDate()}. ${MONATE[tage[0].getUTCMonth()]} bis ${tage[6].getUTCDate()}. ${MONATE[tage[6].getUTCMonth()]}</b><button class="knopf" data-kw="1">Woche ›</button></div>
+    <div class="reihe wblatt"><button class="knopf" data-kw="-1">‹ Woche</button><b>${tage[0].getUTCDate()}. ${MONATE[tage[0].getUTCMonth()]} bis ${tage[6].getUTCDate()}. ${MONATE[tage[6].getUTCMonth()]}</b><button class="knopf" data-kw="1">Woche ›</button></div>
     <div class="karte liste">${tage.map((d,i)=>`<div class="kwoche ${fensterAm(d)?'fen':''} ${tagKey(d)===tagKey(heuteD)?'heute':''}"><div class="kdat"><b>${WTAGE[i]}</b><span>${d.getUTCDate()}.${d.getUTCMonth()+1}.</span></div><div>${zeileTag(d)}</div></div>`).join('')}</div>
     <div class="reihe"><button class="knopf" data-nav="training">Training planen</button><button class="knopf" data-kw="0">Zur aktuellen Woche</button></div>
     <p class="leise">Grün hinterlegt: Transferfenster offen.</p>`;

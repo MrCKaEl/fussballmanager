@@ -448,6 +448,8 @@ body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung
 .pzwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px;margin:14px 0}
 .pbalken>div{display:grid;grid-template-columns:minmax(0,1fr) auto;margin-top:9px;font-size:15px}.pbalken .balken{grid-column:1/-1}
 .bsicht .knopf{flex:1 1 auto}
+/* Kalender: Woche vor und zurück in einer Zeile, auch auf dem Handy */
+.wblatt{flex-wrap:nowrap;justify-content:space-between;align-items:center;margin-bottom:8px}.wblatt b{text-align:center}.wblatt .knopf{flex:none}
 /* Vorverkauf und Heimspielbilanz (js/ui-vorverkauf.js) */
 .pzbalken{display:flex;gap:2px;height:14px;border-radius:7px;background:var(--linie);overflow:hidden;margin:6px 0}.pzbalken i{display:block;height:100%}
 .dk{background:var(--dunkel)}.vk{background:var(--gruen)}.tk{background:#e0a21c}.hr{background:repeating-linear-gradient(135deg,var(--gruen) 0 3px,transparent 3px 8px)}
