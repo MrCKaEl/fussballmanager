@@ -8,9 +8,14 @@
 <title>Fußballmanager</title>
 <meta name="claude:search" content="Ein Fußballmanager im Browser: Verein aus einer fiktiven Liga mit 18 Teams wählen, Startelf und Taktik per Antippen festlegen, Gegner analysieren, Spiele im Liveticker mit Wechseln und Umstellungen coachen, Form, Frische, Moral und Eingespieltheit im Blick behalten, Tabelle und Kassenbuch verfolgen. Grün-weiße Oberfläche für Tablet und Handy. Ähnlich klassischen Managerspielen am PC.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=42a738c14c">
+<!-- APP -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/symbol-180.png">
+<!-- /APP -->
+<link rel="stylesheet" href="css/style.css?v=88fa5c7fd0">
 </head>
 <body>
+<div id="neuband" role="status" hidden></div>
 <main id="inhalt"><p>Lädt …</p></main>
 <div id="rueck" hidden></div>
 <div id="profil" hidden></div>
@@ -29,10 +34,12 @@
     document.getElementById('startSichern').onclick = function(){ var t = localStorage.getItem('fm_spielstand_v1'); if(!t){ this.textContent = 'Kein Spielstand gefunden'; return; }
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], {type:'application/json'})); a.download = 'fussballmanager-sicherung.json'; a.click(); };
   }
+  // Auch das Lager der installierten App (sw.js) leeren, aber erst, wenn alles Neue da ist. Ohne Internet bleibt es also erhalten.
+  function lagerLeeren(){ if(window.caches) return caches.delete('fm-dateien').catch(function(){}); }
   function frisch(){
     var urls = [location.href.split('#')[0]], i, n = document.querySelectorAll('script[src],link[rel=stylesheet]');
     for(i=0;i<n.length;i++) urls.push(n[i].src || n[i].href);
-    Promise.all(urls.map(function(u){ return fetch(u, {cache:'reload'}); })).then(function(){ location.reload(); }, zeigen);
+    Promise.all(urls.map(function(u){ return fetch(u, {cache:'reload'}); })).then(lagerLeeren).then(function(){ location.reload(); }, zeigen);
   }
   window.addEventListener('load', function(){
     var schon = 0; try{ schon = +sessionStorage.getItem(merker) || 0; }catch(e){ schon = Date.now(); }
@@ -123,7 +130,8 @@
 <script src="js/spielfeld.js?v=e7fb2c7685"></script>
 <script src="js/szenerie.js?v=e1f1da0b85"></script>
 <script src="js/ui-zurueck.js?v=fdefe970f9"></script>
-<script src="js/ui.js?v=a184bd11dd"></script>
+<script src="js/ui-app.js?v=3f94536e27"></script>
+<script src="js/ui.js?v=1e9ad88b98"></script>
 <!-- /SKRIPTE -->
 </body>
 </html>

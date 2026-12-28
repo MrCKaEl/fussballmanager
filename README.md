@@ -87,6 +87,9 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/spielfeld.js` | Das laufende Spiel auf dem Feld: Laufwege, Pässe, Szenen, dazu die schlichte Ansicht von oben. Reine Anzeige, wie man es ausbaut, steht am Dateianfang |
 | `js/szenerie.js` | Dasselbe Spiel wie im Fernsehen: Stadion, Publikum, Wetter, Spielerfiguren, Kamera, entweder durchgehend oder nur für kurze Szenen (Voreinstellung „Tore in 3D“), dazu das Stadionbild auf den Seiten und die Bremse für langsame Geräte |
 | `js/ui-zurueck.js` | Zurück per langem Druck und Zurück-Geste, einmaliger Hinweis |
+| `js/ui-app.js` | Installieren als App, Hinweis auf neue Versionen, Schutz bei zwei offenen Fenstern |
+| `sw.js` | Hintergrundprogramm der App: ohne Internet spielen, neue Versionen vollständig holen und prüfen |
+| `manifest.webmanifest`, `icons/` | Name, Farben und Symbole der installierten App |
 | `js/ui.js` | Speichern, alle Seiten, Bedienung |
 | `fonts/` | Schriften Barlow und Barlow Condensed (SIL Open Font License) |
 | `werkzeuge/bauen.py` | Baut daraus eine einzelne HTML-Datei (für das Claude-Artefakt) |
@@ -103,6 +106,14 @@ Einzeldatei bauen: `python3 werkzeuge/bauen.py` schreibt `../index.html`.
 
 Vor jedem Pull Request `python3 werkzeuge/version.py` aufrufen, auch nach dem Zusammenführen mit `main`. Es hängt an jede Datei in `index.html` eine Kennung aus ihrem Inhalt (`?v=…`), damit der Browser nach einem Update keine alten Dateien aus dem Zwischenspeicher nimmt. `--pruefen` meldet veraltete Kennungen.
 Startet das Spiel trotzdem nicht, holt das Notprogramm in `index.html` einmal alles neu und zeigt sonst eine Meldung mit Sicherung des Spielstands.
+
+## Als App
+
+`sw.js` prüft beim Start und beim Zurückkehren, ob es eine neue `index.html` gibt. Es lädt nur geänderte Dateien, vergleicht jede mit ihrer Kennung und schaltet erst um, wenn alles vollständig ist. Bis dahin läuft die alte Version, auch ohne Internet.
+**Eine Datei, deren Kennung in `index.html` nicht stimmt, sperrt die neue Version für alle.** Die Kontrolle `kennungen.yml` meldet das am Pull Request. Neue Skripte brauchen in `sw.js` keinen Eintrag, neue Bilder oder Schriften nur, wenn sie weder in `index.html` noch in `css/style.css` stehen.
+Vor der ersten Berührung lädt die Seite still neu, danach fragt ein Band (`#neuband`), im laufenden Spiel erst nach dem Abpfiff.
+`speichern` schreibt nur, wenn kein anderes Fenster dazwischen gespeichert hat (`fm_spielstand_v1_fenster`). Wer den Spielstand an `speichern` vorbei schreibt, muss `fensterZeichnen` aufrufen.
+Das Manifest bitte selten ändern, Android baut die installierte App dann jedes Mal neu.
 
 ## Spielstände
 
