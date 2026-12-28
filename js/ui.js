@@ -521,7 +521,7 @@ function liveSeite(){
       wechselTeil = `<div class="karte">${ordnungKnoepfe(k, wechselRaus, `<button class="knopf" data-akt="wechselAbbruch">Fertig</button>`)}</div>`;
     }
     const duell = duellLive(S) ? `<div class="reihe" style="margin-top:10px">${managerImSpiel(S,sp).map(i=>`<button class="knopf ${i===S.aktiv?'voll':''}" data-coach="${i}" style="flex:1 1 130px">${esc(managerName(S,i))} coacht</button>`).join('')}</div>` : '';
-    const sw = schwachstelle(S, L, s);
+    const sw0 = schwachstelle(S, L, s), sw = sw0 && !fehltHeute(sw0.p) ? sw0 : null;
     coaching = `${duell}${vermutungKarte()}${sw?`<div class="karte warn">${schwachText(sw)}<div class="reihe" style="margin-top:8px"><button class="knopf" data-anwzu="${sw.p.id}">Anweisung geben</button></div></div>`:''}<div class="teil"><h3>Eingreifen</h3><span class="leise">${form} · eingespielt ${W.eing.abwehr.wert} / ${W.eing.mittelfeld.wert} / ${W.eing.angriff.wert}</span></div>
     <div class="reiter">${[['elf','Aufstellung'],['deckung','Deckung'],['anweisung','Anweisungen']].map(([x,n])=>{ const an = x===(anwModus ? 'anweisung' : deckModus ? 'deckung' : 'elf'); return `<button class="knopf ${an?'voll':''}" data-livesicht="${x}" aria-pressed="${an}">${n}</button>`; }).join('')}</div>
     <div class="reihe" style="margin-bottom:12px"><select id="liveAusr" aria-label="Ausrichtung" style="flex:1 1 160px">${Object.keys(AUSRICHTUNG).sort((x,y)=>x-y).map(a=>`<option value="${a}" ${+a===L.aus[s]?'selected':''}>Ausrichtung: ${AUSRICHTUNG[a]}</option>`).join('')}</select>
@@ -536,14 +536,14 @@ function liveSeite(){
   }
   return `<div class="leiste"><div class="tafel"><div id="liveKopf">${liveKopf()}</div>
     <div class="reihe" style="margin-top:8px">
-      <button class="knopf voll" data-akt="${uhr?'uhrPause':'uhrStart'}" style="flex:1 1 90px">${uhr?'Pause':L.min===0?'Anpfiff':'Weiter'}</button>
+      <button class="knopf voll" data-akt="${uhr?'uhrPause':'uhrStart'}" style="flex:1 1 ${!uhr&&gesundLive(L,s)<L.elf[s].length?150:90}px">${uhr?'Pause':L.min===0?'Anpfiff':gesundLive(L,s)<L.elf[s].length&&!L.es?`Zu ${mannText(gesundLive(L,s))} weiter`:'Weiter'}</button>
       ${uhr||L.es?'':`<button class="knopf" data-akt="naechster" style="flex:1 1 90px">Bis ${naechster}. Min.</button>`}
       ${uhr&&!L.es?`<select id="feldSicht" aria-label="Ansicht des Spielfelds">${Object.keys(SICHTEN).map(k=>`<option value="${k}" ${k===feldSicht?'selected':''}>${SICHTEN[k]}</option>`).join('')}</select>`:''}
       <select id="tempoWahl" aria-label="Tempo">${[['1000','Tempo 1'],['500','Tempo 2'],['200','Tempo 3']].map(([v,t])=>`<option value="${v}" ${+v===tempo?'selected':''}>${t}</option>`).join('')}</select>
     </div>${gelbHtml()}</div></div>
-  ${!uhr&&L.es?coaching:''}
+  ${!uhr&&L.es?coaching:''}${uhr?'':wundKarten()}
   <div class="${uhr&&vogelAn&&!L.es?'mitvogel':''}">${uhr&&!L.es?`<div>${vogelAn?vogelHtml():''}${bankAllein(k, true)}</div>`:''}<div class="karte" style="padding:6px 12px" id="liveTicker">${liveTicker()}</div></div>
-  ${L.es?'':uhr?'<p class="leise" style="text-align:center">Pause drücken, um zu wechseln oder umzustellen. Zur Halbzeit hält die Uhr von selbst an.</p>':coaching}
+  ${L.es?'':uhr?'<p class="leise" style="text-align:center">Pause drücken, um zu wechseln oder umzustellen. Zur Halbzeit und bei Verletzungen in deiner Elf hält die Uhr von selbst an.</p>':coaching}
   ${uhr?'':`<button class="knopf" data-akt="bisEnde" style="width:100%;margin-top:8px">${L.es?'Elfmeterschießen sofort zu Ende rechnen':'Ohne Eingriffe bis zum Abpfiff'}</button>`}`;
 }
 
@@ -566,13 +566,15 @@ function uhrZeigen(vor){
   if(t) t.innerHTML = liveTicker(L.ticker.length - vor);
   szeneZeigen(vor);
   tippen(()=>{
-    if(L.min===45){ uhrStop(); speichern(); render(); window.scrollTo(0,0); melde('Halbzeit. Zeit für Wechsel oder eine neue Ansprache an die Taktik.'); L.halt = null; return; }
+    if(L.min===45){ uhrStop(); speichern(); wundCoach(L); render(); window.scrollTo(0,0); melde((verletzteDrin(L) && L.halt ? L.halt+' ' : '')+'Halbzeit. Zeit für Wechsel oder eine neue Ansprache an die Taktik.'); L.halt = null; return; }
     const pause = L.es ? (L.es.n===0 ? 'Elfmeterschießen. Leg die Reihenfolge deiner Schützen fest.' : '') : L.nv && L.min===90 ? 'Verlängerung. Ein zusätzlicher Wechsel ist erlaubt.' : '';
-    if(pause){ uhrStop(); speichern(); render(); window.scrollTo(0,0); melde(pause); L.halt = null; return; }
+    if(pause){ uhrStop(); speichern(); wundCoach(L); render(); window.scrollTo(0,0); melde((verletzteDrin(L) && L.halt ? L.halt+' ' : '')+pause); L.halt = null; return; }
     if(L.halt){ const h = L.halt; L.halt = null; if(duellLive(S)) aktivieren(S, managerIdx(S, L.haltSeite ? liveSpiel(S).g : liveSpiel(S).h)); uhrStop(); speichern(); render(); window.scrollTo(0,0); melde(h+' Die Uhr ist angehalten.'); return; }
     if(uhr) uhrT = setTimeout(uhrTick, tempo);
   });
 }
+// Zwei Manager in einem Spiel: Wessen Spieler verletzt am Boden liegt, der ist dran
+function wundCoach(L){ const s = (L.wund||[]).findIndex((w,i)=>w.some(id=>L.elf[i].includes(id))); if(s>=0 && duellLive(S)) aktivieren(S, managerIdx(S, s ? liveSpiel(S).g : liveSpiel(S).h)); }
 function uhrStart(){ if(uhr || !S.live) return; wechselRaus = bankWahl = null; uhr = true; render(); vogelStart(); window.scrollTo(0,0); uhrT = setTimeout(uhrTick, tempo); }
 
 function spieltagSeite(pokal){
@@ -1003,8 +1005,9 @@ document.addEventListener('click', async e=>{
     if(!S.live){ zeige(berichtNach()); rueckMelden(); return; }
     uhrStop(); wechselRaus = null;
     liveBis(S, akt==='bisEnde' ? Infinity : Math.min(spielLaenge(S.live.L),(Math.floor(S.live.L.min/15)+1)*15));
+    const wund = S.live && verletzteDrin(S.live.L) ? S.live.L.halt : ''; if(S.live){ S.live.L.halt = null; wundCoach(S.live.L); }
     speichern();
-    if(!S.live){ zeige(berichtNach()); rueckMelden(); } else { render(); window.scrollTo(0,0); }
+    if(!S.live){ zeige(berichtNach()); rueckMelden(); } else { render(); window.scrollTo(0,0); if(wund) melde(wund); }
     return;
   }
   if(akt==='aufdecken'){ S.bericht.gezeigt = (S.bericht.gezeigt||0)+1; if(S.bericht.gezeigt>=S.bericht.liste.length) S.bericht.neu = false; speichern(); render(); window.scrollTo(0,0); return; }

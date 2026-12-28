@@ -160,6 +160,10 @@ Zum Spieltagskader gehören die Elf und höchstens `BALANCE.bank.plaetze` Ersatz
 `p.bank` ist etwas anderes: die Zahl der Spiele ohne Einsatz, auf der Bank wie auf der Tribüne.
 In der Oberfläche laufen alle Wechsel vor und in dem Spiel über `ersetzen` (`js/ui-bank.js`), egal ob getippt oder gezogen. Ziehziele erkennt `zugZiel` in `js/ui-raum.js`.
 
+## Verletzungen im Live-Spiel
+
+Verletzt sich ein Spieler eines Managers, wechselt nichts von selbst. Er kommt in `L.wund[Seite]`, bleibt vorerst in `L.elf`, und die Uhr hält an. `wundKarten` (`js/ui-bank.js`) bietet Ersatz, eigene Auswahl und Umstellen an. Läuft das Spiel ohne Wechsel weiter, nimmt `verletzteRaus` ihn vom Feld, sein Platz lässt sich später noch besetzen (`wundHolen`). „Bis x. Minute“ hält ebenfalls an. Nur ohne Eingriffe (`L.auto`: sofort spielen, bis zum Abpfiff) und bei Computervereinen wechselt das Spiel selbst. `L.wund` entsteht bei Bedarf, keine neue Formatnummer.
+
 ## Büro und Meldungen
 
 Das Büro hat feste Plätze: Was eine Entscheidung braucht, ist eine Zeile in `aufgaben()`, was nur passiert ist, eine Meldung, beides in `js/ui-buero.js`. Neue Seiten bekommen einen Reiter (siehe Aufbau der Seiten). Eigene Karten im Büro bitte vermeiden.
