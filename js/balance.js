@@ -323,6 +323,13 @@ const BALANCE = {
   gewichtAbwehr:  {TW:2, LV:0.95, IV:1.05, RV:0.95, DM:0.7, LM:0.5, RM:0.5, OM:0.3, LA:0.15, RA:0.15, ST:0.1},
   torGewicht: {TW:0, LV:0.6, IV:0.8, RV:0.6, DM:1.5, LM:2.5, RM:2.5, OM:3.5, LA:5, RA:5, ST:6},
   kaderPlan: {TW:2, LV:2, IV:4, RV:2, DM:2, LM:2, RM:2, OM:2, ST:4}, // Kader zu Spielbeginn
+  titel: {                // Titelkampf und Meisterfeier (js/titel.js)
+    ab: 26, naehe: 6,     // ab diesem Spieltag, bis zu so vielen Punkten Rückstand
+    matchball: 0.85,      // so heiß ist es mindestens, wenn der Titel an diesem Tag fallen kann (1 ist das Höchste)
+    andrang: 0.35, andrangGast: 0.08, // so viel mehr wollen im heißesten Fall ins Stadion: Gastgeber oder Gast im Titelkampf
+    laune: 14, launeSicher: 30, radio: 12, radioNachhall: 8, // angezeigte Stimmung im Stadion: Titelkampf, Titel schon sicher, Tore der Konkurrenz und wie viele Minuten sie nachwirken
+    zeigen: 0.3,          // ab hier Zeilen im Büro, Meldungen und Choreo
+    rede: {fans:{kurve:5, stamm:4, familie:4}, moral:0.4, vorstand:4}}, // Wirkung der Rede bei der Feier
   fans: {
     ergebnis: 8,          // Stimmungspunkte zwischen Sieg und Niederlage, gemessen an der Erwartung
     derbyFaktor: 2, derbyAndrang: 1.1,

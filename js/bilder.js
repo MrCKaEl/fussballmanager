@@ -54,7 +54,7 @@ function portraet(p, klasse){
     voll:`<path d="M31 47Q31 73 50 77Q69 73 69 47Q67 56 60 56.5Q50 53.5 40 56.5Q33 56 31 47Z" fill="${haar}"/>`,
     schnauzer:`<path d="M39 59.5Q42 54.5 50 55.5Q58 54.5 61 59.5Q55 58 50 58.4Q45 58 39 59.5Z" fill="${haar}"/>`,
     kinn:`<path d="M42 66Q50 64 58 66Q58 75 50 76Q42 75 42 66Z" fill="${haar}"/>`}[a.bart];
-  return `<svg class="portraet ${klasse||''}" viewBox="0 0 100 100" aria-hidden="true"><path d="M0 0H100V100H0Z" fill="${v ? vereinsfarben(v).f[0] : '#7f8f87'}"/><path d="M0 0H100V100H0Z" fill="url(#gl-grund)"/><path d="M-10 74L64 -10H86L-10 98Z" fill="#fff" opacity=".07"/>${f.hinten?`<path d="${f.hinten}" fill="${haar}"/><path d="${f.hinten}" fill="url(#gl-haar)"/>`:''}
+  return `<svg class="portraet ${klasse||''}" viewBox="0 0 100 100" aria-hidden="true">${klasse==='frei' ? '' : `<path d="M0 0H100V100H0Z" fill="${v ? vereinsfarben(v).f[0] : '#7f8f87'}"/><path d="M0 0H100V100H0Z" fill="url(#gl-grund)"/><path d="M-10 74L64 -10H86L-10 98Z" fill="#fff" opacity=".07"/>`}${f.hinten?`<path d="${f.hinten}" fill="${haar}"/><path d="${f.hinten}" fill="url(#gl-haar)"/>`:''}
     <path d="M41 64H59V84H41Z" fill="${schatten}"/><path d="M6 102Q8 84 32 80L41 76Q50 88 59 76L68 80Q92 84 94 102Z" fill="${rumpf}"/><path d="M6 102Q8 84 26 81L22 102ZM94 102Q92 84 74 81L78 102Z" fill="${aermel}"/><path d="M41 66Q50 76 59 66V76Q50 84 41 76Z" fill="#2a0f05" opacity=".2"/><path d="M40 75.5Q50 90 60 75.5" fill="none" stroke="${aermel}" stroke-width="3.4"/><path d="M6 102Q8 84 32 80L41 76Q50 88 59 76L68 80Q92 84 94 102Z" fill="url(#gl-stoff)"/><path d="M26 82L24 100M74 82L77 100" stroke="#000" stroke-opacity=".16" stroke-width="1.4" fill="none"/>
     <ellipse cx="30.5" cy="48" rx="${3.2+a.ohr}" ry="5.4" fill="${schatten}"/><ellipse cx="69.5" cy="48" rx="${3.2+a.ohr}" ry="5.4" fill="${schatten}"/>
     <path d="${KOPFFORM[a.kopf]}" fill="${haut}"/><path d="M${li-6} 42Q${li} 38.5 ${li+6} 42Q${li+4} 51 ${li} 51Q${li-5} 50 ${li-6} 42ZM${re-6} 42Q${re} 38.5 ${re+6} 42Q${re+5} 50 ${re} 51Q${re-4} 51 ${re-6} 42Z" fill="${schatten}" opacity=".34"/><path d="M50 43L54.6 54.5Q52 56.5 50 55.6Z" fill="${schatten}" opacity=".6"/>${bart}<path d="${KOPFFORM[a.kopf]}" fill="url(#gl-haut)"/><path d="M33 41Q50 ${a.frisur==='glatze'||a.frisur==='kranz'?34:30} 67 41Q50 35.5 33 41Z" fill="#2a0f05" opacity=".16"/>${a.sommer?`<g fill="${schatten}"><circle cx="38" cy="53" r=".9"/><circle cx="41.5" cy="54.5" r=".9"/><circle cx="58.5" cy="54.5" r=".9"/><circle cx="62" cy="53" r=".9"/><circle cx="60" cy="51.8" r=".8"/><circle cx="40" cy="51.8" r=".8"/></g>`:''}
@@ -71,7 +71,8 @@ function portraet(p, klasse){
 // Ein Satz zur Kulisse, gleiches Spiel gibt immer den gleichen Satz
 function kulisseText(sp){
   const v = spielort(S, sp), a = sp.z/platzBeim(sp, v), k = a>=0.99 ? 0 : a>=0.8 ? 1 : a>=0.55 ? 2 : 3;
-  return KULISSE[k][(sp.t*7+v.plaetze/1000|0)%KULISSE[k].length];
+  const l = sp.titel>=BALANCE.titel.zeigen && k<2 ? TITELKULISSE[sp.titel>1 ? 1 : 0] : KULISSE[k];
+  return l[(sp.t*7+v.plaetze/1000|0)%l.length];
 }
 
 // ----- Kurze Szenen bei Toren und Karten: Einblendung am unteren Rand, läuft einmal ab und verschwindet -----

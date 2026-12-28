@@ -47,7 +47,7 @@ function rueckZeigen(r){
   const m = S.manager[S.aktiv]; if((m.rueck||0)<r.k){ m.rueck = r.k; speichern(); }
 }
 // Nach dem Abpfiff und bei der Übergabe an den nächsten Manager: nur, was er noch nicht gesehen hat
-function rueckMelden(){ if(S && !S.live && !S.uebergabe && !(S.schlange||[]).length) rueckZeigen(rueckUngesehen(S)); }
+function rueckMelden(){ if(feierMelden()) return; if(S && !S.live && !S.uebergabe && !(S.schlange||[]).length) rueckZeigen(rueckUngesehen(S)); }
 function rueckSchliessen(){
   if(!rueckAuf) return;
   rueckAuf = null; $('rueck').hidden = true; $('rueck').innerHTML = ''; document.body.classList.remove('gesperrt'); wegAngleichen();

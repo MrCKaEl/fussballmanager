@@ -87,6 +87,9 @@ const KULISSE = [ // Ein Satz unter dem Stadionbild nach dem Spiel, von ausverka
  ['Gut gefüllt, die Schlange am Bierstand war länger als die Abwehrkette.','Prächtige Kulisse, nur im Gästeblock war noch Platz für die Jacken.','Fast voll. Der Stadionsprecher hat sich gleich zweimal verzählt.'],
  ['Ordentlicher Besuch, jeder hatte einen Platz für die Tasche.','Solide Kulisse. Die Ordner kannten am Ende die meisten beim Namen.','Auf den Rängen war Luft, an der Wurstbude nicht.'],
  ['Viel Beinfreiheit auf den Rängen. Die Spieler hörten jeden Zwischenruf.','Übersichtliche Kulisse, die Begrüßung per Handschlag wäre möglich gewesen.','So leer, dass der Maulwurf ungestört arbeiten konnte.']];
+const TITELKULISSE = [ // dasselbe im Titelkampf, danach mit sicherem Titel. Nur bei gut gefülltem Haus
+ ['Titelkampf. Auf der Tribüne hielten sich Fremde an den Händen, einige bis heute.','So laut war es hier noch nie. Der Schiedsrichter pfiff nach eigenen Angaben elfmal, gehört hat man vier.','Nach dem Abpfiff blieb das Publikum einfach sitzen und studierte die Tabelle.'],
+ ['Neunzig Minuten Gesang. Das Spiel lief nebenher.','Die Kurve hat jeden Einwurf gefeiert, auch die der Gäste.','Auf der Haupttribüne tanzte Schatzmeisterin Kassebaum. Es gibt Zeugen.']];
 const SZENENTEXT = { // Unterzeile der kurzen Szenen im Spiel: {P} Spieler
  jubel:['Der Trainer hüpft. Der Physiotherapeut macht sich Notizen.','Genau so stand es auf der Taktiktafel. Sagt er jedenfalls.','Die Ersatzbank steht, der Kaffee liegt.','{P} wird unter Mitspielern begraben und lächelt trotzdem.','Der vierte Offizielle bittet um Haltung. Vergeblich.'],
  entsetzen:['Der Trainer will es nicht sehen. Dann doch.','Darüber wird am Montag gesprochen. Länger.','Auf der Bank betrachtet man plötzlich den Rasen.','Die Videoanalyse bekommt neues Material.','Der Trainer zählt leise bis zehn und kommt bis drei.'],
