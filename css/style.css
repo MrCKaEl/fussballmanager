@@ -542,3 +542,29 @@ button.rpresse{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12
 .wlauf small{display:inline-block;margin-left:4px;font-size:12px;font-weight:700}
 @media(max-width:600px){.tagkopf{display:none}.tagplan{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px 0;border-top:1px solid var(--linie)}
 .tagplan>b{grid-column:1}.tagplan select[data-tag]{grid-column:2}.tagplan .ruhig{grid-column:1/-1}.tagplan.spez select{grid-column:1/-1}}
+/* Titelkampf und Meisterfeier */
+.titelzeile{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 12px;margin:4px 0 8px;font-size:15px;line-height:1.35;font-weight:600;color:#f5cf6b}.titelzeile .sym{width:20px;height:20px}
+.titelzeile.gold{background:#f5cf6b;color:#2a2005;border-radius:9px;padding:7px 10px}
+.radio{color:var(--gelb);font-weight:600}
+.meisterband{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;margin-bottom:12px;padding:8px 14px;border-radius:12px;text-align:left;color:#2a2005;background:linear-gradient(100deg,#f7dc8c,#e9b93f 55%,#f9e6a8);box-shadow:0 3px 10px #0003}
+.meisterband span{flex:1}.meisterband b{display:block;font:700 21px/1.1 "Barlow Condensed",sans-serif}.meisterband .bandschale{width:44px;height:44px;flex:none}
+#feier{position:fixed;inset:0;z-index:19;background:#07131f;overflow-y:auto;color:#fff}#feier[hidden]{display:none}
+.feier{min-height:100%;display:flex;flex-direction:column}
+.fbild{position:relative;flex:1 1 auto;min-height:min(62vh,430px);overflow:hidden}
+.fbild .stadion{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:0}
+.fbild svg.fteam,.fbild svg.frathaus{position:absolute;inset:0;width:100%;height:100%}
+.fteam text,.frathaus text{font-family:"Barlow Condensed",sans-serif;font-weight:700}
+@media(max-width:600px){.fbild.rathaus{min-height:44vh}}
+#konfetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.ftext{background:#0c3d24;padding:14px 18px 4px;text-align:center}.ftext h1{font-size:clamp(32px,6vw,52px);color:#f5cf6b}.ftext h2{margin:0}.ftext p{max-width:640px;margin:8px auto}
+.freden{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;max-width:900px;margin:0 auto 8px}.freden .knopf{height:auto;padding:10px 12px;background:#ffffff1c;color:#fff;border-color:#ffffff4d;flex-direction:column;white-space:normal}.freden b,.freden span{display:block}.freden span{font-size:14px;font-weight:400;color:#cfe6d8}
+.ffuss{position:sticky;bottom:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0c3d24;padding:10px 16px calc(12px + env(safe-area-inset-bottom))}.ffuss .knopf:not(.voll){background:#ffffff1c;color:#fff;border-color:#ffffff3d}
+.fpunkte i{display:inline-block;width:9px;height:9px;margin:0 4px;border-radius:50%;background:#ffffff40}.fpunkte i.an{background:#f5cf6b}
+.fblatt{width:100%;max-width:820px;margin:auto;padding:22px 14px}.fblatt h2{font-size:clamp(34px,6vw,48px);color:#f5cf6b;margin:4px 0}.fblatt>.leise{color:#bcd8c8}.fblatt .karte{color:var(--ink)}
+.fhelden{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:16px 0}.fheld{display:flex;align-items:center;gap:12px;text-align:left;padding:8px;border-radius:12px;background:#ffffff14;color:#fff;opacity:1}.fheld[disabled]{opacity:1}
+.fheld .portraet{width:74px;height:74px;border-radius:10px;border:2px solid #f5cf6b;flex:none}.fheld span span,.fheld b{display:block}.fheld .leise{color:#f5cf6b;font-size:14px}.fheld b{font-size:18px;line-height:1.2}
+.f-huepf{animation:f-huepf .55s ease-in-out infinite alternate}@keyframes f-huepf{from{transform:translateY(5px)}to{transform:translateY(-6px)}}
+.f-heben{animation:f-heben .9s cubic-bezier(.2,1.5,.4,1) .3s both}@keyframes f-heben{from{transform:translateY(90px)}}
+.f-blitz{animation:f-blitz 2.4s ease-in-out 1s infinite}@keyframes f-blitz{0%,60%,100%{opacity:0}75%{opacity:1}}
+.f-wehen{animation:f-wehen 1.3s ease-in-out infinite alternate}@keyframes f-wehen{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}
+@media(prefers-reduced-motion:reduce){.f-huepf,.f-heben,.f-blitz,.f-wehen{animation:none}}
