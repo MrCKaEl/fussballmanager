@@ -113,6 +113,10 @@ function kaderAnlegen(S, C, vid){
   else if(EUROPA[v.land]){ const T = {land:v.land, sp:[]}; auslandKader(S, T, {id:'a0', kurz:v.kurz}, v.niveau+1, {}, true); T.sp.forEach(z=>rein(auslandVoll(z))); }
   else { const plan = {...BALANCE.kaderPlan, IV:3, ST:3}; for(const pos in plan) for(let k=0;k<plan[pos];k++) rein(neuerSpieler(S, pos, v.niveau, ganz(18,34), vid)); }
 }
+// Wer den Verein wechselt, übernimmt Pokalgegner, die bei der Auslosung noch keinen Kader brauchten
+function kaderNachholen(S){
+  if(!amSpieltag(S)) bewerbe(S).forEach(C=>C.spiele.forEach(sp=>{ if(sp.pk===C.runde && sp.th===null && managerImSpiel(S, sp).length) [sp.h,sp.g].forEach(id=>kaderAnlegen(S, C, id)); }));
+}
 function pokalNachricht(S, vid, text){ const n = feldVon(S, vid, 'nachrichten'); if(n) n.push({t:S.spieltag, text, typ:'pokal', pk:1}); }
 function pokalDabeiMelden(S, C){ // Auslosung für die Manager. In der ersten Runde steht sie auf der Pokalseite
   const r = C.runde, R = planVon(C)[r]; if(!r || R.bein===2 || R.liga && R.liga>1) return;
