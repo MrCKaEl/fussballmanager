@@ -304,6 +304,13 @@ const BALANCE = {
     verlauf: {derby:[0.95,1.2], top:[0.92,1.4], normal:[0.8,2.2], keller:[0.7,3]}, // Anteil im Vorverkauf, Kurve (höher: die Leute kaufen später)
     familientag: 0.08,    // zusätzliche Zuschauer, wenn der Familientag am Montag feststeht
     tipps: 3, tippPause: 3, tippAb: 10000, tippSpiele: 68, preisRang: 4}, // Vorschläge je Heimspiel, Familientag und Ausbau frühestens nach so vielen Heimspielen wieder, ab so viel € je Spiel, Ausbau nur, wenn er sich in so vielen Heimspielen rechnet, Vorrang überhöhter Preise
+  ausland: {              // schlanke Ligen im Ausland (js/ausland.js)
+    plaetze: [1,3,5,8], breite: [9,6,4.5,3], // je Scoutstufe: Beobachtungen gleichzeitig, Unschärfe der Schätzung in Stärkepunkten
+    dauer: [2,1,1,1], frisch: 35, // Spieltage bis zum Bericht, so viele Spieltage gilt er
+    dossier: 40000,       // € für eine Datenmappe, die sofort Bescheid gibt
+    gebot: 0.4,           // Anteil der Gebote für deine Spieler, die aus dem Ausland kommen, wenn dort jemand passt
+    wechsel: 0.3, tausch: [4,7], tauschWinter: [1,3], // Anteil der auslaufenden Verträge, die zu einem Vereinswechsel führen, Wechsel zwischen deiner Liga und dem Ausland je Sommer und Winter
+    tore: 1.33, heim: 1.12, kraft: 0.085, kader: 22, auf: 3}, // Tore je Mannschaft, Heimvorteil, Wirkung des Stärkeunterschieds, Kadergröße, Auf- und Absteiger
   statistik: {jahre: 5, zeilen: 30}, // so viele Saisons bleiben je Spieler gespeichert, Zeilen je Seite in der Spielersuche
   gebotChance: 0.35,      // Chance je Spieltag auf ein Gebot für einen eigenen Listenspieler (bei Preis = Marktwert)
   tvGeld: 300000,         // € je Spieltag im Mittel aller Plätze (v11b: von 200.000 erhöht, kleine Vereine hatten kaum Spielraum)

@@ -69,7 +69,7 @@ let kTab = 'woche', kMonat = 0, kWoche = 0, kTag = null, gWahl = null, meldTimer
 function melde(t){ const m=$('meldung'); m.textContent=t; m.style.display='block'; clearTimeout(meldTimer); meldTimer=setTimeout(()=>m.style.display='none',3200); }
 
 // ----- Spielerprofil per langem Druck, überall: legt sich über die Seite, Zurück führt an dieselbe Stelle -----
-const PID_ATTR = ['sid','anwspieler','mdeck','deck','bank','bankraus','profil','elf','feld','sspieler','markt','gwahl','raus','elfer','pid','freiauf'];
+const PID_ATTR = ['sid','anwspieler','mdeck','deck','bank','bankraus','profil','elf','feld','sspieler','markt','gwahl','raus','elfer','pid','freiauf','azeile'];
 let profilAuf = null, profilUhr = false, profilListe = [];
 // Reihenfolge für „Nächster Spieler“: ab der gedrückten Zeile durch dieselbe Liste und am Ende wieder von vorn, auf dem Spielfeld nur die eigene Mannschaft des Spielers
 function profilReihe(el, attr, pid){
@@ -91,14 +91,16 @@ const naechsterKnopf = '<div style="grid-column:1/-1"><button class="knopf" data
 function zeileWeiter(){
   const auf = () => document.querySelector('#inhalt .zeile[aria-expanded="true"]'), alt = auf(); if(!alt) return;
   const knopfY = () => document.querySelector('[data-akt="zeileWeiter"]').getBoundingClientRect().top;
-  const attr = ['profil','markt','sspieler','lholen','lgeben'].find(a=>alt.dataset[a]), els = [...document.querySelectorAll(`#inhalt .zeile[data-${attr}][aria-expanded]`)], y = knopfY();
+  const attr = ['profil','markt','sspieler','lholen','lgeben','azeile'].find(a=>alt.dataset[a]), els = [...document.querySelectorAll(`#inhalt .zeile[data-${attr}][aria-expanded]`)], y = knopfY();
   const id = els[(els.indexOf(alt)+1) % els.length].dataset[attr]; vh = null;
+  if(attr==='azeile') auslandHolen(S, id);
   if(attr[0]==='l') leihAufklappen(id); else offen = id;
   renderHalten();
   window.scrollBy(0, knopfY() - y);
 }
 function profilZeigen(pid, reihe){
-  const p = S && spielerMap(S)[pid]; if(!p) return;
+  if(S && !spielerMap(S)[pid]) auslandHolen(S, pid); // beobachtete Spieler aus dem Ausland, js/ausland.js
+  const p = S && spielerMap(S)[pid]; if(!p){ if(S && auslandZeile(S, pid)) melde('Über ihn weißt du zu wenig. Lass ihn erst beobachten.'); return; }
   profilListe = reihe && reihe.length>1 ? reihe : kaderReihe(p.verein);
   if(wochenUhr) wochenPause();
   if(pausenUhr) pausenHalt();
@@ -141,7 +143,7 @@ function themaSetzen(x){ thema = x; try{ localStorage.setItem('fm_thema', x); }c
   const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = x==='dunkel' ? '#0a2a1a' : '#0c3d24'; }
 themaSetzen(thema);
 const istDunkel = () => thema==='dunkel' || (thema==='auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-function ansichtSetzen(a){ szeneWeg(); rueckSchliessen(); wochenUhrStop(); pausenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = heimAuf = null; spieleTag = bilanzTag = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; anwWahl = null; anwModus = false; }
+function ansichtSetzen(a){ szeneWeg(); rueckSchliessen(); wochenUhrStop(); pausenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = heimAuf = null; spieleTag = bilanzTag = null; wechselRaus = null; tabLand = ''; tabVerein = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; anwWahl = null; anwModus = false; }
 function zeige(a){ ansichtSetzen(a); render(); window.scrollTo(0,0); }
 function renderHalten(){ const y = window.scrollY; render(); window.scrollTo(0,y); }
 // Spieler wechseln, ohne die Stelle zu verlieren: Die Auswahl rückt ins Bild, danach steht alles wieder dort, wo man vorher war.
@@ -741,14 +743,14 @@ function kaufTeil(v_, m, kader, offen_){ const v = v_;
   <p class="leise">${liste.length} Spieler. Antippen für Details und Termine. Erst einigst du dich mit dem Verein auf die Ablöse, dann an einem anderen Tag mit dem Berater auf Gehalt, Laufzeit, Handgeld und Klauseln. Beide verlieren die Geduld, wenn du zu lange feilschst.</p>
   <div class="karte liste">${liste.map(({e,p})=>{ const auf = offen===p.id;
     return `<button class="zeile ${auf?'an':''}" data-markt="${p.id}" aria-expanded="${auf}">${posTafel(p.pos)}
-      <span>${spielerName(p)}${e.vh&&e.vh.phase!=='aus'?` <span class="leise">(${(x=>x?`Termin ${terminText(x)}`:'in Verhandlung')(terminVon(S,p.id))})</span>`:e.vh?' <span class="leise">(gescheitert)</span>':''}<br><span class="info">${auchText(p)}${p.alter} J · ${esc(kurzname(vereinVon(S,p.verein), S.vereine))} · ${sterne(p)} · ${mio(e.preis)}</span></span>
+      <span>${spielerName(p)}${e.vh&&e.vh.phase!=='aus'?` <span class="leise">(${(x=>x?`Termin ${terminText(x)}`:'in Verhandlung')(terminVon(S,p.id))})</span>`:e.vh?' <span class="leise">(gescheitert)</span>':''}<br><span class="info">${auchText(p)}${p.alter} J · ${esc(kurzname(vereinVon(S,p.verein), S.vereine))}${landText(p.verein)} · ${sterne(p)} · ${mio(e.preis)}</span></span>
       <span class="st">${sk(p.staerke)}<small>MW ${mio(marktwert(p))}</small></span><span>${auf?'▴':'▾'}</span></button>${auf?detail(e,p):''}`; }).join('') || '<p class="leise" style="padding:10px">Niemand passt zu diesen Filtern.</p>'}</div>
   <p class="leise">Die Liste ändert sich nach jedem Spieltag.</p>`;
 }
 // tisch: am Tag des Termins darf nachverhandelt werden, sonst nur annehmen oder ablehnen
 function gebotKarte(i, tisch){
   const a = S.angebote[i], p = spielerMap(S)[a.pid];
-  return `<p><b>${esc(vereinVon(S,a.vid).name)}</b> bietet <b>${mio(a.betrag)}</b> für ${esc(p.vorname)} ${esc(p.name)} (${p.pos}, ${sk(p.staerke)}, Marktwert ${mio(marktwert(p))}, ${p.vk ? `dein Preis ${mio(p.vk)}` : 'nicht auf deiner Liste'}).${a.wv?` Dazu bekommst du ${anteilText(a.wv)} vom nächsten Verkauf.`:''}</p>
+  return `<p><b>${esc(vereinVon(S,a.vid).name)}</b>${landText(a.vid)} bietet <b>${mio(a.betrag)}</b> für ${esc(p.vorname)} ${esc(p.name)} (${p.pos}, ${sk(p.staerke)}, Marktwert ${mio(marktwert(p))}, ${p.vk ? `dein Preis ${mio(p.vk)}` : 'nicht auf deiner Liste'}).${a.wv?` Dazu bekommst du ${anteilText(a.wv)} vom nächsten Verkauf.`:''}</p>
     ${(w=>w?`<p class="leise">${esc(vereinVon(S,w.von).kurz)} bekommt davon ${anteilText(w.pct)}, das sind ${mio(Math.round(a.betrag*w.pct/10000)*10000)}.</p>`:'')(beteiligung(p, S.eigen))}
     ${fansVon(S,vereinVon(S,S.eigen)).liebling===p.id?'<p class="minus">Publikumsliebling: Ein Verkauf würde die Fans entsetzen.</p>':''}
     <div class="reihe"><button class="knopf voll" data-annehmen="${i}">Annehmen</button>${tisch && !a.nach?`<button class="knopf" data-nachverh="${i}">Mehr Geld fordern</button>${[0.1,0.2].map(x=>`<button class="knopf" data-beteilig="${i}|${x}">${anteilText(x)} vom Weiterverkauf fordern</button>`).join('')}`:''}<button class="knopf" data-ablehnen="${i}">Ablehnen</button></div>${tisch || a.nach ? '' : terminWahl(p, 'gebot')}`;
@@ -756,7 +758,7 @@ function gebotKarte(i, tisch){
 function verkaufTeil(v, m, kader){
   const angebote = (S.angebote||[]).map((a,i)=> m[a.pid] ? `<div class="karte">${gebotKarte(i)}</div>` : '').join('');
   return `${angebote?`<h3>Gebote</h3>${angebote}<p class="leise">Annehmen und ablehnen geht sofort, zum Nachverhandeln braucht ihr einen Termin: Der Verein legt manchmal 6 bis 15 % drauf, manchmal zieht er zurück. Oder du forderst eine Beteiligung am nächsten Verkauf.</p>`:''}
-  <h3>Verkaufsliste</h3><p class="leise">Für jeden Spieler einen Preis wählen. Gebote kommen nach den Spieltagen, solange das Fenster offen ist. Je näher am Marktwert, desto öfter.</p>
+  <h3>Verkaufsliste</h3><p class="leise">Für jeden Spieler einen Preis wählen. Gebote kommen nach den Spieltagen aus unserer Liga und aus dem Ausland, solange das Fenster offen ist. Je näher am Marktwert, desto öfter.</p>
   <div class="karte liste">${kader.filter(p=>!p.leihe).sort((a,b)=>ORD[a.pos]-ORD[b.pos] || b.staerke-a.staerke).map(p=>{ const mw = marktwert(p);
     const opts = [['0','nicht verkaufen']]; [0.8,0.9,1,1.15,1.3,1.5].forEach(f=>opts.push([String(Math.round(mw*f/50000)*50000), `${mio(Math.round(mw*f/50000)*50000)} (${Math.round(f*100)} %)`]));
     if(p.vk && !opts.some(o=>+o[0]===p.vk)) opts.push([String(p.vk), mio(p.vk)]);
@@ -766,8 +768,9 @@ function verkaufTeil(v, m, kader){
 }
 
 function tabellenSeite(){
+  if(tabLand) return auslandLigaSeite();
   const tab = tabelle(S);
-  return `<div class="karte" style="padding:6px 8px"><table class="liga"><thead><tr><th class="r">Pl.</th><th>Verein</th><th class="r">Sp</th><th class="r weg">S</th><th class="r weg">U</th><th class="r weg">N</th><th class="r weg">Tore</th><th class="r">Diff</th><th class="r">Pkt</th></tr></thead><tbody>
+  return `${ligaWahl()}<div class="karte" style="padding:6px 8px"><table class="liga"><thead><tr><th class="r">Pl.</th><th>Verein</th><th class="r">Sp</th><th class="r weg">S</th><th class="r weg">U</th><th class="r weg">N</th><th class="r weg">Tore</th><th class="r">Diff</th><th class="r">Pkt</th></tr></thead><tbody>
   ${tab.map((r,i)=>`<tr class="${r.id===S.eigen?'eigen':''}"><td class="r platz">${i+1}</td><td>${vereinKnopf(r.id)}${mensch(r.id)}</td><td class="r">${r.sp}</td><td class="r weg">${r.s}</td><td class="r weg">${r.u}</td><td class="r weg">${r.n}</td><td class="r weg">${r.tp}:${r.tm}</td><td class="r">${vz(r.tp-r.tm)}</td><td class="r"><b>${r.pkt}</b></td></tr>`).join('')}
   </tbody></table></div>
   <p class="leise">Verein antippen für das ganze Profil.${S.vereine.filter(v=>abzugVon(S,v.id)).map(v=>` ${esc(v.name)}: ${abzugVon(S,v.id)} Punkte Abzug.`).join('')}</p>
@@ -912,9 +915,10 @@ document.addEventListener('click', async e=>{
   const b = e.target.closest('button'); if(!b) return;
   const d = b.dataset;
   if(probeSperre(d)) return;
+  if(d.nav==='ausland'){ auslandZeigen('alle', 'beob'); return; }
   if(d.nav){ zeige(d.nav); return; }
   if(feierKlick(d) || rueckKlick(d) || pausenKlick(d) || saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d) || presseKlick(d) || privatKlick(d)) return;
-  if(klauselKlick(d, b) || raumKlick(d) || anwKlick(d) || gelbKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || belKlick(d) || einzelnKlick(d)) return;
+  if(klauselKlick(d, b) || raumKlick(d) || anwKlick(d) || gelbKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || auslandKlick(d) || aufbauKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || belKlick(d) || einzelnKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
   if(d.mraus!==undefined){ neuListe.splice(+d.mraus,1); renderHalten(); return; }
@@ -952,7 +956,7 @@ document.addEventListener('click', async e=>{
     const r = angebotMachen(S, pid, a ? +a.value : (e&&e.vereinOk), +g.value, +j.value); speichern(); if(r.ok){ offen = null; vh = null; } renderHalten(); melde(r.text); return; }
   if(d.annehmen!==undefined){ const r = angebotAnnehmen(S, +d.annehmen); speichern(); renderHalten(); melde(r); return; }
   if(d.ablehnen!==undefined){ S.angebote.splice(+d.ablehnen,1); speichern(); renderHalten(); melde('Gebot abgelehnt.'); return; }
-  if(d.liste){ const [pid, f] = d.liste.split('|'), p = S.spieler.find(x=>x.id===pid); p.vk = +f ? Math.round(marktwert(p)*f/50000)*50000 : null; speichern(); renderHalten(); melde(p.vk ? `${p.name} steht für ${mio(p.vk)} auf der Liste. Gebote kommen nach den Spieltagen, solange das Fenster offen ist.` : `${p.name} ist nicht mehr auf der Liste.`); return; }
+  if(d.liste){ const [pid, f] = d.liste.split('|'), p = S.spieler.find(x=>x.id===pid); p.vk = +f ? Math.round(marktwert(p)*f/50000)*50000 : null; speichern(); renderHalten(); melde(p.vk ? `${p.name} steht für ${mio(p.vk)} auf der Liste. Gebote kommen nach den Spieltagen aus unserer Liga und aus dem Ausland, solange das Fenster offen ist.` : `${p.name} ist nicht mehr auf der Liste.`); return; }
   if(d.stab){ const [r, st] = d.stab.split('|'); if(+st>stabVon(S)[r] && vorstandSperre(S)){ melde(vorstandSperre(S)); return; } stabVon(S)[r] = +st; if(r==='training' && !+st) S.stab.auto = false; speichern(); renderHalten(); melde(+st ? `${STAB[r].namen[st-1]} ist verpflichtet.` : `${STAB[r].titel} entlassen.`); return; }
   if(einheitKlick(d)) return;
   if(d.akt==='tkUebernehmen'){ const e = scoutEmpfehlung(S); if(e){ Object.assign(taktikVon(vereinVon(S,S.eigen)), e.tk); mdAufloesen(eigeneOrdnung(S)); speichern(); renderHalten(); melde('Taktik übernommen. Ändern kannst du sie im Bereich Taktik.'); } return; }

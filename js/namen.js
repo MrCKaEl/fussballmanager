@@ -16,7 +16,7 @@ function namenVergeben(S, p){
 
 // Wer seinen Namen auf jeden Fall behält: eigene Spieler, alle, mit denen ein Manager gerade zu tun hat, und wer in gespeicherten Texten steht
 function namenFest(S){
-  const {spieler, spiele, pokal, vereine, markt, leihmarkt, bericht, letzterSpieltag, manager, ...rest} = S;
+  const {spieler, spiele, pokal, vereine, markt, leihmarkt, bericht, letzterSpieltag, manager, welt, ...rest} = S;
   const daten = manager.map(m=>m.daten||{}), text = JSON.stringify([rest, daten.map(({markt, leihmarkt, bericht, ...d})=>d), vereine.map(({elf, rolle, ort, ...v})=>v)]);
   const ids = new Set(text.match(/\bp\d+\b/g));
   [S, ...daten].forEach(d=>{ (d.markt||[]).forEach(e=>{ if(e.vh) ids.add(e.id); }); Object.keys(d.vhs||{}).forEach(id=>ids.add(id)); });

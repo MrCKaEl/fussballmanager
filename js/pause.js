@@ -102,7 +102,7 @@ const PAUSENFALL = {
   gebot:{wo:['winter','juni','juli'], tage:F=>spanne(F.z.von-3, F.bis+3), egal:2, titel:'Ein Verein ruft an',
     such:K=>{ const S = K.S; if(!fensterOffen(S) || K.kader.length<=BALANCE.kaderMin) return null; const elf = new Set(besteElf(S, K.v.id, K.v.formation, true));
       const p = wahl(K.kader.filter(p=>!p.leihe && !p.ende && !p.frei && !(p.verl>0) && p.alter<=31 && !(S.angebote||[]).some(a=>a.pid===p.id)).sort((a,b)=>b.staerke-a.staerke).slice(0,14)); if(!p) return null;
-      const betrag = Math.round(marktwert(p)*zufall(...BALANCE.pause.gebot)/50000)*50000, w = S.vereine.filter(v=>!istMensch(S,v.id) && v.konto>betrag && spielerVon(S,v.id).length<26); if(!w.length) return null;
+      const betrag = Math.round(marktwert(p)*zufall(...BALANCE.pause.gebot)/50000)*50000, w = S.vereine.filter(v=>!istMensch(S,v.id) && v.konto>betrag && spielerVon(S,v.id).length<26).concat(mischen(auslandInteressenten(S, p, betrag)).slice(0,8)); if(!w.length) return null;
       (S.angebote = S.angebote||[]).push({pid:p.id, vid:wahl(w).id, betrag, t:S.spieltag}); return {pid:p.id, elf:elf.has(p.id) ? 1 : 0}; },
     gilt:(K,d)=>!!K.p(d.pid) && (K.S.angebote||[]).some(a=>a.pid===d.pid),
     text:(K,d)=>{ const a = K.S.angebote.find(a=>a.pid===d.pid), p = K.p(d.pid), v = vereinVon(K.S,a.vid);

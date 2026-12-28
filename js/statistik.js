@@ -3,7 +3,7 @@
 // eines Gegners gehören nicht hierher, dafür ist der Scoutbericht da.
 const zeitNr = S => S.saison*(SPIELTAGE+1)+S.spieltag; // fortlaufend über die Saisons
 const gespieltSind = S => S.spiele.filter(sp=>sp.th!==null && !(amSpieltag(S) && sp.t===S.spieltag));
-const kaderListen = S => { const k = {}; S.vereine.forEach(v=>{ k[v.id] = []; }); S.spieler.forEach(p=>{ if(k[p.verein]) k[p.verein].push(p); }); return k; };
+const kaderListen = S => { const k = {}; S.vereine.forEach(v=>{ k[v.id] = []; }); S.spieler.forEach(p=>{ (k[p.verein] = k[p.verein]||[]).push(p); }); return k; };
 const TEILE = {TW:1, AB:4, MF:4, ST:2}; // so viele der Besten zählen für die Stärke eines Mannschaftsteils
 
 // Zahlen aller Vereine der Liga: {Verein-ID: {...}}
@@ -76,6 +76,7 @@ function merkerMelden(S, p, preis){
 // ----- Kaufanfrage: Spieler, die nicht auf dem Markt stehen -----
 // Der Verein nennt einen Preis je nach Rolle und Vertrag. Danach steht der Spieler mit e.anfrage im Markt und wird wie jeder andere verhandelt.
 function anfrageRolle(p, kader){
+  if(p.gast && istAusland(p.verein)) return p.gast; // sein übriger Kader steht in der schlanken Liga (js/ausland.js)
   const besser = kader.filter(q=>q.id!==p.id && q.staerke*eignung(q,p.pos)>p.staerke).length, rang = kader.filter(q=>q.staerke>p.staerke).length;
   return rang<BALANCE.anfrage.stars ? 'Leistungsträger' : besser<BEDARF[p.pos] ? 'Stammspieler' : besser<=BEDARF[p.pos] ? 'Rotation' : 'Ergänzung';
 }
