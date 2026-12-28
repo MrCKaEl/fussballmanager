@@ -249,6 +249,7 @@ function ausfallTeil(){
 }
 // Woche starten, Spiel anpfeifen oder das Gerät weitergeben, je nachdem, was als Nächstes dran ist
 function spielKnoepfe(){
+  if(planungOffen(S)) return planungsKnoepfe();
   if(winterOffen(S)) return winterKnoepfe();
   if(mehrere(S)) return zugKnoepfe();
   return wocheBereit(S) ? `<button class="gross" data-akt="anpfiff">Anpfiff</button>
@@ -402,7 +403,7 @@ function feldAufstellung(elf, rolle, attr, gewaehlt, frei, k, ort){
   const orte = {...grundOrte([...elf.map(p=>[p.id, stammplatz(rolle, ort, p)]), ...(frei||[]).map((r,i)=>['platz:'+i, r])])}; elf.forEach(p=>{ if(ort[p.id]) orte[p.id] = ort[p.id]; });
   const leer = (frei||[]).map((r,i)=>`<button class="mk leer ${gewaehlt==='platz:'+r?'an':''}" ${ortStil(orte['platz:'+i])} data-platz="${r}" aria-label="Freier Platz: ${POSITION[r]}"><b>+</b><span class="schild"><i>${r}</i></span></button>`).join('');
   const mk = elf.map(p=>{ const mix = mischungVon(p, rolle, ort), r = platzName(mix), e = eignungFeld(p, rolle, ort), fr = fehltHeute(p) ? 'l' : p.frische>=70 ? '' : p.frische>=50 ? 'm' : 'l';
-    return `<button class="mk ${[].concat(gewaehlt).includes(p.id)?'an':''}" ${ortStil(orte[p.id])} ${attr(p)} ${k && !imTor(k,p.id) ? `data-zieh="${p.id}"` : ''} aria-label="${esc(p.vorname)} ${esc(p.name)}, ${mix[0][0]===r ? POSITION[r] : r}${e<1?`, gelernt ${POSITION[p.pos]}`:''}">${trikot(vereinVon(S,p.verein), fehltHeute(p)?'–':sk(heute(p)*e))}<span class="schild"><i class="${e<1-BALANCE.malusNeben-0.001?'fremd':''}">${r}</i><span>${esc(p.name)}</span></span><span class="fr ${fr}"><i style="width:${fehltHeute(p)?100:Math.round(p.frische)}%"></i></span>${k ? anwMarke(k, p) : ''}</button>`; }).join('');
+    return `<button class="mk ${[].concat(gewaehlt).includes(p.id)?'an':''}" ${ortStil(orte[p.id])} ${attr(p)} ${k && !imTor(k,p.id) ? `data-zieh="${p.id}"` : ''} aria-label="${esc(p.vorname)} ${esc(p.name)}, ${mix[0][0]===r ? POSITION[r] : r}${e<1?`, gelernt ${POSITION[p.pos]}`:''}">${trikot(vereinVon(S,p.verein), fehltHeute(p)?'–':sk(heute(p)*e))}<span class="schild"><i class="${e<1-BALANCE.malusNeben-0.001?'fremd':''}">${r}</i><span>${esc(p.name)}</span></span><span class="fr ${fr}"><i style="width:${fehltHeute(p)?100:Math.round(p.frische)}%"></i></span>${k ? anwMarke(k, p) : ''}${k && k.L ? gelbMarke(p) : ''}</button>`; }).join('');
   return `<div class="feld">${feldSVG()}${k && raumZeigen ? raumBild(k) : ''}${leer}${mk}</div>`;
 }
 const malusText = (p, r) => { const e = eignung(p,r); return e===1 ? '' : `<span class="${e<1-BALANCE.malusNeben-0.001?'U':''}">als ${r} −${Math.round((1-e)*100)} %</span> · `; };
@@ -508,7 +509,7 @@ function liveSeite(){
     let wechselTeil;
     if(wechselRaus===null){
       wechselTeil = `<p class="leise">Wechsel ${L.wechsel[s]}/${wechselMax(L)}. Antippen, wer raus soll.</p><div class="karte liste" id="rausListe">${elf.map(p=>{ const r = rol(p);
-        return `<button class="zeile" data-raus="${p.id}">${posTafel(r)}<span>${spielerName(p)}${eignung(p,r)<1||liveNote(p)?` <span class="info">${eignung(p,r)<1?`gelernt ${p.pos}`:''}${liveNote(p)}${zkText(p)}</span>`:''}${werteZeile(p)}</span><span class="st">${sk(wert0(p))}<small>heute</small></span><span>⇄</span></button>`; }).join('')}</div>`;
+        return `<button class="zeile" data-raus="${p.id}">${posTafel(r)}<span>${spielerName(p)}${gelbMarke(p)}${eignung(p,r)<1||liveNote(p)?` <span class="info">${eignung(p,r)<1?`gelernt ${p.pos}`:''}${liveNote(p)}${zkText(p)}</span>`:''}${werteZeile(p)}</span><span class="st">${sk(wert0(p))}<small>heute</small></span><span>⇄</span></button>`; }).join('')}</div>`;
     } else {
       wechselTeil = `<div class="karte">${ordnungKnoepfe(k, wechselRaus, `<button class="knopf" data-akt="wechselAbbruch">Fertig</button>`)}</div>`;
     }
@@ -532,7 +533,7 @@ function liveSeite(){
       ${uhr||L.es?'':`<button class="knopf" data-akt="naechster" style="flex:1 1 90px">Bis ${naechster}. Min.</button>`}
       ${uhr&&!L.es?`<select id="feldSicht" aria-label="Ansicht des Spielfelds">${Object.keys(SICHTEN).map(k=>`<option value="${k}" ${k===feldSicht?'selected':''}>${SICHTEN[k]}</option>`).join('')}</select>`:''}
       <select id="tempoWahl" aria-label="Tempo">${[['1000','Tempo 1'],['500','Tempo 2'],['200','Tempo 3']].map(([v,t])=>`<option value="${v}" ${+v===tempo?'selected':''}>${t}</option>`).join('')}</select>
-    </div></div></div>
+    </div>${gelbHtml()}</div></div>
   ${!uhr&&L.es?coaching:''}
   <div class="${uhr&&vogelAn&&!L.es?'mitvogel':''}">${uhr&&!L.es?`<div>${vogelAn?vogelHtml():''}${bankAllein(k, true)}</div>`:''}<div class="karte" style="padding:6px 12px" id="liveTicker">${liveTicker()}</div></div>
   ${L.es?'':uhr?'<p class="leise" style="text-align:center">Pause drücken, um zu wechseln oder umzustellen. Zur Halbzeit hält die Uhr von selbst an.</p>':coaching}
@@ -554,6 +555,7 @@ function uhrZeigen(vor){
   if(!uhr || !S.live) return;
   const L = S.live.L, k = $('liveKopf'), t = $('liveTicker');
   if(k) k.innerHTML = liveKopf();
+  gelbZeigen();
   if(t) t.innerHTML = liveTicker(L.ticker.length - vor);
   szeneZeigen(vor);
   tippen(()=>{
@@ -889,6 +891,7 @@ function optionenSeite(){
   <div class="reihe"><button class="knopf voll" data-akt="export">Als Datei speichern</button><button class="knopf" data-akt="kopieren">Text kopieren</button></div></div>
   <div class="karte"><h3>Darstellung</h3><select id="themaWahl" aria-label="Darstellung">${Object.keys(THEMEN).map(k=>`<option value="${k}" ${k===thema?'selected':''}>Farben: ${THEMEN[k]}</option>`).join('')}</select>
   <p class="leise">Dunkel schont den Akku und die Augen am Abend. Diese Wahl gilt für dieses Gerät.</p>
+  ${/SamsungBrowser/.test(navigator.userAgent) ? '<p class="leise">Bleibt Hell trotzdem dunkel, färbt der Samsung-Browser die Seite selbst ein. Dann im Menü des Browsers „Dunkles Webseiten-Theme“ ausschalten.</p>' : ''}
   <button class="knopf ${szenenAn?'voll':''}" data-akt="szenen">${szenenAn?'✓ Szenen bei Toren und Karten':'Szenen bei Toren und Karten einschalten'}</button></div>
   <div class="karte"><h3>Bedienung</h3><p><b>Zurück:</b> eine freie Stelle der Seite kurz gedrückt halten. Die Zurück-Geste des Geräts macht dasselbe.</p><p><b>Spielerprofil:</b> einen Spieler gedrückt halten.</p></div>
   <div class="karte"><h3>Schwierigkeit</h3><select id="stufeWahl" aria-label="Schwierigkeit">${Object.keys(STUFE).map(k=>`<option value="${k}" ${k===(S.stufe||'mittel')?'selected':''}>${STUFE[k]}</option>`).join('')}</select>
@@ -911,7 +914,7 @@ document.addEventListener('click', async e=>{
   if(probeSperre(d)) return;
   if(d.nav){ zeige(d.nav); return; }
   if(feierKlick(d) || rueckKlick(d) || pausenKlick(d) || saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d) || presseKlick(d) || privatKlick(d)) return;
-  if(klauselKlick(d, b) || raumKlick(d) || anwKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || belKlick(d) || einzelnKlick(d)) return;
+  if(klauselKlick(d, b) || raumKlick(d) || anwKlick(d) || gelbKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || aufbauKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || belKlick(d) || einzelnKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
   if(d.mraus!==undefined){ neuListe.splice(+d.mraus,1); renderHalten(); return; }
@@ -919,7 +922,7 @@ document.addEventListener('click', async e=>{
   if(d.coach!==undefined){ aktivieren(S, +d.coach); wechselRaus = null; platzTauschAn = false; speichern(); renderHalten(); return; }
   if(d.mweg!==undefined){ $('mwegBest'+d.mweg).innerHTML = `<p><b>Wirklich? Der Computer übernimmt den Verein.</b></p><div class="reihe" style="margin-bottom:8px"><button class="knopf voll" data-mwegja="${d.mweg}">Ja, steigt aus</button><button class="knopf" data-nav="optionen">Abbrechen</button></div>`; return; }
   if(d.mwegja!==undefined){ const n = managerName(S,+d.mwegja), r = managerWeg(S, +d.mwegja); speichern(); renderHalten(); melde(r || `${n} ist ausgestiegen.`); return; }
-  if(d.neu!==undefined){ S = neuesSpiel(+d.neu); S.stufe = stufeStart; ansicht='planung'; speichern(); render(); window.scrollTo(0,0); melde('Neues Spiel gestartet. Viel Erfolg!'); return; }
+  if(d.neu!==undefined){ S = neuesSpiel(+d.neu); S.stufe = stufeStart; ansicht='buero'; speichern(); render(); window.scrollTo(0,0); melde('Neues Spiel gestartet. Viel Erfolg!'); return; }
   if(d.profil){ offen = offen===d.profil ? null : d.profil; renderHalten(); return; }
   if(d.elf){
     const v = vereinVon(S,S.eigen), i = v.elf.indexOf(d.elf);
@@ -958,7 +961,6 @@ document.addEventListener('click', async e=>{
   if(d.akt==='profilWeiter'){ profilNaechster(); return; }
   if(d.akt==='zeileWeiter'){ zeileWeiter(); return; }
   if(d.akt==='szenen'){ szenenSetzen(!szenenAn); renderHalten(); return; }
-  if(d.akt==='thema'){ themaSetzen(istDunkel() ? 'hell' : 'dunkel'); renderHalten(); return; }
   if(d.kredit){ const r = kreditAufnehmen(S, +d.kredit); speichern(); renderHalten(); melde(r); return; }
   if(d.feld && platzTauschAn && feldWahl && d.feld!==feldWahl){ plaetzeTauschenUndSagen(feldWahl, d.feld); return; }
   if(d.feld || d.platz){ const neu = d.feld || 'platz:'+d.platz; if(feldWahl===null) wechselOrtMerken(); platzTauschAn = false; feldWahl = feldWahl===neu ? null : neu; if(feldWahl) wechselZeigen(); else wechselFertig(); return; }

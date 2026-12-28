@@ -319,6 +319,7 @@ function szZeichnen(B, jetzt, dt){
     else if(art===2) look = B.schiriLook;
     else { const i = art-3; look = B.trainerLook[i]; w = jubelt && V.jubel.s===i ? Math.PI/2 : -Math.PI/2; if(jubelt) h = V.jubel.s===i ? (Math.floor(jetzt/230)%2 ? SZ_POSE.jubel1 : SZ_POSE.jubel2) : SZ_POSE.frust; else if(V.name && V.name.s===i) h = SZ_POSE.winkt; }
     zeig(szFigur(B, look, szRicht(w), h, p), q[0], q[1]-auf*s, ...SZ_ZELLE, s);
+    if(art===0 && p.gelb && !p.ab && !B.fest){ const x = q[0]+.75*s, y = q[1]-4.6*s; c.fillStyle = '#0b2417'; c.fillRect(x-.1, y-.1, 1.1, 1.5); c.fillStyle = '#ffd21f'; c.fillRect(x, y, .9, 1.3); } // Verwarnte
     if(art===1 && h===SZ_POSE.karte){ c.save(); c.translate(q[0]-.2*s, q[1]-4.5*s); c.rotate(-.12); c.fillStyle = '#0b2417'; c.fillRect(-.75,-1.05,1.5,2.1); c.fillStyle = karte.f; c.fillRect(-.63,-.93,1.26,1.86); c.restore(); }
   });
   if(!ballDa) ballBild();

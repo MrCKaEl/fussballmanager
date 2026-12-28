@@ -1,7 +1,13 @@
 // ================= Oberfläche der Saisonplanung: geführter Ablauf vor dem ersten Spieltag, Preise und Sponsor (auch in den Finanzen), Probelauf =================
 const PLANSCHRITT = ['Ausblick','Eintritt','Sponsoren','Trainingslager','Testspiele','Fans','Haushalt'];
 let sponsorOffen = null, sponsorJahre = 1, probe = null; // probe: echter Spielstand als Text, solange der Probelauf läuft
-const startOrt = () => planungOffen(S) && !S.uebergabe ? 'planung' : 'buero';
+// Ein neues Spiel und ein neuer Verein beginnen im Büro. Nur wer aus der Sommerpause kommt, plant ohne Umweg weiter
+const startOrt = () => planungOffen(S) && !S.uebergabe && sommerVorher(S) ? 'planung' : 'buero';
+function planungsKnoepfe(){
+  const P = pausenStand(S); if(P) return `<button class="gross" data-nav="planung">Vorbereitung fortsetzen (${pausenDatum(P)})</button>`;
+  return `<button class="gross" data-nav="planung">${S.vorb && S.vorb.schritt ? 'Saisonplanung fortsetzen' : `Saison ${saisonText(S.saison)} planen`}</button>
+    <button class="knopf" data-akt="planSchnell" style="width:100%">Mein Team soll das regeln</button>`;
+}
 const ganzProzent = x => `${Math.round(x*100)} %`;
 const tagVorStart = n => datumText(plusTage(datumVon(S,1), -n));
 const wahlZeile = (attr, an, titel, text, rechts, aus) => `<button class="zeile ${an?'an':''}" ${attr} aria-pressed="${!!an}" ${aus?'disabled':''} style="grid-template-columns:minmax(0,1fr) auto 28px"><span><b>${titel}</b><br><span class="info">${text}</span></span><span class="st" style="font-size:20px">${rechts}</span><span class="haken">${an?'✓':''}</span></button>`;

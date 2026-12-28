@@ -82,6 +82,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
 | `js/ui-raum.js` | Spieler auf dem Feld und von der Bank ziehen, Ansicht „Deckung“ |
 | `js/bank.js` | Ersatzbank ohne Oberfläche: neun Plätze, Auffüllen, wer eingewechselt werden darf |
+| `js/ui-karten.js` | Verwarnte Spieler im laufenden Spiel: Leiste unter der Uhr, Zeichen am Spieler |
 | `js/ui-bank.js` | Ersatzbank neben dem Feld und Tribüne, vor dem Spiel und in der Pause |
 | `js/spielfeld.js` | Das laufende Spiel auf dem Feld: Laufwege, Pässe, Szenen, dazu die schlichte Ansicht von oben. Reine Anzeige, wie man es ausbaut, steht am Dateianfang |
 | `js/szenerie.js` | Dasselbe Spiel wie im Fernsehen: Stadion, Publikum, Wetter, Spielerfiguren, Kamera, entweder durchgehend oder nur für kurze Szenen (Voreinstellung „Tore in 3D“), dazu das Stadionbild auf den Seiten und die Bremse für langsame Geräte |
@@ -314,7 +315,7 @@ Neue Besonderheiten sind ein Aufruf von `neu` in `rueckTexte` (Gewicht, Symbol, 
 
 ## Saisonplanung
 
-Vor dem ersten Spieltag führt die Seite „planung“ durch sieben Schritte. Der Stand liegt in `S.vorb` und gehört dem Manager, ebenso `S.zuschlag` (Auf- und Abschlag je Gegnerart) und `S.plan` (Haushaltsplan für den Vergleich in den Finanzen). Der verkaufte Stadionname hängt am Verein (`v.arena`). Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
+Vor dem ersten Spieltag führt die Seite „planung“ durch sieben Schritte. Ein neues Spiel beginnt im Büro, dort führen die Zeile unter „Zu erledigen“ und der große Knopf (`planungsKnoepfe`) hinein. Aus der Sommerpause geht es direkt weiter (`startOrt`). Der Stand liegt in `S.vorb` und gehört dem Manager, ebenso `S.zuschlag` (Auf- und Abschlag je Gegnerart) und `S.plan` (Haushaltsplan für den Vergleich in den Finanzen). Der verkaufte Stadionname hängt am Verein (`v.arena`). Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 `gegnerArt` teilt die Gegner vor der Saison nach Derby und Ansehen ein, `preisGegen` liefert den Eintritt für ein Spiel. Preise in Liga und Kasse immer darüber holen, der Pokal nimmt den normalen Preis.
 Trainingslager, Testspiele und Fanfeste laufen im Zeitraffer (`juliSchritte`, siehe unten), das Protokoll steht danach in `S.vorb.log`. Wer nicht plant, bekommt am ersten Montag eine einfache Vorbereitung (`planungNachholen`). Verletzungen laufen nur über `vorbVerletzung`. Das Trainingslager wirkt danach über `lagerSchub` und `kondFaktor` in den ersten Spieltagen nach.
 Der Probelauf (Optionen) rechnet auf einer Kopie bis zum letzten Spieltag. Solange `probe` gesetzt ist, speichert `speichern` nichts.
@@ -397,6 +398,7 @@ In der U19 gibt es keine Sterne, dort steht die unsichere Prognose des Jugendtra
 ## Optik
 
 Farben stehen als Variablen oben in `css/style.css`, je ein Block für hell und dunkel (der dunkle steht zweimal: feste Wahl und Geräteeinstellung).
+Handybrowser im Dunkelmodus färben helle Seiten sonst selbst ein. Dagegen stehen `color-scheme` mit „only“ im Stylesheet und das Meta-Tag `color-scheme` in `index.html` (Samsung-Browser). Umgeschaltet wird nur in den Optionen.
 Wappen und Trikots entstehen aus `VEREINSFARBEN` in `js/optik.js`. Vereine ohne Eintrag bekommen feste Farben aus ihrem Kürzel, ein importierter Datensatz sieht deshalb sofort ordentlich aus.
 Porträts (`portraet` in `js/bilder.js`) entstehen aus Kennung und Name des Spielers und stehen nicht im Spielstand. Moral, Frische, Alter, Verletzung und Sperre verändern das Gesicht.
 Das Stadion (`stadionbild`) richtet sich nach Plätzen, Vereinsfarben, Auslastung und Monat. Szenen (`szeneZeigen`) laufen einmal ab, die Texte stehen in `SZENENTEXT` und `KULISSE` in `js/daten.js`, abschalten lassen sie sich in den Optionen.

@@ -43,7 +43,7 @@ function vogelMannschaften(){
       const q = r[0]==='L' ? 0.12 : r[0]==='R' ? 0.88 : 0.5 + (i-(a.length-1)/2)*(a.length===2 ? 0.26 : 0.22), neu = ortLive(L)[s][id] ? orte[id] : null; // selbst verschobene Spieler stehen auch hier dort, wo du sie hinstellst
       const tiefe = r==='TW' ? 3 : 24 + schub + (FELD_Y.IV-(neu ? neu[1] : FELD_Y[r]))/(FELD_Y.IV-FELD_Y.ST)*38 + ({vorn:7, hinten:-6}[(anwAktiv(L.tk && L.tk[s], id, r)||{}).w]||0);
       const p = vogel.leute[id] || (vogel.leute[id] = Object.assign({id, s, ph:Math.random()*6.3}, vogel.neu ? vogelOrt(s, Math.min(tiefe,47), q) : {x:52.5, y:70}));
-      const z = zone[id]; Object.assign(p, {rolle:r, q:neu ? neu[0]/100 : q, tiefe, mann:mann[id]||null, zone:z && (z[0] || z[1]) ? [z[0]/100, -z[1]*0.6] : null, name:m[id].name, tempo:0.55+0.45*m[id].frische/100, ab:false}); da[id] = 1;
+      const z = zone[id]; Object.assign(p, {rolle:r, q:neu ? neu[0]/100 : q, tiefe, mann:mann[id]||null, zone:z && (z[0] || z[1]) ? [z[0]/100, -z[1]*0.6] : null, name:m[id].name, gelb:!!(L.gelb && L.gelb[id]), tempo:0.55+0.45*m[id].frische/100, ab:false}); da[id] = 1;
     });
   }
   Object.values(vogel.leute).forEach(p=>{ if(!da[p.id]) p.ab = true; });
@@ -217,6 +217,7 @@ function vogelZeichnen(c, B, jetzt){
       for(let i=0;i<=14;i++){ const n = w*i/14, k = Math.sin(Math.PI*n)*b.kurve; c.lineTo(X(b.vx+dx*n-dy/l*k), Y(b.vy+dy*n+dx/l*k-Math.sin(Math.PI*(1-Math.sqrt(1-n)))*b.bogen)); } c.stroke(); c.setLineDash([]); } }
   for(const id in vogel.leute){ const p = vogel.leute[id]; c.globalAlpha = p.blass>jetzt ? 0.4 : 1; c.drawImage(B.punkt[p.s], X(p.x)-r-2, Y(p.y)-r-2, 2*r+4, 2*r+4); }
   c.globalAlpha = 1;
+  for(const id in vogel.leute){ const p = vogel.leute[id]; if(p.gelb && !p.ab){ const x = X(p.x)+r*0.55, y = Y(p.y)-r*1.75, w = Math.max(5, r*0.85), h = w*1.4; c.fillStyle = '#0b2417'; c.fillRect(x-1, y-1, w+2, h+2); c.fillStyle = '#ffd21f'; c.fillRect(x, y, w, h); } } // Verwarnte tragen eine kleine Karte
   const k = vogel.karte; if(k){ c.fillStyle = k.f; c.fillRect(X(k.p.x)+r*0.6, Y(k.p.y)-r*2.4, r*1.1, r*1.6); }
   const schild = (p, grund, schrift) => { c.font = `600 ${B.schrift}px Barlow,sans-serif`; c.textAlign = 'center'; const w = c.measureText(p.name).width/2+4, x = begrenzt(X(p.x), w, B.breite-w), y = Y(p.y)+r+3;
     c.fillStyle = grund; c.fillRect(x-w, y, 2*w, B.schrift+5); c.fillStyle = schrift; c.fillText(p.name, x, y+B.schrift); };

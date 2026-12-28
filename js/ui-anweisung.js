@@ -26,7 +26,7 @@ function anwPanel(k){
 }
 function anwTeil(k){
   const elf = k.elf.slice().sort((a,b)=>ORD[anwRolle(k,a.id)]-ORD[anwRolle(k,b.id)]).filter(p=>anwRolle(k,p.id)!=='TW'), bank = Object.keys(k.T.anw||{}).filter(id=>!k.ids.includes(id) && k.m[id] && k.m[id].verein===k.v.id).map(id=>k.m[id]);
-  const zeile = (p, r, wo) => `<button class="zeile ${p.id===anwWahl?'an':''}" data-anwspieler="${p.id}" style="grid-template-columns:40px minmax(0,1fr) 12px">${posTafel(r)}<span>${spielerName(p)}${wo||''}<br><span class="info">${anwZeile(k.T, p, r)}</span></span><i class="pfeil"></i></button>`;
+  const zeile = (p, r, wo) => `<button class="zeile ${p.id===anwWahl?'an':''}" data-anwspieler="${p.id}" style="grid-template-columns:40px minmax(0,1fr) 12px">${posTafel(r)}<span>${spielerName(p)}${k.L ? gelbMarke(p) : ''}${wo||''}<br><span class="info">${anwZeile(k.T, p, r)}</span></span><i class="pfeil"></i></button>`;
   const n = elf.filter(p=>anwAktiv(k.T, p.id, anwRolle(k,p.id))).length, panel = anwPanel(k);
   return `${feldAufstellung(k.elf, k.rolle, p=>`data-anwspieler="${p.id}"`, anwWahl, null, k)}
     <div id="anwPanel">${panel || '<p class="leise mitte" style="margin-top:8px">Spieler antippen und ihm sagen, was er tun soll.</p>'}</div>
