@@ -15,7 +15,7 @@ const BALANCE = {
     taktik: 0.008,        // je Fähigkeitsstufe im Team: Tempo stärkt Konter, Passspiel Kurzpass, Kopfball Flügelspiel, Zweikampf Pressing
     freistoss: 0.03,      // +3 % Torerwartung je Stufe des besten Freistoßschützen
     elfer: 0.05, reflexe: 0.06, // Elfmeter: +5 % Trefferquote je Schützenstufe, −6 % je Torwartstufe
-    schwelle: 12},        // Trainingspunkte für Stufe 1; Stufe 2 braucht 24, Stufe 3 36
+    schwelle: 18},        // Trainingspunkte für Stufe 1; Stufe 2 braucht doppelt, Stufe 3 dreimal so viele. Geänderte Werte rechnet sfSchwelleRichten in Spielstände ein
   training: {              // Listen: Wirkung der ersten, zweiten, dritten … gleichen Einheit der Woche, danach gilt der letzte Wert
     frische: {erholung:[3,2,0], spielform:[-1], athletik:[-2], spezial:[-1], frei:[1,0], jugendtag:[1], angriff:[-1], abwehr:[-1], standards:[0], video:[0], stabil:[0], team:[0]}, // Frischeänderung je Einheit
     zusatz: {erholung:[1,0], athletik:0.5}, // Nachmittag und Abend (js/einheiten.js): Frische durch Erholung, Anteil der Athletik an der Entwicklung
@@ -29,6 +29,7 @@ const BALANCE = {
     standardBonus: [0.15,0.07,0], stabilBonus: [0.25,0.1,0], // mehr eigene Tore nach Ecken und Freistößen, weniger Verletzungen im nächsten Spiel
     kondition: 0.08, konditionMax: 5, // −8 % Frischeverbrauch im nächsten Spiel je Athletik-Einheit, höchstens so viele zählen
     entwicklung: 0.3,     // Entwicklungsbonus bei der Auf- und Abwertung je Trainingspunkt
+    satt: 8, sattRest: 1/3, // ab so vielen Trainingspunkten je Halbserie zählt jeder weitere nur noch zu diesem Teil
     computer: 16,         // so viele Athletik-Einheiten je Halbserie rechnet die Auf- und Abwertung den Spielern der Computervereine an (0: sie trainieren nicht)
     verletzung: 0.004},   // Verletzungsrisiko je Spieler und Athletik-Einheit
   belastung: {            // Belastung je Spieler an Belastungstagen (js/belastung.js, itHarterTag). Belastende Zusatzeinheiten lässt aus, wer nicht voll trainiert
