@@ -189,6 +189,7 @@ Die Plätze der Einzelbetreuung (`S.betreut`) gehören dem Manager, ihre Zahl h�
 
 `p.it` ist das Programm eines Spielers: Stärke, eine Fähigkeit (`sf:tempo`) oder eine neue Nebenposition (`pos:LM`). `einzelnTag` rechnet es am Ende von `trainingstag`, nur an Belastungstagen (`itHarterTag` der Haupteinheit). Verletzte, müde Spieler und Spieler in der Einzelbetreuung setzen aus.
 Fähigkeiten zählen auf denselben Fortschritt (`p.sfp`) wie das Spezialtraining der Mannschaft, Stärke auf dieselben Trainingspunkte (`p.tp`) wie Athletik, Umschulungen auf `p.npp`. Computervereine trainieren nicht individuell. Statt einer Trainingswoche rechnet `aufAbwertung` ihren Spielern pauschal Trainingspunkte an (`BALANCE.training.computer`).
+Trainingspunkte über `BALANCE.training.satt` je Halbserie zählen nur zum Teil (`tpWirksam`), sonst erreichen Talente ihre Endstärke in einer Saison. Ändert sich `BALANCE.spezial.schwelle`, passt `sfSchwelleRichten` den Fortschritt in Spielständen beim Laden an (`S.sfSchwelle`).
 Ein Programm gilt dauerhaft, außer es trägt `p.it.auto`: Dann hat die Automatik den Spieler gezogen (`itBesetzen`), verteilt nach den Belastungstagen im Wochenplan. Montags zieht `itWoche` neu, unter der Woche rücken nur Spieler nach. Einschalten und Mindestfrische stehen in `S.training.it`. Setzt ein dauerhafter Spieler aus, darf solange ein automatisch gezogener auf seinen Platz.
 Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.einzeln`.
 

@@ -87,7 +87,7 @@ function itKandidaten(S, art){
   const bester = Math.max(0, ...kader.filter(p=>v.elf.includes(p.id)).map(p=>sfStufe(p,'freistoss')));
   kader.filter(p=>!(p.it && p.it.v===S.eigen) && !p.ende && !p.frei && !p.leihe && !itPause(S,p)).forEach(p=>{
     const luft = p.potenzial-p.staerke, elf = v.elf.includes(p.id) ? 1 : 0, frisch = p.frische*0.004;
-    if(art==='athletik'){ if(p.alter<30 ? luft>=2 : elf) aus.push({p, a:'staerke', w:frisch + (p.alter<30 ? 1 + Math.min(luft,14)*0.1 + Math.max(0,25-p.alter)*0.1 : 0.4)}); return; }
+    if(art==='athletik'){ if(p.alter<30 ? luft>=2 : elf) aus.push({p, a:'staerke', w:frisch + (p.alter<30 ? 1 + Math.min(luft,14)*0.1 + Math.max(0,25-p.alter)*0.1 : 0.4) - (tpSatt(p) ? 1 : 0)}); return; } // wer in der Halbserie schon viel trainiert hat, lässt anderen den Vortritt
     itProgramme(p).forEach(a=>{ const [t, k] = itTeil(a), z = itZiel(p, a); let w = -1; if(!z) return;
       if(k==='freistoss' && (!elf || sfStufe(p,k)<bester)) return; // dort zählt nur der beste Schütze der Elf
       if(t==='sf') w = art==='spezial' ? (k===sf ? 1 : -1) : zurTaktik[k] ? 0.6 : -1;
@@ -134,7 +134,7 @@ function itVorschlag(S){
   const besterFs = Math.max(0, ...kader.filter(p=>v.elf.includes(p.id)).map(p=>sfStufe(p,'freistoss'))), fsLaeuft = itListe(S).some(p=>p.it.a==='sf:freistoss');
   kader.filter(p=>!(p.it && p.it.v===S.eigen) && !p.verl && !p.ende && !p.frei && !p.leihe && p.frische>=itRegel(S).min).forEach(p=>{
     const luft = p.potenzial-p.staerke, elf = v.elf.includes(p.id);
-    if(p.alter<=25 && luft>=4) kand.push({p, a:'staerke', w:1 + Math.min(luft,14)*0.12 + (p.alter<=21?0.4:0), grund:`${p.alter} Jahre und noch viel Luft nach oben`});
+    if(p.alter<=25 && luft>=4 && !tpSatt(p)) kand.push({p, a:'staerke', w:1 + Math.min(luft,14)*0.12 + (p.alter<=21?0.4:0), grund:`${p.alter} Jahre und noch viel Luft nach oben`});
     itProgramme(p).forEach(a=>{ const [art, k] = itTeil(a), z = itZiel(p, a);
       if(art==='sf' && elf && p.alter<=31 && !(k==='freistoss' && (sfStufe(p,k)<besterFs || fsLaeuft))) kand.push({p, a, w:0.7 + (zurTaktik[k]?0.7:0) + z.ist/z.soll*0.6 - sfStufe(p,k)*0.3, grund:zurTaktik[k] ? 'passt zu deiner Taktik' : 'macht die Elf stärker'});
       if(art==='pos' && p.alter<=30 && itLuecke(kader, p, k)) kand.push({p, a, w:2.2 + z.ist/z.soll*0.6, grund:`auf ${k} fehlt uns Ersatz`}); });
