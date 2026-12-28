@@ -2,11 +2,27 @@
 // Mit dem Winterfenster, also nach dem 16. Spieltag, darf jeder mit Spielern von Computervereinen verhandeln, deren Vertrag im Sommer endet. Wer unterschreibt,
 // trägt p.frei = {nach: Verein, gehalt, bis: Vertragsende, hand} und wechselt in neueSaison. Bis dahin spielt er weiter für seinen Verein.
 // Die Gespräche gehören dem Manager (S.freigespraeche, je Spieler-ID), p.frei hängt am Spieler und gilt für alle.
-// Computervereine verlängern oder werben ab, einmal gehäuft zu Beginn des Winterfensters (freieWelle) und danach jede Woche (freieWoche).
+// Computervereine verlängern oder werben ab: vor der letzten Vertragssaison (freieVorab), gehäuft zu Beginn des Winterfensters (freieWelle) und danach jede Woche (freieWoche).
+// Wie sehr sie sich bemühen, richtet sich nach dem Wert des Spielers (halteEifer). Einige Spieler wollen trotzdem weg (willWeg).
 const freiZeit = S => S.spieltag>=BALANCE.frei.ab;
 const vertragEndet = (S, p) => p.vertragBis<=S.saison && !p.ende;
 // Ist der nächste mögliche Wechsel erst im Sommer, ergibt eine Ablöse keinen Sinn mehr
 const nurAbloesefrei = (S, p) => !!p.frei || (freiZeit(S) && vertragEndet(S, p) && (!fensterOffen(S) || S.spieltag>SPIELTAGE));
+const zwischen = ([a,c], x) => a+(c-a)*x;
+// Stärke, mit der Vereine planen: Bei jungen Spielern zählt schon mit, was aus ihnen werden kann
+const planStaerke = p => p.staerke + (p.alter<=BALANCE.frei.perspektiveAlter ? Math.max(0, p.potenzial-p.staerke)*BALANCE.frei.perspektive : 0);
+const planWert = p => marktwert({...p, staerke:planStaerke(p)});
+// 0 = entbehrlich, 1 = so wertvoll wie die besten Elf des Vereins im Schnitt oder wertvoller
+function halteEifer(p, kader){
+  const l = kader.map(planWert).sort((a,c)=>c-a).slice(0, 11);
+  return l.length ? begrenzt(planWert(p)/(l.reduce((a,x)=>a+x,0)/l.length), 0, 1) : 0;
+}
+// Will er seinen Verein verlassen? Die Neigung steht je Vertrag fest, damit er nicht bei jeder Nachfrage etwas anderes sagt
+function willWeg(S, p){
+  const b = BALANCE.frei.wegwill, l = spielerVon(S, p.verein).map(q=>q.staerke).sort((x,y)=>y-x).slice(0, 11), schnitt = l.reduce((a,x)=>a+x,0)/l.length;
+  return klZufall(p, 53+p.vertragBis) < (b.grund + Math.max(0, p.staerke-schnitt-b.ab)*b.jePunkt + (b.charakter[p.charakter]||0))*(p.alter<=b.jung[0] ? b.jung[1] : 1);
+}
+const halteChance = (S, p, kader, spanne) => zwischen(spanne, halteEifer(p, kader))*(willWeg(S, p) ? BALANCE.frei.wegwill.faktor : 1);
 const freiZugaenge = (S, vid) => S.spieler.filter(p=>p.frei && p.frei.nach===vid);
 const freiZuHaben = (S, p) => freiZeit(S) && vertragEndet(S, p) && !p.frei && !p.leihe && !istMensch(S, p.verein);
 // Übliches Handgeld: Anteil am Marktwert, der mit der Stärke steigt
@@ -46,7 +62,7 @@ function freiBeginnen(S, pid){
   const p = S.spieler.find(x=>x.id===pid), b = BALANCE.frei; if(!p || amSpieltag(S)) return 'Das geht gerade nicht.';
   const nein = freiHindernis(S, p); if(nein) return nein;
   const G = S.freigespraeche || (S.freigespraeche = {}); if(G[pid]) return '';
-  const i = interesse(S, p), konk = Math.random() < begrenzt(b.konkurrenz + (p.staerke-65)*b.konkurrenzJeStaerke, 0.1, 0.8);
+  const i = interesse(S, p), konk = Math.random() < begrenzt(b.konkurrenz + (planStaerke(p)-65)*b.konkurrenzJeStaerke, 0.1, 0.8);
   const g = G[pid] = {phase:'offen', konk, geduld:b.geduld+(i>0.6?1:0),
     gehalt:Math.round(gehaltFuer(p.staerke)*(b.gehalt+0.45*(1-i))*zufall(0.95,1.1)/5000)*5000, hand:freiHandgeld(p, zufall(0.85,1.2)), log:[]};
   g.log.push(['b', `„Ablöse fällt keine an, das wissen Sie zu schätzen. Mein Mandant will ${tsdT(g.gehalt)} im Jahr, ${tsdT(g.hand)} Handgeld und einen Vertrag über ${jahreText(laufzeitWunsch(p))}. ${klWunschText(p)}${konk?' Sie sind übrigens nicht der einzige Interessent.':''}“`]);
@@ -102,14 +118,20 @@ function freiZiel(S, p){
 }
 function freiVerlaengern(S, p, x){ // x: Angebot des alten Vereins, mit dem er dich ausgestochen hat
   freiMelden(S, p, `${p.vorname} ${p.name} verlängert bei ${vereinVon(S,p.verein).name}.`);
-  p.vertragBis = S.saison+(x ? x.jahre : computerJahre(p)); p.gehalt = x ? x.gehalt : gehaltFuer(p.staerke);
+  p.vertragBis = vertragEnde(S, x ? x.jahre : computerJahre(p)); p.gehalt = x ? x.gehalt : gehaltFuer(p.staerke);
+}
+// Zu Saisonbeginn: Kluge Vereine lassen es mit wertvollen Spielern gar nicht erst auf die letzte Vertragssaison ankommen
+function freieVorab(S){
+  const kader = kaderListen(S), vv = new Set(alleVorvertraege(S).map(x=>x.pid));
+  S.spieler.filter(p=>vertragEndet(S, p) && !p.frei && !p.leihe && !istMensch(S, p.verein) && !vv.has(p.id))
+    .forEach(p=>{ if(Math.random()<halteChance(S, p, kader[p.verein], BALANCE.frei.vorab)) freiVerlaengern(S, p); });
 }
 // Einmal je Saison, wenn das Winterfenster öffnet: Viele Vereine binden ihre Spieler noch schnell
 function freieWelle(S){
   if(!freiZeit(S) || S.freiWelle===S.saison) return;
   S.freiWelle = S.saison;
   const kader = kaderListen(S), vv = new Set(alleVorvertraege(S).map(x=>x.pid));
-  S.spieler.filter(p=>freiZuHaben(S, p) && !vv.has(p.id)).forEach(p=>{ if(Math.random()<BALANCE.frei.winter[anfrageRolle(p, kader[p.verein])]) freiVerlaengern(S, p);
+  S.spieler.filter(p=>freiZuHaben(S, p) && !vv.has(p.id)).forEach(p=>{ if(Math.random()<halteChance(S, p, kader[p.verein], BALANCE.frei.winter)) freiVerlaengern(S, p);
     else S.manager.forEach(m=>{ if((feldVon(S, m.verein, 'merkliste')||[]).includes(p.id)) nachrichtAn(S, m.verein, `Von deiner Merkliste: ${p.vorname} ${p.name} hat bei ${vereinVon(S,p.verein).name} nicht verlängert. Du kannst jetzt über einen ablösefreien Wechsel im Sommer verhandeln.`, 'markt'); }); });
   const n = S.spieler.filter(p=>freiZuHaben(S, p)).length;
   if(n) S.manager.forEach(m=> nachrichtAn(S, m.verein, `Die Verträge von ${n} Spielern anderer Vereine enden im Sommer. Ab sofort darfst du mit ihnen über einen ablösefreien Wechsel verhandeln.`, 'markt'));
@@ -121,9 +143,9 @@ function freieWoche(S){
   const b = BALANCE.frei, kader = kaderListen(S), vv = new Set(alleVorvertraege(S).map(x=>x.pid));
   S.spieler.filter(p=>freiZuHaben(S, p) && !vv.has(p.id)).forEach(p=>{
     const umworben = S.manager.some(m=>{ const g = (feldVon(S, m.verein, 'freigespraeche')||{})[p.id]; return g && g.phase==='offen' && g.konk; }), r = Math.random();
-    const alt = S.manager.map(m=>(feldVon(S, m.verein, 'freigespraeche')||{})[p.id]).find(g=>g && g.phase==='offen' && g.alt), bleibt = b.woche[anfrageRolle(p, kader[p.verein])]+(alt ? BALANCE.klausel.halten.woche : 0);
+    const alt = S.manager.map(m=>(feldVon(S, m.verein, 'freigespraeche')||{})[p.id]).find(g=>g && g.phase==='offen' && g.alt), bleibt = halteChance(S, p, kader[p.verein], b.woche)+(alt ? BALANCE.klausel.halten.woche : 0);
     if(r<bleibt) freiVerlaengern(S, p, alt && alt.alt);
-    else if(r<bleibt+(umworben ? b.abwerbenKonkurrenz : b.abwerben)){ const ziel = freiZiel(S, p); if(ziel) freiUnterschreiben(S, p, ziel.id); }
+    else if(r<bleibt+(umworben ? b.abwerbenKonkurrenz : zwischen(b.abwerben, halteEifer(p, kader[p.verein])))){ const ziel = freiZiel(S, p); if(ziel) freiUnterschreiben(S, p, ziel.id); }
   });
 }
 // Saisonwechsel, direkt nach dem Hochzählen der Saison: Alle Unterschriften werden vollzogen. Liefert je Manager-Verein die Zugänge als Text
