@@ -11,7 +11,9 @@ const FANAKTION = {
   sonderzug: {name:'Sonderzug zum Auswärtsspiel', ort:'aus', text:'Du bezuschusst die Fahrt. Der Heimvorteil des Gegners schrumpft.'}};
 const ARTIKEL = {trikot:'Trikot', schal:'Schal', muetze:'Mütze', becher:'Fanbecher', pluesch:'Plüschmaskottchen'};
 const BESTELLMENGEN = [100,250,500,1000,2500,5000,10000];
-const DERBYS = ['HAM-HAF','BRE-HAM','BRE-HAF','BRE-WOB','DOR-MGL','DOR-KÖL','DOR-LEV','KÖL-MGL','KÖL-LEV','MÜN-AUG','STU-FRE','STU-SIN','STU-HDH','AUG-HDH','FRA-MAI','LEI-BER'];
+const DERBYS = ['HAM-HAF','BRE-HAM','BRE-HAF','BRE-WOB','DOR-MGL','DOR-KÖL','DOR-LEV','KÖL-MGL','KÖL-LEV','MÜN-AUG','STU-FRE','STU-SIN','STU-HDH','AUG-HDH','FRA-MAI','LEI-BER',
+  'NOR-MÜN','LSH-BLB','LSH-WOB','GWG-DOR','GWG-BWB','RUD-KÖL','FKA-STU','ZES-BHD','ZES-GWG','ETD-LEI','HKM-MKH','KRO-HAM','LWB-PRM',
+  'NGM-MSL','RDL-CPL','RDL-RFR','CPL-RFR','STW-AVL','LOM-CDM','GSE-SDM','RIB-BSS','NMI-BMI','SCR-TRO','GFI-PSI','VPM-LPA','COL-TSE','BLI-MIL'];
 
 // Zugriffe auf den Manager eines Vereins, gebündelt an einer Stelle
 const hatManager = (S, v) => istMensch(S, v.id);

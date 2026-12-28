@@ -57,7 +57,7 @@ function weltNeu(S){
     L.klubs.forEach(v=> auslandKader(S, L, v, v.niveau + gauss()*BALANCE.vereinStreuung, zahl));
     W.ligen.push(L); kraftSetzen(L); auslandSaisonstart(L);
   });
-  W.ligen.sort((a,b)=>[...DEUTSCH, ...LAENDER].indexOf(a.land)-[...DEUTSCH, ...LAENDER].indexOf(b.land));
+  ligenOrdnen(W.ligen);
   const bis = Math.min(S.spieltag-1, SPIELTAGE); for(let t=1;t<=bis;t++) weltSpieltag(S, t); // laufende Saison: bisherige Spieltage nachholen
 }
 // Spielstände von vorher: das Ausland kommt dazu, jeder Manager erfährt es im Büro
@@ -98,12 +98,12 @@ function weltEntwickeln(S){
 }
 
 // ----- Saisonwechsel, S.saison ist schon hochgezählt -----
-// Liefert die Abschlusstabellen der schlanken deutschen Ligen, {Liga: [Vereine]}. Deren Auf- und Abstieg regelt danach ligenTausch (js/ligen.js)
+// Liefert die Abschlusstabellen der schlanken Ligen in Ländern mit mehreren Ligen, {Liga: [Vereine]}. Deren Auf- und Abstieg regelt danach ligenTausch (js/ligen.js)
 function weltSaison(S){
   const tabs = {}; if(!S.welt) return tabs;
   S.welt.ligen.forEach(L=>{
     const D = LAND[L.land], tab = auslandTabelle(L), n = BALANCE.ausland.auf, tor = L.sp.reduce((a,z)=>z[AZ.tore]>(a ? a[AZ.tore] : 0) ? z : a, null), v = id => L.klubs.find(x=>x.id===id), ba = BALANCE.ansehen, [ao, au] = D.ansehen;
-    if(tab[0].sp && DEUTSCH.includes(L.land)) tabs[L.land] = tab.map(r=>r.id);
+    if(tab[0].sp && imTausch(S, L.land)) tabs[L.land] = tab.map(r=>r.id);
     if(tab[0].sp) L.chronik = [...L.chronik, [S.saison-1, tab[0].id, tab[0].pkt, tor ? `${tor[AZ.vor]} ${tor[AZ.name]}` : '', tor ? tor[AZ.tore] : 0]].slice(-BALANCE.statistik.jahre);
     tab.forEach((r,i)=>{ const x = v(r.id), ziel = ao-(ao-au)*i/17; x.ansehen = Math.round(begrenzt(x.ansehen + begrenzt((ziel-x.ansehen)*ba.tempo, -ba.sprung, ba.sprung), 25, 100)); });
     // Das Niveau (Nachwuchs) folgt langsam dem Ansehen, die Summe der Liga bleibt gleich
@@ -112,7 +112,7 @@ function weltSaison(S){
     const zahl = namenZahl(L);
     L.sp = L.sp.filter(z=>{ z[AZ.alt]++; const a = z[AZ.alt]-(z[AZ.pos]==='TW' ? 2 : 0); return a<33 || Math.random()>(a-32)*0.22; }); // Karriereende
     // Auf- und Abstieg: Die besten fünf eines Absteigers finden in der Liga einen neuen Verein, der Aufsteiger bringt einen eigenen Kader mit
-    if(tab[0].sp && !DEUTSCH.includes(L.land)){ const ab = tab.slice(-n).map(r=>v(r.id)), auf = L.warte.slice().sort((a,b)=>b.niveau+zufall(0,4)-a.niveau-zufall(0,4)).slice(0,n), lohn = ab.map(x=>x.niveau).sort((a,b)=>b-a);
+    if(tab[0].sp && !imTausch(S, L.land)){ const ab = tab.slice(-n).map(r=>v(r.id)), auf = L.warte.slice().sort((a,b)=>b.niveau+zufall(0,4)-a.niveau-zufall(0,4)).slice(0,n), lohn = ab.map(x=>x.niveau).sort((a,b)=>b-a);
       const kader = kaderAusland(L); L.klubs = L.klubs.filter(x=>!ab.includes(x)); L.warte = L.warte.filter(x=>!auf.includes(x)).concat(ab);
       ab.forEach(x=>{ const nr = +x.id.slice(1); kader[x.id].sort((a,b)=>b[AZ.st]-a[AZ.st]).slice(0,5).forEach(z=>{ z[AZ.v] = +auslandZiel(L, z).id.slice(1); }); L.sp = L.sp.filter(z=>z[AZ.v]!==nr); x.ansehen = Math.max(25, x.ansehen-4); });
       const basis = mittel(L.klubs.map(x=>x.k)); auf.forEach((x,i)=>{ x.niveau = lohn[i]; x.ansehen = Math.max(x.ansehen, au); x.b = [0,0,0,0,0,0]; L.klubs.push(x); auslandKader(S, L, x, Math.min(basis-7, x.niveau+1), zahl); }); }
@@ -165,7 +165,7 @@ function dossierKaufen(S, pid){
 }
 // Was man ohne Bericht sieht: eine Spanne, die Mitte liegt fest etwas daneben
 function auslandSchaetzung(S, z){
-  const nah = DEUTSCH.includes((auslandVerein(S,'a'+z[AZ.v])||{}).land), b = BALANCE.ausland.breite[stabVon(S).scout||0]*(nah ? BALANCE.ausland.nah : 1), mitte = z[AZ.st] + (festerWurf(z[AZ.id]+3)()*2-1)*b*0.7;
+  const nah = pyramide(ligaKey(S)).includes((auslandVerein(S,'a'+z[AZ.v])||{}).land), b = BALANCE.ausland.breite[stabVon(S).scout||0]*(nah ? BALANCE.ausland.nah : 1), mitte = z[AZ.st] + (festerWurf(z[AZ.id]+3)()*2-1)*b*0.7;
   return {mitte, von:Math.max(30, mitte-b), bis:Math.min(95, mitte+b)};
 }
 // Nach dem Spieltag: fertige Berichte melden, alte vergessen

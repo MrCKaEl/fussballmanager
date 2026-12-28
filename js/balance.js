@@ -317,7 +317,11 @@ const BALANCE = {
   ligen: {auf: 3,         // Auf- und Absteiger zwischen 1., 2. und 3. Liga (js/ligen.js)
     ansehen: 6, ansehenMin: 20, gehaltAb: 0.25, // Ansehen durch den Aufstieg und Verlust durch den Abstieg, Gehaltskürzung nach dem Abstieg
     // spanne: Ansehen, das zu Platz 1 und Platz 18 passt. tv, betrieb: Anteil von Fernsehgeld und Betriebskosten der 1. Liga
-    GER: {spanne:[90,40], tv:1, betrieb:1}, GE2: {spanne:[64,34], tv:0.5, betrieb:0.7}, GE3: {spanne:[44,22], tv:0.25, betrieb:0.45}},
+    GER: {spanne:[90,40], tv:1, betrieb:1}, GE2: {spanne:[64,34], tv:0.5, betrieb:0.7}, GE3: {spanne:[44,22], tv:0.25, betrieb:0.45},
+    ENG: {spanne:[95,50], tv:1.5, betrieb:1.2}, ESP: {spanne:[94,42], tv:1.05, betrieb:1}, ITA: {spanne:[93,42], tv:1.05, betrieb:1}, FRA: {spanne:[93,40], tv:0.95, betrieb:1},
+    EN2: {spanne:[64,32], tv:0.65, betrieb:0.8}, ES2: {spanne:[64,32], tv:0.45, betrieb:0.7}, IT2: {spanne:[64,32], tv:0.45, betrieb:0.7}, FR2: {spanne:[64,32], tv:0.45, betrieb:0.7}},
+  jobs: {zahl: [1,2,3], trotzdem: 0.3, // Angebote zu Saisonbeginn: Ziel verfehlt (nur mit dieser Chance), erreicht, Meister oder Aufsteiger
+    meister: 12, aufstieg: 10, erfuellt: 5, verfehlt: -8, streuung: 10, jeLiga: 1}, // so viel mehr oder weniger Ansehen als der eigene Verein haben die Interessenten, Zufall, höchstens so viele je Liga
   statistik: {jahre: 5, zeilen: 30}, // so viele Saisons bleiben je Spieler gespeichert, Zeilen je Seite in der Spielersuche
   gebotChance: 0.35,      // Chance je Spieltag auf ein Gebot für einen eigenen Listenspieler (bei Preis = Marktwert)
   tvGeld: 300000,         // € je Spieltag im Mittel aller Plätze (v11b: von 200.000 erhöht, kleine Vereine hatten kaum Spielraum)
@@ -408,7 +412,7 @@ const BALANCE = {
   pokal: {
     termine: [4,10,20,28,35], // Runde 1 bis Halbfinale: Mittwoch vor diesem Spieltag, 35 heißt nach dem letzten Spieltag
     regional: 23,         // so viel schwächer als die 1. Liga ist ein Regionalligist
-    andere: {GER:{'2. Liga':5, '3. Liga':5, 'Regionalliga':4}, GE2:{'1. Liga':8, '3. Liga':4, 'Regionalliga':2}, GE3:{'1. Liga':7, '2. Liga':5, 'Regionalliga':2}}, // Gegner aus anderen Ligen, je nach eigener Liga zusammen 14
+    andere: {GER:{GE2:5, GE3:5, REG:4}, GE2:{GER:8, GE3:4, REG:2}, GE3:{GER:7, GE2:5, REG:2}}, // Gegner aus anderen Ligen, je nach eigener Liga zusammen 14 (REG: Regionalliga). Im Ausland kommen alle aus der jeweils anderen Liga
     kampfgeist: 1,        // Faktor auf Angriff und Abwehr eines Unterklassigen gegen einen Erstligisten
     praemie: [100000,200000,400000,800000,1500000], siegpraemie: 1500000, // € je erreichter Runde, dazu für den Titel
     finalpreis: 30,       // € je Karte im Finale

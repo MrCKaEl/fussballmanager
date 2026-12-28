@@ -1,5 +1,5 @@
-// ================= Auf- und Abstieg in Deutschland, ohne Oberfläche =================
-// S.liga: Schlüssel der Liga, in der gespielt wird (GER, GE2, GE3), fehlt bei der ersten. Sie steht ausführlich in S.vereine, S.spieler und S.spiele, alle anderen liegen schlank in S.welt.ligen.
+// ================= Auf- und Abstieg, Wechsel der eigenen Liga, Trainerstellen (ohne Oberfläche) =================
+// S.liga: Schlüssel der Liga, in der gespielt wird (GER, GE2, GE3, ENG, EN2 …), fehlt bei der ersten. Sie steht ausführlich in S.vereine, S.spieler und S.spiele, alle anderen liegen schlank in S.welt.ligen.
 // Steigt der Manager ab oder auf, tauschen die Ligen ihre Form (ligenTausch): Die neue eigene wird ausgebaut, die alte verschlankt. Es gibt immer nur eine ausführliche Liga,
 // deshalb bleiben mehrere Manager zusammen: Es zählt die beste Liga, die einer von ihnen erreicht, die anderen rettet das Lizenzverfahren.
 // Ein Verein hat ausführlich eine Nummer mit v, schlank eine mit a (schlankId, vollId). vereinVon findet ihn auch unter der alten Nummer, etwa in Laufbahnen und früheren Tabellen.
@@ -11,11 +11,15 @@ const betriebskosten = S => Math.round(BALANCE.betriebskosten*ligaTeil(S).betrie
 const schlankId = vid => { if(vid[0]!=='v') return vid; const n = +vid.slice(1); return 'a'+(n>2000 ? n-2000 : n+1000); };
 const vollId = vid => { if(vid[0]!=='a') return vid; const n = +vid.slice(1); return 'v'+(n>1000 ? n-1000 : n+2000); };
 const verzogen = (S, vid) => !S.welt || typeof vid!=='string' ? undefined : vid[0]==='v' ? auslandVerein(S, schlankId(vid)) : vid[0]==='a' ? S.vereine.find(v=>v.id===vollId(vid)) : undefined;
-// Was ein Tabellenplatz am Saisonende bedeutet: 'auf', 'ab' oder ''
-function platzFolge(liga, platz, n = 18){ const auf = BALANCE.ligen.auf, i = DEUTSCH.indexOf(liga); return i>0 && platz<=auf ? 'auf' : i>=0 && platz>n-auf ? 'ab' : ''; }
-const meisterVon = k => !k || k==='GER' ? 'Meister' : `Meister der ${LAND[k].name}`;
+const pyramide = k => PYRAMIDEN.find(P=>P.includes(k)); // alle Ligen des Landes, von oben nach unten
+const rangName = k => `${pyramide(k).indexOf(k)+1}. Liga`;
+// Regelt ligenTausch den Auf- und Abstieg dieser Liga? Im Ausland nur, solange es dort eine zweite Liga gibt, sonst weltSaison
+const imTausch = (S, k) => pyramide(k).every(x=>x===ligaKey(S) || !!ligaIn(S, x));
+// Was ein Tabellenplatz am Saisonende bedeutet: 'auf', 'ab' oder ''. Unter der zweiten Liga im Ausland kommt nichts mehr
+function platzFolge(liga, platz, n = 18){ const auf = BALANCE.ligen.auf, P = pyramide(liga), i = P.indexOf(liga); return i>0 && platz<=auf ? 'auf' : platz>n-auf && (i<P.length-1 || P===DEUTSCH) ? 'ab' : ''; }
+const meisterVon = k => !k || k==='GER' ? 'Meister' : LAENDER.includes(k) ? `Meister ${LAND[k].in}` : `Meister der ${rangName(k)}`;
 const saisonLiga = (S, saison) => saison===S.saison ? S.liga : (S.historie.find(h=>h.saison===saison)||{}).liga; // Liga, in der der aktive Manager eine Saison gespielt hat
-const zielName = (S, platz) => platz===3 && ligaKey(S)!=='GER' ? 'Aufsteigen' : platz===15 ? 'Den Abstieg vermeiden' : ZIELNAME[platz];
+const zielName = (S, platz) => platz===3 && pyramide(ligaKey(S))[0]!==ligaKey(S) ? 'Aufsteigen' : platz===15 && platzFolge(ligaKey(S), 18) ? 'Den Abstieg vermeiden' : ZIELNAME[platz];
 
 function schlankerVerein(v, land){
   const x = {id:schlankId(v.id), name:v.name, kurz:v.kurz, land, plaetze:v.plaetze, niveau:v.niveau, ansehen:v.ansehen, konto:0, elf:[], stil:{formation:'4-4-2', ausrichtung:0}, b:[0,0,0,0,0,0]};
@@ -31,47 +35,50 @@ function kaderSchlank(S, vid, fest){
   S.spieler = S.spieler.filter(p=>{ if(p.verein!==vid) return true; p.verein = neu; p.stamm = 0; p.bank = 0; p.vk = null; delete p.leihe; if(fest(p)) return true; if(!p.ende) zeilen.push(auslandSchlank(p)); return false; });
   return zeilen;
 }
-// tabs: Reihenfolge der Vereine am Saisonende je deutscher Liga (mit den Nummern, die sie gerade haben). S.saison ist schon hochgezählt.
+const ligenOrdnen = l => { const r = PYRAMIDEN.flat(); return l.sort((a,b)=>r.indexOf(a.land)-r.indexOf(b.land)); };
+function ligaSetzen(S, k){ if(k==='GER') delete S.liga; else S.liga = k; }
+// tabs: Reihenfolge der Vereine am Saisonende je Liga (mit den Nummern, die sie gerade haben). S.saison ist schon hochgezählt.
+// Läuft für ein Land, P sind seine Ligen von oben nach unten. Spielt dort kein Manager, bleibt alles schlank.
 // Liefert {auf:{Liga:[Namen]}, ab:{Liga:[Namen]}, ich:{Verein-ID: {was:'auf'|'ab'|'', gerettet}}}
-function ligenTausch(S, tabs){
-  if(!S.welt || DEUTSCH.some(k=>!tabs[k])) return null;
-  const n = BALANCE.ligen.auf, alt = ligaKey(S), W = S.welt, L = k => W.ligen.find(x=>x.land===k), drei = L('GE3') || {warte:W.regional||[]};
-  const verein = {}; S.vereine.forEach(v=>{ verein[v.id] = v; }); DEUTSCH.forEach(k=>{ if(k!==alt) L(k).klubs.forEach(v=>{ verein[v.id] = v; }); });
-  const tab = {}; DEUTSCH.forEach(k=>{ tab[k] = tabs[k].map(id=>verein[id]); });
-  const regional = drei.warte.slice().sort((a,b)=>b.niveau+zufall(0,4)-a.niveau-zufall(0,4)), neu = regional.slice(0,n);
-  const ab = k => tab[k].slice(-n), auf = k => tab[k].slice(0,n), rest = (k, oben) => tab[k].slice(oben ? n : 0, -n);
-  const liste = {GER:[rest('GER'), auf('GE2')], GE2:[rest('GE2',1), ab('GER'), auf('GE3')], GE3:[rest('GE3',1), ab('GE2'), neu], REG:[regional.slice(n), ab('GE3')]};
+function ligenTausch(S, tabs, P){
+  if(!S.welt || P.some(k=>!tabs[k])) return null;
+  const n = BALANCE.ligen.auf, alt = P.includes(ligaKey(S)) ? ligaKey(S) : null, W = S.welt, L = k => W.ligen.find(x=>x.land===k), unten = P.at(-1), warte = (L(unten) || {warte:W.regional||[]}).warte, regio = P===DEUTSCH;
+  const verein = {}; if(alt) S.vereine.forEach(v=>{ verein[v.id] = v; }); P.forEach(k=>{ if(k!==alt) L(k).klubs.forEach(v=>{ verein[v.id] = v; }); });
+  const tab = {}; P.forEach(k=>{ tab[k] = tabs[k].map(id=>verein[id]); });
+  const regional = warte.slice().sort((a,b)=>b.niveau+zufall(0,4)-a.niveau-zufall(0,4)), neu = regio ? regional.slice(0,n) : [];
+  const ab = k => tab[k].slice(-n), auf = k => tab[k].slice(0,n), rest = (k, i) => tab[k].slice(i ? n : 0, i<P.length-1 || regio ? -n : 18);
+  const liste = {}; P.forEach((k,i)=>{ liste[k] = [rest(k, i), i ? ab(P[i-1]) : [], P[i+1] ? auf(P[i+1]) : neu]; }); liste.REG = regio ? [regional.slice(n), ab(unten)] : [regional];
   const ziel = new Map(); Object.entries(liste).forEach(([k,l])=>l.flat().forEach(v=>ziel.set(v, k)));
   // Alle Manager in eine Liga. Wer dafür weichen muss, ist der schlechteste Computerverein, der sonst drin geblieben wäre
-  const ich = S.manager.map(m=>verein[m.verein]), stufe = k => (i=>i<0 ? 3 : i)(DEUTSCH.indexOf(k)), beste = DEUTSCH[Math.min(2, ...ich.map(v=>stufe(ziel.get(v))))], gerettet = new Set();
+  const ich = alt ? S.manager.map(m=>verein[m.verein]) : [], stufe = k => (i=>i<0 ? P.length : i)(P.indexOf(k)), beste = alt && P[Math.min(P.length-1, ...ich.map(v=>stufe(ziel.get(v))))], gerettet = new Set();
   ich.forEach(v=>{ const k = ziel.get(v); if(k===beste) return; const opfer = liste[beste][0].slice().reverse().find(x=>!ich.includes(x) && ziel.get(x)===beste); ziel.set(opfer, k); ziel.set(v, beste); gerettet.add(v.id); });
   // Niveau (Nachwuchs) wechselt mit der Liga: Aufsteiger übernehmen die Werte der Absteiger und umgekehrt. Vereine der Manager gehen den halben Weg
-  [['GER','GE2'],['GE2','GE3'],['GE3','REG']].forEach(([o,u])=>{ const runter = [], rauf = [];
-    ziel.forEach((k,v)=>{ const da = tab[o].includes(v) ? o : (u==='REG' ? drei.warte : tab[u]).includes(v) ? u : ''; if(da===o && k===u) runter.push(v); if(da===u && k===o) rauf.push(v); });
+  [...P.slice(1).map((k,i)=>[P[i],k]), [unten,'REG']].forEach(([o,u])=>{ const runter = [], rauf = [];
+    ziel.forEach((k,v)=>{ const da = tab[o].includes(v) ? o : (u==='REG' ? warte : tab[u]).includes(v) ? u : ''; if(da===o && k===u) runter.push(v); if(da===u && k===o) rauf.push(v); });
     const wert = l => l.map(v=>v.niveau).sort((a,b)=>b-a), wr = wert(rauf), wo = wert(runter), setze = (l, w, d) => l.sort((a,b)=>b.niveau-a.niveau).forEach((v,i)=>{ const x = w[i]===undefined ? v.niveau : w[i]; v.niveau = Math.round((ich.includes(v) ? (v.niveau+x)/2 : x)*10)/10; v.ansehen = Math.round(begrenzt(v.ansehen+d, BALANCE.ligen.ansehenMin, 100)); });
     setze(runter, wr, -BALANCE.ligen.ansehen); setze(rauf, wo, BALANCE.ligen.ansehen); });
   // Zeilen aller Spieler je Verein, dann neu verteilen
   const zeilen = new Map(), namen = l => l.map(v=>v.name), fest = mitManagern(S), wohin = new Map(ziel), bericht = {auf:{}, ab:{}, ich:{}};
-  DEUTSCH.forEach((k,i)=>{ if(i) bericht.auf[k] = namen(tab[k].filter(v=>stufe(ziel.get(v))<i)); bericht.ab[k] = namen(tab[k].filter(v=>stufe(ziel.get(v))>i)); });
-  S.manager.forEach(m=>{ const s = stufe(ziel.get(verein[m.verein]))-DEUTSCH.indexOf(alt); bericht.ich[m.verein] = {was:s<0 ? 'auf' : s>0 ? 'ab' : '', gerettet:gerettet.has(m.verein), liga:beste}; });
-  DEUTSCH.forEach(k=>{ if(k!==alt) L(k).sp.forEach(z=>{ const id = 'a'+z[AZ.v]; if(!zeilen.has(id)) zeilen.set(id, []); zeilen.get(id).push(z); }); });
-  const vorher = {}; DEUTSCH.forEach(k=>{ vorher[k] = k===alt ? (W.archiv||{})[k]||[] : L(k).chronik; });
-  const schlank = {GER:[], GE2:[], GE3:[], REG:[]}, voll = [], sp = {GER:[], GE2:[], GE3:[]};
+  P.forEach((k,i)=>{ if(i) bericht.auf[k] = namen(tab[k].filter(v=>stufe(ziel.get(v))<i)); bericht.ab[k] = namen(tab[k].filter(v=>stufe(ziel.get(v))>i)); });
+  if(alt) S.manager.forEach(m=>{ const s = stufe(ziel.get(verein[m.verein]))-P.indexOf(alt); bericht.ich[m.verein] = {was:s<0 ? 'auf' : s>0 ? 'ab' : '', gerettet:gerettet.has(m.verein), liga:beste}; });
+  P.forEach(k=>{ if(k!==alt) L(k).sp.forEach(z=>{ const id = 'a'+z[AZ.v]; if(!zeilen.has(id)) zeilen.set(id, []); zeilen.get(id).push(z); }); });
+  const vorher = {}; P.forEach(k=>{ vorher[k] = k===alt ? (W.archiv||{})[k]||[] : L(k).chronik; });
+  const schlank = {REG:[]}, voll = [], sp = {}; P.forEach(k=>{ schlank[k] = []; sp[k] = []; });
   wohin.forEach((k,v)=>{
     if(k===beste){ if(v.id[0]==='v'){ voll.push(v); return; }
       const x = vollerVerein(v), nr = v.id; voll.push(x); let da = zeilen.get(nr);
-      if(!da){ const T = {land:'GE3', sp:[]}; auslandKader(S, T, v, v.niveau+1, {}); da = T.sp; } // Neuling aus der Regionalliga
+      if(!da){ const T = {land:unten, sp:[]}; auslandKader(S, T, v, v.niveau+1, {}); da = T.sp; } // Neuling aus der Regionalliga
       S.spieler.forEach(p=>{ if(p.verein===nr) p.verein = x.id; }); da.forEach(z=>S.spieler.push(Object.assign(auslandVoll(z), {verein:x.id}))); return; }
-    const x = v.id[0]==='v' ? schlankerVerein(v, k==='REG' ? 'GE3' : k) : v; x.land = k==='REG' ? 'GE3' : k; x.b = [0,0,0,0,0,0]; schlank[k].push(x);
+    const x = v.id[0]==='v' ? schlankerVerein(v, k==='REG' ? unten : k) : v; x.land = k==='REG' ? unten : k; x.b = [0,0,0,0,0,0]; schlank[k].push(x);
     const da = v.id[0]==='v' ? kaderSchlank(S, v.id, fest) : zeilen.get(v.id); if(k==='REG') return;
     if(da) sp[k].push(...da); else auslandKader(S, {land:k, sp:sp[k]}, x, x.niveau+1, {}); });
   // Ligen neu zusammensetzen
-  const gewechselt = beste!==alt; if(gewechselt){ if(beste==='GER') delete S.liga; else S.liga = beste; }
-  S.vereine = voll; delete W.regional; W.archiv = {};
-  const neue = DEUTSCH.filter(k=>k!==beste).map(k=>({land:k, klubs:schlank[k], warte:k==='GE3' ? schlank.REG : [], sp:sp[k], folge:[], t:0, letzt:[], chronik:vorher[k]}));
-  if(beste==='GE3') W.regional = schlank.REG;
-  if(vorher[beste].length) W.archiv[beste] = vorher[beste];
-  W.ligen = [...neue, ...W.ligen.filter(x=>!DEUTSCH.includes(x.land))];
+  const gewechselt = beste!==alt; if(gewechselt) ligaSetzen(S, beste);
+  if(alt){ S.vereine = voll; delete W.regional; }
+  const neue = P.filter(k=>k!==beste).map(k=>({land:k, klubs:schlank[k], warte:k===unten ? schlank.REG : [], sp:sp[k], folge:[], t:0, letzt:[], chronik:vorher[k]||[]}));
+  if(beste===unten) W.regional = schlank.REG;
+  if(alt){ W.archiv = {...W.archiv, [beste]:vorher[beste]}; if(gewechselt) delete W.archiv[alt]; }
+  W.ligen = ligenOrdnen([...neue, ...W.ligen.filter(x=>!P.includes(x.land))]);
   neue.forEach(x=>{ auslandAuffuellen(S, x, namenZahl(x)); kraftSetzen(x); auslandSaisonstart(x); });
   voll.forEach(v=>{ if(!v.elf.length) aufstellen(S, v, istMensch(S,v.id) ? v.formation||'4-4-2' : v.stil.formation, true); if(v.herkunft===undefined) v.herkunft = v.ansehen; });
   if(gewechselt){ delete S.niveauStufen; ansehenAnlegen(S);
@@ -90,17 +97,77 @@ function mitManagern(S){
 }
 // Zeilen für den Bericht zum Saisonwechsel
 function ligenBericht(S, vid, B){
-  if(!B) return []; const x = B.ich[vid], k = ligaKey(S), v = vereinVon(S,vid), l = [];
+  if(!B || !B.ich[vid]) return []; const x = B.ich[vid], k = ligaKey(S), v = vereinVon(S,vid), l = [];
   const satz = (a, t) => a && a.length ? l.push(`${t}: ${a.slice(0,-1).join(', ')}${a.length>1 ? ' und ' : ''}${a.at(-1)}.`) : 0;
-  if(x.gerettet) l.push(`Lizenzverfahren: Ein Verein hat seine Unterlagen per Fax geschickt, das Gerät der Liga ist seit 2009 abgemeldet. ${v.name} rückt nach und spielt in der ${LAND[k].name}.`);
-  else if(x.was==='auf') l.push(`Aufgestiegen! ${v.name} spielt jetzt in der ${LAND[k].name}. Fernsehgeld und Gegner wachsen, der Kader hoffentlich auch.`);
-  else if(x.was==='ab') l.push(`${v.name} spielt jetzt in der ${LAND[k].name}. In den Verträgen steht eine Abstiegsklausel: Alle Gehälter sinken um ${Math.round(BALANCE.ligen.gehaltAb*100)} %, das Fernsehgeld leider auch.`);
-  DEUTSCH.forEach(d=>{ satz(B.auf[d], `Aufsteiger aus der ${LAND[d].name}`); satz(B.ab[d], `Absteiger aus der ${LAND[d].name}`); });
+  if(x.gerettet) l.push(`Lizenzverfahren: Ein Verein hat seine Unterlagen per Fax geschickt, das Gerät der Liga ist seit 2009 abgemeldet. ${v.name} rückt nach und spielt in der ${rangName(k)}.`);
+  else if(x.was==='auf') l.push(`Aufgestiegen! ${v.name} spielt jetzt in der ${rangName(k)}. Fernsehgeld und Gegner wachsen, der Kader hoffentlich auch.`);
+  else if(x.was==='ab') l.push(`${v.name} spielt jetzt in der ${rangName(k)}. In den Verträgen steht eine Abstiegsklausel: Alle Gehälter sinken um ${Math.round(BALANCE.ligen.gehaltAb*100)} %, das Fernsehgeld leider auch.`);
+  pyramide(k).forEach(d=>{ satz(B.auf[d], `Aufsteiger aus der ${rangName(d)}`); satz(B.ab[d], `Absteiger aus der ${rangName(d)}`); });
   return l;
 }
 // Nach dem letzten Spieltag, für den aktiven Manager
 function ligaMeldung(S){
-  if(!S.welt) return; const platz = platzVon(tabelle(S), S.eigen), was = platzFolge(ligaKey(S), platz), i = DEUTSCH.indexOf(ligaKey(S)), v = vereinVon(S,S.eigen); if(!was) return;
-  S.nachrichten.push({t:SPIELTAGE, typ:'liga', text:was==='auf' ? `Platz ${platz}: ${v.name} steigt in die ${LAND[DEUTSCH[i-1]].name} auf! Busfahrer Lüdemann hupt seit einer Stunde, inzwischen im Takt.`
-    : i===2 ? `Platz ${platz} heißt sportlich Regionalliga. Der Verein klammert sich ans Lizenzverfahren.` : `Platz ${platz}: ${v.name} steigt in die ${LAND[DEUTSCH[i+1]].name} ab. In der Kabine hört man nur die Lüftung. Die Fans singen trotzdem.`});
+  if(!S.welt) return; const k = ligaKey(S), P = pyramide(k), i = P.indexOf(k), platz = platzVon(tabelle(S), S.eigen), was = platzFolge(k, platz), v = vereinVon(S,S.eigen); if(!was) return;
+  S.nachrichten.push({t:SPIELTAGE, typ:'liga', text:was==='auf' ? `Platz ${platz}: ${v.name} steigt in die ${rangName(P[i-1])} auf! Busfahrer Lüdemann hupt seit einer Stunde, inzwischen im Takt.`
+    : i===P.length-1 ? `Platz ${platz} heißt sportlich Regionalliga. Der Verein klammert sich ans Lizenzverfahren.` : `Platz ${platz}: ${v.name} steigt in die ${rangName(P[i+1])} ab. In der Kabine hört man nur die Lüftung. Die Fans singen trotzdem.`});
+}
+
+// ----- Trainerstellen: Angebote anderer Vereine zu Saisonbeginn. S.jobs = {saison, vids} gehört dem Manager und gilt bis zum ersten Spieltag -----
+// Zwischen zwei Saisons kann ein einzelner Manager in jede Liga wechseln, sonst und zu mehreren nur innerhalb der eigenen
+const jobWeit = S => S.spieltag===1 && !amSpieltag(S) && S.manager.length===1 && !!S.welt;
+function jobKandidaten(S, ziel, n){
+  const b = BALANCE.jobs, alle = [...S.vereine.map(v=>[v, ligaKey(S)]), ...(jobWeit(S) ? S.welt.ligen.flatMap(L=>L.klubs.map(v=>[v, L.land])) : [])].filter(([v])=>!istMensch(S, v.id));
+  const l = alle.map(([v,k])=>[Math.abs(v.ansehen-ziel)+zufall(0,b.streuung), v.id, k]).sort((x,y)=>x[0]-y[0]), je = {}, raus = [];
+  l.forEach(([,id,k])=>{ if(raus.length<n && (je[k]||0)<b.jeLiga){ je[k] = (je[k]||0)+1; raus.push(id); } });
+  for(const [,id] of l) if(raus.length<n && !raus.includes(id)) raus.push(id); // zu mehreren kommen alle aus einer Liga
+  return raus;
+}
+// Zu Beginn der Saison, S.vorstand.urteil ist die Wertung der letzten
+function jobAngebote(S, wandel){
+  delete S.jobs; const x = S.vorstand||{}, u = x.urteil; if(x.entlassen || !u || u.saison!==S.saison-1) return;
+  const b = BALANCE.jobs, auf = !!(wandel && wandel.ich[S.eigen] && wandel.ich[S.eigen].was==='auf'), glanz = u.platz===1 || auf, n = glanz ? b.zahl[2] : u.erfuellt ? b.zahl[1] : Math.random()<b.trotzdem ? b.zahl[0] : 0; if(!n) return;
+  const vids = jobKandidaten(S, vereinVon(S,S.eigen).ansehen + (u.platz===1 ? b.meister : auf ? b.aufstieg : u.erfuellt ? b.erfuellt : b.verfehlt), n);
+  S.jobs = {saison:S.saison, vids};
+  S.nachrichten.push({t:1, typ:'job', text:`${n===1 ? 'Ein Verein hat' : `${n===2 ? 'Zwei' : 'Drei'} Vereine haben`} nach dir gefragt: ${vids.map(id=>vereinVon(S,id).name).join(', ')}. Bis zum ersten Spieltag kannst du zusagen. Frau Behrens tut so, als hätte sie nichts gehört.`});
+}
+const jobsOffen = S => S.jobs && S.jobs.saison===S.saison && S.spieltag===1 && !amSpieltag(S) ? S.jobs.vids.filter(id=>vereinVon(S,id) && !istMensch(S,id)) : [];
+function jobAnnehmen(S, vid){
+  if(!jobsOffen(S).includes(vid) || S.nachspiel) return 'Dieses Angebot gilt nicht mehr.';
+  return vereinAntreten(S, vid);
+}
+// Der aktive Manager übernimmt einen Verein. Spielt der in einer schlanken Liga, wird sie zur ausführlichen
+function vereinAntreten(S, vid){
+  if(istAusland(vid)){ if(!jobWeit(S)) return 'Dieser Wechsel geht nur zwischen zwei Saisons.'; vid = ligaBetreten(S, vid); }
+  return vereinUebernehmen(S, vid); // js/vorstand.js
+}
+// Zweite Liga eines Landes anlegen (aus den wartenden Vereinen und ZWEITE) oder auflösen
+function zweiteAnlegen(S, land){
+  const k = pyramide(land)[1], L = ligaIn(S, land), D = LAND[k], W = S.welt, basis = mittel(L.klubs.map(v=>v.k))-starkMitte(land); if(ligaIn(S, k)) return;
+  if(L.warte.length<18) ZWEITE[land].forEach(([name,kurz,plaetze])=>{ const v = {id:'a'+(++W.nr), name, kurz, land, plaetze, niveau:0, ansehen:0, konto:0, elf:[], stil:{formation:'4-4-2', ausrichtung:0}, b:[0,0,0,0,0,0]}; L.warte.push(v); });
+  const N = {land:k, klubs:L.warte.slice(0,18), warte:[], sp:[], folge:[], t:0, letzt:[], chronik:(W.archiv||{})[k]||[]}, zahl = {}, [o,u] = D.stark, [ao,au] = D.ansehen; L.warte = [];
+  N.klubs.forEach((v,i)=>{ v.land = k; v.niveau = Math.round((basis-3.2+o+(u-o)*i/17)*10)/10; v.ansehen = Math.round(ao+(au-ao)*i/17); auslandKasse(v); auslandKader(S, N, v, v.niveau+gauss()*BALANCE.vereinStreuung, zahl); });
+  kraftSetzen(N); auslandSaisonstart(N); W.ligen = ligenOrdnen([...W.ligen, N]);
+}
+function zweiteAufloesen(S, land){
+  const k = pyramide(land)[1], N = ligaIn(S, k), L = ligaIn(S, land); if(!N || !L) return;
+  N.klubs.forEach(v=>{ v.land = land; }); L.warte = [...L.warte, ...N.klubs]; S.welt.ligen = S.welt.ligen.filter(x=>x!==N); if(N.chronik.length) S.welt.archiv = {...S.welt.archiv, [k]:N.chronik};
+}
+// Zwischen zwei Saisons: Die Liga von vid wird ausführlich, die bisherige schlank. Liefert die neue Nummer des Vereins
+function ligaBetreten(S, vid){
+  const W = S.welt, L = ligaVon(S, vid), neu = L.land, alt = ligaKey(S), A = pyramide(alt), N = pyramide(neu), id = vollId(vid);
+  if(N!==DEUTSCH) zweiteAnlegen(S, neu);
+  S.markt = []; S.leihmarkt = []; delete S.freigespraeche; S.manager[S.aktiv].verein = id;
+  // Bisherige Liga verschlanken, auch den eigenen Verein: Ab jetzt führt ihn der Computer
+  const G = {land:alt, klubs:[], warte:alt==='GE3' ? W.regional||[] : [], sp:[], folge:[], t:0, letzt:[], chronik:(W.archiv||{})[alt]||[]};
+  S.vereine.forEach(v=>{ G.klubs.push(schlankerVerein(v, alt)); G.sp.push(...kaderSchlank(S, v.id, ()=>false)); });
+  S.spieler = S.spieler.filter(p=>{ if(!istAusland(p.verein)) return true; const T = [G, ...W.ligen].find(x=>x.klubs.some(v=>v.id===p.verein)); if(T && !p.ende) T.sp.push(auslandSchlank(p)); return false; }); // Gäste gehen nach Hause
+  // Neue Liga ausbauen
+  S.vereine = L.klubs.map(vollerVerein); S.spieler.push(...L.sp.map(z=>Object.assign(auslandVoll(z), {verein:vollId('a'+z[AZ.v])})));
+  if(neu==='GE3') W.regional = L.warte; else delete W.regional;
+  W.archiv = {...W.archiv, [neu]:L.chronik}; delete W.archiv[alt];
+  W.ligen = ligenOrdnen([...W.ligen.filter(x=>x!==L), G]); auslandAuffuellen(S, G, namenZahl(G)); kraftSetzen(G); auslandSaisonstart(G); ligaSetzen(S, neu);
+  if(A!==N && A!==DEUTSCH) zweiteAufloesen(S, A[0]);
+  S.vereine.forEach(v=>{ aufstellen(S, v, v.stil.formation, true); }); delete S.niveauStufen; ansehenAnlegen(S);
+  S.spiele = spielplan(S.vereine.map(v=>v.id)); delete S.abzug; delete S.rueck; pokalNeu(S, 1);
+  return id;
 }

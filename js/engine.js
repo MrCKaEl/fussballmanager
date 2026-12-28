@@ -13,7 +13,7 @@ function gehaltFuer(st){ return Math.round(BALANCE.gehaltBasis*Math.pow(st/60,BA
 // Persönliche Eigenschaften eines Spielers würfeln (auch für alte Spielstände)
 // S: Spielstand, wenn der Spieler auch einen Namen bekommen soll
 function profilErgaenzen(p, S){
-  if(p.nat===undefined) p.nat = gewichtet(Object.entries(NATIONEN).map(([k,v])=>[k,v[2]]));
+  if(p.nat===undefined) p.nat = gewichtet(S && S.liga && S.liga[0]!=='G' ? LAND[S.liga].mix : Object.entries(NATIONEN).map(([k,v])=>[k,v[2]])); // Wer im Ausland arbeitet, findet dort andere Talente
   const sprache = NATIONEN[p.nat][1];
   if(S) namenVergeben(S, p);
   if(p.deutsch===undefined) p.deutsch = sprache==='de' || Math.random()<0.45;
@@ -77,7 +77,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand','presse','vorfall','privat','beob'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand','presse','vorfall','privat','beob','jobs'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -1346,7 +1346,8 @@ function neueSaison(S){
     p.frische = 100; p.form = 0; p.bank = 0; p.einsaetzeHalb = 0; p.sn = [0,0,0]; p.gelb = 0;
   });
   S.spieler = S.spieler.filter(p=>!schluss.has(p.id));
-  const wandel = ligenTausch(S, {[ligaKey(S)]:tab.map(r=>r.id), ...weltSaison(S)}); // Auf- und Abstieg, js/ligen.js
+  const tabs = {[ligaKey(S)]:tab.map(r=>r.id), ...weltSaison(S)}, hier = pyramide(ligaKey(S)), wandel = ligenTausch(S, tabs, hier); // Auf- und Abstieg, js/ligen.js
+  if(hier!==DEUTSCH) ligenTausch(S, tabs, DEUTSCH);
   S.spieltag = 1; S.letzterSpieltag = null; pokalNeu(S, 1);
   const jugend = {}; S.manager.forEach(m=>{ const v = vereinVon(S,m.verein), nach = kaderNachruecken(S, v); jugend[m.verein] = {nach, ...jugendSaison(S, v)}; });
   kaderStutzen(S);
@@ -1357,7 +1358,7 @@ function neueSaison(S){
       teile:[['Auf- und Abstieg',ligenBericht(S, m.verein, wandel)], ['Der Vorstand',rat], ['Ansehen',rufText[m.verein]], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
   freieVorab(S);
   weltTausch(S, ganz(...BALANCE.ausland.tausch)); marktAuffrischen(S); gaesteHeim(S);
-  jederManager(S, ()=>beobMelden(S));
+  jederManager(S, ()=>{ beobMelden(S); jobAngebote(S, wandel); });
 }
 // ----- Transfers -----
 function marktwert(p){

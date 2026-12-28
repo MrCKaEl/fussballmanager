@@ -281,6 +281,14 @@ Mehrere Manager bleiben immer in einer Liga. Es zählt die beste, die einer von 
 
 Im Pokal kommen die 14 Gegner aus anderen Ligen mit einer Kopie ihres Kaders (`BALANCE.pokal.andere`). `klein(v)` heißt: spielt unter der eigenen Liga.
 
+## Trainerwechsel und Ligen im Ausland
+
+Zu Saisonbeginn legt `jobAngebote` je Manager Angebote anderer Vereine an (`S.jobs`), Zahl und Niveau folgen der letzten Saison (`BALANCE.jobs`). Sie gelten bis zum ersten Spieltag. Ein einzelner Manager kann in jede Liga wechseln, mehrere nur innerhalb der eigenen. Dasselbe gilt nach einer Entlassung, während der Saison bleibt es immer bei der eigenen Liga (`jobWeit`).
+
+`vereinAntreten` ist der gemeinsame Weg für Zusagen und Entlassungen. Liegt der Verein in einer schlanken Liga, baut `ligaBetreten` sie aus und verschlankt die alte, danach entstehen Spielplan und Pokal neu.
+
+`PYRAMIDEN` nennt die Ligen je Land. Die zweite Liga im Ausland gibt es nur, solange dort gespielt wird: `zweiteAnlegen` bildet sie aus den wartenden Vereinen und `ZWEITE`, `zweiteAufloesen` schickt sie zurück in die Warteliste. `ligenTausch` regelt Auf- und Abstieg für ein Land mit mehreren Ligen, auch wenn dort niemand spielt (Deutschland), sonst macht es `weltSaison`. Aus der zweiten Liga im Ausland steigt niemand ab.
+
 ## Vertragslaufzeiten
 
 `p.vertragBis` ist die letzte Saison eines Vertrags, angezeigt wird mit `vertragJahr` das Jahr, in dessen Sommer er endet. Neue Verträge rechnet `vertragEnde(S, jahre)`: Bis zum Ende des Sommerfensters zählt die laufende Saison als erstes Jahr, danach die nächste.

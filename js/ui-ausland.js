@@ -1,16 +1,21 @@
 // ================= Ausland: Ligaauswahl über der Tabelle, Vereine und die Suche im Markt =================
 let tabLand = '', tabVerein = null;
-const landKurz = v => v ? (DEUTSCH.includes(v.land) ? LAND[v.land].kurz : v.land) : '';
+// Aus dem Ausland betrachtet reicht „2. Liga“ für die deutsche nicht
+const fremdeDeutsche = k => DEUTSCH.includes(k) && !DEUTSCH.includes(ligaKey(S));
+const ligaLang = k => `${fremdeDeutsche(k) ? 'Deutschland, ' : ''}${LAND[k].name}`;
+const landKurz = v => v ? (LAENDER.includes(v.land) ? v.land : `${fremdeDeutsche(v.land) ? 'GER, ' : ''}${LAND[v.land].kurz}`) : '';
 const landText = vid => istAusland(vid) ? ` (${landKurz(auslandVerein(S,vid))})` : '';
 // Vereinsname als Knopf ins Profil, für beide Welten
 const auslandKnopf = vid => `<button class="tknopf" data-averein="${vid}">${wp(vid)}<span>${vname(vid,1)}</span></button>`;
 
 // ----- Liga, Reiter „Tabelle“ -----
-const ligaWahl = () => { const knopf = k => `<button class="knopf ${(tabLand||ligaKey(S))===k?'voll':''}" data-tland="${k===ligaKey(S)?'hier':k}">${LAND[k].name}</button>`;
-  return `<div class="reihe suchpos landwahl">${DEUTSCH.map(knopf).join('')}</div><div class="reihe suchpos landwahl">${LAENDER.map(knopf).join('')}</div>`; };
+const ligaWahl = () => { const knopf = k => `<button class="knopf ${(tabLand||ligaKey(S))===k?'voll':''}" data-tland="${k===ligaKey(S)?'hier':k}">${ligaLang(k)}</button>`;
+  const P = pyramide(ligaKey(S));
+  return [...(P===DEUTSCH ? [] : [P]), DEUTSCH, LAENDER.filter(k=>!P.includes(k))].map(l=>`<div class="reihe suchpos landwahl">${l.map(knopf).join('')}</div>`).join(''); };
 // Farbe des Tabellenplatzes und die Erklärung dazu
-const platzFarbe = (liga, platz) => ({auf:'plus', ab:'minus'})[LAENDER.includes(liga) ? (platz>18-BALANCE.ausland.auf ? 'ab' : '') : platzFolge(liga, platz)]||'';
-const folgeLegende = liga => { const i = DEUTSCH.indexOf(liga), n = BALANCE.ligen.auf; return `${i>0 ? `Die ersten ${n} steigen in die ${LAND[DEUTSCH[i-1]].name} auf, die letzten ${n} ` : `Die letzten ${n} steigen `}${i===0 ? 'in die 2. Liga ab.' : i===1 ? 'in die 3. Liga ab.' : i===2 ? 'in die Regionalliga.' : 'ab.'}`; };
+const platzFarbe = (liga, platz) => ({auf:'plus', ab:'minus'})[platzFolge(liga, platz)]||'';
+const folgeLegende = liga => { const P = pyramide(liga), i = P.indexOf(liga), n = BALANCE.ligen.auf, ab = platzFolge(liga, 18);
+  return `${i>0 ? `Die ersten ${n} steigen in die ${rangName(P[i-1])} auf${ab ? `, die letzten ${n} ${P[i+1] ? `in die ${rangName(P[i+1])}` : 'in die Regionalliga'} ab` : ''}` : `Die letzten ${n} steigen ab`}.`; };
 const folgeText = platz => { const w = platzFolge(ligaKey(S), platz); return w==='auf' ? ' <b class="U">Aufgestiegen!</b>' : w==='ab' ? ' <b class="U">Abstiegsplatz.</b>' : ''; };
 function auslandLigaSeite(){
   if(tabVerein && ligaVon(S,tabVerein)) return auslandVereinTeil(tabVerein);
@@ -21,14 +26,14 @@ function auslandLigaSeite(){
   <p class="leise">${folgeLegende(tabLand)} Verein antippen für den Kader.</p>
   <div class="reihe"><button class="knopf voll" data-asuche="${tabLand}">Spieler ${LAND[tabLand].in} suchen</button></div>
   ${tor.length?`<div class="karte"><h3>Torjäger</h3>${tor.map(z=>`<p><b>${z[AZ.tore]}</b> ${esc(z[AZ.vor])} ${esc(z[AZ.name])} <span class="leise">${esc(kurzname(auslandVerein(S,'a'+z[AZ.v]), S.vereine))}</span></p>`).join('')}</div>`:''}
-  ${news.length?`<div class="karte"><h3>Wechsel zwischen ${DEUTSCH.includes(tabLand) ? 'der ' : ''}${LAND[tabLand].name} und unserer Liga</h3>${news.map(([s,,nm,pos,von,nach])=>`<p>${esc(nm)} (${pos}): ${esc(vereinVon(S,von).name)} zu ${esc(vereinVon(S,nach).name)} <span class="leise">${saisonText(s)}</span></p>`).join('')}</div>`:''}
+  ${news.length?`<div class="karte"><h3>Wechsel zwischen ${LAENDER.includes(tabLand) ? '' : 'der '}${ligaLang(tabLand)} und unserer Liga</h3>${news.map(([s,,nm,pos,von,nach])=>`<p>${esc(nm)} (${pos}): ${esc(vereinVon(S,von).name)} zu ${esc(vereinVon(S,nach).name)} <span class="leise">${saisonText(s)}</span></p>`).join('')}</div>`:''}
   ${L.letzt.length?`<details class="karte"><summary>Ergebnisse vom ${L.t}. Spieltag</summary><table class="erg">${L.letzt.map(([h,g,a,b])=>`<tr><td>${vname(h,1)}${wp(h)}</td><td>${a}:${b}</td><td>${wp(g)}${vname(g,1)}</td></tr>`).join('')}</table></details>`:''}
   ${L.chronik.length?`<div class="karte"><h3>Frühere Meister</h3>${L.chronik.slice().reverse().map(([s,id,pkt,nm,t])=>`<p>${saisonText(s)}: ${esc(vereinVon(S,id).name)}, ${pkt} Punkte${nm?`. Torjäger ${esc(nm)} mit ${t} Toren`:''}</p>`).join('')}</div>`:''}`;
 }
 function auslandVereinTeil(vid){
   const v = auslandVerein(S,vid), L = ligaVon(S,vid), i = auslandTabelle(L).findIndex(r=>r.id===vid), k = auslandListe(L.land).filter(x=>x.z[AZ.v]===+vid.slice(1)).sort((a,b)=>ORD[a.z[AZ.pos]]-ORD[b.z[AZ.pos]] || b.wert-a.wert);
-  return `<div class="reihe"><button class="knopf" data-averein="alle">‹ ${LAND[L.land].name}, alle Vereine</button></div>
-  <div class="tafel kopf">${wappen(v)}<div><h3 style="margin:0;font-size:28px">${esc(v.name)}</h3><span class="leise">${LAND[L.land].name} · ${v.plaetze.toLocaleString('de-DE')} Plätze · Ansehen ${v.ansehen}${k.length?` · Ø ${komma(mittel(k.map(x=>x.z[AZ.alt])))} Jahre`:''}</span></div>${i>=0?`<div class="rang"><b>${i+1}.</b>${v.b[1]*3+v.b[2]} Punkte</div>`:''}</div>
+  return `<div class="reihe"><button class="knopf" data-averein="alle">‹ ${ligaLang(L.land)}, alle Vereine</button></div>
+  <div class="tafel kopf">${wappen(v)}<div><h3 style="margin:0;font-size:28px">${esc(v.name)}</h3><span class="leise">${ligaLang(L.land)} · ${v.plaetze.toLocaleString('de-DE')} Plätze · Ansehen ${v.ansehen}${k.length?` · Ø ${komma(mittel(k.map(x=>x.z[AZ.alt])))} Jahre`:''}</span></div>${i>=0?`<div class="rang"><b>${i+1}.</b>${v.b[1]*3+v.b[2]} Punkte</div>`:''}</div>
   ${i<0?'<div class="karte"><p class="leise">Der Verein spielt zurzeit eine Klasse tiefer, dort schickt niemand Beobachter hin.</p></div>':''}
   ${k.length?`<h3>Kader</h3><p class="leise">${auslandErklaerung()}</p><div class="karte liste">${k.map(x=>auslandZeileTeil(x, true)).join('')}</div>`:''}`;
 }
@@ -69,7 +74,7 @@ function auslandSuche(){
   const knopf = (k,t,an) => `<button class="knopf ${an?'voll':''}" data-spos="${k||'alle'}">${t}</button>`, anders = Object.keys(f).some(k=>k!=='land' && f[k]!==SUCHE_LEER[k]) || f.land!=='alle', n = beobOffen(S);
   return `${sucheWo()}<div class="reihe suchpos">${[['','Alle'],['TW','Tor'],['AB','Abwehr'],['MF','Mittelfeld'],['ST','Sturm']].map(([k,t])=>knopf(k,t,fg===k)).join('')}</div>
   ${fg && IN_GRUPPE[fg].length>1 ? `<div class="reihe suchpos">${knopf(fg,'alle',f.pos===fg)}${IN_GRUPPE[fg].map(k=>knopf(k,k,f.pos===k)).join('')}</div>` : ''}
-  <div class="suchfelder">${wahlFeld('land', [['alle','Alle Ligen'], ...[...DEUTSCH.filter(l=>l!==ligaKey(S)), ...LAENDER].map(l=>[l,LAND[l].name])], f.land, 'Land')}${wahlFeld('vor', AUSLANDVOR, f.vor, 'Vorauswahl')}${wahlFeld('sort', Object.entries(AUSLANDSORT).map(([k,x])=>[k,`Sortieren: ${x[0]}`]), sort, 'Sortierung')}
+  <div class="suchfelder">${wahlFeld('land', [['alle','Alle Ligen'], ...S.welt.ligen.map(L=>L.land).map(l=>[l,ligaLang(l)])], f.land, 'Land')}${wahlFeld('vor', AUSLANDVOR, f.vor, 'Vorauswahl')}${wahlFeld('sort', Object.entries(AUSLANDSORT).map(([k,x])=>[k,`Sortieren: ${x[0]}`]), sort, 'Sortierung')}
     ${wahlFeld('preis', [['','Preis: alle'],['frei','bezahlbar'],['1000000','bis 1 Mio. €'],['2000000','bis 2 Mio. €'],['4000000','bis 4 Mio. €'],['8000000','bis 8 Mio. €']], f.preis, 'Preis')}${wahlFeld('alter', [['','Alter: alle'],['21','bis 21'],['24','bis 24'],['28','bis 28'],['31','bis 31']], f.alter, 'Alter')}<input type="text" data-ssel="name" value="${esc(f.name)}" placeholder="Name suchen" aria-label="Name suchen" enterkeyhint="search"></div>
   <div class="reihe" style="justify-content:space-between;margin-bottom:8px"><span class="leise">${liste.length===1?'Ein Spieler':liste.length+' Spieler'} · Beobachter: ${n} von ${beobPlaetze(S)} unterwegs</span>${anders?'<button class="knopf" data-akt="suchLeer">Filter löschen</button>':''}</div>
   <div class="karte liste">${liste.slice(0, statZahl).map(x=>auslandZeileTeil(x)).join('') || `<p class="leise" style="padding:12px">${f.vor==='beob' ? 'Noch niemand. Tippe einen Spieler an und schick jemanden hin.' : 'Niemand passt zu diesen Filtern.'}</p>`}</div>

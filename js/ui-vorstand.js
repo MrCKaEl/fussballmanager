@@ -34,12 +34,22 @@ function schuldenTeil(){
       <div class="liste">${not.map(p=>{ const fr = vorstandFrage===p.id; return `<button class="zeile" data-vnot="${p.id}" style="grid-template-columns:auto minmax(0,1fr) auto">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${p.alter} J · Stärke ${sk(p.staerke)}${v.elf.includes(p.id)?' · in deiner Elf':''}</span></span><span class="st" style="font-size:20px">${fr?'Wirklich?':mio(notPreis(p))}</span></button>`; }).join('')}</div>` : ''}
     <div class="reihe"><button class="knopf" data-nav="verkaufen">Spieler verkaufen</button><button class="knopf" data-nav="geld">Finanzen und Kredit</button></div></div>`;
 }
+// Ein Verein, der dich haben will: aus der eigenen oder einer anderen Liga
+function stelleZeile(id, attr){
+  const v = vereinVon(S,id), L = istAusland(id) && ligaVon(S,id), rang = L ? L.klubs.slice().sort((a,b)=>b.k-a.k).findIndex(x=>x.id===id)+1 : kaderRang(S,id), land = L ? L.land : ligaKey(S);
+  return `<button class="zeile" data-${attr}="${id}" style="grid-template-columns:auto minmax(0,1fr) auto">${wp(id,'mittel')}<span><b>${esc(v.name)}</b><br><span class="info">${LAENDER.includes(land) ? `${LAND[land].name}, 1. Liga` : ligaLang(land)} · ${!L && S.spieltag>1?`Platz ${platzVon(tabelle(S),id)} · `:''}Kader Rang ${rang} · Ansehen ${v.ansehen} · ${v.plaetze.toLocaleString('de-DE')} Plätze</span></span><span class="st" style="font-size:18px">${vorstandFrage===id?'Wirklich?':''}</span></button>`;
+}
+// Angebote zu Saisonbeginn, danach leer
+function stellenTeil(){
+  const l = jobsOffen(S); if(!l.length) return '';
+  return `<div class="karte"><h3 style="margin-top:0">${l.length===1?'Ein Verein will':'Diese Vereine wollen'} dich haben</h3><div class="liste">${l.map(id=>stelleZeile(id, 'vjob')).join('')}</div>
+    <p class="leise">Bis zum ersten Spieltag kannst du wechseln, ein Zurück gibt es nicht. Kader, Kasse und Stadion bleiben hier, deine früheren Saisons nimmst du mit. Deinen alten Verein führt dann der Computer.</p></div>`;
+}
 function entlassenSeite(x){
   return `<div class="tafel"><p class="leise mitte">${esc(vereinVon(S,S.eigen).name)}</p><h2 class="mitte" style="margin:4px 0">Du bist entlassen</h2><p class="mitte">${esc(x.entlassen.grund)}</p></div>
     <div class="karte"><p>Der Präsident dankt für die Zusammenarbeit und bittet um den Parkausweis. Zeugwart Pahl drückt dir zum Abschied einen Ball in die Hand. Er zählt ihn als verloren.</p>
     <p><b>Drei Vereine wollen dich haben. Wo machst du weiter?</b></p>
-    <div class="liste">${x.entlassen.vids.filter(id=>!istMensch(S,id)).map(id=>{ const v = vereinVon(S,id), tab = tabelle(S), los = S.spieltag>1;
-      return `<button class="zeile" data-vneu="${id}" style="grid-template-columns:auto minmax(0,1fr) auto">${wp(id,'mittel')}<span><b>${esc(v.name)}</b><br><span class="info">${los?`Platz ${platzVon(tab,id)} · `:''}Kader Rang ${kaderRang(S,id)} · Ansehen ${v.ansehen}</span></span><span class="st" style="font-size:18px">${vorstandFrage===id?'Wirklich?':''}</span></button>`; }).join('')}</div>
+    <div class="liste">${x.entlassen.vids.filter(id=>vereinVon(S,id) && !istMensch(S,id)).map(id=>stelleZeile(id, 'vneu')).join('')}</div>
     <p class="leise">Kader, Kasse und Stadion bleiben beim alten Verein. Deine früheren Saisons nimmst du mit.</p></div>`;
 }
 function vorstandSeite(){
@@ -49,7 +59,7 @@ function vorstandSeite(){
   return `<div class="tafel"><div class="reihe" style="justify-content:space-between;align-items:flex-end"><div><p class="leise" style="margin:0">Vertrauen des Vorstands</p><p class="zahl" style="margin:0">${w}<small style="font-size:20px"> von 100</small></p></div><b>${text}</b></div>
       <div class="balken" style="height:12px;margin-top:10px"><i style="width:${w}%;background:${{S:'#3fc47e',U:'#f0c048',N:'#e5604f'}[ton]}"></i></div></div>
   ${u?`<div class="karte warn"><h3 style="margin-top:0">Ultimatum bis zum ${u.bis}. Spieltag</h3><p>${u.art==='geld'?`Das Konto muss ins Plus, zurzeit steht es bei <b class="minus">${mio(vereinVon(S,S.eigen).konto)}</b>.`:`<b>${u.hat} von ${u.punkte} Punkten</b> sind geholt.`} ${x.sicher?'Scheiterst du, sperrt der Vorstand Verpflichtungen.':'Scheiterst du, bist du den Posten los.'}</p></div>`:''}
-  ${schuldenTeil()}${vorstandUrteilTeil()}${vorstandZielTeil()}
+  ${schuldenTeil()}${vorstandUrteilTeil()}${vorstandZielTeil()}${stellenTeil()}
   ${x.ziel && S.spieltag<=SPIELTAGE?`<div class="karte"><h3 style="margin-top:0">Deine Ziele ${saisonText(S.saison)}</h3>${zielStand(S,x.ziel).map(zielZeile).join('')}
     ${zielAenderbar(S)?`<p class="leise">In der Winterpause lässt sich das Tabellenziel einmal ändern. Senken kostet ${BALANCE.vorstand.zielRunter} Vertrauen, erhöhen bringt ${BALANCE.vorstand.zielRauf}.</p><div class="reihe">${[[1,'Senken'],[-1,'Erhöhen']].map(([d,t])=>zielStufe(S,d)?`<button class="knopf" data-vaendern="${d}">${t}: ${zielName(S, zielStufe(S,d))}</button>`:'').join('')}</div>`:''}</div>`:''}
   <div class="karte"><h3 style="margin-top:0">Was zuletzt zählte</h3>${x.log.length?x.log.slice(-5).reverse().map(([t,d,g])=>`<div class="reihe zlog"><span><span class="leise">${t>SPIELTAGE?'Ende':t+'.'}</span> ${esc(g)}</span><b class="${d<0?'minus':d>0?'plus':''}">${(d>0?'+':d<0?'−':'')+Math.abs(d).toLocaleString('de-DE')}</b></div>`).join(''):'<p class="leise">Noch nichts. Der Vorstand beobachtet.</p>'}
@@ -66,6 +76,7 @@ function vorstandAufgaben(){
   return [[u, 'vorstand', u && (u.art==='geld' ? `Ultimatum: Konto bis zum ${u.bis}. Spieltag ins Plus bringen` : `Ultimatum: ${u.hat} von ${u.punkte} Punkten, Frist ${u.bis}. Spieltag`), 'data-nav="vorstand"'],
     [x.notverkauf, 'vorstand', 'Der Vorstand verlangt einen Verkauf', 'data-nav="vorstand"'],
     [n && !x.notverkauf, 'geld', n>=2 ? 'Ausgabensperre: Konto ins Plus bringen' : 'Das Konto ist im Minus', 'data-nav="vorstand"'],
+    [jobsOffen(S).length, 'vorstand', `${jobsOffen(S).length===1?'Ein Verein will':jobsOffen(S).length+' Vereine wollen'} dich als Trainer`, 'data-nav="vorstand"'],
     [zielOffen(S), 'vorstand', 'Saisonziel mit dem Vorstand vereinbaren', 'data-nav="vorstand"']];
 }
 const vorstandZahl = () => { const x = vorstandVon(S); return (zielOffen(S)?1:0) + (x.notverkauf?1:0) + (x.entlassen?1:0); };
@@ -78,8 +89,8 @@ function vorstandKlick(d){
   if(d.vaendern) return fertig(zielAendern(S, +d.vaendern));
   if(d.akt==='vBitte') return fertig(zuschussBitten(S));
   if(d.akt==='vSicher'){ const x = vorstandVon(S); x.sicher = !x.sicher; return fertig(''); }
-  if(d.vnot || d.vneu){ const id = d.vnot || d.vneu; if(vorstandFrage!==id){ vorstandFrage = id; renderHalten(); return true; }
-    const r = d.vnot ? notVerkaufen(S, id) : vereinWechseln(S, id); if(d.vnot) return fertig(r);
+  if(d.vnot || d.vneu || d.vjob){ const id = d.vnot || d.vneu || d.vjob; if(vorstandFrage!==id){ vorstandFrage = id; renderHalten(); return true; }
+    const r = d.vnot ? notVerkaufen(S, id) : d.vjob ? jobAnnehmen(S, id) : vereinWechseln(S, id); if(d.vnot) return fertig(r);
     vorstandFrage = null; speichern(); zeige(startOrt()); melde(r); return true; }
   return false;
 }

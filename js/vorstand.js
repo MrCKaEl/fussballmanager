@@ -187,13 +187,18 @@ function entlassen(S, grund, sagen){
   if(x.sicher){ x.vertrauen = B.ultDanach; x.pause = B.ultPause; x.sperre = S.spieltag+B.sperreSpiele;
     sagen(`${grund} Der Vorstand findet niemanden, der den Job will, und behält dich. Verpflichtungen sind bis auf Weiteres gesperrt.`); return; }
   const ich = vereinVon(S,S.eigen), frei = S.vereine.filter(v=>!istMensch(S,v.id)).sort((a,b)=>Math.abs(a.ansehen-ich.ansehen+B.abstieg)-Math.abs(b.ansehen-ich.ansehen+B.abstieg));
-  x.entlassen = {grund, vids:mischen(frei.slice(0,5)).slice(0,3).map(v=>v.id)};
+  x.entlassen = {grund, vids:jobWeit(S) ? jobKandidaten(S, ich.ansehen-B.abstieg, 3) : mischen(frei.slice(0,5)).slice(0,3).map(v=>v.id)};
   sagen(`${grund} Der Verein trennt sich von dir. Drei andere Klubs haben schon angerufen.`);
 }
 function vereinWechseln(S, vid){
-  const x = S.vorstand, neu = vereinVon(S,vid), alt = vereinVon(S,S.eigen);
+  const x = S.vorstand;
   if(!x || !x.entlassen || amSpieltag(S) || S.nachspiel) return 'Das geht gerade nicht.';
   if(!x.entlassen.vids.includes(vid) || istMensch(S,vid)) return 'Dieser Verein hat keinen Platz mehr für dich.';
+  return vereinAntreten(S, vid); // js/ligen.js
+}
+// Der aktive Manager gibt seinen Verein ab und führt den neuen, beide in der ausführlichen Liga. Kam er aus einer anderen, ist der alte schon schlank
+function vereinUebernehmen(S, vid){
+  const neu = vereinVon(S,vid), alt = vereinVon(S,S.eigen);
   spielerVon(S,alt.id).forEach(p=>{ p.vk = null; p.versprechen = null; });
   delete alt.jugend; alt.konto = Math.max(alt.konto, BALANCE.startkapitalMin); // der Computer beginnt mit geordneten Finanzen
   const bleibt = {historie:S.historie, notizen:S.notizen, privat:S.privat}, daten = managerDaten(S, vid, S.stufe); delete daten.vhs;

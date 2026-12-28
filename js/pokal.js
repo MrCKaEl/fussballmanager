@@ -34,13 +34,13 @@ function pokalNeu(S, ab){
   const P = S.pokal = {saison:S.saison, runde:0, termine:pokalTermine(ab), spiele:[], klubs:[], spieler:[], dran:false, sieger:null};
   if(!P.termine) return; // zu spät für diese Saison, der Pokal beginnt mit der nächsten
   // Aus den anderen Ligen kommen echte Vereine mit einer Kopie ihres Kaders, ein Regionalligist wird gewürfelt. hoch: spielt über der eigenen Liga
-  const plan = {...BALANCE.kaderPlan, IV:3, ST:3}, eigen = DEUTSCH.indexOf(ligaKey(S)), basis = ligaKraft(S)-starkMitte(ligaKey(S)); let i = 0;
-  Object.entries(BALANCE.pokal.andere[ligaKey(S)]).forEach(([liga,n])=>{
-    const key = DEUTSCH.find(k=>LAND[k].name===liga), L = key && S.welt && ligaIn(S, key), kader = L && kaderAusland(L);
+  const plan = {...BALANCE.kaderPlan, IV:3, ST:3}, meine = ligaKey(S), Y = pyramide(meine), eigen = Y.indexOf(meine), basis = ligaKraft(S)-starkMitte(meine); let i = 0;
+  Object.entries(BALANCE.pokal.andere[meine] || {[Y[1-eigen]]:14}).forEach(([key,n])=>{
+    const L = key!=='REG' && S.welt && ligaIn(S, key), kader = L && kaderAusland(L), liga = key==='REG' ? 'Regionalliga' : rangName(key);
     const pool = L ? L.klubs : POKALKLUBS.Regionalliga.map(([name,kurz,plaetze])=>({name, kurz, plaetze}));
     mischen(pool).slice(0,n).forEach(x=>{
       const niveau = L ? Math.round(x.k-3) : Math.round(basis-3-BALANCE.pokal.regional+zufall(-2,2));
-      const v = {id:'k'+(++i), name:x.name, kurz:x.kurz, liga, ...(key && DEUTSCH.indexOf(key)<eigen ? {hoch:1} : {}), niveau, plaetze:x.plaetze, ansehen:x.ansehen||Math.round(niveau/2), konto:0, elf:[]};
+      const v = {id:'k'+(++i), name:x.name, kurz:x.kurz, liga, ...(key!=='REG' && Y.indexOf(key)<eigen ? {hoch:1} : {}), niveau, plaetze:x.plaetze, ansehen:x.ansehen||Math.round(niveau/2), konto:0, elf:[]};
       stilWuerfeln(v); P.klubs.push(v);
       if(L) kader[x.id].forEach(z=>{ const p = auslandVoll(z); p.id = 'p'+S.naechsteId++; p.verein = v.id; p.stamm = ganz(3,8); P.spieler.push(p); });
       else for(const pos in plan) for(let k=0;k<plan[pos];k++){ const p = neuerSpieler(S, pos, niveau, ganz(18,34), v.id); p.stamm = ganz(3,8); P.spieler.push(p); }

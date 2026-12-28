@@ -1,4 +1,4 @@
-// ================= Deutschland unterhalb und oberhalb der eigenen Liga: 1. bis 3. Liga (alles erfunden) =================
+// ================= Weitere Ligen: 1. bis 3. Liga in Deutschland, zweite Ligen im Ausland (alles erfunden) =================
 // Aufbau wie in js/ausland-daten.js. Die Liga, in der gerade gespielt wird, steht ausführlich in S.vereine, die beiden anderen schlank in S.welt.
 // vereine nur für die 2. und 3. Liga, die erste steht in VEREINE (js/daten.js). Die letzten sechs der 3. Liga warten in der Regionalliga.
 const DEUTSCH = ['GER','GE2','GE3']; // von oben nach unten
@@ -15,3 +15,12 @@ Object.assign(LAND, {
    ['SV Stromfelde','STF',8800],['TuS Deichhausen','DEI',8200],['Wacker Tannenried','TAR',7900],['SC Nordersand','NOS',7500],['Holstentor Lübeck','HTL',11000],['FC Blau-Gelb Krummbeck','KRB',6800],
    ['FC Wiesengrund','WIG',3200],['Concordia Schafbrücken','SBR',3600],['SV Moorkirchen','MOK',2800],['Germania Kuhstedt-Süd','KUS',2400],['TSV Rübenfelde','RÜF',1900],['SG Hasenmoor/Entenfang','HEN',1500]]}});
 LAENDER.forEach(l=>{ LAND[l].kurz = LAND[l].name; LAND[l].aus = `aus ${LAND[l].name}`; });
+// Zweite Ligen im Ausland. Es gibt sie nur in dem Land, in dem gerade gespielt wird: Die sechs wartenden Vereine der ersten Liga und diese zwölf bilden sie
+const ZWEITE = {
+ ENG:[['Gasworks Coventry','GWC',28000],['Chalk Hill Reading','CHR',23000],['Colliery Barnsley','CLB',21000],['Pennine Huddersfield','PNH',22000],['Mariners Plymouth','MRP',17000],['Rose Garden Portsmouth','RGP',20000],['Viaduct Stockport','VSP',11000],['Lighthouse Sunderland','LSU',44000],['Ironbridge Telford','IBT',9000],['Bellfoundry Derby','BFD',30000],['Watermill Oxford','WMO',12000],['Smugglers Cardiff Bay','SCF',29000]],
+ ESP:[['Torre de Oviedo','TOV',28000],['Hórreos La Coruña','HLC',31000],['Faro de Huelva','FHU',21000],['Castillo Burgos','CBU',12000],['Alhambra Granada','ALG',20000],['Olivar de Jaén','OJA',12000],['Ribera Valladolid','RVA',26000],['Cierzo Huesca','CHU',9000],['Teatro Mérida','TME',11000],['Marismas Santander','MSA',22000],['Alfareros Talavera','ALT',7000],['Puerto Castellón','PCA',15000]],
+ ITA:[['Arena Rimini','ARR',10000],['Torri Pavia','TPV',8000],['Cantiere Ancona','CAN',19000],['Trulli Alberobello','TAL',6000],['Zolfo Agrigento','ZAG',9000],['Porta Siena','PSI',15000],['Ponte Pisa','PPI',17000],['Mosaico Ravenna','MRA',12000],['Colline Perugia','CPE',23000],['Risaia Vercelli','RVE',7000],['Setificio Como','SCO',13000],['Peperone Reggio Calabria','PRC',26000]],
+ FRA:[['Forges Metz-Nord','FMN',28000],['Cathédrale Amiens','CAM',12000],['Falaises Dieppe','FDP',8000],['Tapisserie Bayeux','TBY',7000],['Porcelaine Limoges','PLI',14000],['Moutarde Auxerre','MAX',18000],['Quais de Rouen','QDR',12000],['Pinède Bastia','PBA',16000],['Lavande Avignon','LAV',11000],['Horlogers Besançon','HOB',10000],['Citadelle Grenoble','CIG',20000],['Marais Niort','MNI',9000]]};
+const PYRAMIDEN = [DEUTSCH, ...LAENDER.map(l=>[l, l.slice(0,2)+'2'])]; // Ligen je Land von oben nach unten
+LAENDER.forEach(l=>{ const k = l.slice(0,2)+'2', D = LAND[l], [o,u] = D.stark;
+  LAND[k] = {...D, name:`${D.name}, 2. Liga`, kurz:`${l}, 2. Liga`, in:`in der 2. Liga (${D.name})`, aus:`${D.aus}, 2. Liga,`, stark:[(o+u)/2-5, u-6], ansehen:[62,32], geld:D.geld*0.5, vereine:[]}; });
