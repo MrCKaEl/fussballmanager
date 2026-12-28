@@ -46,6 +46,16 @@ function fanAndrang(S, sp){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), b = BALANCE.fans, d = (fansVon(S,vH).stamm-50)/50;
   return (1 + d*(d>0 ? b.andrangPlus : b.andrangMinus)) * (istDerby(vH,vG) ? b.derbyAndrang : 1) * (!istPokal(sp) && (sp.t===undefined || sp.t===S.spieltag) && aktionHeute(S,vH,'familientag') ? b.familientagAndrang : 1);
 }
+// Stimmung im Stadion während des Spiels, 0 bis 100 aus Sicht der Heimfans. Reine Anzeige, das Spiel rechnet weiter mit fanHeimFaktor
+const STADIONLAUNE = x => x<16 ? 'eisig' : x<30 ? 'gereizt' : x<43 ? 'unruhig' : x<56 ? 'abwartend' : x<69 ? 'gut' : x<83 ? 'ausgelassen' : 'am Kochen';
+function stadionLaune(S, sp, L){
+  const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), b = BALANCE.fans.imStadion, f = fansVon(S,vH), zeit = Math.min(1, L.min/90), diff = heimDiff(sp);
+  let x = 50 + (f.kurve*0.6+f.stamm*0.4-50)*b.grund + (Math.min(1, besuchLive(S,sp,L)/platzAngebot(vH))-0.75)*b.voll + (istDerby(vH,vG) ? b.derby : 0) + (!istPokal(sp) && aktionHeute(S,vH,'choreo') ? b.choreo : 0);
+  x += begrenzt(diff,-3,3)*(b.tor + b.torSpaet*zeit); // ein Vorsprung zählt mehr, je näher der Abpfiff rückt
+  x -= (1/(1+Math.exp(-(vH.niveau-vG.niveau+3)/6))-0.5)*2*b.erwartung*zeit*(diff>0 ? 0 : 1); // ein Favorit, der nicht führt, macht die Leute nervös
+  sp.tore.forEach(t=>{ const her = L.min-t[0]; if(her>=0 && her<b.nachhall) x += (t[2] ? -1 : 1)*b.jubel*(1-her/b.nachhall); });
+  return Math.round(begrenzt(x, 0, 100));
+}
 const dauerkartenVon = (S, v) => v.fans && v.fans.dk.saison===S.saison ? v.fans.dk.n : 0;
 
 // ----- Nach dem Spiel: Ergebnis gegen Erwartung, Eintrittspreis, Publikumsliebling -----

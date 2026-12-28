@@ -123,6 +123,8 @@ const BALANCE = {
     konterJeStufe: 0.05,      // Konter: je Offensivstufe des Gegners +5 % Angriff
     konterGegenPressing: 0.06,// Konter gegen hohes Pressing: +6 % Angriff
     konterAbwehr: 1.02,       // Konter: tiefe Grundordnung
+    konterRaum: [1, 0.5, 0],  // so viel vom Konterbonus bleibt, wenn die eigene Mannschaft 0, 1 oder mehr Stufen aufrückt (offensiv 1, sehr offensiv 2, hohes Pressing 1)
+    aufrueckenLuecke: 0.5, aufrueckenMax: 0.15, // Aufrücken gegen einen überlegenen Angriff: Abzug auf die eigene Abwehr je Stufe mal Überlegenheit, höchstens 15 %
     kurzpassGut: 1.06,        // Kurzpass ohne Störung
     kurzpassGegenPressing: 0.92,
     kurzpassGegenTief: 1.0,
@@ -318,6 +320,7 @@ const BALANCE = {
     ergebnis: 8,          // Stimmungspunkte zwischen Sieg und Niederlage, gemessen an der Erwartung
     derbyFaktor: 2, derbyAndrang: 1.1,
     beruhigung: 0.04,     // Anteil, um den sich die Stimmung je Spieltag der Mitte (50) nähert
+    imStadion: {grund:0.6, voll:24, derby:6, choreo:6, tor:9, torSpaet:9, erwartung:16, jubel:14, nachhall:10}, // angezeigte Stimmung im laufenden Heimspiel: Laune der Fans, volle Ränge, Spielstand, Erwartung, Nachhall eines Tors in Minuten
     heimKurve: 0.08,      // Heimvorteil ±8 % bei bester oder schlechtester Laune der Kurve
     choreo: 0.05, sonderzug: 0.05, // Choreo: +5 % Heimvorteil, Sonderzug: −5 % für den Gastgeber
     andrangPlus: 0.12, andrangMinus: 0.4, familientagAndrang: 1.11, // Zuschauer nach Laune des Stammpublikums. Der Familientag wirkt nur auf Karten, die noch nicht verkauft sind, zusammen etwa 8 %

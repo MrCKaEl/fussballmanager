@@ -391,22 +391,29 @@ function werteVonIds(S, ids, m, rolle, L, x){
   const schnitt = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0, aussen = schnitt(bahn.aussen);
   sf.aussen = aussen; sf.hinten = schnitt(bahn.hinten) || aussen*0.95; sf.zentrum = schnitt(bahn.zentrum);
   const raum = A ? begrenzt(frei/A, -BALANCE.raum.maximum, BALANCE.raum.maximum) : 0; // Freiraum der ganzen Mannschaft
-  return {A:A*(1+raum)*(anw.team||1)/REF_A, D:D*(x.luecke||1)*(wS && wI!==wS ? Math.pow(wI/wS, BALANCE.raum.absicherung[wI<wS ? 0 : 1]) : 1)/REF_D, elf, eing, sf, raum};
+  sf.kraftA = A*(1+raum)*(anw.team||1)/REF_A; // Angriff und Abwehr auch für die Taktik: Sie entscheiden, wie riskant Aufrücken ist
+  sf.kraftD = D*(x.luecke||1)*(wS && wI!==wS ? Math.pow(wI/wS, BALANCE.raum.absicherung[wI<wS ? 0 : 1]) : 1)/REF_D;
+  return {A:sf.kraftA, D:sf.kraftD, elf, eing, sf, raum};
 }
 const teamWerte = (S, vid) => { const v = vereinVon(S,vid); return werteVonIds(S, v.elf, null, feldRollen(S,v), null, {ort:v.ort}); };
 const duell = (ich, er, wucht, max) => 1 + (ich && er ? begrenzt((ich/er-1)*wucht, -max, max) : ich ? max : er ? -max : 0);
 // Wirkung der eigenen Taktik T gegen die gegnerische Taktik G: Faktoren auf Angriff, Abwehr, Frischeverbrauch
-function taktikWirkung(T, G, eingAbwehr, gegnerAB, gegnerAus, sf, gsf){
+// eigeneAus: eigene Ausrichtung. Wer aufrückt, hat weniger Raum zum Kontern und öffnet einem überlegenen Angriff Räume
+const aufgerueckt = (aus, T) => Math.max(0, aus||0) + (T.pr==1 ? 1 : 0);
+const konterRaum = stufen => { const r = BALANCE.taktik.konterRaum; return r[Math.min(stufen, r.length-1)]; };
+function taktikWirkung(T, G, eingAbwehr, gegnerAB, gegnerAus, sf, gsf, eigeneAus){
   const k = BALANCE.taktik; let a = 1, d = 1, fr = 1;
   if(sf){ const z = BALANCE.spezial.taktik;
     if(T.sw==='konter') a *= 1 + z*sf.tempo; if(T.sw==='kurzpass') a *= 1 + z*sf.passspiel; if(T.sw==='fluegel') a *= 1 + z*sf.kopfball; if(T.pr==1) d *= 1 + z*sf.zweikampf; }
   if(sf && gsf){ // Mannschaftsteile gegeneinander: Flügelspiel lebt von starken Außen, Kurzpassspiel vom Zentrum
     if(T.sw==='fluegel') a *= duell(sf.aussen, gsf.hinten, k.fluegelDuell, k.fluegelMax);
     if(T.sw==='kurzpass') a *= duell(sf.zentrum, gsf.zentrum, k.zentrumDuell, k.zentrumMax); }
-  if(T.sw==='konter'){ a *= 1 + k.konterJeStufe*gegnerAus + (G.pr==1 ? k.konterGegenPressing : 0); d *= k.konterAbwehr; }
+  const vor = aufgerueckt(eigeneAus, T);
+  if(T.sw==='konter'){ const plus = k.konterJeStufe*gegnerAus + (G.pr==1 ? k.konterGegenPressing : 0); a *= 1 + (plus>0 ? plus*konterRaum(vor) : plus); d *= k.konterAbwehr; }
+  if(vor && gsf && sf.kraftD>0) d *= 1 - Math.min(k.aufrueckenMax, k.aufrueckenLuecke*vor*Math.max(0, gsf.kraftA/sf.kraftD - 1));
   if(T.sw==='kurzpass') a *= G.pr==1 ? k.kurzpassGegenPressing : G.pr==-1 ? k.kurzpassGegenTief : k.kurzpassGut;
   if(T.sw==='fluegel') a *= gegnerAB<=3 ? k.fluegelGegenDreier : gegnerAB>=5 ? k.fluegelGegenFuenfer : G.pr==-1 ? k.fluegelGegenTief : k.fluegelSonst;
-  if(T.pr==1){ d *= G.sw==='kurzpass' ? k.pressingGegenKurzpass : G.sw==='konter' ? k.pressingGegenKonter : k.pressingAbwehr; fr *= k.pressingFrische; }
+  if(T.pr==1){ d *= G.sw==='kurzpass' ? k.pressingGegenKurzpass : G.sw==='konter' ? k.pressingAbwehr + (k.pressingGegenKonter - k.pressingAbwehr)*konterRaum(aufgerueckt(gegnerAus, G)) : k.pressingAbwehr; fr *= k.pressingFrische; }
   if(T.pr==-1){ d *= k.tiefAbwehr; a *= k.tiefAngriff; fr *= k.tiefFrische; }
   if(T.af==1) d *= eingAbwehr>=k.abseitsEingespielt ? (G.sw==='konter' ? k.abseitsGegenKonter : k.abseitsGut) : k.abseitsSchlecht;
   if(T.ei==1){ a *= k.einsatz; d *= k.einsatz; fr *= k.einsatzFrische; }
@@ -476,8 +483,9 @@ function kiAusrichtung(eigen, gegner, minute, vorsprung, stil){
 // ----- Spiel: Start, Phase (1 bis 15 Minuten), Wechsel, Umstellung, Ende -----
 function spielStart(S, sp, mitTicker){
   const b = BALANCE, vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g);
+  const ausl = mitTicker ? auslastungHeute(S, sp) : null; // im Live-Spiel steht der Besuch schon beim Anpfiff fest
   sp.th = 0; sp.tg = 0; sp.tore = []; sp.taktik = [];
-  const L = {min:0, f:[1+zufall(-b.tagesform,b.tagesform), 1+zufall(-b.tagesform,b.tagesform)],
+  const L = {min:0, ausl, f:[1+zufall(-b.tagesform,b.tagesform), 1+zufall(-b.tagesform,b.tagesform)],
     elf:[vH.elf.slice(), vG.elf.slice()], bank:[vH,vG].map(v=>bankVon(S, v, p=>einsatzbereit(S,p))), aus:[0,0], wechsel:[0,0], gespielt:[vH.elf.slice(), vG.elf.slice()], rolle:[vH,vG].map(v=>feldRollen(S,v)), ort:[vH,vG].map(v=>JSON.parse(JSON.stringify(v.ort||{}))),
     ticker: mitTicker ? [[0,'info','Anpfiff']] : null, st: mitTicker ? {bb:[0,0], sch:[0,0]} : null};
   const m = spielerMap(S), W = [0,1].map(s=>werteVonIds(S,L.elf[s],m,L.rolle[s],null,{ort:L.ort[s]}));
@@ -590,8 +598,8 @@ function phase(S, sp, L, bis){
   if(!L.tk) L.tk = [tkVon(istMensch(S,ids[0]) ? taktikVon(vs[0]) : vs[0].stil.tk), tkVon(istMensch(S,ids[1]) ? taktikVon(vs[1]) : vs[1].stil.tk)];
   const lage = lageLive(L, m), H = werteVonIds(S,L.elf[0],m,L.rolle[0],L,lage[0]), G = werteVonIds(S,L.elf[1],m,L.rolle[1],L,lage[1]);
   const [hA,hD] = b.ausrichtung[L.aus[0]], [gA,gD] = b.ausrichtung[L.aus[1]];
-  const tH = taktikWirkung(L.tk[0], L.tk[1], H.eing.abwehr.wert, abwehrZahl(G.elf,L.rolle[1]), L.aus[1], H.sf, G.sf);
-  const tG = taktikWirkung(L.tk[1], L.tk[0], G.eing.abwehr.wert, abwehrZahl(H.elf,L.rolle[0]), L.aus[0], G.sf, H.sf);
+  const tH = taktikWirkung(L.tk[0], L.tk[1], H.eing.abwehr.wert, abwehrZahl(G.elf,L.rolle[1]), L.aus[1], H.sf, G.sf, L.aus[0]);
+  const tG = taktikWirkung(L.tk[1], L.tk[0], G.eing.abwehr.wert, abwehrZahl(H.elf,L.rolle[0]), L.aus[0], G.sf, H.sf, L.aus[1]);
   const std = [stdLage(H.elf, L.rolle[0], L.tk[0], stdTorwart(G.elf, L.rolle[1])), stdLage(G.elf, L.rolle[1], L.tk[1], stdTorwart(H.elf, L.rolle[0]))];
   [tH,tG].forEach((t,s)=>{ if(std[s]) t.a *= 1 + b.spezial.freistoss*std[s].freiStufe; });
   if(!sp.neutral){ const r = rasenKurzpass(vs[0]); [tH,tG].forEach((x,s)=>{ if(L.tk[s].sw==='kurzpass') x.a *= r; }); }
@@ -691,13 +699,26 @@ function ligaAuslastung(S, sp, r){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), platz = tabelle(S).findIndex(x=>x.id===sp.h)+1;
   return (0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>=15?-0.08:0) + r)*preisAndrang(S, vH, vG, preisGegen(S,vH,vG))*fanAndrang(S,sp);
 }
+function auslastungHeute(S, sp){
+  const r = sp.vv ? sp.vv.r : zufall(-0.05,0.05); // mit Vorverkauf steht der Andrang schon fest
+  return istPokal(sp) ? pokalAuslastung(S, sp, r) : ligaAuslastung(S, sp, r);
+}
+// Zuschauer aus der Auslastung. nurSchau: für die Anzeige im laufenden Spiel, verändert nichts
+function besucherZahl(S, sp, ausl, nurSchau){
+  const vH = vereinVon(S,sp.h);
+  if(sp.neutral) return Math.round(POKALSTADION.plaetze*begrenzt(ausl,0.3,1)/10)*10;
+  return Math.max(istPokal(sp) ? 0 : dauerkartenVon(S,vH), nurSchau ? besuchBerechnen(S, vH, ausl, sp.vv ? {...sp, vv:{...sp.vv}} : sp).z : stadionBesuch(S, vH, ausl, sp));
+}
+function besuchLive(S, sp, L){
+  if(typeof L.ausl!=='number') L.ausl = auslastungHeute(S, sp); // Spielstand von früher, mitten im Spiel gespeichert
+  return besucherZahl(S, sp, L.ausl, true);
+}
 function spielEnde(S, sp, L){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), pk = istPokal(sp), d = heimDiff(sp);
   sp.tore.sort((x,y)=>x[0]-y[0]);
   const duell_ = istMensch(S,sp.h) && istMensch(S,sp.g);
-  const zufallZ = sp.vv ? sp.vv.r : zufall(-0.05,0.05); // mit Vorverkauf steht der Andrang schon fest
-  const ausl = pk ? pokalAuslastung(S, sp, zufallZ) : ligaAuslastung(S, sp, zufallZ);
-  sp.z = sp.neutral ? Math.round(POKALSTADION.plaetze*begrenzt(ausl,0.3,1)/10)*10 : Math.max(pk ? 0 : dauerkartenVon(S,vH), stadionBesuch(S, vH, ausl, sp));
+  if(L.ticker && istMensch(S,sp.h) && !sp.neutral) sp.laune = stadionLaune(S, sp, L);
+  sp.z = besucherZahl(S, sp, typeof L.ausl==='number' ? L.ausl : auslastungHeute(S, sp));
   if(L.ticker) sp.ticker = L.ticker.filter(e=>e[1]!=='chance' && e[1]!=='szene');
   if(L.st){ sp.stat = [Math.round(L.st.bb[0]/L.min*100), L.st.sch[0], L.st.sch[1], Math.round((L.st.xg||[0,0])[0]*100), Math.round((L.st.xg||[0,0])[1]*100)];
     if(L.st.hm) sp.hm = L.st.hm.map(r=>r.map(x=>Math.round(x*10))); }
@@ -1244,7 +1265,7 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
   const W = werteVonIds(S, ich.elf, m, meine, null, lage[0]), G = werteVonIds(S, gElf, m, auf.rolle, null, lage[1]), b = BALANCE;
   let [iA,iD] = b.ausrichtung[taktikVon(ich).ausrichtung];
   const ga = mensch ? 0 : kiAusrichtung(G, W, 0, 0, plan), [gA,gD] = b.ausrichtung[ga];
-  const wI = taktikWirkung(tI, tGg, W.eing.abwehr.wert, abwehrZahl(G.elf, auf.rolle), ga, W.sf, G.sf), wG = taktikWirkung(tGg, tI, G.eing.abwehr.wert, abwehrZahl(W.elf, meine), taktikVon(ich).ausrichtung, G.sf, W.sf);
+  const wI = taktikWirkung(tI, tGg, W.eing.abwehr.wert, abwehrZahl(G.elf, auf.rolle), ga, W.sf, G.sf, taktikVon(ich).ausrichtung), wG = taktikWirkung(tGg, tI, G.eing.abwehr.wert, abwehrZahl(W.elf, meine), taktikVon(ich).ausrichtung, G.sf, W.sf, ga);
   const stI = stdLage(W.elf, meine, tI, stdTorwart(G.elf, auf.rolle)), stG = stdLage(G.elf, auf.rolle, null, stdTorwart(W.elf, meine));
   if(stI) wI.a *= 1 + b.spezial.freistoss*stI.freiStufe; if(stG) wG.a *= 1 + b.spezial.freistoss*stG.freiStufe;
   if(!sp.neutral){ const r = rasenKurzpass(heim ? ich : g); if(tI.sw==='kurzpass') wI.a *= r; if(tGg.sw==='kurzpass') wG.a *= r; }
