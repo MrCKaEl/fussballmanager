@@ -4,7 +4,8 @@
 const STD = {ecke:'Ecken', frei:'Freistöße', elfer:'Elfmeter'};
 // Tickermeldungen: tor, chance und szene tragen in e[4] die Nummer des Textes, ab 20 nach einer Ecke, ab 40 nach einem Freistoß. e[7] ist der Schütze, beim Elfmeter 'foul' für einen unstrittigen
 const STD_AB = {ecke:20, frei:40};
-const stdArt = e => !['tor','chance','szene','aberkannt'].includes(e[1]) || !(e[4]>=20) ? null : e[4]>=40 ? 'frei' : 'ecke';
+// Trockene Szenen haben auch Nummern ab 20, aber keinen Schützen in e[7]
+const stdArt = e => !['tor','chance','szene','aberkannt'].includes(e[1]) || !(e[4]>=20) || (e[1]==='szene' && !e[7]) ? null : e[4]>=40 ? 'frei' : 'ecke';
 const stdText = e => { const a = stdArt(e); return a ? TEXTE.standard[e[1]==='aberkannt' ? 'tor' : e[1]][a][e[4]-STD_AB[a]] : null; };
 
 // Freistoßkönnen zählt wie bisher nur bei Feldspielern

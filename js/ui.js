@@ -419,12 +419,18 @@ function heatKarte(hm, kurzWir, kurzSie, text){
   <p class="leise">Anteil der Aktionen je Zone in Prozent, Angriffsrichtung jeweils nach oben. Viel Rot im oberen Drittel heißt Druck aufs gegnerische Tor.</p></div>`;
 }
 
+// Heimspiele: Besuch und Stimmung direkt unter dem Ergebnis, im laufenden Spiel und im Spielbericht
+function rangZeile(sp, z, kap, laune){
+  const voll = z>=kap ? 'ausverkauft' : `${Math.min(99, Math.round(z/kap*100))} % ausgelastet`;
+  return `<p class="raenge"><span>${z.toLocaleString('de-DE')} Zuschauer</span><span>${voll}</span>${laune===undefined ? '' : `<span>Stimmung <b class="${launeFarbe(laune)}">${STADIONLAUNE(laune)}</b></span>`}</p>`;
+}
+const mitRaengen = sp => istMensch(S, sp.h) && !sp.neutral;
 function liveKopf(){
   const sp = liveSpiel(S), L = S.live.L, min = L.min;
   const stand = min===0 ? 'vor dem Anpfiff' : L.es ? 'Elfmeterschießen' : min===45 && !uhr ? 'Halbzeit' : L.nv && min===90 && !uhr ? 'Vor der Verlängerung' : '';
   const tor = min>0 && sp.tore.some(x=>x[0]===min), bb = L.st && min>0 ? Math.round(L.st.bb[0]/min*100) : 0;
   return `<div class="paar ${uhr&&tor?'jubel':''}"><div>${wp(sp.h,'gross-w')}<b>${vname(sp.h,1)}</b></div><div class="zahl">${sp.th}:${sp.tg}</div><div>${wp(sp.g,'gross-w')}<b>${vname(sp.g,1)}</b></div></div>
-    <p class="minute">${stand || min+"'"}${L.es ? ` ${L.es.stand[0]}:${L.es.stand[1]}` : ''}</p>${L.es ? elferPunkte(L) : ''}
+    <p class="minute">${stand || min+"'"}${L.es ? ` ${L.es.stand[0]}:${L.es.stand[1]}` : ''}</p>${L.es ? elferPunkte(L) : ''}${mitRaengen(sp) ? rangZeile(sp, besuchLive(S,sp,L), platzAngebot(vereinVon(S,sp.h)), stadionLaune(S,sp,L)) : ''}
     <div class="balken"><i style="width:${Math.round(min/spielLaenge(L)*100)}%"></i></div>
     ${L.st && min>0 ? `<p class="leise mitte" style="margin:6px 0 0">Schüsse ${L.st.sch[0]}:${L.st.sch[1]} · ${L.st.eck ? `Ecken ${L.st.eck[0]}:${L.st.eck[1]} · ` : ''}Ballbesitz ${bb}:${100-bb} % · xG ${xgText((L.st.xg||[0,0])[0])}:${xgText((L.st.xg||[0,0])[1])}</p>` : ''}`;
 }
@@ -575,7 +581,7 @@ function spieltagSeite(pokal){
   const b = S.bericht;
   return `<h2>${pokal ? `Pokal, ${POKALRUNDE[meins.pk]}` : `${t}. Spieltag`}</h2>
   <div class="tafel ${{S:'sieg',U:'remis',N:'nied'}[ausgang(meins)]}">${stadionbild(ort, Math.min(1, meins.z/platzBeim(meins, ort)), monatVon(t), meins)}<div class="paar"><div>${wp(meins.h,'gross-w')}<b>${vname(meins.h)}</b>${mensch(meins.h)}</div><div class="zahl">${meins.th}:${meins.tg}</div><div>${wp(meins.g,'gross-w')}<b>${vname(meins.g)}</b>${mensch(meins.g)}</div></div>
-  ${meins.nv ? `<p class="mitte"><b>${meins.elf ? `${meins.elf[0]}:${meins.elf[1]} im Elfmeterschießen` : 'nach Verlängerung'}</b></p>` : ''}<p class="leise" style="text-align:center">Schiedsrichter ${esc(schiriVon(S,meins).name)} · ${meins.z.toLocaleString('de-DE')} Zuschauer${meins.stat?` · Ballbesitz ${meins.stat[0]} : ${100-meins.stat[0]} % · Torschüsse ${meins.stat[1]} : ${meins.stat[2]}${meins.stat[3]!==undefined?` · xG ${xgText(meins.stat[3]/100)} : ${xgText(meins.stat[4]/100)}`:''}`:''}<br>${kulisseText(meins)}</p>
+  ${meins.nv ? `<p class="mitte"><b>${meins.elf ? `${meins.elf[0]}:${meins.elf[1]} im Elfmeterschießen` : 'nach Verlängerung'}</b></p>` : ''}${mitRaengen(meins) ? rangZeile(meins, meins.z, platzBeim(meins, ort), meins.laune) : ''}<p class="leise" style="text-align:center">Schiedsrichter ${esc(schiriVon(S,meins).name)}${mitRaengen(meins) ? '' : ` · ${meins.z.toLocaleString('de-DE')} Zuschauer`}${meins.stat?` · Ballbesitz ${meins.stat[0]} : ${100-meins.stat[0]} % · Torschüsse ${meins.stat[1]} : ${meins.stat[2]}${meins.stat[3]!==undefined?` · xG ${xgText(meins.stat[3]/100)} : ${xgText(meins.stat[4]/100)}`:''}`:''}<br>${kulisseText(meins)}</p>
   </div>${rueckZu(t, pokal) && !zwischen ? `<button class="knopf" data-rueck="${pokal?'pokal':'liga'}" style="width:100%;margin-bottom:12px">${symbol('elf')}${rueckZu(t, pokal).elf.length ? `${pokal?'Elf der Pokalrunde':'Elf des Spieltags'} und Besonderheiten` : 'Besonderheiten der Runde'}</button>` : ''}<div class="karte" style="padding:6px 12px">${zeilen?`<table class="ticker">${zeilen}</table>`:'<p class="mitte">Keine Tore, keine Wechsel.</p>'}</div>
   ${meins.h===S.eigen && meins.hb ? `<h3 id="heimbilanz">Rund ums Heimspiel</h3>${heimKarte(meins)}` : ''}
   ${meins.hm ? heatKarte(meins.h===S.eigen ? meins.hm : [meins.hm[1],meins.hm[0]], 'Wir', esc(vereinVon(S, meins.h===S.eigen ? meins.g : meins.h).kurz), 'des Spiels') : ''}

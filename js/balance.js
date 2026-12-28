@@ -325,6 +325,7 @@ const BALANCE = {
     ergebnis: 8,          // Stimmungspunkte zwischen Sieg und Niederlage, gemessen an der Erwartung
     derbyFaktor: 2, derbyAndrang: 1.1,
     beruhigung: 0.04,     // Anteil, um den sich die Stimmung je Spieltag der Mitte (50) nähert
+    imStadion: {grund:0.6, voll:24, derby:6, choreo:6, tor:9, torSpaet:9, erwartung:16, jubel:14, nachhall:10}, // angezeigte Stimmung im laufenden Heimspiel: Laune der Fans, volle Ränge, Spielstand, Erwartung, Nachhall eines Tors in Minuten
     heimKurve: 0.08,      // Heimvorteil ±8 % bei bester oder schlechtester Laune der Kurve
     choreo: 0.05, sonderzug: 0.05, // Choreo: +5 % Heimvorteil, Sonderzug: −5 % für den Gastgeber
     andrangPlus: 0.12, andrangMinus: 0.4, familientagAndrang: 1.11, // Zuschauer nach Laune des Stammpublikums. Der Familientag wirkt nur auf Karten, die noch nicht verkauft sind, zusammen etwa 8 %
