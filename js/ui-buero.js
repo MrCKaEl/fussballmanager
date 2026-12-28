@@ -33,6 +33,7 @@ function aufgaben(){
     [saison && !pr.ok, 'elf', `Aufstellung unvollständig (${pr.anzahl} von 11${pr.torwart?'':', kein Torwart'}). Sonst spielt die beste Elf.`, 'data-nav="elf"'],
     [saison && fehlen.length, 'verletzt', `In deiner Elf ${fehlen.length===1?'fehlt':'fehlen'} ${fehlen.map(p=>`${pname(p)} (${p.sperre>0?'gesperrt':'verletzt'})`).join(', ')}. Sonst rückt der beste Ersatz nach.`, 'data-nav="elf"'],
     [saison && !amSpieltag(S) && medOffen(S).length, 'verletzt', `Reha festlegen: ${medOffen(S).map(pname).join(', ')}`, 'data-nav="medizin"'],
+    [namenOffen(S), 'leute', 'Viele Spieler heißen gleich: Namen auffrischen?', 'data-nav="optionen"'],
     [termin, 'leute', termin && `Steht an: ${esc(terminName(S, termin))}`, 'data-nav="woche"'],
     [b && b.neu, 'bericht', b && esc(b.titel), 'data-nav="bericht"'],
     [planungOffen(S), 'plan', S.vorb && S.vorb.schritt ? 'Saisonplanung fortsetzen' : `Saison ${saisonText(S.saison)} planen: Preise, Sponsor, Trainingslager`, 'data-nav="planung"'],

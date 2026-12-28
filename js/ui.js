@@ -883,8 +883,15 @@ function ansehenKarte(v){
     <p class="leise">Nach jeder Saison verändert sich das Ansehen aller Vereine mit dem Tabellenplatz, ein Titel zählt extra. Es bestimmt auch, ob gute Spieler zu dir wollen. Die Talente ziehen langsamer nach. Mit dem Ruf wachsen die Ansprüche von Fans und Vorstand.</p></div>`;
 }
 
+function namenKarte(){
+  const n = namenDoppelt(S).length; if(n<NAMEN_GRENZE) return '';
+  return `<div class="karte"><h3>Spielernamen</h3><p>${n} Spieler anderer Vereine tragen einen Nachnamen, den es schon gibt. Sie können neue Namen bekommen, danach gibt es fast jeden nur noch einmal.</p>
+  <p class="leise">Es ändert sich nur der Name, Gesicht und Werte bleiben. Deine eigenen Spieler, deine Jugend, deine Merkliste, laufende Verhandlungen und alle, die in Meldungen vorkommen, behalten ihren Namen. Zurücknehmen lässt es sich nicht.</p>
+  <div class="reihe"><button class="knopf voll" data-akt="namenNeu">Namen auffrischen</button>${S.namen ? '' : '<button class="knopf" data-akt="namenAlt">Alles so lassen</button>'}</div></div>`;
+}
 function optionenSeite(){
   return `<h2>Optionen</h2>
+  ${namenKarte()}
   <div class="karte"><h3>Sichern</h3><p class="leise">Das Spiel speichert automatisch auf diesem Gerät${cloudRef?' und in deinem Claude-Konto':''}. Für eine Sicherung oder den Umzug auf ein anderes Gerät den Spielstand exportieren.</p>
   <div class="reihe"><button class="knopf voll" data-akt="export">Als Datei speichern</button><button class="knopf" data-akt="kopieren">Text kopieren</button></div></div>
   <div class="karte"><h3>Darstellung</h3><select id="themaWahl" aria-label="Darstellung">${Object.keys(THEMEN).map(k=>`<option value="${k}" ${k===thema?'selected':''}>Farben: ${THEMEN[k]}</option>`).join('')}</select>
@@ -1014,6 +1021,8 @@ document.addEventListener('click', async e=>{
   }
   if(akt==='kopieren'){ try{ await navigator.clipboard.writeText(JSON.stringify(S)); melde('Spielstand kopiert. In eine Notiz einfügen und aufheben.'); }catch(err){ melde('Kopieren nicht möglich.'); } return; }
   if(akt==='importText'){ try{ laden(JSON.parse($('importText').value), 'Text'); }catch(err){ melde('Der Text ist kein gültiger Spielstand.'); } return; }
+  if(akt==='namenNeu'){ const n = namenAuffrischen(S); speichern(); render(); melde(`${n} Spieler haben neue Namen. Die Trikots werden gerade neu beflockt.`); return; }
+  if(akt==='namenAlt'){ S.namen = 1; speichern(); render(); melde('Die Namen bleiben. Unter „Optionen“ kannst du es dir anders überlegen.'); return; }
   if(akt==='neuFrage'){ $('neuBest').innerHTML = '<p><b>Wirklich? Der aktuelle Spielstand wird überschrieben.</b></p><div class="reihe"><button class="knopf voll" data-akt="neuJa">Ja, neues Spiel</button><button class="knopf" data-akt="neuNein">Abbrechen</button></div>'; return; }
   if(akt==='neuNein'){ $('neuBest').innerHTML=''; return; }
   if(akt==='neuJa'){ S = null; try{ localStorage.removeItem(KEY); }catch(err){} if(cloudRef){ try{ await cloudRef.delete(); }catch(err){} } render(); return; }

@@ -13,18 +13,17 @@ const jname = p => `${p.vorname} ${p.name}`;
 function jugendspieler(S, v, alter, etat, mehr = {}){
   const b = BALANCE.jugend, fokus = v.jugend.fokus, plan = Object.entries(BALANCE.kaderPlan).map(([pos,n])=>[pos, n*(GRUPPE[pos]===fokus ? b.fokus : 1)]);
   const p = neuerSpieler(S, gewichtet(plan), 60, alter, v.id), pot = begrenzt(jugendNiveau(v) + etat*b.potenzialJeStufe + (mehr.plus||0) + gauss()*b.streuung, 48, 94);
-  if(mehr.nat){ p.nat = mehr.nat; delete p.deutsch; profilErgaenzen(p, true); }
+  if(mehr.nat){ p.nat = mehr.nat; delete p.deutsch; profilErgaenzen(p, S); }
   let st = b.start + (pot-b.potenzial)*0.25 + gauss()*3;
   for(let a=15; a<alter; a++) st += Math.max(0,pot-st)*b.wachstum; // ältere Spieler haben schon Jahre in der Jugend hinter sich
   p.potenzial = Math.round(pot); p.staerke = Math.round(Math.min(pot,st)*10)/10; p.talent = talentAus(pot);
-  while(v.jugend.spieler.some(q=>q.name===p.name)) profilErgaenzen(p, true); // Nachnamen in der U19 nur einmal
   p.irr = Math.round(zufall(-1,1)*100)/100; p.jt = 0; p.sf = {}; p.form = 0; delete p.gehalt; delete p.vertragBis;
   return p;
 }
 function jugendVon(S, v){
   if(v.jugend) return v.jugend;
   v.jugend = {etat:0, gewaehlt:false, fokus:'', summe:0, tage:0, bilanz:[0,0,0,0,0], letztes:null, angebot:null, spieler:[]};
-  v.jugend.spieler = [15,15,15,16,16,16,17,17,17,18,18,18].map(a=>jugendspieler(S, v, a, 0));
+  for(const a of [15,15,15,16,16,16,17,17,17,18,18,18]) v.jugend.spieler.push(jugendspieler(S, v, a, 0)); // einzeln, damit jeder die Namen der anderen kennt
   return v.jugend;
 }
 // Was der Jugendtrainer einem Spieler zutraut: eine Spanne, die mit besserem Trainer enger wird und die Wahrheit immer enthält. Ausnahme: Fehlgriffe des Talentsichters
