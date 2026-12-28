@@ -69,7 +69,7 @@ function lageTeil(v){
   const sp = S.letzterSpieltag && S.spiele.find(s=>s.t===S.letzterSpieltag && (s.h===S.eigen || s.g===S.eigen));
   const wert = (ziel, titel, zahl, farbe) => `<button data-nav="${ziel}"><span class="leise">${titel}</span><span class="zahl ${farbe||''}">${zahl}</span></button>`;
   return `<div class="lage b-lage">
-    ${sp ? wert('spieltag', `Zuletzt gegen ${esc(vereinVon(S, sp.h===S.eigen?sp.g:sp.h).kurz)}`, `${sp.th}:${sp.tg}`, ausgang(sp)) : wert('tabelle', 'Kaderstärke', `Rang ${kaderRang(S)}`)}
+    ${sp ? wert('spieltag', `Zuletzt ${sp.h===S.eigen?'gegen':'bei'} ${esc(vereinVon(S, sp.h===S.eigen?sp.g:sp.h).kurz)}`, sp.h===S.eigen ? `${sp.th}:${sp.tg}` : `${sp.tg}:${sp.th}`, ausgang(sp)) : wert('tabelle', 'Kaderstärke', `Rang ${kaderRang(S)}`)}
     ${wert('geld', 'Kontostand', mio(v.konto), v.konto<0?'minus':'')}
     ${wert('elf', 'Frische der Elf', fr, fr<65?'N':fr<80?'U':'S')}
     ${wert('fans', 'Stimmung der Fans', FANLAUNE(laune), launeFarbe(laune))}</div>`;

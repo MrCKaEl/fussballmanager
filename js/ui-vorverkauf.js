@@ -5,7 +5,7 @@ const heimTitel = sp => istPokal(sp) ? rundeText(S, sp) : `${sp.t}. Spieltag`;
 // Wochentag zu „d Tage vor dem Spiel“
 function vvWann(sp, d){ const i = (istPokal(sp) ? 2 : 5)-d; return i>=0 ? `seit ${WOCHENTAG[i]}` : i>=-6 ? 'schon seit der Woche davor' : 'schon zwei Wochen vorher'; }
 const vvUrteil = x => x.voll ? ['ausverkauft','S'] : x.wollen>=x.kap ? ['wohl bald ausverkauft','S'] : x.quote>=0.85 ? ['läuft gut','S'] : x.quote>=0.65 ? ['läuft ordentlich','U'] : ['läuft schleppend','N'];
-const plaetzeBalken = (teile, kap) => `<div class="kbalken" aria-hidden="true">${teile.map(([k,x])=>`<i class="${k}" style="width:${Math.min(100,x/kap*100)}%"></i>`).join('')}</div>`;
+const plaetzeBalken = (teile, kap) => `<div class="pzbalken" aria-hidden="true">${teile.map(([k,x])=>`<i class="${k}" style="width:${Math.min(100,x/kap*100)}%"></i>`).join('')}</div>`;
 const plaetzeLegende = l => `<p class="klegende">${l.map(([k,t])=>`<span><i class="${k}"></i>${t}</span>`).join('')}</p>`;
 
 // Eine Zeile für Büro und Trainingswoche. Führt auf die Seite „Heimspiele“
