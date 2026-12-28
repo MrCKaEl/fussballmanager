@@ -653,34 +653,9 @@ function gespraechKarte(p, nurVertrag){
   <p class="leise">Lob hilft bei gedrückter Stimmung, Kritik weckt Ehrgeizige, kann andere aber kränken. Ein versprochener Einsatz hebt die Moral, am stärksten bei Spielern von der Bank. Bleibt er aus, folgt Ärger.</p>
   ${gespraechWirkung(S,p)<1 ? '<p class="gelb">Er hört heute nur mit halbem Ohr zu: Je mehr Einzelgespräche du in einer Woche führst und je öfter mit demselben Spieler, desto weniger wirken sie.</p>' : ''}`}</div>`;
 }
-function trainingSeite(){
-  const T = trainingVon(S), plan = planJetzt(S), vorbei = wocheLaeuft(S) ? S.woche.tage.length : 0, b = BALANCE.training, kader = spielerVon(S,S.eigen);
-  const tage = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag'], z = {}; plan.forEach(e=>z[e]=(z[e]||0)+1);
-  const fr = Object.entries(z).reduce((a,[e,n])=>a+wirkungBis(b.frische[e],n),0); // Frischeänderung der Woche
-  const mit = belElfAnteil(S), wirkung = [`Frische ${fr>=0?'+':''}${fr} pro Woche zusätzlich, wenn jemand alles voll mitmacht`]; // mit: so viel vom Training macht die Elf mit
-  if(z.spielform) wirkung.push(`nächstes Spiel +${(spielformBonus(z.spielform*mit)*100).toLocaleString('de-DE',{maximumFractionDigits:1})} % Angriff und Abwehr, die Elf spielt sich ein`);
-  if(z.athletik) wirkung.push(`${Math.round(b.kondition*z.athletik*mit*100)} % weniger Frischeverbrauch im Spiel, Entwicklungsschub zur Auf- und Abwertung, kleines Verletzungsrisiko`);
-  if(z.spezial) wirkung.push(`${SF[T.sf][0]} für ${gruppenText(SF[T.sf][1])}`);
-  if(z.frei) wirkung.push(z.frei>1 ? 'bessere Moral, vor allem durch den ersten freien Tag' : 'bessere Moral, vor allem bei schlecht gelaunten Spielern');
-  const stT = stabVon(S).training, vs = stT ? planVorschlag(S) : null;
-  const assi = stT ? `<div class="karte"><h3 style="margin-top:0">Vorschlag von ${STAB.training.namen[stT-1]}</h3><p>${vs.tage.map((e,i)=>`${WTAGE[i]} ${EINHEIT[e]}`).join(' · ')}${vs.plan.includes('spezial')?`, Spezial ${SF[vs.sf][0]}`:''}</p><p class="leise">${vs.gruende.join(' ')}</p>
-    <div class="reihe"><button class="knopf voll" data-akt="planUebernehmen">Vorschlag übernehmen</button><button class="knopf ${S.stab.auto?'voll':''}" data-akt="planAuto">${S.stab.auto?'✓ Plant jede Woche selbst':'Jede Woche selbst planen lassen'}</button></div></div>`
-    : `<p class="leise">Ein Trainingsassistent schlägt dir jede Woche einen Plan vor. <button class="knopf" data-nav="stab">Personal</button></p>`;
-  return `${assi}
-  <div class="karte"><p class="leise">${vorbei ? `Die Woche vor dem ${S.spieltag}. Spieltag läuft, ${tage[vorbei-1]} ist vorbei. Die übrigen Tage kannst du noch umstellen.` : wocheFertig(S) ? `Die Woche vor dem ${S.spieltag}. Spieltag ist schon gelaufen. Dieser Plan gilt für die Woche vor dem ${S.spieltag+1}. Spieltag.` : `Plan bis zum ${S.spieltag}. Spieltag`}</p>
-    ${tage.map((d,i)=>`<div class="reihe" style="align-items:center;margin-bottom:6px"><span style="width:90px">${d}</span><select data-tag="${i}" ${i<vorbei || plan[i]==='jugendtag'?'disabled':''} style="flex:1">${plan[i]==='jugendtag'?'<option selected>Jugendtag</option>':''}${Object.entries(EINHEIT).map(([k,n])=>`<option value="${k}" ${plan[i]===k?'selected':''}>${n}</option>`).join('')}</select></div>`).join('')}
-    <div class="reihe" style="align-items:center"><span style="width:90px">Spezial</span><select id="sfWahl" style="flex:1">${Object.entries(SF).map(([k,[n,pos]])=>`<option value="${k}" ${T.sf===k?'selected':''}>${n} (${gruppenText(pos)})</option>`).join('')}</select></div>
-    <p style="margin-top:8px"><b>Wirkung:</b> ${wirkung.join('; ')}.</p>
-    <p class="leise">Jede Einheit wirkt an ihrem Tag. Verletzte machen nur Erholung. Die gleiche Einheit bringt bei Erholung, Spielform und freien Tagen jedes weitere Mal in der Woche weniger.</p></div>
-  ${belastungKarte()}
-  <div class="karte"><h3 style="margin-top:0">Fähigkeiten im Kader</h3>${Object.entries(SF).map(([k,[n]])=>{ const ps = kader.filter(p=>sfStufe(p,k)).sort((a,c)=>sfStufe(c,k)-sfStufe(a,k));
-    return `<p style="margin:4px 0"><b>${n}:</b> ${ps.length ? ps.map(p=>`${pname(p)} ${'★'.repeat(sfStufe(p,k))}`).join(', ') : '<span class="leise">niemand</span>'}</p>`; }).join('')}
-    <p class="leise">Jede Stufe macht den Spieler in seinem Bereich 2 % stärker. Tempo stärkt Konter, Passspiel Kurzpassspiel, Kopfball Flügelspiel, Zweikampf das Pressing. Der Freistoßschütze bringt 3 % Torgefahr je Stufe, wer schießt, legst du in der Taktik fest, Reflexe helfen dem Torwart auch beim Elfmeter.</p></div>`;
-}
-
 function stabSeite(){
   const s = stabVon(S), kosten = r => BALANCE.stab[r];
-  const was = {training:['schlägt einen Wochenplan nach Frische vor', 'achtet zusätzlich auf Eingespieltheit und wählt das passende Spezialtraining', 'denkt auch an die Stimmung im Kader'],
+  const was = {training:['schlägt einen Wochenplan nach Frische vor, mit höchstens einer Zusatzeinheit', 'achtet zusätzlich auf Eingespieltheit und wählt das passende Spezialtraining, dazu bis zu zwei Zusatzeinheiten', 'denkt auch an die Stimmung im Kader'],
     scout:['zeigt die voraussichtliche Aufstellung des Gegners und gibt Transfertipps', 'empfiehlt dazu Spielweise, Pressing und Ausrichtung gegen den nächsten Gegner', 'prüft auch Abseitsfalle, Einsatz und Manndeckung und erkennt Talente'],
     fanartikel:['schlägt Bestellungen für den Fanshop vor und bestellt auf Wunsch jede Woche selbst', 'plant mit Jahreszeit und Spielplan und schlägt Preise vor', `kauft ${Math.round(BALANCE.fans.assistentEinkauf*100)} % günstiger ein`],
     jugend:['betreut die U19 und schätzt ein, wie weit es ein Talent bringt', 'liegt mit seinen Prognosen seltener daneben', 'macht aus Talenten Profis'],
@@ -785,14 +760,14 @@ const MONATE = ['Januar','Februar','März','April','Mai','Juni','Juli','August',
 // Alle Termine der Saison als Tabelle Tag → Liste
 function termine(){
   const T = {}, add = (d, typ, text, extra) => (T[tagKey(d)] = T[tagKey(d)]||[]).push({typ, text, ...extra});
-  const plan = (S.training||{}).plan || [];
+  const plan = trainingVon(S).plan, M = trainingVon(S).mehr||[];
   for(let t=1; t<=SPIELTAGE; t++){
     const d = datumVon(S,t), sp = S.spiele.find(s=>s.t===t && (s.h===S.eigen||s.g===S.eigen));
     const heim = sp.h===S.eigen, geg = vereinVon(S, heim ? sp.g : sp.h), gesp = sp.th!==null && !(S.live && t===S.spieltag);
     add(d, 'spiel', `${t}. Spieltag: ${heim?'gegen':'bei'} ${geg.name}${gesp?`, ${heim?sp.th+':'+sp.tg:sp.tg+':'+sp.th}`:''}`, {erg: gesp ? ausgang(sp) : '', t, heim});
     const pk = pokalSpielAm(S, S.eigen, t);
     const jt = jugendtagAm(S, t); if(jt>=0) add(plusTage(d, jt-5), 'termin', 'Jugendtag, kein Training');
-    if(t>=S.spieltag) plan.forEach((e,i)=> pk && i===2 || i===jt ? 0 : add(plusTage(d, i-5), 'training', `Training: ${EINHEIT[e]}${e==='spezial'?` (${SF[S.training.sf][0]})`:''}`));
+    if(t>=S.spieltag) plan.forEach((e,i)=> pk && i===2 || i===jt ? 0 : add(plusTage(d, i-5), 'training', `Training: ${EINHEIT[e]}${e==='spezial'?` (${SF[S.training.sf][0]})`:''}${e==='frei'?'':(M[i]||[]).filter(Boolean).map(z=>`, ${EINHEIT[z]}`).join('')}`));
   }
   pokalTage().forEach(x=> add(...x));
   BALANCE.transferFenster.forEach(([a,c])=>{ add(plusTage(datumVon(S,a),-6), 'fenster', 'Transferfenster öffnet'); add(datumVon(S,c), 'fenster', 'Transferfenster schließt nach diesem Spieltag'); });
@@ -949,8 +924,7 @@ document.addEventListener('click', async e=>{
   if(d.ablehnen!==undefined){ S.angebote.splice(+d.ablehnen,1); speichern(); renderHalten(); melde('Gebot abgelehnt.'); return; }
   if(d.liste){ const [pid, f] = d.liste.split('|'), p = S.spieler.find(x=>x.id===pid); p.vk = +f ? Math.round(marktwert(p)*f/50000)*50000 : null; speichern(); renderHalten(); melde(p.vk ? `${p.name} steht für ${mio(p.vk)} auf der Liste. Gebote kommen nach den Spieltagen, solange das Fenster offen ist.` : `${p.name} ist nicht mehr auf der Liste.`); return; }
   if(d.stab){ const [r, st] = d.stab.split('|'); if(+st>stabVon(S)[r] && vorstandSperre(S)){ melde(vorstandSperre(S)); return; } stabVon(S)[r] = +st; if(r==='training' && !+st) S.stab.auto = false; speichern(); renderHalten(); melde(+st ? `${STAB[r].namen[st-1]} ist verpflichtet.` : `${STAB[r].titel} entlassen.`); return; }
-  if(d.akt==='planUebernehmen'){ const v = planVorschlag(S); S.training.plan = v.plan; S.training.sf = v.sf; itBesetzen(S, true); speichern(); renderHalten(); melde('Plan übernommen.'); return; }
-  if(d.akt==='planAuto'){ S.stab.auto = !S.stab.auto; if(S.stab.auto){ const v = planVorschlag(S); S.training.plan = v.plan; S.training.sf = v.sf; itBesetzen(S, true); } speichern(); renderHalten(); melde(S.stab.auto ? 'Der Assistent plant ab jetzt jede Woche.' : 'Du planst wieder selbst.'); return; }
+  if(einheitKlick(d)) return;
   if(d.akt==='tkUebernehmen'){ const e = scoutEmpfehlung(S); if(e){ Object.assign(taktikVon(vereinVon(S,S.eigen)), e.tk); mdAufloesen(eigeneOrdnung(S)); speichern(); renderHalten(); melde('Taktik übernommen. Ändern kannst du sie im Bereich Taktik.'); } return; }
   if(d.akt==='tippWeg'){ hinweisGelernt(); return; }
   if(d.akt==='profilZu'){ profilSchliessen(); return; }
@@ -1030,11 +1004,10 @@ document.addEventListener('change', e=>{
   if(t.dataset && t.dataset.mannwahl){ ordnungSichern(mannSetzen(eigeneOrdnung(S), t.dataset.mannwahl, t.value)); return; }
   if(t.dataset && (leihAuswahl(t) || statAuswahl(t) || belWahl(t) || einzelnWahl(t))) return;
   if(t.dataset && t.dataset.vk){ const p = S.spieler.find(x=>x.id===t.dataset.vk); p.vk = +t.value || null; speichern(); renderHalten(); melde(p.vk ? `${p.name} steht für ${mio(p.vk)} auf der Liste.` : `${p.name} ist nicht mehr auf der Liste.`); return; }
-  if(t.dataset && t.dataset.tag!==undefined){ S.training.plan[+t.dataset.tag] = t.value; itBesetzen(S, true); speichern(); renderHalten(); return; }
+  if(t.dataset && einheitWahl(t)) return;
   if(t.id==='neuStufe'){ neuStufe = t.value; return; }
   if(t.id==='neuName'){ neuName = t.value; return; }
   if(t.id==='ichName'){ S.manager[S.aktiv].name = t.value.trim(); speichern(); return; }
-  if(t.id==='sfWahl'){ S.training.sf = t.value; itBesetzen(S, true); speichern(); renderHalten(); return; }
   if(t.id==='gWahl'){ gWahl = t.value || null; renderHalten(); return; }
   if(t.id==='mSort'){ marktSort = t.value; renderHalten(); return; }
   if(t.id==='mMax'){ marktMax = t.value; renderHalten(); return; }

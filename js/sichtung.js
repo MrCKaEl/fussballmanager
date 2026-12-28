@@ -20,7 +20,6 @@ const REISEDAUER = ['Kurz','Mittel','Lang'];
 const EINDRUCK = {
   tag:['Trägt die Schuhe seines großen Bruders und zwei Paar Socken.','Hat beim Aufwärmen schon das Tor kaputt geschossen.','Seine Oma hat ihn angemeldet und steht am Zaun.','Fragt nach jeder Übung, ob das schon gezählt hat.','Spielt eigentlich Handball, sagt er. Man sieht es nicht.','Hat drei Mitspieler mitgebracht, die alle besser sein wollen als er.','Sagt nichts, spielt aber jeden Pass zum richtigen Mann.','Kam mit dem Fahrrad, 24 Kilometer, Gegenwind.','Der Vater coacht mit. Laut.','Hat sich das Trikot falsch herum angezogen und trotzdem getroffen.','Räumt hinterher ungefragt die Hütchen weg.','Grätscht auch beim Torwandschießen.'],
   reise:['„Den müsst ihr sehen“, schreibt Tamm. Das schreibt er oft.','Tamm hat ihn dreimal gesehen, einmal davon bei Licht.','Auf dem Video ist hauptsächlich Tamms Daumen zu sehen, dahinter ein guter Antritt.','Der Berater hat Tamm zum Essen eingeladen. Tamm hat selbst bezahlt, sagt er.','Tamms Notiz lautet: „Linker Fuß, rechter Fuß, Kopf. Alles dran.“','Tamm wollte schon heimfahren, da kam er aufs Feld.','Zwei andere Sichter saßen auch da und haben auffällig weggeschaut.','Tamm hat den Namen auf eine Serviette geschrieben. Sie liegt der Akte bei.']};
-const ruhigerTag = e => e==='frei' || e==='pokal' || e==='jugendtag'; // An diesen Tagen trainiert die Mannschaft nicht
 
 const jugendHalb = (S, t) => S.saison*2 + (t>SPIELTAGE/2 ? 1 : 0);
 const jugendtagWar = (S, v, t) => (jugendVon(S,v).jtagWar||[]).includes(jugendHalb(S,t));
