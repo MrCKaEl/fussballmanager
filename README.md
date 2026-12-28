@@ -78,7 +78,9 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-stadion.js` | Seite „Stadion“ mit Überblick, Ausbau, Gelände und Team |
 | `js/ui-woche.js` | Ablauf der Trainingswoche Tag für Tag |
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
-| `js/ui-raum.js` | Spieler auf dem Feld ziehen, Ansicht „Deckung“, Ersatzbank im laufenden Spiel |
+| `js/ui-raum.js` | Spieler auf dem Feld und von der Bank ziehen, Ansicht „Deckung“ |
+| `js/bank.js` | Ersatzbank ohne Oberfläche: neun Plätze, Auffüllen, wer eingewechselt werden darf |
+| `js/ui-bank.js` | Ersatzbank neben dem Feld und Tribüne, vor dem Spiel und in der Pause |
 | `js/spielfeld.js` | Das laufende Spiel auf dem Feld: Laufwege, Pässe, Szenen, dazu die schlichte Ansicht von oben. Reine Anzeige, wie man es ausbaut, steht am Dateianfang |
 | `js/szenerie.js` | Dasselbe Spiel wie im Fernsehen: Stadion, Publikum, Wetter, Spielerfiguren, Kamera, entweder durchgehend oder nur für kurze Szenen (Voreinstellung „Tore in 3D“), dazu das Stadionbild auf den Seiten und die Bremse für langsame Geräte |
 | `js/ui-zurueck.js` | Zurück per langem Druck und Zurück-Geste, einmaliger Hinweis |
@@ -124,7 +126,13 @@ Den Browserverlauf (`history`) fasst nur `tiefeStellen` an. Im laufenden Spiel, 
 
 ## Stelle auf der Seite beim Spielerwechsel
 
-In der Aufstellung und beim Coaching darf die Ansicht nach einem Wechsel nicht springen. Vor der Auswahl merkt sich `wechselOrtMerken` (`js/ui.js`), wo Feld oder Liste auf dem Bildschirm standen, `wechselZeigen` holt die Vorschläge ins Bild, `wechselFertig` stellt die alte Stelle wieder her. Neue Wege, einen Spieler zu wechseln, bitte darüber führen und nicht mit `render` und `scrollTo(0,0)`. Das eigene Feld liefert `eigenesFeld`, denn im Live-Spiel liegt darüber eingeklappt das Feld des Gegners.
+In der Aufstellung und beim Coaching darf die Ansicht nach einem Wechsel nicht springen. Vor der Auswahl merkt sich `wechselOrtMerken` (`js/ui.js`), wo Feld oder Liste auf dem Bildschirm standen, `wechselZeigen` holt die Ersatzbank ins Bild, `wechselFertig` stellt die alte Stelle wieder her. Neue Wege, einen Spieler zu wechseln, bitte darüber führen und nicht mit `render` und `scrollTo(0,0)`. Das eigene Feld liefert `eigenesFeld`, denn im Live-Spiel liegt darüber eingeklappt das Feld des Gegners.
+
+## Ersatzbank
+
+Zum Spieltagskader gehören die Elf und höchstens `BALANCE.bank.plaetze` Ersatzspieler, für alle Vereine und im Pokal gleich. Wer sonst im Kader steht, sitzt auf der Tribüne. `v.bank` ist die Wahl des Managers, `bankVon` ergänzt freie Plätze (Ausfälle, keine eigene Wahl) nach `BALANCE.bank.soll`. Mit dem Anpfiff steht die Bank in `L.bank`, wer noch kommen darf, sagt `wechselbar`. Spiele ohne `L.bank` stammen aus der Zeit davor, dort gilt der ganze Kader. Keine neue Formatnummer.
+`p.bank` ist etwas anderes: die Zahl der Spiele ohne Einsatz, auf der Bank wie auf der Tribüne.
+In der Oberfläche laufen alle Wechsel vor und in dem Spiel über `ersetzen` (`js/ui-bank.js`), egal ob getippt oder gezogen. Ziehziele erkennt `zugZiel` in `js/ui-raum.js`.
 
 ## Büro und Meldungen
 

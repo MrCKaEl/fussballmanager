@@ -98,6 +98,8 @@ const BALANCE = {
   erholungMuede: 0.1,     // zusätzliche Erholung je fehlendem Frischepunkt
   eingWirkung: 0.12,      // Eingespieltheit 0 kostet 12 % im Mannschaftsteil
   wechselMax: 5,          // Auswechslungen pro Spiel
+  bank: {plaetze: 9,       // Ersatzspieler im Spieltagskader (Bundesliga und Pokal: 20 Spieler samt Elf)
+    soll: {TW:1, AB:3, MF:3, ST:2}, doppelt: 0.95}, // so besetzt das Spiel freie Plätze, jeder weitere auf derselben Position zählt etwas weniger
   standard: {              // Ecken, Freistöße, Elfmeter (js/standard.js)
     anteil: {ecke:0.15, frei:0.03, freiStufe:0.025, freiMax:0.11, elfer:0.09}, // Anteil an den erwarteten Toren; Freistoß steigt je Stufe des Schützen
     normElfer: 0.81, normFlanke: 7.5, normKopf: 6.5, // was ein durchschnittlicher Schütze bringt, damit die Torzahl der Liga gleich bleibt

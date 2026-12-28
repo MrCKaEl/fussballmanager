@@ -26,8 +26,9 @@ function standortText(k, id, ort){
 function ordnungKnoepfe(k, id, mehr){
   return `<p>${standortText(k, id)}</p><div class="reihe"><button class="knopf ${platzTauschAn?'voll':''}" data-akt="platzTausch">${platzTauschAn?'Mitspieler antippen':'Platz tauschen'}</button>${imTor(k,id) ? '' : pfeile('ort', id)}${k.ort[id]?`<button class="knopf" data-grund="${id}">Auf den Stammplatz</button>`:''}${imTor(k,id) ? '' : `<button class="knopf" data-anwzu="${id}">Anweisung: ${anwZeile(k.T, k.m[id], anwRolle(k,id))} ›</button>`}${mehr||''}</div>`;
 }
-const ordnungHilfe = k => `<div class="reihe" style="justify-content:center;margin:8px 0">${raumKnopf(k)}${Object.keys(k.ort).length?'<button class="knopf" data-grund="">Alle auf ihre Stammplätze</button>':''}</div>
-  <p class="leise mitte">Spieler gedrückt halten und ziehen, auch in die Zwischenräume. Auf einen Mitspieler gezogen, tauschen beide den Platz. Antippen zeigt alle Möglichkeiten.</p>`;
+const ordnungReihe = k => `<div class="reihe" style="justify-content:center;margin:8px 0">${raumKnopf(k)}${Object.keys(k.ort).length?'<button class="knopf" data-grund="">Alle auf ihre Stammplätze</button>':''}</div>`;
+const ordnungText = '<p class="leise mitte">Spieler gedrückt halten und ziehen, auch in die Zwischenräume. Auf einen Mitspieler gezogen, tauschen beide den Platz, auf einen Ersatzspieler gezogen, wird gewechselt. Antippen zeigt alle Möglichkeiten.</p>';
+const ordnungHilfe = k => ordnungReihe(k)+ordnungText;
 
 // ----- Deckung -----
 function deckAnzahl(T){ const n = Object.keys(T.mann||{}).length + (T.md?1:0), z = Object.keys(T.zone||{}).length; return `${n ? `${n} Manndeckung${n>1?'en':''}` : 'Raumdeckung'}${z ? `, ${z} Zone${z>1?'n':''} angepasst` : ''}`; }
@@ -116,20 +117,45 @@ function plaetzeTauschenUndSagen(a, b){ const k = eigeneOrdnung(S, null); plaetz
 // ----- Gedrückt halten und ziehen -----
 let griff = null;
 const zugBeruehrt = e => { if(griff && griff.hoch && e.cancelable) e.preventDefault(); }; // hält die Seite fest, solange ein Spieler angehoben ist
-function raumBinden(){ document.querySelectorAll('.feld').forEach(f=>{ if(f.querySelector('[data-zieh]')) f.addEventListener('touchmove', zugBeruehrt, {passive:false}); }); }
+function raumBinden(){ document.querySelectorAll('.feld,.ersatz').forEach(f=>{ if(f.querySelector('[data-zieh]')) f.addEventListener('touchmove', zugBeruehrt, {passive:false}); }); }
 function zugHeben(){
-  const z = griff; clearTimeout(z.uhr); z.hoch = true; z.zone = z.feld.dataset.art==='zone';
+  const z = griff; clearTimeout(z.uhr); z.hoch = true; z.zone = !!z.feld && z.feld.dataset.art==='zone';
   if(navigator.vibrate) navigator.vibrate(12);
+  if(!z.feld){ z.geist = document.createElement('div'); z.geist.className = 'zuggeist'; z.name = spielerMap(S)[z.id].name; document.body.appendChild(z.geist); z.el.classList.add('weg'); geistBild(z); return; } // von der Bank
   z.k = eigeneOrdnung(S); z.r = z.feld.getBoundingClientRect(); z.orte = orteVon(z.k.elf, z.k.rolle, z.k.ort).orte;
   const o = z.orte[z.id], w = zoneVon(z.k.T, z.id); z.start = z.zone ? [o[0]+w[0], o[1]+w[1]] : o; z.jetzt = z.start;
   z.el.classList.add('hoch');
   if(!z.zone && !z.feld.querySelector('.raumbild')) z.feld.querySelector('svg').insertAdjacentHTML('afterend', raumBild(z.k));
   z.info = document.createElement('div'); z.info.className = 'zuginfo'; z.info.innerHTML = z.zone ? 'Zone verschieben' : standortText(z.k, z.id); z.feld.appendChild(z.info);
 }
+// Was unter dem Finger liegt: ein Platz auf dem eigenen Feld oder eine Karte von Bank und Tribüne
+function zugZiel(z){
+  const e = document.elementFromPoint(z.x, z.y), n = e && e.closest('.mk[data-feld],.mk[data-raus],.mk[data-platz],.bankplatz[data-zieh]'); if(!n) return null;
+  const d = n.dataset, t = d.bank ? {ers:d.bank} : {feld:d.feld || d.raus || 'platz:'+d.platz}; t.n = n; return (t.ers||t.feld)===z.id ? null : t;
+}
+function zielZeigen(z, t){ const n = t && t.n; if(z.zielEl===n) return; if(z.zielEl) z.zielEl.classList.remove('ziel'); z.zielEl = n; if(n) n.classList.add('ziel'); }
+function geistBild(z){
+  let t = zugZiel(z); if(t && t.ers && (S.live || aufBank(t.ers)===aufBank(z.id))) t = null; // Bank gegen Bank ändert nichts
+  zielZeigen(z, t); z.ab = t;
+  const m = spielerMap(S), wer = t && m[t.ers||t.feld];
+  z.geist.innerHTML = `<b>${esc(z.name)}</b>${t ? (wer ? ` ${t.ers?'tauscht mit':'für'} ${esc(wer.name)}` : ` als ${t.feld.slice(6)}`) : ''}`;
+  z.geist.style.left = begrenzt(z.x, 80, innerWidth-80)+'px'; z.geist.style.top = z.y+'px';
+}
+// Am oberen und unteren Rand rollt die Seite mit, damit auf dem Handy Feld und Bank erreichbar bleiben
+function zugRollen(z){
+  const [oben, unten] = sichtGrenzen(), d = z.y<oben+24 ? -9 : z.y>unten-24 ? 9 : 0, vor = window.scrollY; if(!d || !z.bewegt || z.zone) return;
+  window.scrollBy(0, d); if(window.scrollY!==vor && !z.bild) z.bild = requestAnimationFrame(zugBild);
+}
 function zugBild(){
-  const z = griff; if(!z || !z.hoch) return; z.bild = 0;
+  const z = griff; if(!z || !z.hoch) return; z.bild = 0; zugRollen(z);
+  if(z.geist){ geistBild(z); return; }
   const x = z.start[0]+(z.x-z.x0)/z.r.width*100, y = z.start[1]+(z.y-z.y0+(window.scrollY-z.s0))/z.r.height*(z.zone ? DECK_Y[1] : 100);
   if(z.zone){ z.jetzt = [begrenzt(x,4,96), begrenzt(y,4,90)]; const c = z.feld.querySelector(`circle[data-zone="${z.id}"]`); if(c){ c.setAttribute('cx', z.jetzt[0]*FELD_M[0]); c.setAttribute('cy', z.jetzt[1]*FELD_M[1]); c.setAttribute('fill','#ffd75e'); c.setAttribute('fill-opacity','.45'); } return; }
+  const f = z.feld.getBoundingClientRect(); z.draussen = z.x<f.left-12 || z.x>f.right+12 || z.y<f.top-12 || z.y>f.bottom+12;
+  if(z.draussen){ // neben dem Feld: auf einer Karte der Bank losgelassen heißt auswechseln, sonst bleibt alles, wie es war
+    const t = zugZiel(z); z.ab = t && t.ers ? t : null; zielZeigen(z, z.ab); if(z.ziel){ z.feld.querySelectorAll('.ziel').forEach(e=>e.classList.remove('ziel')); z.ziel = null; }
+    z.el.style.left = x+'%'; z.el.style.top = y+'%'; z.info.innerHTML = z.ab ? `<b>${esc(z.k.m[z.ab.ers].name)}</b> kommt für ${esc(z.k.m[z.id].name)}` : 'Auf einen Ersatzspieler ziehen'; return; }
+  z.ab = null; zielZeigen(z, null);
   z.jetzt = [begrenzt(x,8,92), begrenzt(y,9,80)]; z.el.style.left = z.jetzt[0]+'%'; z.el.style.top = z.jetzt[1]+'%';
   // Auf einem Mitspieler losgelassen heißt tauschen
   const ziel = z.k.elf.find(p=>p.id!==z.id && !imTor(z.k,p.id) && meter(z.jetzt, z.orte[p.id])<4.2);
@@ -139,11 +165,14 @@ function zugBild(){
 function zugEnde(gueltig){
   const z = griff; griff = null; if(!z) return; clearTimeout(z.uhr); if(z.bild) cancelAnimationFrame(z.bild);
   if(!z.hoch) return;
-  klickSperren();
+  klickSperren(); if(z.geist) z.geist.remove();
   if(!gueltig){ renderHalten(); return; }
   if(!z.bewegt){ const lang = Date.now()-z.t0>=500; z.el.classList.remove('hoch'); renderHalten();
     if(lang){ const el = document.querySelector(`[data-zieh="${z.id}"]`); profilZeigen(z.id, el ? profilReihe(el, 'zieh', z.id) : null); } else { const b = document.querySelector(`[data-zieh="${z.id}"]`); if(b) b.click(); } return; }
   if(z.zone){ const o = z.orte[z.id]; zoneSetzen(z.k, z.id, z.jetzt[0]-o[0], z.jetzt[1]-o[1], zoneVon(z.k.T, z.id)[2]); deckWahl = z.id; ordnungSichern(); return; }
+  if(z.ab && z.geist){ if(z.ab.ers) bankWechseln(z.id, z.ab.ers); else ersetzen(z.ab.feld, z.id); return; }
+  if(z.ab){ ersetzen(z.id, z.ab.ers); return; }
+  if(z.geist || z.draussen){ renderHalten(); return; }
   if(z.ziel){ plaetzeTauschenUndSagen(z.id, z.ziel); return; }
   verschieben(z.k, z.id, z.jetzt[0], z.jetzt[1]); ordnungSichern();
 }
@@ -160,34 +189,3 @@ document.addEventListener('pointermove', e=>{ if(!griff || e.pointerId!==griff.p
   if(griff.bewegt && !griff.bild) griff.bild = requestAnimationFrame(zugBild); });
 document.addEventListener('pointerup', e=>{ if(griff && e.pointerId===griff.pid){ if(griff.hoch && griff.bewegt) zugBild(); zugEnde(true); } });
 document.addEventListener('pointercancel', e=>{ if(griff && e.pointerId===griff.pid) zugEnde(false); });
-
-// ----- Ersatzbank im laufenden Spiel: immer sichtbar, in der Pause mit dem lohnendsten Wechsel je Spieler -----
-let bankOffen = innerWidth>=700; // auf dem Handy zugeklappt, damit der Ticker sichtbar bleibt
-document.addEventListener('toggle', e=>{ if(e.target.classList.contains('bankauf')) bankOffen = e.target.open; }, true);
-let bankWahl = null; // gewählter Ersatzspieler, danach fehlt nur noch, wer rausgeht
-const bankSpieler = k => spielerVon(S, k.v.id).filter(p=>!k.ids.includes(p.id) && !k.L.gespielt[k.s].includes(p.id) && einsatzbereit(S,p)).sort((a,b)=>ORD[a.pos]-ORD[b.pos] || heute(b)-heute(a));
-// Was ein Ersatzspieler auf dem Platz jedes Mitspielers wert wäre, der größte Gewinn zuerst: [{raus, jetzt, dann}]
-function bankVergleich(k, q){
-  return k.elf.map(p=>{ const mix = mischungVon(p, k.rolle, k.ort), wert = x => heute(x)*mischWert(mix, r=>eignung(x,r)); return {raus:p, platz:platzName(mix), jetzt:wert(p), dann:wert(q)}; })
-    .sort((a,b)=>(b.dann-b.jetzt)-(a.dann-a.jetzt));
-}
-function bankTeil(k, laeuft){
-  const bank = bankSpieler(k), L = k.L, rest = wechselMax(L)-L.wechsel[k.s], q = !laeuft && bank.find(p=>p.id===bankWahl);
-  const karte = p => { const x = laeuft || !rest ? null : bankVergleich(k, p)[0], plus = x && sk(x.dann)-sk(x.jetzt);
-    return `<button class="bankplatz ${q===p?'an':''}" data-bank="${p.id}" aria-pressed="${q===p}">${posTafel(p.pos)}<span><b>${esc(p.name)}</b><small>${plus>0 ? `<span class="plus">+${plus}</span> für ${esc(x.raus.name)}` : `Frische ${Math.round(p.frische)}`}</small></span><span class="zahl">${sk(heute(p))}</span></button>`; };
-  const wahl = q ? `<div class="karte"><p><b>${esc(q.vorname)} ${esc(q.name)}</b> kommt für wen? Antippen wechselt sofort. Die Zahlen zeigen die Stärke auf dem Platz jetzt und mit ihm.</p><div class="bank">${bankVergleich(k, q).slice(0,6).map(x=>`<button class="bankplatz" data-bankraus="${x.raus.id}">${posTafel(k.rolle[x.raus.id]||x.raus.pos)}<span><b>${esc(x.raus.name)}</b><small>Frische ${Math.round(x.raus.frische)}</small></span><span class="zahl ${sk(x.dann)>sk(x.jetzt)?'plus':sk(x.dann)<sk(x.jetzt)?'minus':''}">${sk(x.jetzt)}→${sk(x.dann)}</span></button>`).join('')}</div><button class="knopf" data-bank="${q.id}" style="margin-top:8px">Abbrechen</button></div>` : '';
-  if(laeuft) return `<details class="karte bankauf" ${bankOffen?'open':''}><summary>Ersatzbank <span class="leise">${rest>0 ? `noch ${rest} Wechsel` : 'keine Wechsel mehr'}</span></summary><div class="bank">${bank.map(karte).join('')}</div></details>`;
-  return `<div class="teil" id="bank"><h3>Ersatzbank</h3><span class="leise">${rest>0 ? `noch ${rest} Wechsel` : 'keine Wechsel mehr'}</span></div>${wahl}
-    ${bank.length ? `<div class="bank">${bank.map(karte).join('')}</div>` : '<p class="leise">Niemand mehr auf der Bank.</p>'}
-    <p class="leise">${rest>0 ? 'Die große Zahl ist die Stärke heute. Ein grünes Plus zeigt, wo er sofort stärker wäre als der Mann auf dem Feld.' : ''} Gedrückt halten zeigt das Profil.</p>`;
-}
-function bankKlick(d){
-  if(d.bank){ const lief = !!uhr; if(lief) uhrStop(); if(S.live.L.wechsel[liveSeite_(S)]>=wechselMax(S.live.L)){ if(lief) uhrStart(); melde('Keine Wechsel mehr möglich.'); return true; }
-    if(!lief && bankWahl===null && wechselRaus===null) wechselOrtMerken();
-    bankWahl = !lief && bankWahl===d.bank ? null : d.bank; wechselRaus = null; deckModus = anwModus = false; speichern();
-    if(!bankWahl){ wechselFertig(); return true; }
-    renderHalten(); const b = $('bank'); if(b) b.scrollIntoView({block:'start'}); if(lief) wechselOrt = ankerSetzen(()=>$('bank')); return true; }
-  if(d.bankraus){ const m = spielerMap(S), rein = bankWahl; bankWahl = null;
-    if(liveWechsel(S, d.bankraus, rein)){ speichern(); wechselFertig(); melde(`${m[rein].name} kommt für ${m[d.bankraus].name}.`); } else ordnungSichern(`Keine Wechsel mehr möglich (höchstens ${wechselMax(S.live.L)}).`); return true; }
-  return false;
-}
