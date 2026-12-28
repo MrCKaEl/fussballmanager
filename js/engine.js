@@ -11,10 +11,11 @@ function poisson(l){ const L=Math.exp(-l); let k=0,p=1; do{k++;p*=Math.random();
 function gehaltFuer(st){ return Math.round(BALANCE.gehaltBasis*Math.pow(st/60,BALANCE.gehaltExponent)/5000)*5000; }
 
 // Persönliche Eigenschaften eines Spielers würfeln (auch für alte Spielstände)
-function profilErgaenzen(p, mitName){
+// S: Spielstand, wenn der Spieler auch einen Namen bekommen soll
+function profilErgaenzen(p, S){
   if(p.nat===undefined) p.nat = gewichtet(Object.entries(NATIONEN).map(([k,v])=>[k,v[2]]));
-  const [, sprache, , pool] = NATIONEN[p.nat];
-  if(mitName){ const [vn, nn] = NAMEN[pool].split('|'); p.vorname = wahl(vn.split(' ')); p.name = wahl(nn.split(' ')); }
+  const sprache = NATIONEN[p.nat][1];
+  if(S) namenVergeben(S, p);
   if(p.deutsch===undefined) p.deutsch = sprache==='de' || Math.random()<0.45;
   if(p.charakter===undefined) p.charakter = gewichtet(Object.entries(CHARAKTER).map(([k,v])=>[k,v[0]]));
   if(p.fuss===undefined) p.fuss = gewichtet(FUSS);
@@ -64,7 +65,7 @@ function neuerSpieler(S, pos, niv, alter, verein){
   p.vertragBis += ganz(0, laufzeitStufe(p).computer[1]-1); // die Verträge sind unterschiedlich weit
   if(pos[0]==='L') p.fuss = gewichtet([['links',75],['rechts',15],['beidfüßig',10]]);
   if(pos[0]==='R') p.fuss = gewichtet([['rechts',88],['links',4],['beidfüßig',8]]);
-  return profilErgaenzen(p, true);
+  return profilErgaenzen(p, S);
 }
 function stilWuerfeln(v){ v.stil = {formation:gewichtet(STIL_FORMATION), ausrichtung: v.niveau>=72 ? ganz(0,1) : v.niveau<=62 ? ganz(-1,0) : ganz(-1,1)}; tkWuerfeln(v); }
 function tkWuerfeln(v){
@@ -158,7 +159,7 @@ function weitergeben(S){ S.nachspiel = false; if((S.schlange||[]).length) naechs
 // wer: Index des Vereins oder Liste [{name, idx, stufe}] für mehrere Manager
 function neuesSpiel(wer){
   const leute = Array.isArray(wer) ? wer : [{name:'', idx:wer, stufe:'leicht'}];
-  const S = {format:FORMAT, saison:SAISONSTART, spieltag:1, vereine:[], spieler:[], spiele:[], letzterSpieltag:null, naechsteId:1, live:null, schlange:[]};
+  const S = {format:FORMAT, saison:SAISONSTART, spieltag:1, vereine:[], spieler:[], spiele:[], letzterSpieltag:null, naechsteId:1, live:null, schlange:[], namen:1};
   const nmin = Math.min(...VEREINE.map(v=>v[2])), nmax = Math.max(...VEREINE.map(v=>v[2]));
   VEREINE.forEach(([name,kurz,niveau,plaetze],i)=>{
     const niv = niveau + gauss()*BALANCE.vereinStreuung, rel = (niveau-nmin)/(nmax-nmin);
@@ -200,7 +201,7 @@ function gelbRotRichten(S){
       nachrichtAn(S, mg.verein, `Das Sportgericht hat nachgezählt: Bei Gelb-Rot kommt keine Gelbsperre dazu. ${nm} ${p.sperre ? `fehlt nur noch ${p.sperre===1?'ein Spiel':p.sperre+' Spiele'}` : 'darf ab sofort wieder spielen'}.`, 'plus'); }); });
 }
 function vorFormat9(S){
-  S.spieler.forEach(p=> profilErgaenzen(p,false));
+  S.spieler.forEach(p=> profilErgaenzen(p));
   S.vereine.forEach(v=>{ v.taktik = v.taktik||{ausrichtung:0}; v.niveau = v.niveau||65; if(!v.stil) stilWuerfeln(v); if(!v.stil.tk) tkWuerfeln(v); });
   S.stufe = S.stufe || 'mittel';
   if(!S.ticketpreis) S.ticketpreis = BALANCE.ticketpreis;

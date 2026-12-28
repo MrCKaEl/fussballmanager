@@ -183,8 +183,11 @@ function bankTeil(k, laeuft){
 }
 function bankKlick(d){
   if(d.bank){ const lief = !!uhr; if(lief) uhrStop(); if(S.live.L.wechsel[liveSeite_(S)]>=wechselMax(S.live.L)){ if(lief) uhrStart(); melde('Keine Wechsel mehr möglich.'); return true; }
-    bankWahl = !lief && bankWahl===d.bank ? null : d.bank; wechselRaus = null; deckModus = anwModus = false; speichern(); renderHalten(); const b = $('bank'); if(b && bankWahl) b.scrollIntoView({block:'start'}); return true; }
+    if(!lief && bankWahl===null && wechselRaus===null) wechselOrtMerken();
+    bankWahl = !lief && bankWahl===d.bank ? null : d.bank; wechselRaus = null; deckModus = anwModus = false; speichern();
+    if(!bankWahl){ wechselFertig(); return true; }
+    renderHalten(); const b = $('bank'); if(b) b.scrollIntoView({block:'start'}); if(lief) wechselOrt = ankerSetzen(()=>$('bank')); return true; }
   if(d.bankraus){ const m = spielerMap(S), rein = bankWahl; bankWahl = null;
-    if(liveWechsel(S, d.bankraus, rein)) ordnungSichern(`${m[rein].name} kommt für ${m[d.bankraus].name}.`); else ordnungSichern(`Keine Wechsel mehr möglich (höchstens ${wechselMax(S.live.L)}).`); return true; }
+    if(liveWechsel(S, d.bankraus, rein)){ speichern(); wechselFertig(); melde(`${m[rein].name} kommt für ${m[d.bankraus].name}.`); } else ordnungSichern(`Keine Wechsel mehr möglich (höchstens ${wechselMax(S.live.L)}).`); return true; }
   return false;
 }

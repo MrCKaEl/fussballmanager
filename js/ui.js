@@ -144,6 +144,16 @@ const istDunkel = () => thema==='dunkel' || (thema==='auto' && matchMedia('(pref
 function ansichtSetzen(a){ szeneWeg(); rueckSchliessen(); wochenUhrStop(); pausenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = heimAuf = null; spieleTag = bilanzTag = null; wechselRaus = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; anwWahl = null; anwModus = false; }
 function zeige(a){ ansichtSetzen(a); render(); window.scrollTo(0,0); }
 function renderHalten(){ const y = window.scrollY; render(); window.scrollTo(0,y); }
+// Spieler wechseln, ohne die Stelle zu verlieren: Die Auswahl rückt ins Bild, danach steht alles wieder dort, wo man vorher war.
+// Gemerkt wird, wo ein Bezugspunkt (Feld, Liste, Zeile) auf dem Bildschirm stand, denn darüber wächst die Seite, etwa der Ticker.
+const eigenesFeld = () => { const z = document.querySelector('#inhalt .feld [data-zieh]'); return z ? z.closest('.feld') : document.querySelector('#inhalt .feld'); }; // nicht das eingeklappte Feld des Gegners
+const ankerSetzen = finde => { const e = finde(); return e ? {finde, top:e.getBoundingClientRect().top} : null; };
+function renderAnker(a){ renderHalten(); const e = a && a.finde(); if(e) window.scrollBy(0, e.getBoundingClientRect().top - a.top); }
+let wechselOrt = null; // die Stelle vor der Auswahl
+const wechselOrtMerken = el => { wechselOrt = ankerSetzen(el && el.closest('#rausListe') ? () => $('rausListe') : eigenesFeld); };
+function wechselFertig(){ const a = wechselOrt; wechselOrt = null; renderAnker(a); }
+function wechselZeigen(){ renderHalten(); const e = $('reinListe'); if(!e) return;
+  const y = e.getBoundingClientRect().top, soll = innerHeight-Math.min(380, innerHeight*0.5); if(y>soll || y<190) window.scrollBy(0, y-soll); } // unten bleibt Platz für drei bis vier Vorschläge, 190 ist die Höhe der festen Leiste oben
 
 function render(){ ortMerken(); seiteBauen(); raumBinden(); document.querySelectorAll('.vlog').forEach(l=>{ l.scrollTop = l.scrollHeight; }); szBilder(); }
 function seiteBauen(){
@@ -483,13 +493,13 @@ function liveSeite(){
   else if(!uhr){
     let wechselTeil;
     if(wechselRaus===null){
-      wechselTeil = `<p class="leise">Wechsel ${L.wechsel[s]}/${wechselMax(L)}. Antippen, wer raus soll.</p><div class="karte liste">${elf.map(p=>{ const r = rol(p);
+      wechselTeil = `<p class="leise">Wechsel ${L.wechsel[s]}/${wechselMax(L)}. Antippen, wer raus soll.</p><div class="karte liste" id="rausListe">${elf.map(p=>{ const r = rol(p);
         return `<button class="zeile" data-raus="${p.id}">${posTafel(r)}<span>${spielerName(p)}${eignung(p,r)<1||liveNote(p)?` <span class="info">${eignung(p,r)<1?`gelernt ${p.pos}`:''}${liveNote(p)}${zkText(p)}</span>`:''}${werteZeile(p)}</span><span class="st">${sk(wert0(p))}<small>heute</small></span><span>⇄</span></button>`; }).join('')}</div>`;
     } else {
       const raus = m[wechselRaus], rr = rol(raus), mix = mischungVon(raus, L.rolle[s], k.ort), wert = p => heute(p)*mischWert(mix, r=>eignung(p,r));
       wechselTeil = `<div class="karte">${ordnungKnoepfe(k, raus.id, `<button class="knopf" data-akt="wechselAbbruch">Fertig</button>`)}</div>
       <p>Auswechseln (${L.wechsel[s]}/${wechselMax(L)}): Für <b>${esc(raus.vorname)} ${esc(raus.name)}</b> kommt</p>
-      <div class="karte liste">${bank.sort((a,b)=>wert(b)-wert(a)).map(p=>
+      <div class="karte liste" id="reinListe">${bank.sort((a,b)=>wert(b)-wert(a)).map(p=>
         `<button class="zeile" data-rein="${p.id}">${posTafel(p.pos)}<span>${spielerName(p)} <span class="info">${malusText(p,rr).replace(/ · $/,'')}</span>${werteZeile(p)}</span><span class="st">${sk(wert(p))}<small>als ${rr}</small></span><span>↑</span></button>`).join('')}</div>`;
     }
     const duell = duellLive(S) ? `<div class="reihe" style="margin-top:10px">${managerImSpiel(S,sp).map(i=>`<button class="knopf ${i===S.aktiv?'voll':''}" data-coach="${i}" style="flex:1 1 130px">${esc(managerName(S,i))} coacht</button>`).join('')}</div>` : '';
@@ -604,7 +614,7 @@ function elfSeite(){
     if(platz){ const wert = p => heute(p)*eignung(p,platz), kand = kader.filter(p=>!v.elf.includes(p.id)).sort((a,b)=>(fehltHeute(a)?1:0)-(fehltHeute(b)?1:0) || wert(b)-wert(a)).slice(0,8);
       panel = `${wahl ? ordnungKnoepfe(k, wahl.id, `<button class="knopf" data-elf="${wahl.id}">Herausnehmen</button>`) : ''}<p style="margin-top:12px">${wahl ? `Für <b>${esc(wahl.vorname)} ${esc(wahl.name)}</b> als ${POSITION[platz]} (gelernt ${wahl.pos}${(wahl.np||[]).length?`, auch ${wahl.np.join(', ')}`:''}, heute ${sk(wert(wahl))}) spielt:` : `<b>${POSITION[platz]}</b> besetzen mit:`}</p>
       
-      <div class="karte liste">${kand.map(p=>spielerZeile(p,false,`data-tausch="${p.id}"`,platz)).join('')}</div>`; }
+      <div class="karte liste" id="reinListe">${kand.map(p=>spielerZeile(p,false,`data-tausch="${p.id}"`,platz)).join('')}</div>`; }
     return `<div class="karte">${feldAufstellung(elf, v.rolle, p=>`data-feld="${p.id}"`, feldWahl, frei, k)}${panel ? '' : ordnungHilfe(k)}${panel ? '' : `<p class="leise mitte">Die Zahl ist die Stärke heute auf diesem Platz, der Balken darunter die Frische. Ein oranges Kürzel heißt fremde Position, ein Strich auf dem Trikot heißt verletzt oder gesperrt.</p>`}
     ${pr.fremd.length?`<div class="reihe" style="justify-content:center;margin-top:8px"><button class="knopf" data-akt="ordnen">Elf auf die besten Plätze ordnen</button></div>`:''}${panel}</div>`; })()}
   ${gruppe('TW','Torwart',null)}${gruppe('AB','Abwehr','abwehr')}${gruppe('MF','Mittelfeld','mittelfeld')}${gruppe('ST','Sturm','angriff')}
@@ -858,8 +868,15 @@ function ansehenKarte(v){
     <p class="leise">Nach jeder Saison verändert sich das Ansehen aller Vereine mit dem Tabellenplatz, ein Titel zählt extra. Es bestimmt auch, ob gute Spieler zu dir wollen. Die Talente ziehen langsamer nach. Mit dem Ruf wachsen die Ansprüche von Fans und Vorstand.</p></div>`;
 }
 
+function namenKarte(){
+  const n = namenDoppelt(S).length; if(n<NAMEN_GRENZE) return '';
+  return `<div class="karte"><h3>Spielernamen</h3><p>${n} Spieler anderer Vereine tragen einen Nachnamen, den es schon gibt. Sie können neue Namen bekommen, danach gibt es fast jeden nur noch einmal.</p>
+  <p class="leise">Es ändert sich nur der Name, Gesicht und Werte bleiben. Deine eigenen Spieler, deine Jugend, deine Merkliste, laufende Verhandlungen und alle, die in Meldungen vorkommen, behalten ihren Namen. Zurücknehmen lässt es sich nicht.</p>
+  <div class="reihe"><button class="knopf voll" data-akt="namenNeu">Namen auffrischen</button>${S.namen ? '' : '<button class="knopf" data-akt="namenAlt">Alles so lassen</button>'}</div></div>`;
+}
 function optionenSeite(){
   return `<h2>Optionen</h2>
+  ${namenKarte()}
   <div class="karte"><h3>Sichern</h3><p class="leise">Das Spiel speichert automatisch auf diesem Gerät${cloudRef?' und in deinem Claude-Konto':''}. Für eine Sicherung oder den Umzug auf ein anderes Gerät den Spielstand exportieren.</p>
   <div class="reihe"><button class="knopf voll" data-akt="export">Als Datei speichern</button><button class="knopf" data-akt="kopieren">Text kopieren</button></div></div>
   <div class="karte"><h3>Darstellung</h3><select id="themaWahl" aria-label="Darstellung">${Object.keys(THEMEN).map(k=>`<option value="${k}" ${k===thema?'selected':''}>Farben: ${THEMEN[k]}</option>`).join('')}</select>
@@ -901,10 +918,12 @@ document.addEventListener('click', async e=>{
     if(i>=0) v.elf.splice(i,1);
     else if(v.elf.length>=11){ melde('Schon elf Spieler aufgestellt. Erst jemanden herausnehmen.'); return; }
     else v.elf.push(d.elf);
-    speichern(); renderHalten(); return;
+    speichern();
+    if(feldWahl===d.elf){ feldWahl = null; platzTauschAn = false; wechselFertig(); } else renderAnker(ankerSetzen(()=>document.querySelector(`#inhalt .zeile[data-elf="${d.elf}"]`)));
+    return;
   }
   if(d.raus && platzTauschAn && wechselRaus && d.raus!==wechselRaus){ plaetzeTauschenUndSagen(wechselRaus, d.raus); return; }
-  if(d.raus){ platzTauschAn = false; wechselRaus = wechselRaus===d.raus ? null : d.raus; renderHalten(); return; }
+  if(d.raus){ if(wechselRaus===null && bankWahl===null) wechselOrtMerken(b); platzTauschAn = false; bankWahl = null; wechselRaus = wechselRaus===d.raus ? null : d.raus; if(wechselRaus) wechselZeigen(); else wechselFertig(); return; }
   if(d.filter){ marktFilter = d.filter==='alle' ? '' : d.filter; offen = null; renderHalten(); return; }
   if(d.markt){ offen = offen===d.markt ? null : d.markt; vh = null; renderHalten(); return; }
   if(terminKlick(d)) return;
@@ -934,22 +953,21 @@ document.addEventListener('click', async e=>{
   if(d.akt==='thema'){ themaSetzen(istDunkel() ? 'hell' : 'dunkel'); renderHalten(); return; }
   if(d.kredit){ const r = kreditAufnehmen(S, +d.kredit); speichern(); renderHalten(); melde(r); return; }
   if(d.feld && platzTauschAn && feldWahl && d.feld!==feldWahl){ plaetzeTauschenUndSagen(feldWahl, d.feld); return; }
-  if(d.feld){ platzTauschAn = false; feldWahl = feldWahl===d.feld ? null : d.feld; renderHalten(); return; }
-  if(d.platz){ platzTauschAn = false; feldWahl = feldWahl==='platz:'+d.platz ? null : 'platz:'+d.platz; renderHalten(); return; }
+  if(d.feld || d.platz){ const neu = d.feld || 'platz:'+d.platz; if(feldWahl===null) wechselOrtMerken(); platzTauschAn = false; feldWahl = feldWahl===neu ? null : neu; if(feldWahl) wechselZeigen(); else wechselFertig(); return; }
   if(d.tausch){ const v = vereinVon(S,S.eigen), i = v.elf.indexOf(feldWahl), rolle = rollenVon(S,v);
     if(i>=0){ v.elf[i] = d.tausch; rolle[d.tausch] = rolle[feldWahl]; ordnungErben(v.ort, taktikVon(v), feldWahl, d.tausch); } else if(feldWahl && feldWahl.startsWith('platz:') && v.elf.length<11){ v.elf.push(d.tausch); rolle[d.tausch] = feldWahl.slice(6); }
-    feldWahl = null; platzTauschAn = false; speichern(); renderHalten(); return; }
+    feldWahl = null; platzTauschAn = false; speichern(); wechselFertig(); return; }
   if(d.rein){
-    if(liveWechsel(S, wechselRaus, d.rein)){ wechselRaus = null; speichern(); render(); window.scrollTo(0,0); }
+    if(liveWechsel(S, wechselRaus, d.rein)){ const m = spielerMap(S), raus = wechselRaus; wechselRaus = null; speichern(); wechselFertig(); melde(`${m[d.rein].name} kommt für ${m[raus].name}.`); }
     else melde(`Keine Wechsel mehr möglich (höchstens ${wechselMax(S.live.L)}).`);
     return;
   }
   const akt = d.akt;
-  if(akt==='platzTausch'){ platzTauschAn = !platzTauschAn; renderHalten(); const f = document.querySelector('#inhalt .feld'); if(platzTauschAn && f) window.scrollTo(0, f.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 90); return; }
+  if(akt==='platzTausch'){ platzTauschAn = !platzTauschAn; renderHalten(); const f = eigenesFeld(); if(platzTauschAn && f) window.scrollTo(0, f.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 90); return; }
   if(akt==='ordnen'){ const v = vereinVon(S,S.eigen); elfOrdnen(S, v, v.formation); feldWahl = null; speichern(); renderHalten(); melde('Alle stehen auf ihrem besten Platz.'); return; }
   if(akt==='gelesen'){ meldungenAblegen(S); speichern(); renderHalten(); return; }
   if(akt==='hinweisWeg' || akt==='hinweisElf'){ delete S.hinweis; speichern(); if(akt==='hinweisElf') zeige('elf'); else renderHalten(); return; }
-  if(akt==='wechselAbbruch'){ platzTauschAn = false; wechselRaus = null; renderHalten(); return; }
+  if(akt==='wechselAbbruch'){ platzTauschAn = false; wechselRaus = null; wechselFertig(); return; }
   if(akt==='fortsetzen'){ S = lokalLaden(); ansicht='buero'; render(); return; }
   if(akt==='mehrAn' || akt==='mehrAus'){ mehrModus = akt==='mehrAn'; neuListe = []; render(); return; }
   if(akt==='mehrStart'){ S = neuesSpiel(neuListe); S.uebergabe = true; mehrModus = false; neuListe = []; ansicht = 'buero'; speichern(); render(); window.scrollTo(0,0); return; }
@@ -988,6 +1006,8 @@ document.addEventListener('click', async e=>{
   }
   if(akt==='kopieren'){ try{ await navigator.clipboard.writeText(JSON.stringify(S)); melde('Spielstand kopiert. In eine Notiz einfügen und aufheben.'); }catch(err){ melde('Kopieren nicht möglich.'); } return; }
   if(akt==='importText'){ try{ laden(JSON.parse($('importText').value), 'Text'); }catch(err){ melde('Der Text ist kein gültiger Spielstand.'); } return; }
+  if(akt==='namenNeu'){ const n = namenAuffrischen(S); speichern(); render(); melde(`${n} Spieler haben neue Namen. Die Trikots werden gerade neu beflockt.`); return; }
+  if(akt==='namenAlt'){ S.namen = 1; speichern(); render(); melde('Die Namen bleiben. Unter „Optionen“ kannst du es dir anders überlegen.'); return; }
   if(akt==='neuFrage'){ $('neuBest').innerHTML = '<p><b>Wirklich? Der aktuelle Spielstand wird überschrieben.</b></p><div class="reihe"><button class="knopf voll" data-akt="neuJa">Ja, neues Spiel</button><button class="knopf" data-akt="neuNein">Abbrechen</button></div>'; return; }
   if(akt==='neuNein'){ $('neuBest').innerHTML=''; return; }
   if(akt==='neuJa'){ S = null; try{ localStorage.removeItem(KEY); }catch(err){} if(cloudRef){ try{ await cloudRef.delete(); }catch(err){} } render(); return; }
@@ -1020,7 +1040,7 @@ document.addEventListener('change', e=>{
   if(t.id==='stufeWahl'){ S.stufe = t.value; speichern(); melde(`Schwierigkeit: ${STUFE[t.value]}.`); return; }
   if(t.id==='ausrWahl'){ taktikVon(vereinVon(S,S.eigen)).ausrichtung = +t.value; speichern(); renderHalten(); return; }
   if(t.id==='liveAusr'){ liveTaktik(S, +t.value); speichern(); renderHalten(); return; }
-  if(t.id==='liveForm' && t.value){ const f = t.value; liveFormation(S, f); deckModus = anwModus = false; wechselRaus = null; speichern(); renderHalten(); melde(`${f} steht. Die Verteilung ist ein Vorschlag, zieh die Spieler dorthin, wo du sie haben willst.`); const x = document.querySelector('#inhalt .feld'); if(x) x.scrollIntoView({block:'center'}); return; }
+  if(t.id==='liveForm' && t.value){ const f = t.value; liveFormation(S, f); deckModus = anwModus = false; wechselRaus = null; speichern(); renderHalten(); melde(`${f} steht. Die Verteilung ist ein Vorschlag, zieh die Spieler dorthin, wo du sie haben willst.`); const x = eigenesFeld(); if(x) x.scrollIntoView({block:'center'}); return; }
   if(t.id==='themaWahl'){ themaSetzen(t.value); renderHalten(); return; }
   if(t.id==='wTempoWahl'){ wTempo = t.value; try{ localStorage.setItem('fm_wochentempo', wTempo); }catch(err){} return; }
   if(t.id==='feldSicht'){ sichtSetzen(t.value); uhrStop(); uhrStart(); return; }
