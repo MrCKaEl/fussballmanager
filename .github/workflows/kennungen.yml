@@ -1,0 +1,11 @@
+# Fehlt eine Kennung (?v=…), lehnen installierte Apps die neue Version ab und bleiben auf der alten. Deshalb hier die Kontrolle.
+name: Kennungen
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 werkzeuge/version.py --pruefen

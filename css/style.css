@@ -574,3 +574,7 @@ button.rpresse{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12
 .f-blitz{animation:f-blitz 2.4s ease-in-out 1s infinite}@keyframes f-blitz{0%,60%,100%{opacity:0}75%{opacity:1}}
 .f-wehen{animation:f-wehen 1.3s ease-in-out infinite alternate}@keyframes f-wehen{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}
 @media(prefers-reduced-motion:reduce){.f-huepf,.f-heben,.f-blitz,.f-wehen{animation:none}}
+
+/* Als App: Band bei neuer Version, Sperre bei zwei offenen Fenstern */
+#neuband{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--warnbg);border-bottom:1px solid var(--warnrand);padding:10px 16px}#neuband[hidden]{display:none}
+#fremd{position:fixed;inset:0;z-index:40;background:#000b;display:grid;place-items:center;padding:16px}#fremd .karte{max-width:480px}

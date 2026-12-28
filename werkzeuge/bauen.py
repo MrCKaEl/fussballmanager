@@ -7,6 +7,7 @@ APP = pathlib.Path(__file__).resolve().parent.parent
 def bauen():
     html = (APP/'index.html').read_text(encoding='utf-8')
     html = re.sub(r'(css/style\.css)\?v=\w+', r'\1', html)
+    html = re.sub(r'<!-- APP -->\n.*?<!-- /APP -->\n', '', html, flags=re.S) # installieren lässt sich nur die Seite im Netz
     css = (APP/'css/style.css').read_text(encoding='utf-8')
     skripte = re.findall(r'<script src="([^"?]+)[^"]*"', html) # Reihenfolge steht nur in index.html
     # Schriften und Symbol einbetten, die Einzeldatei hat keine Nachbardateien
