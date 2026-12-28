@@ -5,7 +5,7 @@ const landText = vid => istAusland(vid) ? ` (${auslandVerein(S,vid).land})` : ''
 const auslandKnopf = vid => `<button class="tknopf" data-averein="${vid}">${wp(vid)}<span>${vname(vid,1)}</span></button>`;
 
 // ----- Liga, Reiter „Tabelle“ -----
-const ligaWahl = () => `<div class="reihe suchpos">${[['','Unsere Liga'], ...LAENDER.map(l=>[l,LAND[l].name])].map(([k,t])=>`<button class="knopf ${tabLand===k?'voll':''}" data-tland="${k||'hier'}">${t}</button>`).join('')}</div>`;
+const ligaWahl = () => `<div class="reihe suchpos landwahl">${[['','Unsere Liga'], ...LAENDER.map(l=>[l,LAND[l].name])].map(([k,t])=>`<button class="knopf ${tabLand===k?'voll':''}" data-tland="${k||'hier'}">${t}</button>`).join('')}</div>`;
 function auslandLigaSeite(){
   if(tabVerein && ligaVon(S,tabVerein)) return auslandVereinTeil(tabVerein);
   const L = ligaIn(S, tabLand), tab = auslandTabelle(L), n = BALANCE.ausland.auf, tor = L.sp.filter(z=>z[AZ.tore]>0).sort((a,b)=>b[AZ.tore]-a[AZ.tore]).slice(0,5);

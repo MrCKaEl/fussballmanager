@@ -31,6 +31,9 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-termine.js` | Tagesauswahl, Terminkalender im Reiter „Gespräche“, das Gespräch am Tag des Termins |
 | `js/statistik.js` | Statistik ohne Oberfläche: Vereinszahlen, Rückblick auf Saisons, Merkliste, Kaufanfragen |
 | `js/ui-statistik.js` | Seite „Statistik“ mit Vereinsprofilen und Bestenlisten, Spielersuche im Markt |
+| `js/ausland-daten.js` | Länder, Vereine und Namen der vier Auslandsligen |
+| `js/ausland.js` | Auslandsligen ohne Oberfläche: Spieltage, Entwicklung, Transfers, Beobachten |
+| `js/ui-ausland.js` | Ligaauswahl über der Tabelle, Vereine im Ausland, Suche im Ausland |
 | `js/saison.js` | Saisonplanung ohne Oberfläche: Preise je Gegnerart, Sponsoren, Stadionname, Haushaltsplan, Trainingslager, Testspiele |
 | `js/ui-saison.js` | Geführte Saisonplanung, Preise und Sponsor in den Finanzen, Probelauf |
 | `js/winter.js` | Winterpause ohne Oberfläche: Urlaub, Hallenturnier, Trainingslager, Testspiele, kleine Geschichten |
@@ -248,6 +251,13 @@ Spieler, deren Vertrag vorher endet oder die älter als `alterMax` sind, lassen 
 `ligaZahlen` rechnet alle Vereinszahlen bei jedem Aufruf aus Spielplan und Kadern, im Spielstand steht davon nichts. Nur öffentlich Sichtbares gehört hinein: keine Aufstellung und kein Matchplan eines Gegners vor dem Anpfiff.
 Nach dem letzten Spieltag legt `saisonFesthalten` die Zahlen in `p.hist` und `S.chronik` ab. Merkliste (`S.merkliste`) und gesperrte Anfragen (`S.anfragen`) gehören dem Manager. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 `anfragen` setzt einen Spieler, der nicht zum Verkauf steht, mit `e.anfrage` auf den gemeinsamen Transfermarkt. Ab da läuft die übliche Verhandlung. Der Preis hängt an der Rolle im Verein, Werte in `BALANCE.anfrage`.
+
+## Ausland
+England, Spanien, Italien und Frankreich laufen mit je 18 Vereinen in schlanker Form mit (`S.welt`), dazu je Land sechs Vereine, die auf den Aufstieg warten. Ein Spieler ist dort nur eine Zeile mit wenigen Zahlen (Reihenfolge in `AZ`), ein Ergebnis entsteht aus der Vereinsstärke statt aus einer Simulation. Alle vier Ligen kosten je Spieltag weniger als eine Millisekunde am Rechner und rund 110 KB im Spielstand. Werte in `BALANCE.ausland`.
+
+Fremde Stärken zeigt das Spiel nur als Spanne (`auslandSchaetzung`), sie darf nie den wahren Wert verraten. Erst nach dem Beobachten (`beobachten`, `S.beob` je Manager) oder mit der Datenmappe ist jemand bekannt. Plätze und Dauer hängen vom Scout ab. Wird ein bekannter Spieler geöffnet, zieht `auslandHolen` ihn als vollen Spieler nach `S.spieler` (`p.gast` ist seine Rolle, sein Verein bleibt im Ausland). Anfrage, Verhandlung und ablösefreier Wechsel laufen damit wie in der eigenen Liga. `gaesteHeim` räumt nach dem Spieltag alle wieder auf, mit denen niemand verhandelt.
+
+`weltEntwickeln` hält den Abstand jeder Auslandsliga zur eigenen Liga fest (`LAND[..].stark`), sonst liefen die Stärken über die Jahre auseinander. Wer Listen über `S.spieler` baut, muss Gäste mit `istAusland(p.verein)` aussortieren.
 
 ## Vertragslaufzeiten
 
