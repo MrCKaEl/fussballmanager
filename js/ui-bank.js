@@ -47,7 +47,7 @@ function tribuene(k, wahl){
 // Der gewählte Ersatzspieler und wo er am meisten bringt
 function bankPanel(k){
   const q = k.m[bankWahl]; if(!q) return '';
-  return `<div class="karte bankpanel"><p><b>${esc(q.vorname)} ${esc(q.name)}</b> bringt hier am meisten. Die Zahlen zeigen die Stärke auf dem Platz jetzt und mit ihm.</p><div class="bank">${bankVergleich(k, q).slice(0,4).map(x=>`<button class="bankplatz" data-bankraus="${x.raus.id}">${posTafel(k.rolle[x.raus.id]||x.raus.pos)}<span><b>${esc(x.raus.name)}</b><small>Frische ${Math.round(x.raus.frische)}</small></span><span class="zahl ${sk(x.dann)>sk(x.jetzt)?'plus':sk(x.dann)<sk(x.jetzt)?'minus':''}">${sk(x.jetzt)}→${sk(x.dann)}</span></button>`).join('')}</div><button class="knopf" data-bank="${q.id}">Abbrechen</button></div>`;
+  return `<div class="karte bankpanel"><p><b>${esc(q.vorname)} ${esc(q.name)}</b> bringt hier am meisten. Die Zahlen zeigen die Stärke auf dem Platz jetzt und mit ihm.</p><div class="bank">${bankVergleich(k, q).slice(0,4).map(x=>`<button class="bankplatz" data-bankraus="${x.raus.id}">${posTafel(k.rolle[x.raus.id]||x.raus.pos)}<span><b>${esc(x.raus.name)}</b>${k.L ? gelbMarke(x.raus) : ''}<small>Frische ${Math.round(x.raus.frische)}</small></span><span class="zahl ${sk(x.dann)>sk(x.jetzt)?'plus':sk(x.dann)<sk(x.jetzt)?'minus':''}">${sk(x.jetzt)}→${sk(x.dann)}</span></button>`).join('')}</div><button class="knopf" data-bank="${q.id}">Abbrechen</button></div>`;
 }
 // Nur die Bank ohne Feld: während die Uhr läuft und in den Ansichten Deckung und Anweisungen
 function bankAllein(k, laeuft){

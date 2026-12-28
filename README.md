@@ -82,6 +82,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-taktik.js` | Seite „Taktik“ mit der Gegenüberstellung zum nächsten Gegner |
 | `js/ui-raum.js` | Spieler auf dem Feld und von der Bank ziehen, Ansicht „Deckung“ |
 | `js/bank.js` | Ersatzbank ohne Oberfläche: neun Plätze, Auffüllen, wer eingewechselt werden darf |
+| `js/ui-karten.js` | Verwarnte Spieler im laufenden Spiel: Leiste unter der Uhr, Zeichen am Spieler |
 | `js/ui-bank.js` | Ersatzbank neben dem Feld und Tribüne, vor dem Spiel und in der Pause |
 | `js/spielfeld.js` | Das laufende Spiel auf dem Feld: Laufwege, Pässe, Szenen, dazu die schlichte Ansicht von oben. Reine Anzeige, wie man es ausbaut, steht am Dateianfang |
 | `js/szenerie.js` | Dasselbe Spiel wie im Fernsehen: Stadion, Publikum, Wetter, Spielerfiguren, Kamera, entweder durchgehend oder nur für kurze Szenen (Voreinstellung „Tore in 3D“), dazu das Stadionbild auf den Seiten und die Bremse für langsame Geräte |

@@ -542,6 +542,11 @@ button.rpresse{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12
 .wlauf small{display:inline-block;margin-left:4px;font-size:12px;font-weight:700}
 @media(max-width:600px){.tagkopf{display:none}.tagplan{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px 0;border-top:1px solid var(--linie)}
 .tagplan>b{grid-column:1}.tagplan select[data-tag]{grid-column:2}.tagplan .ruhig{grid-column:1/-1}.tagplan.spez select{grid-column:1/-1}}
+/* Verwarnte Spieler im laufenden Spiel */
+.gelbleiste{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:8px;font-size:15px}.gelbleiste:empty{display:none}
+.leiste .tafel .gelbknopf{min-height:44px;padding:0 12px;background:#ffd75e;color:#1d1500;border-color:#ffd75e;font-weight:600}.gelbknopf .tkarte{margin-right:7px;outline:1px solid #1d1500}.gelbknopf small{margin-left:6px;font-weight:400}
+.gelbmarke{margin-left:6px}.mk .gelbmarke{position:absolute;top:-4px;left:10px;width:14px;height:19px;margin:0;border-radius:2px;outline:2px solid #0b2417}
+.deckfeld .mk .gelbmarke{left:6px;width:11px;height:15px}
 /* Titelkampf und Meisterfeier */
 .titelzeile{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 12px;margin:4px 0 8px;font-size:15px;line-height:1.35;font-weight:600;color:#f5cf6b}.titelzeile .sym{width:20px;height:20px}
 .titelzeile.gold{background:#f5cf6b;color:#2a2005;border-radius:9px;padding:7px 10px}
