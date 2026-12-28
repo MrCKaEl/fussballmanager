@@ -120,6 +120,10 @@ Eine Zahl am Reiter (`REITER_ZAHL`) heißt, dass dort eine Entscheidung wartet. 
 `js/ui-zurueck.js` merkt sich vor jedem `render` den Ort (Seite, Unterseite, Scrollstelle, aufgeklappter Spieler). Ein langer Druck auf eine freie Stelle und die Zurück-Geste des Geräts rufen beide `zurueck()` auf. Neue Seiten laufen von selbst mit, eigene Unterseiten brauchen einen Eintrag in `ORT_TEIL`, Seiten ohne Reiter einen Namen in `ORT_NAME`.
 Den Browserverlauf (`history`) fasst nur `tiefeStellen` an. Im laufenden Spiel, bei der Übergabe und beim Spielbericht im Mehrspieler führt nichts zurück, nur aus „Deckung“ und „Anweisungen“ geht es wieder zum Ticker.
 
+## Stelle auf der Seite beim Spielerwechsel
+
+In der Aufstellung und beim Coaching darf die Ansicht nach einem Wechsel nicht springen. Vor der Auswahl merkt sich `wechselOrtMerken` (`js/ui.js`), wo Feld oder Liste auf dem Bildschirm standen, `wechselZeigen` holt die Vorschläge ins Bild, `wechselFertig` stellt die alte Stelle wieder her. Neue Wege, einen Spieler zu wechseln, bitte darüber führen und nicht mit `render` und `scrollTo(0,0)`. Das eigene Feld liefert `eigenesFeld`, denn im Live-Spiel liegt darüber eingeklappt das Feld des Gegners.
+
 ## Büro und Meldungen
 
 Das Büro hat feste Plätze: Was eine Entscheidung braucht, ist eine Zeile in `aufgaben()`, was nur passiert ist, eine Meldung, beides in `js/ui-buero.js`. Neue Seiten bekommen einen Reiter (siehe Aufbau der Seiten). Eigene Karten im Büro bitte vermeiden.
