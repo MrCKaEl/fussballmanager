@@ -19,6 +19,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/raum.js` | Freie Positionen, Freiraum, Raum- und Manndeckung ohne Oberfläche |
 | `js/standard.js` | Ecken, Freistöße, Elfmeter: Schützen und ihre Wirkung, ohne Oberfläche |
 | `js/ui-standard.js` | Karte „Standardschützen“ in der Taktik und in der Spielpause |
+| `js/trainer.js` | Gegnerische Trainer ohne Oberfläche: Charakter, Gedächtnis, Gegenpläne, Umstellen im Spiel, Entlassungen |
+| `js/ui-trainer.js` | Steckbrief des gegnerischen Trainers, Karte „Was die Gegner über dich wissen“ |
 | `js/anweisung.js` | Anweisungen je Spieler ohne Oberfläche: Laufwege, Einsatz, Spiel am Ball |
 | `js/ui-anweisung.js` | Seite „Anweisungen“ und der gleichnamige Reiter im laufenden Spiel |
 | `js/leihe.js` | Leihen ohne Oberfläche: Leihliste, Holen, Verleihen, Kaufoption, Rückkehr |
@@ -443,6 +445,13 @@ Beides liegt in `v.jugend` (`jtag`, `reise`, `probe`, Felder am Anfang von `js/s
 Der Jugendtag ersetzt einen Trainingstag. `planJetzt` liefert dort die Einheit `jugendtag`, die in keiner Auswahl steht, der eigene Plan bleibt darunter erhalten. Ob an einem Tag trainiert wird, sagt `ruhigerTag`. Möglich ist einer je Halbserie.
 Der Talentsichter zählt Spieltage (`reise.rest`), höchstens `reise.jeSaison` Reisen je Saison. Ein Fehlgriff trägt `schein`: Bis zur Aufnahme liegen Prognose und Entschädigung zu hoch, danach gilt die Prognose des Jugendtrainers.
 Bewerber stehen in `probe`, bis entschieden ist oder die Frist abläuft, und gehören so lange nicht zur U19. Der Sommerjahrgang ist dafür um einen Spieler kleiner.
+
+## Gegnerische Trainer
+
+Jeder Computerverein hat einen Trainer (`v.trainer`), seine Lieblingstaktik ist `v.stil`. Er entsteht mit festem Zufall aus Verein und Zeitpunkt, ältere Spielstände bekommen ihn beim Laden (`trainerDazu`).
+`S.akte` gehört dem Manager und hält je Spiel fest, was er am längsten gespielt hat. `musterFuer` liest daraus, womit ein Trainer rechnet: eine Wiederholung oder eine Niederlage gegen dieselbe Spielweise. Daraus macht `matchplan` je nach Charakter einen `gegenPlan` mit `plan.vorb`, der im Spiel wirkt (`vorbWirkung`). Der Scout erkennt solche Pläne seltener (`geheim`).
+Im Spiel stellt `trainerReagiert` um, nur gegen Manager. Entlassene Trainer warten in `S.trainerfrei` und behalten ihre Kennung, deshalb erinnern sie sich auch beim nächsten Verein. Beim Wechsel der Liga ziehen Trainer und Lieblingstaktik mit dem Verein um.
+Wer `matchplan` ändert: Bericht und Spiel müssen für denselben Spieltag denselben Plan bekommen, also nur `planZufall`, nie `Math.random`.
 
 ## Talentsterne
 
