@@ -162,6 +162,7 @@ td .wappen{margin:-3px 7px -3px 0}
 .leiste .tafel .knopf{padding:0 8px;white-space:nowrap}.leiste .tafel .knopf.voll{background:#fff;color:#0c3d24}
 .leiste .tafel .wappen.gross-w{width:42px;height:42px;margin-bottom:2px}.leiste .paar .zahl{font-size:54px}
 .minute{text-align:center;margin:2px 0 6px;font:700 22px/1 "Barlow Condensed",sans-serif}.minute span{font:14px Barlow,sans-serif;color:#bcd8c8;margin-left:4px}
+.raenge{display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px;margin:2px 0 8px;font-size:15px;line-height:1.35}.tafel .raenge .S{color:#8fe3b4}.tafel .raenge .N{color:#ffb3a6}
 .tafel .balken{background:#ffffff2e}.tafel .balken i{background:#fff}
 .duell{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 12px;font-size:14px;margin-top:8px;text-align:center;line-height:1.25}.duell span{color:#bcd8c8}
 .jubel .zahl{animation:jubel 1.2s ease-out}

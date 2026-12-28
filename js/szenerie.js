@@ -20,7 +20,7 @@ const szP = (x, y, z) => { const s = szS(y); return [52.5+(x-52.5)*s, (SZ.hoehe-
 // ----- Rahmen des Spiels: Wetter und Tageszeit hängen fest am Spiel, nicht am Zufall des Augenblicks -----
 const WETTER = {klar:'', regen:'Regen', schnee:'Schneefall', nebel:'Nebel'};
 const szGroesse = n => n>=65000 ? 3 : n>=40000 ? 2 : n>=25000 ? 1 : 0;
-function szLage(){ const sp = liveSpiel(S), ort = spielort(S, sp); return szLageVon(sp, ort, !!S.live.pk, monatVon(Math.min(S.spieltag, SPIELTAGE)), (sp.z||0)/platzBeim(sp, ort) || 0.7); }
+function szLage(){ const sp = liveSpiel(S), ort = spielort(S, sp); return szLageVon(sp, ort, !!S.live.pk, monatVon(Math.min(S.spieltag, SPIELTAGE)), besuchLive(S, sp, S.live.L)/(sp.neutral ? ort.plaetze : platzAngebot(ort))); }
 function szLageVon(sp, ort, pokal, monat, voll){
   const r = festerZufall(`${S ? S.saison : 0}|${sp.h}|${sp.g}|${pokal ? 'pokal' : 'liga'}`), a = r(), b = r(), geg = S && vereinVon(S, sp.g);
   const winter = monat===11 || monat<=1, grau = winter || monat===10 || monat===2 || monat===9, zu = ort.stadion && ort.stadion.stufe && ort.stadion.stufe.dach>=4;
