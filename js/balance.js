@@ -309,19 +309,24 @@ const BALANCE = {
   ausland: {              // schlanke Ligen im Ausland (js/ausland.js)
     plaetze: [1,3,5,8], breite: [9,6,4.5,3], // je Scoutstufe: Beobachtungen gleichzeitig, Unschärfe der Schätzung in Stärkepunkten
     dauer: [2,1,1,1], frisch: 35, // Spieltage bis zum Bericht, so viele Spieltage gilt er
+    nah: 0.6,             // in den anderen deutschen Ligen schätzt der Scout genauer
     dossier: 40000,       // € für eine Datenmappe, die sofort Bescheid gibt
     gebot: 0.4,           // Anteil der Gebote für deine Spieler, die aus dem Ausland kommen, wenn dort jemand passt
     wechsel: 0.3, tausch: [4,7], tauschWinter: [1,3], // Anteil der auslaufenden Verträge, die zu einem Vereinswechsel führen, Wechsel zwischen deiner Liga und dem Ausland je Sommer und Winter
     tore: 1.33, heim: 1.12, kraft: 0.085, kader: 22, auf: 3}, // Tore je Mannschaft, Heimvorteil, Wirkung des Stärkeunterschieds, Kadergröße, Auf- und Absteiger
+  ligen: {auf: 3,         // Auf- und Absteiger zwischen 1., 2. und 3. Liga (js/ligen.js)
+    ansehen: 6, ansehenMin: 20, gehaltAb: 0.25, // Ansehen durch den Aufstieg und Verlust durch den Abstieg, Gehaltskürzung nach dem Abstieg
+    // spanne: Ansehen, das zu Platz 1 und Platz 18 passt. tv, betrieb: Anteil von Fernsehgeld und Betriebskosten der 1. Liga
+    GER: {spanne:[90,40], tv:1, betrieb:1}, GE2: {spanne:[64,34], tv:0.5, betrieb:0.7}, GE3: {spanne:[44,22], tv:0.25, betrieb:0.45}},
   statistik: {jahre: 5, zeilen: 30}, // so viele Saisons bleiben je Spieler gespeichert, Zeilen je Seite in der Spielersuche
   gebotChance: 0.35,      // Chance je Spieltag auf ein Gebot für einen eigenen Listenspieler (bei Preis = Marktwert)
   tvGeld: 300000,         // € je Spieltag im Mittel aller Plätze (v11b: von 200.000 erhöht, kleine Vereine hatten kaum Spielraum)
   tvPlatz: 60000,         // Platz 1 bekommt so viel mehr, Platz 18 so viel weniger, dazwischen gleichmäßig
-  ansehen: {oben: 90, unten: 40, // Ansehen, das zu Platz 1 und Platz 18 passt
+  ansehen: {              // welches Ansehen zu Platz 1 und Platz 18 passt, steht je Liga in ligen
     tempo: 0.25, sprung: 7,      // Anteil der Lücke, der sich je Saison schließt, höchstens so viele Punkte
     herkunft: 0.2,               // so viel vom Ziel macht der Ruf zu Spielbeginn aus: bremst Höhenflug und Absturz
     niveauTempo: 0.5, niveauSprung: 2, // Niveau (Talente, Nachwuchs): Anteil der Lücke je Saison, höchstens so viele Punkte
-    meister: 2, min: 25, max: 100, verlauf: 12}, // Zuschlag für den Titel, Grenzen, gemerkte Saisons
+    meister: 2, min: 20, max: 100, verlauf: 12}, // Zuschlag für den Titel, Grenzen, gemerkte Saisons
   kreditBasis: 2000000,   // Kreditrahmen der Bank: Basis plus Ansehen mal kreditJeAnsehen
   kreditJeAnsehen: 40000,
   kreditZins: 0.08,       // Zinsen einmalig auf die Summe, getilgt in Raten über 34 Spieltage
@@ -402,7 +407,8 @@ const BALANCE = {
     assistentVerkauf: 0.06, assistentEinkauf: 0.1}, // +6 % Verkäufe je Stufe, Stufe 3 kauft 10 % günstiger ein
   pokal: {
     termine: [4,10,20,28,35], // Runde 1 bis Halbfinale: Mittwoch vor diesem Spieltag, 35 heißt nach dem letzten Spieltag
-    klubs: {'2. Liga':[5,54,58], '3. Liga':[5,48,52], 'Regionalliga':[4,42,46]}, // Anzahl (zusammen 14) und Niveau von bis
+    regional: 23,         // so viel schwächer als die 1. Liga ist ein Regionalligist
+    andere: {GER:{'2. Liga':5, '3. Liga':5, 'Regionalliga':4}, GE2:{'1. Liga':8, '3. Liga':4, 'Regionalliga':2}, GE3:{'1. Liga':7, '2. Liga':5, 'Regionalliga':2}}, // Gegner aus anderen Ligen, je nach eigener Liga zusammen 14
     kampfgeist: 1,        // Faktor auf Angriff und Abwehr eines Unterklassigen gegen einen Erstligisten
     praemie: [100000,200000,400000,800000,1500000], siegpraemie: 1500000, // € je erreichter Runde, dazu für den Titel
     finalpreis: 30,       // € je Karte im Finale

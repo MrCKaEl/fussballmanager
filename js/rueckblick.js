@@ -53,7 +53,7 @@ function rueckTexte(S, runde, R, pk, t){
     const d = heimDiff(sp), sg = d>=0 ? sp.h : sp.g, vl = d>=0 ? sp.g : sp.h, erg = `${Math.max(sp.th,sp.tg)}:${Math.min(sp.th,sp.tg)}`, diff = Math.abs(sp.th-sp.tg), summe = sp.th+sp.tg, beide = [sp.h,sp.g];
     const vS = vereinVon(S,sg), vV = vereinVon(S,vl), art = sp.elf ? 'im Elfmeterschießen' : sp.nv ? 'nach Verlängerung' : `mit ${erg}`;
     // Überraschungen
-    if(pk && d && vS.liga && !vV.liga) neu(95, 'pokal', wahl([`Sensation: ${N(sg)} (${vS.liga}) wirft ${N(vl)} ${art} aus dem Pokal.`, `${N(sg)} aus der ${vS.liga} schlägt ${N(vl)} ${art}. Der Mannschaftsbus der Verlierer fuhr ohne Musik nach Hause.`]), beide, sp);
+    if(pk && d && klein(vS) && !vV.liga) neu(95, 'pokal', wahl([`Sensation: ${N(sg)} (${vS.liga}) wirft ${N(vl)} ${art} aus dem Pokal.`, `${N(sg)} aus der ${vS.liga} schlägt ${N(vl)} ${art}. Der Mannschaftsbus der Verlierer fuhr ohne Musik nach Hause.`]), beide, sp);
     if(!pk && d){ const pS = platz(vor,sg), pV = platz(vor,vl), frueh = t<=b.tabelleAb, um = frueh ? (vV.ansehen-vS.ansehen)/3 : pS-pV;
       if(um>=b.ueberraschung) neu(60+um*2, 'plus', frueh ? `Überraschung: Außenseiter ${N(sg)} schlägt ${N(vl)} ${art}.` : wahl([`Überraschung: Der ${pS}. ${N(sg)} schlägt den ${pV}. ${N(vl)} ${art}.`, `${N(sg)} schlägt ${N(vl)} ${art}. Vorher lagen ${pS-pV} Plätze dazwischen, zu sehen war das nicht.`]), beide, sp); }
     // Torreich oder deutlich

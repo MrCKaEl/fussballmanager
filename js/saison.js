@@ -110,7 +110,7 @@ function haushaltsplan(S, v, platz){
   plus('Fanartikel', alt && alt.Fanartikel ? alt.Fanartikel : Object.keys(ARTIKEL).reduce((s,k)=>{ const q = shopVon(S,v).preis[k]; let m = 0; for(let t=1;t<=n;t++) m += shopNachfrage(S,v,k,{t, zuschauer:t%2 ? z : 0, preis:q}); return s + m*(q-BALANCE.fans.artikel[k].einkauf); },0)*BALANCE.saison.shopVorsicht);
   plus('Pokal', BALANCE.pokal.praemie[0]);
   if(v.stadion){ plus('Stadion', 17*(logenErloes(S,v,einrichtung(v,'logen')) + z*BALANCE.stadion.gastro[einrichtung(v,'gastro')]) - n*ausbauUnterhalt(v) + n*gelaendeErloes(S,v) + 17*extrasSumme(v,'heim') + n*extrasSumme(v,'woche')); }
-  plus('Gehälter', -(gehaltKader(S,v.id) + gehaltVerliehen(S,v.id))); plus('Betrieb', -BALANCE.betriebskosten*n);
+  plus('Gehälter', -(gehaltKader(S,v.id) + gehaltVerliehen(S,v.id))); plus('Betrieb', -betriebskosten(S)*n);
   plus('Personal', -Object.keys(STAB).reduce((s,r)=>s+(BALANCE.stab[r][stabVon(S)[r]]||0),0)*n);
   plus('Jugend', -BALANCE.jugend.etat[jugendVon(S,v).etat]*n);
   plus('Kredit', -(S.kredite||[]).reduce((s,k)=>s+Math.min(k.rest, k.rate*n),0));
@@ -161,7 +161,7 @@ function testspielRechnen(S, v, art, einsatz){
   const W = werteVonIds(S, auf.elf, null, auf.rolle), rotation = einsatz==='alle' ? 0.95 : 1, n = zufall(...B.niveau), e = BALANCE.saison.testExponent;
   const tore = poisson(BALANCE.saison.testTore*Math.pow(W.A*rotation/n, e)), gegen = poisson(BALANCE.saison.testTore*Math.pow(n/(W.D*rotation), e));
   const wer = {}, schuetzen = einsatz==='alle' ? fit.filter(p=>p.pos!=='TW') : W.elf; for(let i=0;i<tore && schuetzen.length;i++){ const p = torschuetze(schuetzen, einsatz==='alle' ? {} : auf.rolle); wer[p.id] = (wer[p.id]||0)+1; }
-  return {name:wahl(T.klubs), tore, gegen, wer, elf:new Set(auf.elf), fit};
+  return {name:wahl(T.klubs.filter(k=>!S.vereine.some(v=>v.name===k))), tore, gegen, wer, elf:new Set(auf.elf), fit};
 }
 // Ein Testspiel mit allen Folgen für Kader und Fans, für Sommer und Winterpause. tor: Tore je Spieler-ID, wird weitergezählt.
 // verletzt(Chance, Spieler, höchstens Spiele) liefert den Satz zur Verletzung. bericht: [Art, Titel, Texte, Ton] fürs Protokoll

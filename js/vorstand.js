@@ -71,7 +71,7 @@ function zielAendern(S, d){
 // Stand aller Ziele: [Text, Stand, erfüllt, Kennung]. Am Saisonende ist das die Abrechnung
 function zielStand(S, z){
   const v = vereinVon(S,S.eigen), W = WUNSCH[z.wunsch], platz = platzVon(tabelle(S), v.id), war = pokalRundeVon(S,v.id), los = S.spieltag>1;
-  const l = [[ZIELNAME[z.platz], los ? `derzeit Platz ${platz}` : '', los && platz<=z.platz, 'platz']];
+  const l = [[zielName(S, z.platz), los ? `derzeit Platz ${platz}` : '', los && platz<=z.platz, 'platz']];
   if(z.pokal) l.push([`Im Pokal das ${POKALRUNDE[z.pokal]} erreichen`, war>=z.pokal ? 'geschafft' : pokalDabei(S,v.id) ? 'noch im Rennen' : 'ausgeschieden', war>=z.pokal, 'pokal']);
   l.push(['Am Saisonende kein Minus auf dem Konto', `derzeit ${mioT(v.konto)}`, v.konto>=0, 'kasse']);
   if(W) l.push([W.text(z), W.stand ? W.stand(S,v) : W.ok(S,v,z) ? 'geschafft' : 'noch offen', W.ok(S,v,z), 'wunsch']);
@@ -178,7 +178,7 @@ function vorstandPokal(S, sp, raus){ // nach jeder Pokalrunde für den aktiven M
   const B = BALANCE.vorstand, v = vereinVon(S,S.eigen), g = vereinVon(S, sp.h===v.id ? sp.g : sp.h);
   if(vorstandVon(S).entlassen) return;
   if(!raus) vertrauenAendern(S, sp.pk===4 ? B.pokalsieg : B.pokalWeiter, sp.pk===4 ? 'Pokalsieg' : `Pokal: ${POKALRUNDE[sp.pk]} überstanden`);
-  else if(g.liga) vertrauenAendern(S, -B.blamage, `Pokal-Aus gegen ${g.kurz}`);
+  else if(klein(g)) vertrauenAendern(S, -B.blamage, `Pokal-Aus gegen ${g.kurz}`);
 }
 
 // ----- Entlassung und neuer Verein -----
@@ -241,5 +241,5 @@ function vorstandWoche(S){
   notverkaufErzwingen(S);
   if(!zielOffen(S)) return;
   zielWaehlen(S, 'normal');
-  S.nachrichten.push({t:S.spieltag, text:`Der Vorstand hat dein Schweigen als Zustimmung gewertet. Saisonziel: ${ZIELNAME[S.vorstand.ziel.platz]}.`, typ:'vorstand'});
+  S.nachrichten.push({t:S.spieltag, text:`Der Vorstand hat dein Schweigen als Zustimmung gewertet. Saisonziel: ${zielName(S, S.vorstand.ziel.platz)}.`, typ:'vorstand'});
 }

@@ -283,7 +283,7 @@ function presseSpieltag(S, sp){
 }
 // Nach einem Pokal-Aus gegen einen unterklassigen Verein
 function pressePokal(S, sp, raus){
-  const v = vereinVon(S,S.eigen), g = vereinVon(S, sp.h===v.id ? sp.g : sp.h); if(!raus || !g.liga || S.vorstand && S.vorstand.entlassen) return;
+  const v = vereinVon(S,S.eigen), g = vereinVon(S, sp.h===v.id ? sp.g : sp.h); if(!raus || !klein(g) || S.vorstand && S.vorstand.entlassen) return;
   const x = presseLage(S, sp); x.blamage = true; x.d = -1; x.e = `${Math.max(sp.th,sp.tg)}:${Math.min(sp.th,sp.tg)}`;
   presseMelden(S, 'g', `Pokal-Blamage ${x.heim ? 'gegen' : 'bei'} ${g.name}`, `Der Gegner spielt ${g.liga} und hat Montag Frühschicht.`);
   if(presseEinladen(S, 'nach', x)) S.nachrichten.push({t:S.spieltag, text:`${MEDIUM[S.presse.anfrage.m].wer} bittet um ein Interview.`, typ:'presseruf', pk:1});

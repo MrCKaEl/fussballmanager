@@ -176,7 +176,7 @@ function neuesSpiel(wer){
   const m = spielerMap(S); // wer in der Startelf steht, kennt seine Nebenleute schon
   S.vereine.forEach(v=> v.elf.forEach(id=> m[id].stamm = ganz(4,8)));
   S.spiele = spielplan(S.vereine.map(v=>v.id));
-  schirisErzeugen(S); pokalNeu(S, 1); freieVorab(S); marktAuffrischen(S); jederManager(S, ()=>sponsorAngebote(S)); weltNeu(S);
+  weltNeu(S); schirisErzeugen(S); pokalNeu(S, 1); freieVorab(S); marktAuffrischen(S); jederManager(S, ()=>sponsorAngebote(S));
   return S;
 }
 
@@ -188,7 +188,7 @@ function migrieren(S){
   if(S.format>=FORMAT){ bankRichten(S); gelbRotRichten(S); auslandDazu(S); return S; }
   if(S.format<10){ S.manager = [{name:'', verein:S.eigen}]; S.aktiv = 0; S.schlange = []; } // Format 10: Einzelspieler ist ein Spiel mit einem Manager
   if(S.format<9) vorFormat9(S);
-  if(S.format<11) pokalNeu(S, S.spieltag+1); // Format 11: Pokal, bei laufender Saison mit zusammengerückten Terminen
+  if(S.format<11) weltNeu(S), pokalNeu(S, S.spieltag+1); // Format 11: Pokal, bei laufender Saison mit zusammengerückten Terminen
   S.format = FORMAT; auslandDazu(S);
   return S;
 }
@@ -287,7 +287,7 @@ function spielplan(ids){
 
 const spielerVon = (S,vid) => (pokalKlub(S,vid) ? S.pokal.spieler : S.spieler).filter(p=>p.verein===vid);
 const spielerMap = S => { const m={}; S.spieler.forEach(p=>m[p.id]=p); if(S.pokal) S.pokal.spieler.forEach(p=>m[p.id]=p); return m; };
-const vereinVon = (S,vid) => S.vereine.find(v=>v.id===vid) || pokalKlub(S,vid) || auslandVerein(S,vid);
+const vereinVon = (S,vid) => S.vereine.find(v=>v.id===vid) || pokalKlub(S,vid) || auslandVerein(S,vid) || verzogen(S,vid);
 const taktikVon = v => (v.taktik = v.taktik || {ausrichtung:0});
 
 // Spielstärke heute: Grundstärke plus Form und Moral, gebremst durch fehlende Frische
@@ -1188,7 +1188,7 @@ function tagAbschliessen(S){
   if(t===17) karriereEnden(S);
   // KI-Vereine: grobe Kasse, damit sie Gebote bezahlen können
   const tab = tabelle(S);
-  S.vereine.forEach(v=>{ if(!istMensch(S,v.id)) v.konto += Math.round(tvGeldFuer(S, platzVon(tab, v.id))*0.25 + (v.niveau-60)*8000); });
+  S.vereine.forEach(v=>{ if(!istMensch(S,v.id)) v.konto += Math.round(tvGeldFuer(S, platzVon(tab, v.id))*0.25 + Math.max(0, v.niveau-60)*8000); });
   S.vereine.forEach(v=>stadionTag(S, v));
   weltSpieltag(S, t);
   S.letzterSpieltag = t;
@@ -1203,11 +1203,12 @@ function tagAbschliessen(S){
   pokalPruefen(S);
   if(t===SPIELTAGE) saisonFesthalten(S); // vor der Rückkehr der Leihspieler
   if(!(t===SPIELTAGE && pokalDran(S))) leihenBeenden(S, t); // Steht das Finale noch aus, spielen Leihspieler es mit
+  if(t===SPIELTAGE) jederManager(S, ()=>ligaMeldung(S));
   gaesteHeim(S); jederManager(S, ()=>beobMelden(S));
 }
 // Einnahmen und Ausgaben des aktiven Managers nach dem Spieltag
 // Fernsehgeld je Spieltag nach Tabellenplatz (1 bis 18), im Mittel aller Vereine BALANCE.tvGeld
-const tvGeldFuer = (S, platz) => { const n = S.vereine.length; return Math.round((BALANCE.tvGeld + BALANCE.tvPlatz*(1 - 2*(platz-1)/(n-1)))/1000)*1000; };
+const tvGeldFuer = (S, platz) => { const n = S.vereine.length; return Math.round((BALANCE.tvGeld + BALANCE.tvPlatz*(1 - 2*(platz-1)/(n-1)))*ligaTeil(S).tv/1000)*1000; };
 const platzVon = (tab, vid) => tab.findIndex(r=>r.id===vid)+1;
 function kasseAbrechnen(S, t){
   const eigen = vereinVon(S,S.eigen), meins = S.spiele.find(sp=>sp.t===t && (sp.h===S.eigen || sp.g===S.eigen));
@@ -1230,7 +1231,7 @@ function kasseAbrechnen(S, t){
   if(eigen.arena) buch(`Stadionname ${arenaName(eigen)}`, eigen.arena.fix, 'Sponsor');
   buch('Gehälter', -Math.round(gehaltKader(S,S.eigen)/SPIELTAGE), 'Gehälter');
   if(gehaltVerliehen(S,S.eigen)) buch('Gehaltsanteil für Verliehene', -Math.round(gehaltVerliehen(S,S.eigen)/SPIELTAGE), 'Gehälter');
-  buch('Betriebskosten', -BALANCE.betriebskosten, 'Betrieb');
+  buch('Betriebskosten', -betriebskosten(S), 'Betrieb');
   jugendAbrechnung(S, eigen, buch);
   Object.keys(STAB).forEach(r=>{ const st = stabVon(S)[r]; if(st) buch(`${STAB[r].titel} ${STAB[r].namen[st-1]}`, -BALANCE.stab[r][st], 'Personal'); });
   (S.kredite||[]).forEach(k=>{ const r = Math.min(k.rate, k.rest); k.rest -= r; buch(k.bau?'Rate Baukredit':'Kreditrate', -r, 'Kredit'); });
@@ -1316,10 +1317,11 @@ function neueSaison(S){
   jederManager(S, ()=>juniNachholen(S)); // Abschlussfahrt und Juni, soweit sie noch nicht gelaufen sind
   const tab = tabelle(S);
   saisonFesthalten(S); // nur für Spielstände, die beim Update schon in der Sommerpause waren
-  jederManager(S, ()=> S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt, pokal:pokalWeg(S, S.eigen), ...saisonBilanz(S)}));
+  jederManager(S, ()=> S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt, pokal:pokalWeg(S, S.eigen), ...(S.liga ? {liga:S.liga} : {}), ...saisonBilanz(S)}));
   jederManager(S, ()=>vorstandSaisonende(S)); // vor der Wertung der Fans, deren Stimmung ein Ziel sein kann
   fansSaisonende(S, tab);
-  const ruf = ansehenSaison(S, tab); // js/ansehen.js
+  const ruf = ansehenSaison(S, tab), rufText = {}; S.manager.forEach(m=>{ rufText[m.verein] = ansehenBericht(S, m.verein, ruf); }); // js/ansehen.js, vor dem Wechsel der Ligen
+  stadionSommer(S, tab);
   karriereEnden(S); // nur falls es in der Winterpause noch nicht lief (ältere Spielstände)
   S.saison++;
   const abgang = {}, schluss = new Set(); S.manager.forEach(m=> abgang[m.verein] = {ende:[], weg:[]});
@@ -1344,6 +1346,7 @@ function neueSaison(S){
     p.frische = 100; p.form = 0; p.bank = 0; p.einsaetzeHalb = 0; p.sn = [0,0,0]; p.gelb = 0;
   });
   S.spieler = S.spieler.filter(p=>!schluss.has(p.id));
+  const wandel = ligenTausch(S, {[ligaKey(S)]:tab.map(r=>r.id), ...weltSaison(S)}); // Auf- und Abstieg, js/ligen.js
   S.spieltag = 1; S.letzterSpieltag = null; pokalNeu(S, 1);
   const jugend = {}; S.manager.forEach(m=>{ const v = vereinVon(S,m.verein), nach = kaderNachruecken(S, v); jugend[m.verein] = {nach, ...jugendSaison(S, v)}; });
   kaderStutzen(S);
@@ -1351,10 +1354,9 @@ function neueSaison(S){
   jederManager(S, m=>{ const a = abgang[m.verein], j = jugend[m.verein];
     S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; planungSaisonwechsel(S); vorfallSaison(S); presseSaison(S); handratenZahlen(S); const rat = vorstandSaisonstart(S);
     S.bericht = {titel:'Saisonwechsel: Abgänge und Jugend', liste:[], neu:true, gezeigt:0, jugend:1,
-      teile:[['Der Vorstand',rat], ['Ansehen',ansehenBericht(S, m.verein, ruf)], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
-  stadionSommer(S, tab);
+      teile:[['Auf- und Abstieg',ligenBericht(S, m.verein, wandel)], ['Der Vorstand',rat], ['Ansehen',rufText[m.verein]], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
   freieVorab(S);
-  weltSaison(S); marktAuffrischen(S); gaesteHeim(S);
+  weltTausch(S, ganz(...BALANCE.ausland.tausch)); marktAuffrischen(S); gaesteHeim(S);
   jederManager(S, ()=>beobMelden(S));
 }
 // ----- Transfers -----
@@ -1554,7 +1556,7 @@ function gebote(S){
     if(!kaeufer.length && !weit) return;
     const v = wahl(weit ? fremd : kaeufer), betrag = Math.round(p.vk*zufall(0.8,1.02)*(weit ? LAND[v.land].aufschlag : 1)/50000)*50000;
     S.angebote.push({pid:p.id, vid:v.id, betrag, t:S.spieltag});
-    S.nachrichten.push({t:S.spieltag-1, text:`${v.name}${v.land ? ` (${LAND[v.land].name})` : ''} bietet ${(betrag/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})} Mio. € für ${p.vorname} ${p.name}. Annehmen oder ablehnen im Markt.`, typ:'gebot'});
+    S.nachrichten.push({t:S.spieltag-1, text:`${v.name}${v.land ? ` (${LAND[v.land].kurz})` : ''} bietet ${(betrag/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})} Mio. € für ${p.vorname} ${p.name}. Annehmen oder ablehnen im Markt.`, typ:'gebot'});
   });
 }
 // Statt mehr Geld eine Beteiligung am nächsten Verkauf fordern. Sagt der Verein nein, bleibt sein Gebot stehen

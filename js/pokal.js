@@ -1,6 +1,6 @@
 // ================= Pokal: Auslosung, Runden, Verlängerung, Elfmeterschießen, Prämien =================
 // S.pokal = {saison, runde, termine, spiele, klubs, spieler, dran, sieger}. Pokalspiele sehen aus wie Ligaspiele, haben aber pk (Runde ab 0)
-// und stehen in S.pokal.spiele. Die 14 unterklassigen Klubs und ihre Spieler leben nur hier, Tabelle, Markt und Statistik der Liga sehen sie nicht.
+// und stehen in S.pokal.spiele. Die 14 Klubs aus anderen Ligen und ihre Spieler leben nur hier, Tabelle, Markt und Statistik der Liga sehen sie nicht.
 // Ein Pokalspiel liegt am Mittwoch der Woche vor dem Spieltag termine[runde], das Finale eine Woche nach dem letzten Spieltag.
 // pokalDran: Diese Runde ist jetzt an der Reihe und mindestens ein Manager spielt mit. Ohne Manager wird die Runde sofort gerechnet.
 const POKALRUNDE = ['1. Runde','Achtelfinale','Viertelfinale','Halbfinale','Finale'];
@@ -33,25 +33,32 @@ function pokalTermine(ab){
 function pokalNeu(S, ab){
   const P = S.pokal = {saison:S.saison, runde:0, termine:pokalTermine(ab), spiele:[], klubs:[], spieler:[], dran:false, sieger:null};
   if(!P.termine) return; // zu spät für diese Saison, der Pokal beginnt mit der nächsten
-  const plan = {...BALANCE.kaderPlan, IV:3, ST:3};
-  const pool = Object.keys(POKALKLUBS).flatMap(liga=> mischen(POKALKLUBS[liga]).slice(0, BALANCE.pokal.klubs[liga][0]).map(x=>[liga,...x]));
-  pool.forEach(([liga,name,kurz,plaetze],i)=>{
-    const [,von,bis] = BALANCE.pokal.klubs[liga], niveau = Math.round(zufall(von,bis));
-    const v = {id:'k'+(i+1), name, kurz, liga, niveau, plaetze, ansehen:Math.round(niveau/2), konto:0, elf:[]};
-    stilWuerfeln(v); P.klubs.push(v);
-    for(const pos in plan) for(let k=0;k<plan[pos];k++){ const p = neuerSpieler(S, pos, niveau, ganz(18,34), v.id); p.stamm = ganz(3,8); P.spieler.push(p); }
+  // Aus den anderen Ligen kommen echte Vereine mit einer Kopie ihres Kaders, ein Regionalligist wird gewürfelt. hoch: spielt über der eigenen Liga
+  const plan = {...BALANCE.kaderPlan, IV:3, ST:3}, eigen = DEUTSCH.indexOf(ligaKey(S)), basis = ligaKraft(S)-starkMitte(ligaKey(S)); let i = 0;
+  Object.entries(BALANCE.pokal.andere[ligaKey(S)]).forEach(([liga,n])=>{
+    const key = DEUTSCH.find(k=>LAND[k].name===liga), L = key && S.welt && ligaIn(S, key), kader = L && kaderAusland(L);
+    const pool = L ? L.klubs : POKALKLUBS.Regionalliga.map(([name,kurz,plaetze])=>({name, kurz, plaetze}));
+    mischen(pool).slice(0,n).forEach(x=>{
+      const niveau = L ? Math.round(x.k-3) : Math.round(basis-3-BALANCE.pokal.regional+zufall(-2,2));
+      const v = {id:'k'+(++i), name:x.name, kurz:x.kurz, liga, ...(key && DEUTSCH.indexOf(key)<eigen ? {hoch:1} : {}), niveau, plaetze:x.plaetze, ansehen:x.ansehen||Math.round(niveau/2), konto:0, elf:[]};
+      stilWuerfeln(v); P.klubs.push(v);
+      if(L) kader[x.id].forEach(z=>{ const p = auslandVoll(z); p.id = 'p'+S.naechsteId++; p.verein = v.id; p.stamm = ganz(3,8); P.spieler.push(p); });
+      else for(const pos in plan) for(let k=0;k<plan[pos];k++){ const p = neuerSpieler(S, pos, niveau, ganz(18,34), v.id); p.stamm = ganz(3,8); P.spieler.push(p); }
+    });
   });
   pokalAuslosen(S);
 }
+// Unterklassig: spielt unter der Liga des Managers. In der 2. und 3. Liga kommen auch höhere Gegner
+const klein = v => !!v.liga && !v.hoch;
 const mischen = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
-// In der ersten Runde empfängt jeder Klub aus den unteren Ligen einen Erstligisten, danach ist alles offen. Unterklassige haben immer Heimrecht
+// In der ersten Runde trifft jeder Klub aus einer anderen Liga auf einen aus der eigenen, danach ist alles offen. Der kleinere hat immer Heimrecht
 function pokalAuslosen(S){
   const P = S.pokal, r = P.runde, paare = [];
   if(r===0){ const liga = mischen(S.vereine.map(v=>v.id));
-    P.klubs.forEach(v=> paare.push([v.id, liga.pop()]));
+    P.klubs.forEach(v=> paare.push(v.hoch ? [liga.pop(), v.id] : [v.id, liga.pop()]));
     while(liga.length) paare.push([liga.pop(), liga.pop()]);
   } else { const topf = mischen(pokalSpiele(S, r-1).map(pokalSieger)); while(topf.length) paare.push([topf.pop(), topf.pop()]); }
-  mischen(paare).forEach(([h,g])=>{ if(pokalKlub(S,g) && !pokalKlub(S,h)) [h,g] = [g,h];
+  mischen(paare).forEach(([h,g])=>{ const G = pokalKlub(S,g), H = pokalKlub(S,h); if((G && klein(G) && !(H && klein(H))) || (H && H.hoch && !(G && G.hoch))) [h,g] = [g,h];
     P.spiele.push({t:P.termine[r], pk:r, h, g, th:null, tg:null, ...(r===4 ? {neutral:1} : {})}); });
   if(r) S.manager.forEach(m=>{ const sp = pokalSpiele(S,r).find(x=>x.h===m.verein || x.g===m.verein); if(!sp) return;
     const heim = sp.h===m.verein, geg = vereinVon(S, heim ? sp.g : sp.h), wer = `${geg.name}${geg.liga ? ` (${geg.liga})` : ''}`;
@@ -75,11 +82,11 @@ function pokaltagAbschliessen(S){
   S.spieler.concat(P.spieler).forEach(p=>{ if(dabei.has(p.verein)) p.frische = p.verein[0]==='k' ? 100 : Math.min(100, Math.round(p.frische + b.erholung)); });
   runde.forEach(sp=>{ const sieger = pokalSieger(sp), raus = sieger===sp.h ? sp.g : sp.h, vS = vereinVon(S,sieger), vR = vereinVon(S,raus);
     fanGefuehl(fansVon(S,vS), alleGruppen(r===4 ? b.fansTitel : b.fansWeiter));
-    if(vS.liga && !vR.liga) fanGefuehl(fansVon(S,vR), alleGruppen(-b.fansBlamage));
+    if(klein(vS) && !vR.liga) fanGefuehl(fansVon(S,vR), alleGruppen(-b.fansBlamage));
     [sieger,raus].forEach(id=>{ const i = managerIdx(S,id); if(i>=0) mitManager(S, i, ()=>{ vorstandPokal(S, sp, id===raus); pressePokal(S, sp, id===raus); }); });
     if(r===4) return;
     pokalNachricht(S, sieger, `${POKALRUNDE[r]} überstanden, ${vS.name} steht im ${POKALRUNDE[r+1]}.`);
-    pokalNachricht(S, raus, `Aus im Pokal: ${POKALRUNDE[r]} gegen ${vS.name}.${vS.liga && !vR.liga ? ` Ein Klub aus der ${vS.liga}. Die Zeitungen haben ihre Überschrift.` : ''}`); });
+    pokalNachricht(S, raus, `Aus im Pokal: ${POKALRUNDE[r]} gegen ${vS.name}.${klein(vS) && !vR.liga ? ` Ein Klub aus der ${vS.liga}. Die Zeitungen haben ihre Überschrift.` : ''}`); });
   P.dran = false; P.zuletzt = r;
   if(S.spieltag<=SPIELTAGE) S.manager.forEach((m,i)=>{ if(dabei.has(m.verein)) mitManager(S, i, ()=>wochenTag(S)); }); // der Mittwoch ist gelaufen
   if(r===4){ P.sieger = pokalSieger(runde[0]); const v = vereinVon(S,P.sieger);
@@ -107,11 +114,11 @@ function pokalKasse(S, sp){
 function pokalAuslastung(S, sp, r = zufall(-0.05,0.05)){
   if(sp.neutral) return 1;
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g);
-  if(vH.liga) return zufall(0.98,1.1);
+  if(klein(vH)) return zufall(0.98,1.1);
   return (0.4 + 0.3*vH.ansehen/100 + 0.2*vG.ansehen/100 + 0.08*sp.pk + r) * Math.pow(BALANCE.ticketpreis/eintrittVon(S,vH), BALANCE.preisElastizitaet) * fanAndrang(S,sp);
 }
 // Stellschraube für Sensationen: über 1 wachsen Unterklassige gegen Erstligisten über sich hinaus
-const pokalFaktor = (S, sp, s) => istPokal(sp) && pokalKlub(S, s ? sp.g : sp.h) && !pokalKlub(S, s ? sp.h : sp.g) ? BALANCE.pokal.kampfgeist : 1;
+const pokalFaktor = (S, sp, s) => istPokal(sp) && klein(vereinVon(S, s ? sp.g : sp.h)) && !vereinVon(S, s ? sp.h : sp.g).liga ? BALANCE.pokal.kampfgeist : 1;
 
 // ----- Elfmeterschießen: ein Schuss je Schritt. L.es = {reihe:[Schützen Heim, Schützen Gast], n: Schüsse bisher, stand, erst: wer beginnt} -----
 function elferQuote(p, tw){

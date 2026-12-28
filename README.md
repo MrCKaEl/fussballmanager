@@ -32,6 +32,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/statistik.js` | Statistik ohne Oberfläche: Vereinszahlen, Rückblick auf Saisons, Merkliste, Kaufanfragen |
 | `js/ui-statistik.js` | Seite „Statistik“ mit Vereinsprofilen und Bestenlisten, Spielersuche im Markt |
 | `js/ausland-daten.js` | Länder, Vereine und Namen der vier Auslandsligen |
+| `js/ligen-daten.js` | 1. bis 3. Liga in Deutschland: Vereine der 2. und 3. Liga |
+| `js/ligen.js` | Auf- und Abstieg, Wechsel der eigenen Liga, ohne Oberfläche |
 | `js/ausland.js` | Auslandsligen ohne Oberfläche: Spieltage, Entwicklung, Transfers, Beobachten |
 | `js/ui-ausland.js` | Ligaauswahl über der Tabelle, Vereine im Ausland, Suche im Ausland |
 | `js/saison.js` | Saisonplanung ohne Oberfläche: Preise je Gegnerart, Sponsoren, Stadionname, Haushaltsplan, Trainingslager, Testspiele |
@@ -269,6 +271,15 @@ England, Spanien, Italien und Frankreich laufen mit je 18 Vereinen in schlanker 
 Fremde Stärken zeigt das Spiel nur als Spanne (`auslandSchaetzung`), sie darf nie den wahren Wert verraten. Erst nach dem Beobachten (`beobachten`, `S.beob` je Manager) oder mit der Datenmappe ist jemand bekannt. Plätze und Dauer hängen vom Scout ab. Wird ein bekannter Spieler geöffnet, zieht `auslandHolen` ihn als vollen Spieler nach `S.spieler` (`p.gast` ist seine Rolle, sein Verein bleibt im Ausland). Anfrage, Verhandlung und ablösefreier Wechsel laufen damit wie in der eigenen Liga. `gaesteHeim` räumt nach dem Spieltag alle wieder auf, mit denen niemand verhandelt.
 
 `weltEntwickeln` hält den Abstand jeder Auslandsliga zur eigenen Liga fest (`LAND[..].stark`), sonst liefen die Stärken über die Jahre auseinander. Wer Listen über `S.spieler` baut, muss Gäste mit `istAusland(p.verein)` aussortieren.
+
+## Zweite und dritte Liga
+Ausführlich gerechnet wird immer nur die Liga, in der gespielt wird (`S.liga`, fehlt bei der ersten). Sie steht in `S.vereine`, die beiden anderen deutschen Ligen liegen schlank neben dem Ausland in `S.welt.ligen`. Drei steigen auf, drei ab, aus der 3. Liga in eine Regionalliga ohne Spielbetrieb. Werte in `BALANCE.ligen`.
+
+`ligenTausch` läuft in `neueSaison` vor Spielplan und Pokal. Steigt der Manager auf oder ab, wird die neue Liga ausgebaut und die alte verschlankt. Dabei wechselt ein Verein seine Nummer: `v12` ausführlich ist `a1012` schlank (`schlankId`, `vollId`). `vereinVon` findet ihn unter beiden, Laufbahnen und alte Tabellen bleiben also lesbar. Wer Vereine vergleicht, nimmt die aktuelle Nummer aus `S.vereine`.
+
+Mehrere Manager bleiben immer in einer Liga. Es zählt die beste, die einer von ihnen erreicht, die anderen rettet das Lizenzverfahren, dafür weicht ein Computerverein. Dasselbe schützt vor dem Sturz aus der 3. Liga. Nach einem Abstieg sinken die Gehälter der eigenen Spieler um `gehaltAb`.
+
+Im Pokal kommen die 14 Gegner aus anderen Ligen mit einer Kopie ihres Kaders (`BALANCE.pokal.andere`). `klein(v)` heißt: spielt unter der eigenen Liga.
 
 ## Vertragslaufzeiten
 

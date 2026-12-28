@@ -16,6 +16,9 @@ function sommerWeiter(klasse, text){
 }
 function saisonUrteil(platz, rang){
   const d = rang-platz;
+  const was = platzFolge(ligaKey(S), platz);
+  if(was==='auf') return `${platz===1 ? 'Meister und aufgestiegen' : 'Aufgestiegen'}. In der ${LAND[DEUTSCH[DEUTSCH.indexOf(ligaKey(S))-1]].name} haben sie euer Stadion schon auf der Karte gesucht.`;
+  if(was==='ab') return 'Einer der letzten drei Plätze. Der Pressesprecher nennt es einen Neuanfang, der Zeugwart nennt es anders.';
   return platz===1 ? 'Meister. Der Platzwart hat vor Rührung den Rasensprenger angelassen.' : d>=5 ? 'Die Konkurrenz verlangt eine Dopingprobe vom ganzen Verein, inklusive Bratwurststand.' : d>=2 ? 'Mehr, als der Kader hergeben dürfte. In der Vereinsgaststätte gibt es ein Schnitzel mit deinem Namen.' : d>=-1 ? 'Ungefähr da, wo ihr nach dem Kader hingehört. Die Dauerkarten verkaufen sich, die Trikots so lala.' : d>=-4 ? 'Da war mehr drin. Das Schnitzel mit deinem Namen heißt jetzt wieder Jägerschnitzel.' : 'Der Kader kann mehr, als die Tabelle zugibt. Immerhin: Ab August steht ihr wieder punktgleich mit dem Meister.';
 }
 function schrittAbschluss(v){
@@ -25,7 +28,7 @@ function schrittAbschluss(v){
       <div class="karte"><p class="leise">Kaderstärke in der Liga</p><p class="zahl">Rang ${rang}</p></div>
       <div class="karte"><p class="leise">Kontostand</p><p class="zahl ${v.konto<0?'minus':''}">${mio(v.konto)}</p><p class="leise">${summe>=0?'+':'−'}${mio(Math.abs(summe))} im Betrieb</p></div></div>
     <div class="karte"><h3>Die Saison ${saisonText(S.saison)}</h3><p>${saisonUrteil(platz, rang)}</p>
-      <p>${platz===1?'':`Meister: ${vname(tab[0].id)}. `}${pokal?`Pokal: ${esc(pokal)}.`:''}</p>
+      <p>${platz===1?'':`${meisterVon(S.liga)}: ${vname(tab[0].id)}. `}${pokal?`Pokal: ${esc(pokal)}.`:''}</p>
       <p>${tor ? `Bester Torschütze: ${pname(tor)} mit ${tor.sn[1]===1?'einem Tor':tor.sn[1]+' Toren'}. ` : ''}${note ? `Beste Durchschnittsnote: ${pname(note)} (${notenSchnitt(note).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})}). ` : ''}${jung ? `Bei den Jungen fiel ${pname(jung)} auf (${jung.alter}, ${jung.sn[0]} Spiele).` : ''}</p>
       <div class="reihe"><button class="knopf" data-nav="tabelle">Tabelle</button><button class="knopf" data-nav="geld">Finanzen</button>${S.bericht?`<button class="knopf" data-nav="bericht">${esc(S.bericht.titel)}</button>`:''}</div></div>
     ${typeof vorstandUrteilTeil==='function' ? vorstandUrteilTeil() : ''}

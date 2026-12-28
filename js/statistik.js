@@ -62,7 +62,7 @@ function saisonFesthalten(S){
   if(S.chronik.some(c=>c.saison===S.saison)) return;
   S.spieler.forEach(p=>{ if(p.sn && p.sn[0]) p.hist = [...(p.hist||[]), [S.saison, p.verein, ...p.sn]].slice(-BALANCE.statistik.jahre); });
   const tor = S.spieler.filter(p=>p.sn && p.sn[1]).sort((a,b)=>b.sn[1]-a.sn[1] || a.sn[0]-b.sn[0])[0];
-  S.chronik.push({saison:S.saison, tab:tabelle(S).map(r=>[r.id,r.pkt]), tor:tor ? [`${tor.vorname} ${tor.name}`, tor.verein, tor.sn[1]] : null});
+  S.chronik.push({saison:S.saison, ...(S.liga ? {liga:S.liga} : {}), tab:tabelle(S).map(r=>[r.id,r.pkt]), tor:tor ? [`${tor.vorname} ${tor.name}`, tor.verein, tor.sn[1]] : null});
 }
 
 // ----- Merkliste: gehört dem Manager (S.merkliste, Spieler-IDs) -----

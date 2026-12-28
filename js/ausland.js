@@ -45,23 +45,26 @@ function auslandNeu(S, L, v, pos, niv, alter, zahl){
 function auslandKader(S, L, v, niv, zahl){ const plan = BALANCE.kaderPlan; for(const pos in plan) for(let i=0;i<plan[pos];i++) auslandNeu(S, L, v, pos, niv, ganz(18,34), zahl); }
 const kaderAusland = L => { const k = {}; L.klubs.forEach(v=>{ k[v.id] = []; }); L.sp.forEach(z=>{ const l = k['a'+z[AZ.v]]; if(l) l.push(z); }); return k; };
 function kraftSetzen(L){ const k = kaderAusland(L); L.klubs.forEach(v=>{ v.k = Math.round(besteVierzehn(k[v.id].map(z=>z[AZ.st]))*10)/10; }); }
+// Schlanke Ligen anlegen, die es noch nicht gibt: das Ausland und die deutschen Ligen, in denen gerade nicht gespielt wird
 function weltNeu(S){
-  if(S.welt) return;
+  const da = new Set(S.welt ? S.welt.ligen.map(L=>L.land) : []), fehlt = [...DEUTSCH, ...LAENDER].filter(k=>k!==ligaKey(S) && !da.has(k)); if(!fehlt.length) return;
   S.naechsteId = S.naechsteId || Math.max(...S.spieler.map(p=>+p.id.slice(1)))+1;
-  const W = S.welt = {nr:0, ligen:[], news:[]}, basis = ligaKraft(S);
-  LAENDER.forEach(land=>{
+  const W = S.welt = S.welt || {nr:0, ligen:[], news:[]}, basis = ligaKraft(S)-starkMitte(ligaKey(S)); let nr = 1000+VEREINE.length;
+  fehlt.forEach(land=>{
     const D = LAND[land], L = {land, klubs:[], warte:[], sp:[], folge:[], t:0, letzt:[], chronik:[]}, zahl = {}, [o, u] = D.stark, [ao, au] = D.ansehen;
-    D.vereine.forEach(([name,kurz,plaetze],i)=>{ const rel = Math.min(1, i/17), v = {id:'a'+(++W.nr), name, kurz, land, plaetze, niveau:Math.round((basis-3.2+o+(u-o)*rel - (i>17?1.5:0))*10)/10, ansehen:Math.round(ao+(au-ao)*rel - (i>17?4:0)), konto:0, elf:[], stil:{formation:'4-4-2', ausrichtung:0}, b:[0,0,0,0,0,0]};
+    D.vereine.forEach(([name,kurz,plaetze],i)=>{ const rel = Math.min(1, i/17), v = {id:'a'+(DEUTSCH.includes(land) ? ++nr : ++W.nr), name, kurz, land, plaetze, niveau:Math.round((basis-3.2+o+(u-o)*rel - (i>17?1.5:0))*10)/10, ansehen:Math.round(ao+(au-ao)*rel - (i>17?4:0)), konto:0, elf:[], stil:{formation:'4-4-2', ausrichtung:0}, b:[0,0,0,0,0,0]};
       auslandKasse(v); (i<18 ? L.klubs : L.warte).push(v); });
     L.klubs.forEach(v=> auslandKader(S, L, v, v.niveau + gauss()*BALANCE.vereinStreuung, zahl));
     W.ligen.push(L); kraftSetzen(L); auslandSaisonstart(L);
   });
+  W.ligen.sort((a,b)=>[...DEUTSCH, ...LAENDER].indexOf(a.land)-[...DEUTSCH, ...LAENDER].indexOf(b.land));
   const bis = Math.min(S.spieltag-1, SPIELTAGE); for(let t=1;t<=bis;t++) weltSpieltag(S, t); // laufende Saison: bisherige Spieltage nachholen
 }
 // Spielstände von vorher: das Ausland kommt dazu, jeder Manager erfährt es im Büro
 function auslandDazu(S){
-  if(S.welt) return; weltNeu(S);
-  S.manager.forEach(m=> nachrichtAn(S, m.verein, 'Neu: England, Spanien, Italien und Frankreich spielen mit. Tabellen findest du unter „Liga“, Spieler im Markt unter „Suche“, „Ausland“. Vereine von dort bieten auch für deine Leute.', 'ausland'));
+  const ausland = !S.welt, liga = ausland || !S.welt.ligen.some(L=>DEUTSCH.includes(L.land)); weltNeu(S);
+  if(liga) S.manager.forEach(m=> nachrichtAn(S, m.verein, 'Neu: Es gibt eine 2. und eine 3. Liga. Am Saisonende steigen die letzten drei ab, die ersten drei der Liga darunter kommen herauf. Das gilt auch für dich.', 'liga'));
+  if(ausland) S.manager.forEach(m=> nachrichtAn(S, m.verein, 'Neu: England, Spanien, Italien und Frankreich spielen mit. Tabellen findest du unter „Liga“, Spieler im Markt unter „Suche“, „Andere Ligen“. Vereine von dort bieten auch für deine Leute.', 'ausland'));
 }
 // Transferkasse: jede Saison und jedes Fenster neu aus Ansehen und Kaufkraft
 const auslandKasse = v => { v.konto = Math.round((2e6 + Math.pow(v.ansehen/90, 3)*28e6)*LAND[v.land].geld*zufall(0.7,1.3)/1e5)*1e5; };
@@ -85,7 +88,7 @@ const auslandTabelle = L => L.klubs.map(v=>{ const [sp,s,u,n,tp,tm] = v.b; retur
 
 // ----- Entwicklung im Winter und am Saisonende, nach denselben Regeln wie bei den Computervereinen der eigenen Liga -----
 function weltEntwickeln(S){
-  if(!S.welt) return; const hier = ligaKraft(S);
+  if(!S.welt) return; const hier = ligaKraft(S)-starkMitte(ligaKey(S));
   S.welt.ligen.forEach(L=>{ const [o, u] = LAND[L.land].stark, zug = begrenzt((mittel(L.klubs.map(v=>v.k)) - hier - (o+u)/2)*0.6, -1.5, 1.5); // hält den Abstand zur eigenen Liga über die Jahre
     L.sp.forEach(z=>{ const a = z[AZ.alt], r = festerWurf(z[AZ.id]+7), talent = 1 + Math.floor(r()*r()*4.6+0.6);
       let d = a<=21 ? 2 : a<=24 ? 1 : a<=29 ? 0 : a<=32 ? -1 : -2.5; if(a<27) d += (talent-3)*0.8; d -= zug;
@@ -95,10 +98,12 @@ function weltEntwickeln(S){
 }
 
 // ----- Saisonwechsel, S.saison ist schon hochgezählt -----
+// Liefert die Abschlusstabellen der schlanken deutschen Ligen, {Liga: [Vereine]}. Deren Auf- und Abstieg regelt danach ligenTausch (js/ligen.js)
 function weltSaison(S){
-  if(!S.welt) return;
+  const tabs = {}; if(!S.welt) return tabs;
   S.welt.ligen.forEach(L=>{
     const D = LAND[L.land], tab = auslandTabelle(L), n = BALANCE.ausland.auf, tor = L.sp.reduce((a,z)=>z[AZ.tore]>(a ? a[AZ.tore] : 0) ? z : a, null), v = id => L.klubs.find(x=>x.id===id), ba = BALANCE.ansehen, [ao, au] = D.ansehen;
+    if(tab[0].sp && DEUTSCH.includes(L.land)) tabs[L.land] = tab.map(r=>r.id);
     if(tab[0].sp) L.chronik = [...L.chronik, [S.saison-1, tab[0].id, tab[0].pkt, tor ? `${tor[AZ.vor]} ${tor[AZ.name]}` : '', tor ? tor[AZ.tore] : 0]].slice(-BALANCE.statistik.jahre);
     tab.forEach((r,i)=>{ const x = v(r.id), ziel = ao-(ao-au)*i/17; x.ansehen = Math.round(begrenzt(x.ansehen + begrenzt((ziel-x.ansehen)*ba.tempo, -ba.sprung, ba.sprung), 25, 100)); });
     // Das Niveau (Nachwuchs) folgt langsam dem Ansehen, die Summe der Liga bleibt gleich
@@ -107,14 +112,14 @@ function weltSaison(S){
     const zahl = namenZahl(L);
     L.sp = L.sp.filter(z=>{ z[AZ.alt]++; const a = z[AZ.alt]-(z[AZ.pos]==='TW' ? 2 : 0); return a<33 || Math.random()>(a-32)*0.22; }); // Karriereende
     // Auf- und Abstieg: Die besten fünf eines Absteigers finden in der Liga einen neuen Verein, der Aufsteiger bringt einen eigenen Kader mit
-    if(tab[0].sp){ const ab = tab.slice(-n).map(r=>v(r.id)), auf = L.warte.slice().sort((a,b)=>b.niveau+zufall(0,4)-a.niveau-zufall(0,4)).slice(0,n), lohn = ab.map(x=>x.niveau).sort((a,b)=>b-a);
+    if(tab[0].sp && !DEUTSCH.includes(L.land)){ const ab = tab.slice(-n).map(r=>v(r.id)), auf = L.warte.slice().sort((a,b)=>b.niveau+zufall(0,4)-a.niveau-zufall(0,4)).slice(0,n), lohn = ab.map(x=>x.niveau).sort((a,b)=>b-a);
       const kader = kaderAusland(L); L.klubs = L.klubs.filter(x=>!ab.includes(x)); L.warte = L.warte.filter(x=>!auf.includes(x)).concat(ab);
       ab.forEach(x=>{ const nr = +x.id.slice(1); kader[x.id].sort((a,b)=>b[AZ.st]-a[AZ.st]).slice(0,5).forEach(z=>{ z[AZ.v] = +auslandZiel(L, z).id.slice(1); }); L.sp = L.sp.filter(z=>z[AZ.v]!==nr); x.ansehen = Math.max(25, x.ansehen-4); });
       const basis = mittel(L.klubs.map(x=>x.k)); auf.forEach((x,i)=>{ x.niveau = lohn[i]; x.ansehen = Math.max(x.ansehen, au); x.b = [0,0,0,0,0,0]; L.klubs.push(x); auslandKader(S, L, x, Math.min(basis-7, x.niveau+1), zahl); }); }
     L.sp.forEach(z=>{ if(z[AZ.bis]>=S.saison) return; if(Math.random()<BALANCE.ausland.wechsel) z[AZ.v] = +auslandZiel(L, z).id.slice(1); z[AZ.bis] = S.saison+computerJahre({alter:z[AZ.alt], pos:z[AZ.pos]})-1; });
     auslandAuffuellen(S, L, zahl); L.klubs.concat(L.warte).forEach(auslandKasse); kraftSetzen(L); auslandSaisonstart(L);
   });
-  weltTausch(S, ganz(...BALANCE.ausland.tausch));
+  return tabs;
 }
 // Neuer Verein, zu dem die Stärke passt
 const auslandZiel = (L, z) => { const l = L.klubs.filter(v=>+v.id.slice(1)!==z[AZ.v]).map(v=>[Math.abs(v.k+1-z[AZ.st])+zufall(0,7), v]).sort((a,b)=>a[0]-b[0]); return l[0][1]; };
@@ -128,8 +133,8 @@ function auslandAuffuellen(S, L, zahl){
 // Wechsel zwischen Computervereinen der eigenen Liga und dem Ausland: immer zwei etwa gleich starke Spieler derselben Position, damit keine Liga dadurch stärker wird
 function weltTausch(S, n){
   if(!S.welt) return;
-  const vv = new Set(alleVorvertraege(S).map(x=>x.pid)), markt = new Set([...(S.markt||[]), ...(S.leihmarkt||[])].map(e=>e.id));
-  const hier = S.spieler.filter(p=>!istAusland(p.verein) && !istMensch(S,p.verein) && p.alter<=30 && p.staerke>=62 && !p.leihe && !p.ende && !p.frei && !p.wv && !p.nz && !(p.verl>0) && !(p.sperre>0) && !vv.has(p.id) && !markt.has(p.id) && !hatTermin(S,p.id));
+  const unten = ligaKraft(S)-12, vv = new Set(alleVorvertraege(S).map(x=>x.pid)), markt = new Set([...(S.markt||[]), ...(S.leihmarkt||[])].map(e=>e.id));
+  const hier = S.spieler.filter(p=>!istAusland(p.verein) && !istMensch(S,p.verein) && p.alter<=30 && p.staerke>=unten && !p.leihe && !p.ende && !p.frei && !p.wv && !p.nz && !(p.verl>0) && !(p.sperre>0) && !vv.has(p.id) && !markt.has(p.id) && !hatTermin(S,p.id));
   for(let i=0;i<n && hier.length;i++){
     const p = hier.splice(Math.floor(Math.random()*hier.length),1)[0], alt = vereinVon(S,p.verein), L = wahl(S.welt.ligen);
     const z = wahl(L.sp.filter(x=>x[AZ.pos]===p.pos && Math.abs(x[AZ.st]-p.staerke)<=2 && Math.abs(x[AZ.alt]-p.alter)<=5 && !S.manager.some(m=>beobVon(S, m.verein)['p'+x[0]]))); if(!z) continue;
@@ -160,7 +165,7 @@ function dossierKaufen(S, pid){
 }
 // Was man ohne Bericht sieht: eine Spanne, die Mitte liegt fest etwas daneben
 function auslandSchaetzung(S, z){
-  const b = BALANCE.ausland.breite[stabVon(S).scout||0], mitte = z[AZ.st] + (festerWurf(z[AZ.id]+3)()*2-1)*b*0.7;
+  const nah = DEUTSCH.includes((auslandVerein(S,'a'+z[AZ.v])||{}).land), b = BALANCE.ausland.breite[stabVon(S).scout||0]*(nah ? BALANCE.ausland.nah : 1), mitte = z[AZ.st] + (festerWurf(z[AZ.id]+3)()*2-1)*b*0.7;
   return {mitte, von:Math.max(30, mitte-b), bis:Math.min(95, mitte+b)};
 }
 // Nach dem Spieltag: fertige Berichte melden, alte vergessen
@@ -169,7 +174,7 @@ function beobMelden(S){
   if(!S.beob) return; const jetzt = zeitNr(S);
   Object.entries(S.beob).forEach(([pid,n])=>{ const z = auslandZeile(S, pid), p = z ? auslandVoll(z) : S.spieler.find(x=>x.id===pid);
     if(!p || !istAusland(p.verein) || jetzt-n>BALANCE.ausland.frisch){ delete S.beob[pid]; return; }
-    if(n===jetzt) S.nachrichten.push({t:S.spieltag-1, text:`Bericht aus ${LAND[auslandVerein(S,p.verein).land].name}: ${p.vorname} ${p.name} (${p.pos}, ${auslandVerein(S,p.verein).name}) hat Stärke ${sk(p.staerke)}, möglich ist etwa ${sk(p.potenzial)}. ${wahl(REISESPRUCH)}`, typ:'ausland'}); });
+    if(n===jetzt) S.nachrichten.push({t:S.spieltag-1, text:`Bericht ${LAND[auslandVerein(S,p.verein).land].aus}: ${p.vorname} ${p.name} (${p.pos}, ${auslandVerein(S,p.verein).name}) hat Stärke ${sk(p.staerke)}, möglich ist etwa ${sk(p.potenzial)}. ${wahl(REISESPRUCH)}`, typ:'ausland'}); });
 }
 
 // ----- Spieler holen und zurückgeben -----
@@ -188,13 +193,13 @@ function auslandHolen(S, pid){
   const z = auslandZeile(S, pid); if(!z) return null; const L = ligaVon(S,'a'+z[AZ.v]), p = auslandUmfeld(S, auslandVoll(z));
   L.sp.splice(L.sp.indexOf(z),1); S.spieler.push(p); return p;
 }
-// Gäste, mit denen niemand mehr zu tun hat, gehen zurück. Wer in der eigenen Liga gespielt hat, behält seine Laufbahn und bleibt vollständig, bis er aufhört
+// Gäste, mit denen niemand mehr zu tun hat, gehen zurück. Wer für einen Manager gespielt hat, behält seine Laufbahn und bleibt vollständig, bis er aufhört
 function gaesteHeim(S){
   if(!S.welt) return;
   const bleibt = new Set([...(S.markt||[]), ...(S.leihmarkt||[])].map(e=>e.id)); alleVorvertraege(S).forEach(x=>bleibt.add(x.pid));
   S.manager.forEach(m=>{ Object.entries(feldVon(S, m.verein, 'freigespraeche')||{}).forEach(([id,g])=>{ if(g.phase==='offen') bleibt.add(id); }); });
   S.spieler = S.spieler.filter(p=>{ if(!istAusland(p.verein)){ delete p.gast; delete p.umfeld; return true; }
-    if(bleibt.has(p.id) || p.frei || p.leihe || p.hist || (p.sn && p.sn[0]) || p.nz || (p.wv && istMensch(S,p.wv.von)) || hatTermin(S,p.id)) return !(p.ende && p.ende<S.saison);
+    if(bleibt.has(p.id) || p.frei || p.leihe || (p.hist||[]).some(h=>istMensch(S,h[1])) || (p.sn && p.sn[0]) || p.nz || (p.wv && istMensch(S,p.wv.von)) || hatTermin(S,p.id)) return !(p.ende && p.ende<S.saison);
     if(p.ende) return false;
     const L = ligaVon(S,p.verein); if(L && L.klubs.some(v=>v.id===p.verein)) L.sp.push(auslandSchlank(p)); return false; });
 }
