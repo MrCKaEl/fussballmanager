@@ -3,7 +3,7 @@
 const NAMEN_GRENZE = 40; // ab so vielen gleichnamigen Spielern fragt das Spiel nach
 const namenListe = p => (NAMEN[p.nat] || NAMEN[NATIONEN[p.nat][3]]).split('|').map(x=>x.split(' '));
 const jugendAlle = S => S.vereine.flatMap(v=> v.jugend ? v.jugend.spieler : []);
-const pokalAlle = S => S.pokal && S.pokal.spieler || [];
+const pokalAlle = S => pokalSpieler(S);
 
 // Nimmt den Nachnamen, der am seltensten vorkommt. Im selben Verein zählt eine Wiederholung am schwersten, bei Pokalgegnern am wenigsten
 function namenVergeben(S, p){

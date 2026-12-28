@@ -16,9 +16,11 @@ function sommerWeiter(klasse, text){
 }
 function saisonUrteil(platz, rang){
   const d = rang-platz;
-  const was = platzFolge(ligaKey(S), platz);
+  const was = folgeAmEnde(S, S.eigen, platz), um = platzFolge(ligaKey(S), platz);
   if(was==='auf') return `${platz===1 ? 'Meister und aufgestiegen' : 'Aufgestiegen'}. In der ${rangName(pyramide(ligaKey(S))[pyramide(ligaKey(S)).indexOf(ligaKey(S))-1])} haben sie euer Stadion schon auf der Karte gesucht.`;
-  if(was==='ab') return 'Einer der letzten drei Plätze. Der Pressesprecher nennt es einen Neuanfang, der Zeugwart nennt es anders.';
+  if(was==='ab') return 'Abgestiegen. Der Pressesprecher nennt es einen Neuanfang, der Zeugwart nennt es anders.';
+  if(um==='po') return 'Bis in die Playoffs, dort war Schluss. Der Zeugwart hat die Aufstiegsshirts noch im Karton, sie passen auch nächstes Jahr.';
+  if(um==='rel') return 'Gerettet, in der Verlängerung der Saison. Der Präsident hat seitdem ein Glas Wasser in der Hand, das kein Wasser ist.';
   return platz===1 ? 'Meister. Der Platzwart hat vor Rührung den Rasensprenger angelassen.' : d>=5 ? 'Die Konkurrenz verlangt eine Dopingprobe vom ganzen Verein, inklusive Bratwurststand.' : d>=2 ? 'Mehr, als der Kader hergeben dürfte. In der Vereinsgaststätte gibt es ein Schnitzel mit deinem Namen.' : d>=-1 ? 'Ungefähr da, wo ihr nach dem Kader hingehört. Die Dauerkarten verkaufen sich, die Trikots so lala.' : d>=-4 ? 'Da war mehr drin. Das Schnitzel mit deinem Namen heißt jetzt wieder Jägerschnitzel.' : 'Der Kader kann mehr, als die Tabelle zugibt. Immerhin: Ab August steht ihr wieder punktgleich mit dem Meister.';
 }
 function schrittAbschluss(v){

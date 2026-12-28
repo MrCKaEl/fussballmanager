@@ -115,4 +115,4 @@ function heimTipps(S, v, sp, h){
 }
 const tippsWaehlen = l => l.sort((a,c)=>(c.rang||0)-(a.rang||0) || c.geld-a.geld).slice(0, BALANCE.vorverkauf.tipps).map(x=>({k:x.k, ...(x.a ? {a:x.a} : {}), text:x.text, geld:Math.round(x.geld/1000)*1000}));
 // Heimspiele der Saison mit Bilanz, neueste zuerst
-const heimBilanzen = (S, v) => (S.pokal ? S.pokal.spiele : []).concat(S.spiele).filter(sp=>sp.h===v.id && sp.hb).sort((a,b)=>spielDatum(b)-spielDatum(a));
+const heimBilanzen = (S, v) => bewerbe(S).flatMap(C=>C.spiele).concat(S.spiele).filter(sp=>sp.h===v.id && sp.hb).sort((a,b)=>spielDatum(b)-spielDatum(a));

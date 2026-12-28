@@ -49,7 +49,7 @@ function aufgaben(){
     [fanpostKarte(), 'post', 'Fanpost beantworten', 'data-fanpostauf="1"'],
     [gebote, 'markt', `${gebote===1?'Ein Gebot':gebote+' Gebote'} für deine Spieler`, 'data-nav="verkaufen"'],
     ...leihAufgaben(),
-    [S.spieltag>=17 && vertr, 'vertrag', `${vertr===1?'Ein Vertrag läuft':vertr+' Verträge laufen'} zum Saisonende aus`, 'data-akt="vertraege"']].filter(x=>x[0]);
+    [S.spieltag>=HINRUNDE && vertr, 'vertrag', `${vertr===1?'Ein Vertrag läuft':vertr+' Verträge laufen'} zum Saisonende aus`, 'data-akt="vertraege"']].filter(x=>x[0]);
 }
 const titelZeile = tab => { const x = titelLage(S, S.eigen, S.spieltag, tab); return x && x.k>=BALANCE.titel.zeigen ? `<p class="titelzeile ${x.reicht || x.sicher ? 'gold' : ''}">${symbol('schale')}<span>${esc(titelSatz(S, x))}</span></p>` : ''; };
 function spielTafel(tab, platz){

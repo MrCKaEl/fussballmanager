@@ -130,12 +130,12 @@ function managerWeg(S, i){
 // ----- Ablauf reihum: erst alle Büros, dann die Spiele rückwärts. Wer zuletzt im Büro war, spielt zuerst, und wer zuletzt spielt,
 // beginnt die nächste Woche. So wird das Gerät möglichst selten weitergereicht. Wer anfängt, wechselt jede Halbserie. -----
 const amSpieltag = S => !!S.live || (S.schlange||[]).length>0;
-function reihenfolge(S){ const n = S.manager.length, a = ((S.saison-SAISONSTART)*2 + (S.spieltag>17?1:0)) % n; return S.manager.map((_,i)=>(a+i)%n); }
-const tagNr = S => S.saison*100+S.spieltag+(pokalDran(S) ? 0.5 : 0);
+function reihenfolge(S){ const n = S.manager.length, a = ((S.saison-SAISONSTART)*2 + (S.spieltag>HINRUNDE?1:0)) % n; return S.manager.map((_,i)=>(a+i)%n); }
+const tagNr = S => { const C = dranIn(S); return S.saison*100+S.spieltag+(!C ? 0 : C.w ? 0.6+pyramide(C.f).indexOf(C.f)/10+C.runde/100 : 0.5); };
 const imEinsatz = (S, i) => !pokalDran(S) || !!spielVon(S, S.manager[i].verein); // Ist der Pokal dran, sind nur Manager an der Reihe, die noch dabei sind
 const naechsterImBuero = S => reihenfolge(S).find(i=>i!==S.aktiv && S.manager[i].fertig!==tagNr(S) && imEinsatz(S,i));
 const ersterImBuero = S => reihenfolge(S).find(i=>imEinsatz(S,i));
-const spielZu = (S, x) => (x.pk ? S.pokal.spiele : S.spiele)[x.i]; // x: Eintrag aus S.schlange oder S.live
+const spielZu = (S, x) => (x.pk ? S[x.w||'pokal'].spiele : S.spiele)[x.i]; // x: Eintrag aus S.schlange oder S.live
 const managerImSpiel = (S, sp) => [sp.h, sp.g].map(id=>managerIdx(S,id)).filter(i=>i>=0);
 const duellLive = S => !!S.live && managerImSpiel(S, liveSpiel(S)).length>1;
 function uebergeben(S, j){ if(j!==S.aktiv){ aktivieren(S, j); S.uebergabe = true; } }
@@ -149,7 +149,7 @@ function zugBeenden(S, ohne){
 }
 function naechstesLive(S){
   const x = S.schlange.shift(), wer = managerImSpiel(S, spielZu(S,x));
-  S.live = {i:x.i, L:x.L, ...(x.pk ? {pk:1} : {})};
+  S.live = {i:x.i, L:x.L, ...(x.pk ? {pk:1} : {}), ...(x.w ? {w:x.w} : {})};
   if(!wer.includes(S.aktiv)) uebergeben(S, wer[0]);
   if(wer.length>1) S.uebergabe = true; // direktes Duell: beide ans Gerät
 }
@@ -176,12 +176,13 @@ function neuesSpiel(wer){
   const m = spielerMap(S); // wer in der Startelf steht, kennt seine Nebenleute schon
   S.vereine.forEach(v=> v.elf.forEach(id=> m[id].stamm = ganz(4,8)));
   S.spiele = spielplan(S.vereine.map(v=>v.id));
-  weltNeu(S); schirisErzeugen(S); pokalNeu(S, 1); freieVorab(S); marktAuffrischen(S); jederManager(S, ()=>sponsorAngebote(S));
+  ligaMass(S); weltNeu(S); schirisErzeugen(S); pokalNeu(S, 1); freieVorab(S); marktAuffrischen(S); jederManager(S, ()=>sponsorAngebote(S));
   return S;
 }
 
 // Alte Spielstände um die neuen Felder ergänzen
 function migrieren(S){
+  ligaMass(S);
   sfSchwelleRichten(S);
   if(S.format>=FORMAT) winterLiga(S); // Stände, die beim Update schon vor dem 18. Spieltag waren
   if(S.format>=10) freieWelle(S); // Spielstände, die beim Update schon im Winterfenster oder in der Rückrunde waren
@@ -267,7 +268,13 @@ function nachFuss(ps, wunsch){
 // Rundenturnier nach der Kreismethode, Rückrunde gespiegelt
 // Kalender: Samstage als Spieltage, Hinrunde ab Mitte August, Rückrunde ab Mitte Januar. Dazwischen liegt die Winterpause (js/winter.js)
 function samstagAb(y, m, d){ const x = new Date(Date.UTC(y, m, d)); while(x.getUTCDay()!==6) x.setUTCDate(x.getUTCDate()+1); return x; }
-function datumVon(S, t){ const s = t<=17 ? samstagAb(S.saison,7,10) : samstagAb(S.saison+1,0,15); s.setUTCDate(s.getUTCDate() + (t<=17 ? t-1 : t-18)*7); return s; }
+// Jede Halbserie dauert 17 Wochen. Größere Ligen brauchen englische Wochen: Dann liegt vor manchem Samstag noch ein Spieltag am Mittwoch
+const doppelt = (n, w) => Math.floor((w+1)*(n-17)/17)-Math.floor(w*(n-17)/17); // 1: In Woche w (ab 0) wird zweimal gespielt, n Spieltage je Halbserie
+function datumVon(S, t){
+  const n = HINRUNDE, rueck = t>n, s = rueck ? samstagAb(S.saison+1,0,15) : samstagAb(S.saison,7,10); let k = (rueck ? t-n : t)-1, w = 0, mitte = 0;
+  if(n===17) w = k; else while(k>0){ if(doppelt(n, w) && !mitte) mitte = 1; else { w++; mitte = 0; } k--; }
+  s.setUTCDate(s.getUTCDate() + w*7 - (n>17 && doppelt(n, w) && !mitte ? 3 : 0)); return s; }
+const englischeWoche = (S, t) => { const d = datumVon(S,t).getUTCDay(); return d!==6; }; // dieser Spieltag liegt an einem Mittwoch
 function spielplan(ids){
   ids = ids.slice().sort(()=>Math.random()-0.5);
   const n = ids.length, runden = [], t = ids.slice(1), fest = ids[0];
@@ -285,8 +292,8 @@ function spielplan(ids){
   return spiele.sort((a,b)=>a.t-b.t);
 }
 
-const spielerVon = (S,vid) => (pokalKlub(S,vid) ? S.pokal.spieler : S.spieler).filter(p=>p.verein===vid);
-const spielerMap = S => { const m={}; S.spieler.forEach(p=>m[p.id]=p); if(S.pokal) S.pokal.spieler.forEach(p=>m[p.id]=p); return m; };
+const spielerVon = (S,vid) => (vid[0]==='k' ? pokalSpieler(S) : S.spieler).filter(p=>p.verein===vid);
+const spielerMap = S => { const m={}; S.spieler.forEach(p=>m[p.id]=p); pokalSpieler(S).forEach(p=>m[p.id]=p); return m; };
 const vereinVon = (S,vid) => S.vereine.find(v=>v.id===vid) || pokalKlub(S,vid) || auslandVerein(S,vid) || verzogen(S,vid);
 const taktikVon = v => (v.taktik = v.taktik || {ausrichtung:0});
 
@@ -694,16 +701,16 @@ function phase(S, sp, L, bis){
     W.elf.forEach(p=>{ p.frische = Math.max(0, p.frische - (b.frischeKosten + (p.alter>=31?2:0))*kon*anteil*(((L.rolle[s]&&L.rolle[s][p.id])||p.pos)==='TW' ? b.frischeTorwart : t.fr*(lage[s].anw && lage[s].anw[p.id] ? lage[s].anw[p.id].fr : 1))); }); });
   L.min = bis;
   if(L.ticker && bis===45) L.ticker.push([45,'info','Halbzeit']);
-  if(bis===90 && istPokal(sp) && sp.th===sp.tg){ L.nv = sp.nv = 1; if(L.ticker) L.ticker.push([90,'info','Unentschieden nach 90 Minuten, es geht in die Verlängerung']); }
+  if(bis===90 && mitVerlaengerung(sp)){ L.nv = sp.nv = 1; if(L.ticker) L.ticker.push([90,'info',(sp.vor ? 'Nach Hin- und Rückspiel steht es unentschieden' : 'Unentschieden nach 90 Minuten')+', es geht in die Verlängerung']); }
   else if(L.ticker && bis===90) L.ticker.push([90,'info','Abpfiff']);
   if(L.ticker && bis===105) L.ticker.push([105,'info','Seitenwechsel in der Verlängerung']);
-  if(L.ticker && bis===120) L.ticker.push([120,'info',sp.th===sp.tg ? 'Abpfiff. Jetzt entscheiden die Elfmeter' : 'Abpfiff nach Verlängerung']);
+  if(L.ticker && bis===120) L.ticker.push([120,'info',mitElfmetern(sp) ? 'Abpfiff. Jetzt entscheiden die Elfmeter' : 'Abpfiff nach Verlängerung']);
 }
 
 // Auslastung eines Ligaspiels, r: Zufall von Spiel zu Spiel
 function ligaAuslastung(S, sp, r){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), tab = tabelle(S), platz = platzVon(tab, sp.h);
-  return titelAndrang(S, sp, tab)*(0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>=15?-0.08:0) + r)*preisAndrang(S, vH, vG, preisGegen(S,vH,vG))*fanAndrang(S,sp);
+  return titelAndrang(S, sp, tab)*(0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>S.vereine.length-4?-0.08:0) + r)*preisAndrang(S, vH, vG, preisGegen(S,vH,vG))*fanAndrang(S,sp);
 }
 function auslastungHeute(S, sp){
   const r = sp.vv ? sp.vv.r : zufall(-0.05,0.05); // mit Vorverkauf steht der Andrang schon fest
@@ -757,7 +764,7 @@ function spielEnde(S, sp, L){
 function spielBerechnen(S, sp){
   const L = spielStart(S, sp, false);
   while(L.min<spielLaenge(L)) phase(S, sp, L, L.min+15);
-  if(istPokal(sp) && sp.th===sp.tg){ elferStart(S, sp, L); while(!elferSchuss(S, sp, L)); }
+  if(mitElfmetern(sp)){ elferStart(S, sp, L); while(!elferSchuss(S, sp, L)); }
   spielEnde(S, sp, L);
 }
 const geduldBank = p => p.charakter==='Ruhig' ? 5 : 3; // so viele Spiele auf der Bank nimmt er hin
@@ -1094,25 +1101,25 @@ function wocheSpielen(S, halt){
 function antreten(S, runde){
   const dabei = new Set(runde.flatMap(sp=>[sp.h,sp.g])), tag = tagNr(S);
   alleVereine(S).forEach(v=>{ if(dabei.has(v.id) && !istMensch(S,v.id)){ const plan = matchplan(S, v); aufstellen(S, v, plan.formation, true, plan.ohne); } });
-  S.spieler.concat(S.pokal ? S.pokal.spieler : []).forEach(p=>{ if(dabei.has(p.verein) && fehltHeute(p)){ p.fehlt = tag; if(p.sperre>0) p.sperre--; if(p.verl>0) rehaSpiel(S, p); } });
+  S.spieler.concat(pokalSpieler(S)).forEach(p=>{ if(dabei.has(p.verein) && fehltHeute(p)){ p.fehlt = tag; if(p.sperre>0) p.sperre--; if(p.verl>0) rehaSpiel(S, p); } });
 }
 // Startet den Spieltag oder, wenn gerade der Pokal dran ist, die Pokalrunde
 function spieltagStarten(S){
-  const pk = pokalDran(S);
+  const C = dranIn(S), pk = !!C;
   if((S.spieltag>SPIELTAGE && !pk) || amSpieltag(S)) return null;
-  const t = S.spieltag, runde = pk ? pokalSpiele(S, S.pokal.runde) : S.spiele.filter(sp=>sp.t===t), liste = pk ? S.pokal.spiele : S.spiele; let aufgefuellt = false;
+  const t = S.spieltag, runde = pk ? C.spiele.filter(sp=>sp.pk===C.runde) : S.spiele.filter(sp=>sp.t===t), liste = pk ? C.spiele : S.spiele; let aufgefuellt = false;
   jederManager(S, (m,i)=>{ if(imEinsatz(S,i) && elfFertigstellen(S) && i===S.aktiv) aufgefuellt = true; });
   const vermutet = {}; jederManager(S, m=>{ vermutet[m.verein] = vermutung(S); }); // vor dem Anpfiff festhalten, wovon jeder ausging
-  antreten(S, runde);
+  antreten(S, pk ? runde.filter(sp=>vollGerechnet(S, sp)) : runde);
   const reihe = reihenfolge(S).reverse(), schlange = [];
   [S.aktiv, ...reihe.filter(i=>i!==S.aktiv)].forEach(k=>{ // eigene Spiele als Liveticker, eins nach dem anderen
     const vid = S.manager[k].verein, sp = spielVon(S, vid); if(!sp) return;
     const i = liste.indexOf(sp);
-    if(!schlange.some(x=>x.i===i)) schlange.push({i, ...(pk ? {pk:1} : {}), L:Object.assign(spielStart(S, sp, true), {vermutet:vermutet[vid]}), ohne:managerImSpiel(S, sp).every(j=>S.manager[j].ohne)}); });
+    if(!schlange.some(x=>x.i===i)) schlange.push({i, ...(pk ? {pk:1} : {}), ...(pk && C.w ? {w:C.w} : {}), L:Object.assign(spielStart(S, sp, true), {vermutet:vermutet[vid]}), ohne:managerImSpiel(S, sp).every(j=>S.manager[j].ohne)}); });
   S.schlange = schlange.filter(x=>x.ohne).concat(schlange.filter(x=>!x.ohne));
   S.manager.forEach(m=>{ delete m.ohne; });
-  runde.forEach(sp=>{ if(!schlange.some(x=>liste[x.i]===sp)) spielBerechnen(S, sp); });
-  while(S.schlange.length && S.schlange[0].ohne){ const x = S.schlange.shift(); S.live = {i:x.i, L:x.L, ...(x.pk ? {pk:1} : {})}; liveBis(S, Infinity); }
+  runde.forEach(sp=>{ if(!schlange.some(x=>liste[x.i]===sp)) !pk || vollGerechnet(S, sp) ? spielBerechnen(S, sp) : leichtRechnen(S, sp); });
+  while(S.schlange.length && S.schlange[0].ohne){ const x = S.schlange.shift(); S.live = {i:x.i, L:x.L, ...(x.pk ? {pk:1} : {}), ...(x.w ? {w:x.w} : {})}; liveBis(S, Infinity); }
   if(S.schlange.length && managerImSpiel(S, spielZu(S,S.schlange[0])).includes(S.aktiv)){ S.nachspiel = false; naechstesLive(S); }
   return {t, aufgefuellt};
 }
@@ -1149,7 +1156,7 @@ function liveMinute(S){
   else {
     phase(S, sp, L, L.min+1); titelMinute(S, sp, L);
     if(L.min<spielLaenge(L)) return false;
-    if(istPokal(sp) && sp.th===sp.tg){ elferStart(S, sp, L); return false; }
+    if(mitElfmetern(sp)){ elferStart(S, sp, L); return false; }
   }
   spieltagAbschliessen(S); return true;
 }
@@ -1185,7 +1192,7 @@ function tagAbschliessen(S){
   S.spieler.forEach(p=> p.frische = Math.min(100, Math.round(p.frische + BALANCE.frischeErholung + (100-p.frische)*BALANCE.erholungMuede)));
   jugendSpieltag(S, t);
   jederManager(S, ()=>{ kasseAbrechnen(S, t); klauselSaisonende(S, t); });
-  if(t===17) karriereEnden(S);
+  if(t===HINRUNDE) karriereEnden(S);
   // KI-Vereine: grobe Kasse, damit sie Gebote bezahlen können
   const tab = tabelle(S);
   S.vereine.forEach(v=>{ if(!istMensch(S,v.id)) v.konto += Math.round(tvGeldFuer(S, platzVon(tab, v.id))*0.25 + Math.max(0, v.niveau-60)*8000); });
@@ -1194,21 +1201,21 @@ function tagAbschliessen(S){
   S.letzterSpieltag = t;
   S.spieltag++;
   jederManager(S, ()=>{ vorvertraegeVollziehen(S); gebote(S); ausstiegPruefen(S); notverkaufPruefen(S); });
-  if(t===17 || t===SPIELTAGE) weiterMarkt(S);
+  if(t===HINRUNDE || t===SPIELTAGE) weiterMarkt(S);
   freieWoche(S);
   marktAuffrischen(S);
-  if(t===17){ aufAbwertung(S,'Auf- und Abwertungen zur Winterpause'); winterLiga(S); weltEntwickeln(S); weltTausch(S, ganz(...BALANCE.ausland.tauschWinter)); }
+  if(t===HINRUNDE){ aufAbwertung(S,'Auf- und Abwertungen zur Winterpause'); winterLiga(S); weltEntwickeln(S); weltTausch(S, ganz(...BALANCE.ausland.tauschWinter)); }
   if(t===SPIELTAGE){ aufAbwertung(S,'Auf- und Abwertungen zum Saisonende'); weltEntwickeln(S); }
-  if(S.pokal) delete S.pokal.zuletzt;
+  bewerbe(S).forEach(C=>{ delete C.zuletzt; });
+  if(t===SPIELTAGE) jederManager(S, ()=>ligaMeldung(S));
   pokalPruefen(S);
   if(t===SPIELTAGE) saisonFesthalten(S); // vor der Rückkehr der Leihspieler
-  if(!(t===SPIELTAGE && pokalDran(S))) leihenBeenden(S, t); // Steht das Finale noch aus, spielen Leihspieler es mit
-  if(t===SPIELTAGE) jederManager(S, ()=>ligaMeldung(S));
+  if(!(t===SPIELTAGE && pokalDran(S))) leihenBeenden(S, t); // Stehen Relegation oder Finale noch aus, spielen Leihspieler sie mit
   gaesteHeim(S); jederManager(S, ()=>beobMelden(S));
 }
 // Einnahmen und Ausgaben des aktiven Managers nach dem Spieltag
 // Fernsehgeld je Spieltag nach Tabellenplatz (1 bis 18), im Mittel aller Vereine BALANCE.tvGeld
-const tvGeldFuer = (S, platz) => { const n = S.vereine.length; return Math.round((BALANCE.tvGeld + BALANCE.tvPlatz*(1 - 2*(platz-1)/(n-1)))*ligaTeil(S).tv/1000)*1000; };
+const tvGeldFuer = (S, platz) => { const n = S.vereine.length; return Math.round((BALANCE.tvGeld + BALANCE.tvPlatz*(1 - 2*(platz-1)/(n-1)))*ligaTeil(S).tv*34/SPIELTAGE/1000)*1000; };
 const platzVon = (tab, vid) => tab.findIndex(r=>r.id===vid)+1;
 function kasseAbrechnen(S, t){
   const eigen = vereinVon(S,S.eigen), meins = S.spiele.find(sp=>sp.t===t && (sp.h===S.eigen || sp.g===S.eigen));
@@ -1348,6 +1355,7 @@ function neueSaison(S){
   S.spieler = S.spieler.filter(p=>!schluss.has(p.id));
   const tabs = {[ligaKey(S)]:tab.map(r=>r.id), ...weltSaison(S)}, hier = pyramide(ligaKey(S)), wandel = ligenTausch(S, tabs, hier); // Auf- und Abstieg, js/ligen.js
   if(hier!==DEUTSCH) ligenTausch(S, tabs, DEUTSCH);
+  delete S.rel; delete S.relErg; ligaMass(S);
   S.spieltag = 1; S.letzterSpieltag = null; pokalNeu(S, 1);
   const jugend = {}; S.manager.forEach(m=>{ const v = vereinVon(S,m.verein), nach = kaderNachruecken(S, v); jugend[m.verein] = {nach, ...jugendSaison(S, v)}; });
   kaderStutzen(S);

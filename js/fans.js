@@ -120,8 +120,8 @@ function fansTrauer(S, v, p, ziel){
 const dauerkartenOffen = (S, v) => S.spieltag===1 && !amSpieltag(S) && fansVon(S,v).dk.saison!==S.saison;
 function dauerkartenAngebot(S, v, art){
   const b = BALANCE.fans, f = fansVon(S,v), faktor = b.dauerkarte[art], einzel = preisMittel(S,v);
-  const preis = Math.round(einzel*17*faktor/5)*5;
-  const anteil = b.dauerkartenAnteil*(0.6+v.ansehen/150)*(0.5+f.stamm/100)*Math.pow(fairerPreis(v)*17*0.85/preis, b.dauerkartenElastizitaet);
+  const preis = Math.round(einzel*HINRUNDE*faktor/5)*5;
+  const anteil = b.dauerkartenAnteil*(0.6+v.ansehen/150)*(0.5+f.stamm/100)*Math.pow(fairerPreis(v)*HINRUNDE*0.85/preis, b.dauerkartenElastizitaet);
   const n = Math.round(Math.min(nachfrageBasis(v), platzAngebot(v))*begrenzt(anteil,0.05,0.6)/10)*10;
   return {art, preis, n, summe:n*preis};
 }
@@ -217,7 +217,7 @@ function shopVon(S, v){
 const shopStufe = S => stabVon(S).fanartikel || 0;
 function saisonFaktor(k, t){
   if(!ARTIKEL[k]) return neuSaisonFaktor(k, t);
-  const winter = t>=11 && t<=22, weihnachten = t>=14 && t<=17;
+  t = kalTag(t); const winter = t>=11 && t<=22, weihnachten = t>=14 && t<=17;
   if(k==='trikot') return t<=4 ? 1.9 : weihnachten ? 1.6 : t>=30 ? 0.5 : 0.9;
   if(k==='schal') return winter ? 1.5 : 0.6;
   if(k==='muetze') return winter ? 1.8 : 0.35;
@@ -302,7 +302,7 @@ function fansAbrechnung(S, v, sp, buch){ // nach dem Spieltag
   if(umsatz) buch('Verkauf Fanshop', umsatz, 'Fanartikel');
   const wert = sortiment(s).reduce((a,k)=>a+s.lager[k]*artWert(k).einkauf,0), miete = Math.round(wert*BALANCE.fans.lagerkosten);
   if(miete) buch('Lagerkosten Fanshop', -miete, 'Fanartikel');
-  if(sp.t===17 && f.dk.saison===S.saison && f.dk.rest){ buch('Dauerkarten, zweite Rate', f.dk.rest, 'Dauerkarten'); f.dk.rest = 0; }
+  if(sp.t===HINRUNDE && f.dk.saison===S.saison && f.dk.rest){ buch('Dauerkarten, zweite Rate', f.dk.rest, 'Dauerkarten'); f.dk.rest = 0; }
   if(sp.t===SPIELTAGE && s.lager.trikot){ buch(`Restposten ${s.lager.trikot.toLocaleString('de-DE')} alte Trikots`, Math.round(s.lager.trikot*A.trikot.einkauf*BALANCE.fans.restposten), 'Fanartikel'); s.lager.trikot = 0; }
   artikelSpieltag(S, v, sp.t);
 }

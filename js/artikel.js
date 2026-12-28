@@ -22,12 +22,12 @@ const NEUHEIT = {
 const artWert = k => BALANCE.fans.artikel[k] || BALANCE.fans.neuheit[k];
 const artName = k => ARTIKEL[k] || NEUHEIT[k].name;
 const sortiment = s => [...Object.keys(ARTIKEL), ...Object.keys(s.neu||{}).filter(k=>NEUHEIT[k])];
-const artZeit = (S, t) => S.saison*SPIELTAGE + (t===undefined ? S.spieltag : t); // läuft über die Sommerpause durch
+const artZeit = (S, t) => S.saison*34 + Math.round(kalTag(t===undefined ? S.spieltag : t)); // läuft über die Sommerpause durch
 const artikelNeu = (S, v) => (shopVon(S,v).neu || {});
 const artikelAlter = (S, n, t) => Math.max(0, artZeit(S,t) - n.seit);
 // Reiz des Neuen: zum Start am größten, dann flaut er ab
 const neuReiz = alter => { const b = BALANCE.fans.entwicklung; return Math.max(b.reizMin, b.reizStart*Math.exp(-alter/b.reizDauer)); };
-const nachWeihnachten = (k, n, t) => BALANCE.fans.neuheit[k].zeit==='weihnachten' && t>17;
+const nachWeihnachten = (k, n, t) => BALANCE.fans.neuheit[k].zeit==='weihnachten' && t>HINRUNDE;
 const laeuftAusArtikel = (S, k, n, t) => artikelAlter(S,n,t)>=BALANCE.fans.entwicklung.auslauf || nachWeihnachten(k,n,t===undefined ? S.spieltag : t);
 function neuFaktor(S, v, k, t, plan){ // plan: Schätzung des Assistenten, solange der Artikel sich noch nicht gezeigt hat
   const n = artikelNeu(S,v)[k]; if(!n) return 0;
@@ -38,6 +38,7 @@ function neuSaisonFaktor(k, t){
   const z = BALANCE.fans.neuheit[k].zeit;
   if(z==='sommer') return t<=6 || t>=27 ? 1.7 : 0.6;
   if(z==='winter') return t>=10 && t<=23 ? 1.6 : 0.5;
+  t = kalTag(t);
   if(z==='weihnachten') return t>=12 && t<=17 ? 2.6 : t>=8 && t<=11 ? 0.8 : 0.1;
   return t>=14 && t<=17 ? 1.4 : 1;
 }

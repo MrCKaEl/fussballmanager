@@ -1,6 +1,6 @@
 // ================= Oberfläche der Winterpause: geführter Ablauf zwischen Hin- und Rückrunde, danach der Bericht =================
 const WINTERSCHRITT = ['Halbzeit','Urlaub','Advent','Trainingslager','Testspiele','Kader und Start'];
-const tagImWinter = n => { const d = plusTage(datumVon(S,18), -n); return `${WTAGE[(d.getUTCDay()+6)%7]}, ${d.getUTCDate()}. ${MONATE[d.getUTCMonth()]}`; };
+const tagImWinter = n => { const d = plusTage(datumVon(S,HINRUNDE+1), -n); return `${WTAGE[(d.getUTCDay()+6)%7]}, ${d.getUTCDate()}. ${MONATE[d.getUTCMonth()]}`; };
 const winterFrische = () => { const l = Math.round(winterLast(S)); return `<div class="karte"><p style="margin-bottom:4px">Die Elf startet mit Frische <b>${100-l}</b> in die Rückrunde, ${lastText(l)}</p><div class="balken ${l>24?'N':l>14?'U':''}"><i style="width:${100-l}%"></i></div></div>`; };
 
 function winterKnoepfe(){
@@ -74,7 +74,7 @@ const winterRueckweg = () => ansicht==='winter' || ansicht==='buero' || S.live |
 
 // Einträge für den Kalender: [Datum, Art, Text]
 function winterTermine(){
-  const am = n => plusTage(datumVon(S,18), -n), x = S.winter && S.winter.saison===S.saison ? S.winter : null, l = [[plusTage(datumVon(S,17),1), 'termin', 'Auf- und Abwertungen zur Winterpause, danach Winterpause']];
+  const am = n => plusTage(datumVon(S,HINRUNDE+1), -n), x = S.winter && S.winter.saison===S.saison ? S.winter : null, l = [[plusTage(datumVon(S,HINRUNDE),1), 'termin', 'Auf- und Abwertungen zur Winterpause, danach Winterpause']];
   if(!x) return l;
   if(x.halle) l.push([am(35), 'termin', 'Hallenturnier']);
   l.push([new Date(Date.UTC(S.saison,11,20)), 'termin', 'Urlaub beginnt'], [am(URLAUB[x.urlaub].zurueck), 'termin', 'Trainingsauftakt nach dem Urlaub']);

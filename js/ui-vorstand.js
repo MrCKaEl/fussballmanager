@@ -10,7 +10,7 @@ function vorstandZielTeil(){
   return `<div class="karte"><h3 style="margin-top:0">Saisonziel vereinbaren</h3>
     <p class="leise">Danach misst dich der Vorstand. Dein Kader liegt auf Rang ${kaderRang(S)} der Liga${S.spieltag>1?`, in der Tabelle stehst du auf Platz ${platzVon(tabelle(S), S.eigen)}`:''}.</p>
     <div class="liste">${Object.keys(HALTUNG).map(k=>{ const z = zielBei(S,k);
-      return `<button class="zeile zielwahl" data-vziel="${k}"><span><b>${zielName(S, z.platz)}</b><br><span class="info">${HALTUNG[k].name}. ${HALTUNG[k].text}${z.pokal?`<br>Pokal: ${POKALRUNDE[z.pokal]}.`:''} ${folge[k]}.</span></span><i class="pfeil"></i></button>`; }).join('')}</div>
+      return `<button class="zeile zielwahl" data-vziel="${k}"><span><b>${zielName(S, z.platz)}</b><br><span class="info">${HALTUNG[k].name}. ${HALTUNG[k].text}${z.pokal?`<br>Pokal: ${POKALSTUFE[z.pokal]}.`:''} ${folge[k]}.</span></span><i class="pfeil"></i></button>`; }).join('')}</div>
     <p class="leise">Dazu will der Vorstand am Saisonende kein Minus sehen und wünscht sich: ${esc(WUNSCH[vorstandVon(S).wunsch].text(zielBei(S,'normal')))}. Ohne Antwort gilt ab Montag der Vorschlag des Vorstands.</p></div>`;
 }
 // Wertung der laufenden Saison, sobald sie gespielt ist, danach leer

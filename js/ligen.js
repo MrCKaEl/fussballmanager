@@ -15,11 +15,33 @@ const pyramide = k => PYRAMIDEN.find(P=>P.includes(k)); // alle Ligen des Landes
 const rangName = k => `${pyramide(k).indexOf(k)+1}. Liga`;
 // Regelt ligenTausch den Auf- und Abstieg dieser Liga? Im Ausland nur, solange es dort eine zweite Liga gibt, sonst weltSaison
 const imTausch = (S, k) => pyramide(k).every(x=>x===ligaKey(S) || !!ligaIn(S, x));
-// Was ein Tabellenplatz am Saisonende bedeutet: 'auf', 'ab' oder ''. Unter der zweiten Liga im Ausland kommt nichts mehr
-function platzFolge(liga, platz, n = 18){ const auf = BALANCE.ligen.auf, P = pyramide(liga), i = P.indexOf(liga); return i>0 && platz<=auf ? 'auf' : platz>n-auf && (i<P.length-1 || P===DEUTSCH) ? 'ab' : ''; }
+// Was ein Tabellenplatz am Saisonende bedeutet: 'auf', 'ab', 'po' (spielt um den Aufstieg), 'rel' (muss in die Relegation) oder ''
+function platzFolge(liga, platz){
+  const P = pyramide(liga), n = GROESSE[liga], unten = GRENZEN[liga], oben = GRENZEN[P[P.indexOf(liga)-1]];
+  if(oben){ const po = oben.po || (oben.rel ? [3,3] : null); if(platz<=oben.auf) return 'auf'; if(po && platz>=po[0] && platz<=po[1]) return 'po'; }
+  return platz>n-unten.ab ? 'ab' : platz===unten.rel || (unten.out||[]).includes(platz) ? 'rel' : '';
+}
+// Letzter Platz, auf dem man sicher drinbleibt
+const sicherBis = liga => { let p = GROESSE[liga]; while(['ab','rel'].includes(platzFolge(liga, p))) p--; return p; };
+// Nach der Saison, wenn auch Relegation und Playoffs entschieden sind
+function folgeAmEnde(S, vid, platz){
+  const k = ligaKey(S), w = platzFolge(k, platz); if(!['po','rel'].includes(w)) return w;
+  const E = S.relErg||{}, P = pyramide(k), id = schlankId(vid), o = E[P[P.indexOf(k)-1]], u = E[k]; return o && o.hoch===id ? 'auf' : u && u.runter===id ? 'ab' : '';
+}
+// Länge der Saison setzen. Muss nach jedem Laden und jedem Wechsel der Liga laufen
+function ligaMass(S){
+  HINRUNDE = S.vereine.length-1; SPIELTAGE = 2*HINRUNDE;
+  BALANCE.transferFenster = [[1,4],[HINRUNDE,HINRUNDE+3]]; BALANCE.frei.ab = HINRUNDE; BALANCE.titel.ab = SPIELTAGE-8;
+}
+// Reihenfolge einer Liga nach der Vorsaison. S.welt.vor = {schlanke Nummer: Liga ab 0 mal 100 plus Platz}, ohne Eintrag zählt das Ansehen
+function rangliste(S, k){
+  const l = k===ligaKey(S) ? S.vereine : (ligaIn(S, k)||{klubs:[]}).klubs, vor = (S.welt||{}).vor||{}, w = v => vor[schlankId(v.id)]||1000;
+  return l.slice().sort((a,b)=>w(a)-w(b) || b.ansehen-a.ansehen);
+}
+
 const meisterVon = k => !k || k==='GER' ? 'Meister' : LAENDER.includes(k) ? `Meister ${LAND[k].in}` : `Meister der ${rangName(k)}`;
 const saisonLiga = (S, saison) => saison===S.saison ? S.liga : (S.historie.find(h=>h.saison===saison)||{}).liga; // Liga, in der der aktive Manager eine Saison gespielt hat
-const zielName = (S, platz) => platz===3 && pyramide(ligaKey(S))[0]!==ligaKey(S) ? 'Aufsteigen' : platz===15 && platzFolge(ligaKey(S), 18) ? 'Den Abstieg vermeiden' : ZIELNAME[platz];
+const zielName = (S, platz) => { const k = ligaKey(S), unten = pyramide(k)[0]!==k; return platz===1 && unten ? 'Als Erster aufsteigen' : platz===3 && unten ? 'Um den Aufstieg mitspielen' : platz===sicherBis(k) ? 'Den Abstieg vermeiden' : ZIELNAME[platz] || (platz>=GROESSE[k]-1 ? 'Nicht Letzter werden' : `Mindestens Platz ${platz} erreichen`); };
 
 function schlankerVerein(v, land){
   const x = {id:schlankId(v.id), name:v.name, kurz:v.kurz, land, plaetze:v.plaetze, niveau:v.niveau, ansehen:v.ansehen, konto:0, elf:[], stil:{formation:'4-4-2', ausrichtung:0}, b:[0,0,0,0,0,0]};
@@ -42,12 +64,16 @@ function ligaSetzen(S, k){ if(k==='GER') delete S.liga; else S.liga = k; }
 // Liefert {auf:{Liga:[Namen]}, ab:{Liga:[Namen]}, ich:{Verein-ID: {was:'auf'|'ab'|'', gerettet}}}
 function ligenTausch(S, tabs, P){
   if(!S.welt || P.some(k=>!tabs[k])) return null;
-  const n = BALANCE.ligen.auf, alt = P.includes(ligaKey(S)) ? ligaKey(S) : null, W = S.welt, L = k => W.ligen.find(x=>x.land===k), unten = P.at(-1), warte = (L(unten) || {warte:W.regional||[]}).warte, regio = P===DEUTSCH;
+  const alt = P.includes(ligaKey(S)) ? ligaKey(S) : null, W = S.welt, L = k => W.ligen.find(x=>x.land===k), unten = P.at(-1), warte = (L(unten) || {warte:W.regional||[]}).warte;
   const verein = {}; if(alt) S.vereine.forEach(v=>{ verein[v.id] = v; }); P.forEach(k=>{ if(k!==alt) L(k).klubs.forEach(v=>{ verein[v.id] = v; }); });
-  const tab = {}; P.forEach(k=>{ tab[k] = tabs[k].map(id=>verein[id]); });
-  const regional = warte.slice().sort((a,b)=>b.niveau+zufall(0,4)-a.niveau-zufall(0,4)), neu = regio ? regional.slice(0,n) : [];
-  const ab = k => tab[k].slice(-n), auf = k => tab[k].slice(0,n), rest = (k, i) => tab[k].slice(i ? n : 0, i<P.length-1 || regio ? -n : 18);
-  const liste = {}; P.forEach((k,i)=>{ liste[k] = [rest(k, i), i ? ab(P[i-1]) : [], P[i+1] ? auf(P[i+1]) : neu]; }); liste.REG = regio ? [regional.slice(n), ab(unten)] : [regional];
+  const tab = {}, vor = {}; P.forEach((k,i)=>{ tab[k] = tabs[k].map(id=>verein[id]); tab[k].forEach((v,j)=>{ vor[schlankId(v.id)] = i*100+j+1; }); });
+  W.vor = {...W.vor, ...vor}; const E = relErgebnis(S, tab, P, warte); // wer über Relegation und Playoffs auf- und absteigt, js/relegation.js
+  const regional = warte.slice().sort((a,b)=>b.niveau+zufall(0,4)-a.niveau-zufall(0,4)), neu = [];
+  const ab = P.map(k=>[...tab[k].slice(-GRENZEN[k].ab), ...tab[k].filter(v=>E[k] && E[k].runter===schlankId(v.id))]);
+  const auf = P.map((k,i)=>i ? [...tab[k].slice(0, GRENZEN[P[i-1]].auf), ...tab[k].filter(v=>E[P[i-1]] && E[P[i-1]].hoch===schlankId(v.id))] : []);
+  // Aus der Klasse darunter kommen so viele, wie absteigen. Der Sieger einer Relegation ist sicher dabei
+  const hoch = E[unten] && E[unten].hoch; regional.sort((a,b)=>(schlankId(b.id)===hoch)-(schlankId(a.id)===hoch)); neu.push(...regional.splice(0, ab.at(-1).length));
+  const liste = {}; P.forEach((k,i)=>{ liste[k] = [tab[k].filter(v=>!ab[i].includes(v) && !auf[i].includes(v)), i ? ab[i-1] : [], P[i+1] ? auf[i+1] : neu]; }); liste.REG = [regional, ab.at(-1)];
   const ziel = new Map(); Object.entries(liste).forEach(([k,l])=>l.flat().forEach(v=>ziel.set(v, k)));
   // Alle Manager in eine Liga. Wer dafür weichen muss, ist der schlechteste Computerverein, der sonst drin geblieben wäre
   const ich = alt ? S.manager.map(m=>verein[m.verein]) : [], stufe = k => (i=>i<0 ? P.length : i)(P.indexOf(k)), beste = alt && P[Math.min(P.length-1, ...ich.map(v=>stufe(ziel.get(v))))], gerettet = new Set();
@@ -105,11 +131,14 @@ function ligenBericht(S, vid, B){
   pyramide(k).forEach(d=>{ satz(B.auf[d], `Aufsteiger aus der ${rangName(d)}`); satz(B.ab[d], `Absteiger aus der ${rangName(d)}`); });
   return l;
 }
-// Nach dem letzten Spieltag, für den aktiven Manager
+// Nach dem letzten Spieltag, für den aktiven Manager. Was Relegation und Playoffs bringen, meldet js/relegation.js
 function ligaMeldung(S){
-  if(!S.welt) return; const k = ligaKey(S), P = pyramide(k), i = P.indexOf(k), platz = platzVon(tabelle(S), S.eigen), was = platzFolge(k, platz), v = vereinVon(S,S.eigen); if(!was) return;
-  S.nachrichten.push({t:SPIELTAGE, typ:'liga', text:was==='auf' ? `Platz ${platz}: ${v.name} steigt in die ${rangName(P[i-1])} auf! Busfahrer Lüdemann hupt seit einer Stunde, inzwischen im Takt.`
-    : i===P.length-1 ? `Platz ${platz} heißt sportlich Regionalliga. Der Verein klammert sich ans Lizenzverfahren.` : `Platz ${platz}: ${v.name} steigt in die ${rangName(P[i+1])} ab. In der Kabine hört man nur die Lüftung. Die Fans singen trotzdem.`});
+  if(!S.welt) return; const k = ligaKey(S), P = pyramide(k), i = P.indexOf(k), platz = platzVon(tabelle(S), S.eigen), was = platzFolge(k, platz); if(['auf','ab'].includes(was)) folgeMelden(S, was, `Platz ${platz}`);
+}
+function folgeMelden(S, was, grund, pk){
+  const k = ligaKey(S), P = pyramide(k), i = P.indexOf(k), v = vereinVon(S,S.eigen);
+  S.nachrichten.push({t:S.spieltag, typ:'liga', ...(pk ? {pk:1} : {}), text:was==='auf' ? `${grund}: ${v.name} steigt in die ${rangName(P[i-1])} auf! Busfahrer Lüdemann hupt seit einer Stunde, inzwischen im Takt.`
+    : i===P.length-1 ? `${grund}, das heißt sportlich Abstieg aus der ${rangName(k)}. Der Verein klammert sich ans Lizenzverfahren.` : `${grund}: ${v.name} steigt in die ${rangName(P[i+1])} ab. In der Kabine hört man nur die Lüftung. Die Fans singen trotzdem.`});
 }
 
 // ----- Trainerstellen: Angebote anderer Vereine zu Saisonbeginn. S.jobs = {saison, vids} gehört dem Manager und gilt bis zum ersten Spieltag -----
@@ -142,15 +171,16 @@ function vereinAntreten(S, vid){
 }
 // Zweite Liga eines Landes anlegen (aus den wartenden Vereinen und ZWEITE) oder auflösen
 function zweiteAnlegen(S, land){
-  const k = pyramide(land)[1], L = ligaIn(S, land), D = LAND[k], W = S.welt, basis = mittel(L.klubs.map(v=>v.k))-starkMitte(land); if(ligaIn(S, k)) return;
-  if(L.warte.length<18) ZWEITE[land].forEach(([name,kurz,plaetze])=>{ const v = {id:'a'+(++W.nr), name, kurz, land, plaetze, niveau:0, ansehen:0, konto:0, elf:[], stil:{formation:'4-4-2', ausrichtung:0}, b:[0,0,0,0,0,0]}; L.warte.push(v); });
-  const N = {land:k, klubs:L.warte.slice(0,18), warte:[], sp:[], folge:[], t:0, letzt:[], chronik:(W.archiv||{})[k]||[]}, zahl = {}, [o,u] = D.stark, [ao,au] = D.ansehen; L.warte = [];
-  N.klubs.forEach((v,i)=>{ v.land = k; v.niveau = Math.round((basis-3.2+o+(u-o)*i/17)*10)/10; v.ansehen = Math.round(ao+(au-ao)*i/17); auslandKasse(v); auslandKader(S, N, v, v.niveau+gauss()*BALANCE.vereinStreuung, zahl); });
+  const k = pyramide(land)[1], L = ligaIn(S, land), D = LAND[k], W = S.welt, n = GROESSE[k], basis = mittel(L.klubs.map(v=>v.k))-starkMitte(land); if(ligaIn(S, k)) return;
+  const da = new Set(L.klubs.concat(L.warte).map(v=>v.name));
+  ZWEITE[land].filter(([name])=>!da.has(name)).forEach(([name,kurz,plaetze])=>{ const v = {id:'a'+(++W.nr), name, kurz, land, plaetze, niveau:0, ansehen:0, konto:0, elf:[], stil:{formation:'4-4-2', ausrichtung:0}, b:[0,0,0,0,0,0]}; L.warte.push(v); });
+  const alle = L.warte, N = {land:k, klubs:alle.slice(0,n), warte:alle.slice(n), sp:[], folge:[], t:0, letzt:[], chronik:(W.archiv||{})[k]||[]}, zahl = {}, [o,u] = D.stark, [ao,au] = D.ansehen; L.warte = [];
+  alle.forEach((v,i)=>{ const rel = Math.min(1, i/(n-1)), tief = i>=n; v.land = k; v.niveau = Math.round((basis-3.2+o+(u-o)*rel-(tief ? 2 : 0))*10)/10; v.ansehen = Math.round(ao+(au-ao)*rel-(tief ? 4 : 0)); auslandKasse(v); if(!tief) auslandKader(S, N, v, v.niveau+gauss()*BALANCE.vereinStreuung, zahl); });
   kraftSetzen(N); auslandSaisonstart(N); W.ligen = ligenOrdnen([...W.ligen, N]);
 }
 function zweiteAufloesen(S, land){
   const k = pyramide(land)[1], N = ligaIn(S, k), L = ligaIn(S, land); if(!N || !L) return;
-  N.klubs.forEach(v=>{ v.land = land; }); L.warte = [...L.warte, ...N.klubs]; S.welt.ligen = S.welt.ligen.filter(x=>x!==N); if(N.chronik.length) S.welt.archiv = {...S.welt.archiv, [k]:N.chronik};
+  N.klubs.concat(N.warte).forEach(v=>{ v.land = land; }); L.warte = [...L.warte, ...N.klubs, ...N.warte]; S.welt.ligen = S.welt.ligen.filter(x=>x!==N); if(N.chronik.length) S.welt.archiv = {...S.welt.archiv, [k]:N.chronik};
 }
 // Zwischen zwei Saisons: Die Liga von vid wird ausführlich, die bisherige schlank. Liefert die neue Nummer des Vereins
 function ligaBetreten(S, vid){
@@ -158,16 +188,16 @@ function ligaBetreten(S, vid){
   if(N!==DEUTSCH) zweiteAnlegen(S, neu);
   S.markt = []; S.leihmarkt = []; delete S.freigespraeche; S.manager[S.aktiv].verein = id;
   // Bisherige Liga verschlanken, auch den eigenen Verein: Ab jetzt führt ihn der Computer
-  const G = {land:alt, klubs:[], warte:alt==='GE3' ? W.regional||[] : [], sp:[], folge:[], t:0, letzt:[], chronik:(W.archiv||{})[alt]||[]};
+  const G = {land:alt, klubs:[], warte:A.at(-1)===alt ? W.regional||[] : [], sp:[], folge:[], t:0, letzt:[], chronik:(W.archiv||{})[alt]||[]};
   S.vereine.forEach(v=>{ G.klubs.push(schlankerVerein(v, alt)); G.sp.push(...kaderSchlank(S, v.id, ()=>false)); });
   S.spieler = S.spieler.filter(p=>{ if(!istAusland(p.verein)) return true; const T = [G, ...W.ligen].find(x=>x.klubs.some(v=>v.id===p.verein)); if(T && !p.ende) T.sp.push(auslandSchlank(p)); return false; }); // Gäste gehen nach Hause
   // Neue Liga ausbauen
   S.vereine = L.klubs.map(vollerVerein); S.spieler.push(...L.sp.map(z=>Object.assign(auslandVoll(z), {verein:vollId('a'+z[AZ.v])})));
-  if(neu==='GE3') W.regional = L.warte; else delete W.regional;
+  if(N.at(-1)===neu) W.regional = L.warte; else delete W.regional;
   W.archiv = {...W.archiv, [neu]:L.chronik}; delete W.archiv[alt];
-  W.ligen = ligenOrdnen([...W.ligen.filter(x=>x!==L), G]); auslandAuffuellen(S, G, namenZahl(G)); kraftSetzen(G); auslandSaisonstart(G); ligaSetzen(S, neu);
+  W.ligen = ligenOrdnen([...W.ligen.filter(x=>x!==L), G]); auslandAuffuellen(S, G, namenZahl(G)); kraftSetzen(G); auslandSaisonstart(G); ligaSetzen(S, neu); ligaMass(S);
   if(A!==N && A!==DEUTSCH) zweiteAufloesen(S, A[0]);
   S.vereine.forEach(v=>{ aufstellen(S, v, v.stil.formation, true); }); delete S.niveauStufen; ansehenAnlegen(S);
-  S.spiele = spielplan(S.vereine.map(v=>v.id)); delete S.abzug; delete S.rueck; pokalNeu(S, 1);
+  S.spiele = spielplan(S.vereine.map(v=>v.id)); delete S.abzug; delete S.rueck; delete S.rel; delete S.relErg; pokalNeu(S, 1);
   return id;
 }

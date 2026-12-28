@@ -1,7 +1,7 @@
 // ================= Seite „Heimspiele“: Vorverkauf der nächsten Heimspiele und Bilanz der gespielten =================
 let heimAuf = null; // Nummer der aufgeklappten Bilanz in der Liste, null: die neueste
 const heimGegner = sp => vereinVon(S, sp.g);
-const heimTitel = sp => istPokal(sp) ? `Pokal, ${POKALRUNDE[sp.pk]}` : `${sp.t}. Spieltag`;
+const heimTitel = sp => istPokal(sp) ? rundeText(S, sp) : `${sp.t}. Spieltag`;
 // Wochentag zu „d Tage vor dem Spiel“
 function vvWann(sp, d){ const i = (istPokal(sp) ? 2 : 5)-d; return i>=0 ? `seit ${WOCHENTAG[i]}` : i>=-6 ? 'schon seit der Woche davor' : 'schon zwei Wochen vorher'; }
 const vvUrteil = x => x.voll ? ['ausverkauft','S'] : x.wollen>=x.kap ? ['wohl bald ausverkauft','S'] : x.quote>=0.85 ? ['läuft gut','S'] : x.quote>=0.65 ? ['läuft ordentlich','U'] : ['läuft schleppend','N'];

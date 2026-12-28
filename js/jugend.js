@@ -37,7 +37,7 @@ function jugendUrteil(S, v, p){
 }
 const jugendGehalt = p => gehaltFuer(p.staerke);
 // Letzte Gelegenheit: Wer 18 ist, braucht vor der neuen Saison einen Profivertrag
-const jugendAbschluss = (S, v) => S.spieltag>=BALANCE.jugend.abschlussAb ? jugendVon(S,v).spieler.filter(p=>p.alter>=18) : [];
+const jugendAbschluss = (S, v) => S.spieltag>=SPIELTAGE-BALANCE.jugend.abschlussVor ? jugendVon(S,v).spieler.filter(p=>p.alter>=18) : [];
 
 function profiWerden(S, v, p){ // ohne Prüfung, auch für den Saisonwechsel
   const j = v.jugend; j.spieler = j.spieler.filter(q=>q!==p);

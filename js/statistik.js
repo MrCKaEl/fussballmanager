@@ -1,7 +1,7 @@
 // ================= Statistik ohne Oberfläche: Vereinszahlen, Rückblick auf Saisons, Merkliste, Kaufanfragen =================
 // Alles kommt aus Spielplan, Einsätzen und Kadern, also aus dem, was jeder in der Liga sehen kann. Aufstellung oder Matchplan
 // eines Gegners gehören nicht hierher, dafür ist der Scoutbericht da.
-const zeitNr = S => S.saison*(SPIELTAGE+1)+S.spieltag; // fortlaufend über die Saisons
+const zeitNr = S => S.saison*35+Math.round(kalTag(S.spieltag)); // fortlaufend über die Saisons
 const gespieltSind = S => S.spiele.filter(sp=>sp.th!==null && !(amSpieltag(S) && sp.t===S.spieltag));
 const kaderListen = S => { const k = {}; S.vereine.forEach(v=>{ k[v.id] = []; }); S.spieler.forEach(p=>{ (k[p.verein] = k[p.verein]||[]).push(p); }); return k; };
 const TEILE = {TW:1, AB:4, MF:4, ST:2}; // so viele der Besten zählen für die Stärke eines Mannschaftsteils

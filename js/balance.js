@@ -313,8 +313,8 @@ const BALANCE = {
     dossier: 40000,       // € für eine Datenmappe, die sofort Bescheid gibt
     gebot: 0.4,           // Anteil der Gebote für deine Spieler, die aus dem Ausland kommen, wenn dort jemand passt
     wechsel: 0.3, tausch: [4,7], tauschWinter: [1,3], // Anteil der auslaufenden Verträge, die zu einem Vereinswechsel führen, Wechsel zwischen deiner Liga und dem Ausland je Sommer und Winter
-    tore: 1.33, heim: 1.12, kraft: 0.085, kader: 22, auf: 3}, // Tore je Mannschaft, Heimvorteil, Wirkung des Stärkeunterschieds, Kadergröße, Auf- und Absteiger
-  ligen: {auf: 3,         // Auf- und Absteiger zwischen 1., 2. und 3. Liga (js/ligen.js)
+    tore: 1.33, heim: 1.12, kraft: 0.085, kader: 22}, // Tore je Mannschaft, Heimvorteil, Wirkung des Stärkeunterschieds, Kadergröße
+  ligen: {vorsprung: 15, luecke: 5, // Italien: Keine Playoffs, wenn der Dritte so viele Punkte vor dem Vierten liegt, keine Ausspielung ab so vielen Punkten zwischen 16. und 17.
     ansehen: 6, ansehenMin: 20, gehaltAb: 0.25, // Ansehen durch den Aufstieg und Verlust durch den Abstieg, Gehaltskürzung nach dem Abstieg
     // spanne: Ansehen, das zu Platz 1 und Platz 18 passt. tv, betrieb: Anteil von Fernsehgeld und Betriebskosten der 1. Liga
     GER: {spanne:[90,40], tv:1, betrieb:1}, GE2: {spanne:[64,34], tv:0.5, betrieb:0.7}, GE3: {spanne:[44,22], tv:0.25, betrieb:0.45},
@@ -342,7 +342,7 @@ const BALANCE = {
   torGewicht: {TW:0, LV:0.6, IV:0.8, RV:0.6, DM:1.5, LM:2.5, RM:2.5, OM:3.5, LA:5, RA:5, ST:6},
   kaderPlan: {TW:2, LV:2, IV:4, RV:2, DM:2, LM:2, RM:2, OM:2, ST:4}, // Kader zu Spielbeginn
   titel: {                // Titelkampf und Meisterfeier (js/titel.js)
-    ab: 26, naehe: 6,     // ab diesem Spieltag, bis zu so vielen Punkten Rückstand
+    ab: 26, naehe: 6,     // ab diesem Spieltag (bei 34, ligaMass passt ihn an), bis zu so vielen Punkten Rückstand
     matchball: 0.85,      // so heiß ist es mindestens, wenn der Titel an diesem Tag fallen kann (1 ist das Höchste)
     andrang: 0.35, andrangGast: 0.08, // so viel mehr wollen im heißesten Fall ins Stadion: Gastgeber oder Gast im Titelkampf
     laune: 14, launeSicher: 30, radio: 12, radioNachhall: 8, // angezeigte Stimmung im Stadion: Titelkampf, Titel schon sicher, Tore der Konkurrenz und wie viele Minuten sie nachwirken
@@ -410,11 +410,8 @@ const BALANCE = {
     vorrat: 4,            // Der Assistent plant so viele Spieltage voraus
     assistentVerkauf: 0.06, assistentEinkauf: 0.1}, // +6 % Verkäufe je Stufe, Stufe 3 kauft 10 % günstiger ein
   pokal: {
-    termine: [4,10,20,28,35], // Runde 1 bis Halbfinale: Mittwoch vor diesem Spieltag, 35 heißt nach dem letzten Spieltag
-    regional: 23,         // so viel schwächer als die 1. Liga ist ein Regionalligist
-    andere: {GER:{GE2:5, GE3:5, REG:4}, GE2:{GER:8, GE3:4, REG:2}, GE3:{GER:7, GE2:5, REG:2}}, // Gegner aus anderen Ligen, je nach eigener Liga zusammen 14 (REG: Regionalliga). Im Ausland kommen alle aus der jeweils anderen Liga
     kampfgeist: 1,        // Faktor auf Angriff und Abwehr eines Unterklassigen gegen einen Erstligisten
-    praemie: [100000,200000,400000,800000,1500000], siegpraemie: 1500000, // € je erreichter Runde, dazu für den Titel
+    praemie: [100000,200000,400000,800000,1500000], amateur: 3, siegpraemie: 1500000, // € je erreichter Runde, dazu für den Titel
     finalpreis: 30,       // € je Karte im Finale
     erholung: 6,          // Frische bis zum Wochenende, ein Pokalspiel kostet etwa 16
     wechselExtra: 1,      // zusätzlicher Wechsel in der Verlängerung
@@ -479,7 +476,7 @@ const BALANCE = {
     sprungChance: 0.08, sprung: 2.5, // Chance je Spieltag, dass ein Talent einen Satz macht
     angebotChance: 0.06, angebotAb: 70, halteAnteil: 0.15, // Abwerbeversuche: Chance je Spieltag, Mindesttalent, Kosten des Fördervertrags
     gegner: 49,                   // Stärke der U19 eines Computervereins bei Niveau 60
-    profiAb: 17, vertragsjahre: 3, abschlussAb: 30, abgangAb: 66}, // ab Spieltag 30 erinnert das Büro an die 18-Jährigen
+    profiAb: 17, vertragsjahre: 3, abschlussVor: 4, abgangAb: 66}, // so viele Spieltage vor Schluss erinnert das Büro an die 18-Jährigen
   karriereende: {chance:{32:0.05, 33:0.2, 34:0.45, 35:0.7}, torwart:2}, // Chance nach Alter, Torwarte hören zwei Jahre später auf, mit 36 ist Schluss
   gelaende: {
     plaetzeStart: 3, land: [600000,1000000,1600000], // Bauplätze zu Beginn, Preis der weiteren Grundstücke (alle Kosten bei 40.000 Plätzen)
@@ -509,7 +506,7 @@ const BALANCE = {
     event: {floh:{geld:25000, pause:3}, lauf:{geld:45000, rasen:4, familie:2, pause:6}, konzert:{geld:170000, rasen:28, pause:6, bis:7, ab:28}}},
   vorstand: {             // Saisonziele, Vertrauen, Schulden (js/vorstand.js)
     start: 60, kader: 0.6, stufe: {leicht:-1.5, mittel:0, schwer:1.5}, // Vertrauen zu Beginn; Erwartung: Anteil der Kaderstärke gegenüber dem Ansehen, Aufschlag in Plätzen je Schwierigkeit
-    pokal: {1:3, 3:2, 6:2, 9:1, 12:1, 15:0, 17:0}, tore: [52,42], fansZiel: 55, jungSpiele: 12, // Pokalziel (Runde ab 0) je Platzziel, Zusatzwünsche
+    pokal: {1:3, 3:2, 6:2, 9:1, 12:1}, tore: [52,42], fansZiel: 55, jungSpiele: 12, // Pokalziel (Runde ab 0) je Platzziel, Zusatzwünsche
     zuschuss: 750000, praemie: {vor:0, normal:400000, kampf:1000000}, // € bei Ansehen 65: sofort bei der Kampfansage, nach erreichtem Platz
     bitte: 1000000, bitteAb: 65, bitteKostet: 15, zielRunter: 8, zielRauf: 4, // einmal je Saison um Geld bitten; Ziel im Winter senken oder erhöhen
     spiel: 6, jeStaerke: 0.04, heim: 0.06,           // Vertrauen je Spiel: Ergebnis gegen Erwartung
@@ -536,7 +533,10 @@ const BALANCE = {
   abschnitte: 6,          // Spiel in 6 Abschnitte zu 15 Minuten
   ausrichtung: {'-2':[0.85,1.15], '-1':[0.93,1.07], '0':[1,1], '1':[1.07,0.93], '2':[1.15,0.85]}
 };
-const SAISONSTART = 2027, SPIELTAGE = 34, KEY = 'fm_spielstand_v1', FORMAT = 11;
+// Länge der Saison: folgt der Größe der ausführlichen Liga (ligaMass in js/ligen.js), 18 Vereine spielen 34 Spieltage, 20 spielen 38
+let SPIELTAGE = 34, HINRUNDE = 17;
+const kalTag = t => t*34/SPIELTAGE;                 // Spieltag auf eine Saison mit 34 umgerechnet, für alles, was am Kalender hängt (Weihnachten, Winter)
+const SAISONSTART = 2027, KEY = 'fm_spielstand_v1', FORMAT = 11;
 // ----- Positionen: neun gelernte Positionen, dazu die Plätze LA und RA, auf denen LM und RM ohne Verlust spielen -----
 // Schlüssel für einen späteren Datensatz-Import: Libero und Manndecker werden IV, alle anderen Positionen passen eins zu eins
 const POSITION = {TW:'Torwart', LV:'Linksverteidiger', IV:'Innenverteidiger', RV:'Rechtsverteidiger', DM:'Defensives Mittelfeld', LM:'Linkes Mittelfeld', RM:'Rechtes Mittelfeld', OM:'Offensives Mittelfeld', LA:'Linksaußen', RA:'Rechtsaußen', ST:'Stürmer'};
