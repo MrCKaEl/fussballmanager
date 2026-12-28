@@ -257,12 +257,13 @@ Den Wunsch des Spielers liefert `laufzeitWunsch(p)`, fest aus Spieler-ID und Alt
 ## Ablösefreie Wechsel
 
 Ab dem Winterfenster (`BALANCE.frei.ab`) verhandeln Manager direkt mit Spielern von Computervereinen, deren Vertrag im Sommer endet (`freiBeginnen`, `freiBieten`). Wer unterschreibt, trägt `p.frei` und wechselt in `neueSaison` (`freieVollziehen`), bis dahin spielt er für seinen alten Verein.
-Öffnet das Winterfenster, verlängern viele Vereine auf einen Schlag (`freieWelle`), danach verlängern oder wechseln jede Woche weitere (`freieWoche`). Wer übrig bleibt, verlängert beim Saisonwechsel wie bisher.
+Computervereine verlängern in drei Stufen: vor der letzten Vertragssaison (`freieVorab`), auf einen Schlag, wenn das Winterfenster öffnet (`freieWelle`), und danach jede Woche (`freieWoche`), dort wechseln auch Spieler untereinander.
+Wie sehr sich ein Verein bemüht, sagt `halteEifer` (0 bis 1): der Planwert des Spielers im Verhältnis zu den elf wertvollsten des Kaders. Bei jungen Spielern zählt ein Teil des Potenzials mit. Einige Spieler wollen trotzdem weg (`willWeg`, fest je Vertrag), eher die, die ihrem Verein entwachsen sind. Alle Werte stehen in `BALANCE.frei`. Wer übrig bleibt, verlängert beim Saisonwechsel wie bisher.
 Sobald ein Wechsel erst im Sommer möglich wäre, sagt `nurAbloesefrei` wahr: Der Spieler verschwindet vom Transfermarkt, Kaufanfragen gegen Ablöse gibt es nicht mehr. Solange das Winterfenster offen ist, geht beides.
 Das Handgeld verteilt sich auf die Vertragsjahre (`handRate`): erste Rate bei der Unterschrift, die weiteren bucht `handratenZahlen` in `neueSaison`. Offene Raten stehen je Manager in `S.handraten` und laufen weiter, auch wenn der Spieler geht.
 Laufende Gespräche (`S.freigespraeche`) gehören dem Manager. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 
-Der alte Verein lässt niemanden kampflos ziehen: Seid ihr euch einig, legt er oft nach (`altvereinLegtNach`, einmal je Gespräch, Stand in `g.alt`). Ist sein Angebot besser, steigt die Forderung. Wer dann zu lange wartet oder scheitert, verliert den Spieler an seinen alten Verein.
+Der alte Verein lässt niemanden kampflos ziehen: Seid ihr euch einig, legt er oft nach (`altvereinLegtNach`, bei wertvollen Spielern bis zu zweimal je Gespräch, Stand in `g.alt` und `g.altRunden`). Ist sein Angebot besser, steigt die Forderung. Wer dann zu lange wartet oder scheitert, verliert den Spieler an seinen alten Verein.
 
 ## Klauseln und gestaffelte Ablösen
 
