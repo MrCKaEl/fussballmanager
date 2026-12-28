@@ -71,6 +71,6 @@ function einzelnKlick(d){
 function einzelnWahl(t){
   if(t.id==='itMin'){ trainingVon(S).it = {...itRegel(S), min:+t.value}; itFertig(`Mindestfrische jetzt ${t.value}.`); return true; }
   if(!t.dataset.itwahl) return false;
-  const p = S.spieler.find(x=>x.id===t.dataset.itwahl); if(p && (t.value || !p.it.auto)) itFertig(itSetzen(S, p, t.value));
+  const p = S.spieler.find(x=>x.id===t.dataset.itwahl); if(p && (t.value || !(p.it && p.it.auto))) itFertig(itSetzen(S, p, t.value));
   return true;
 }
