@@ -107,7 +107,7 @@ const BALANCE = {
     passspiel: 4, technik: 3, kopfball: 5, gross: 3, // Stärkepunkte je Fähigkeitsstufe beim Flanken und Köpfen, Zuschlag für Innenverteidiger und Stürmer
     wucht: 0.03, min: 0.6, max: 1.5, // Wirkung je Stärkepunkt auf die Tore nach Ecken und Grenzen
     chancen: {ecke:0.22, frei:0.1}, eckenRate: 0.045}, // Anteil an den vergebenen Chancen und geklärte Ecken je Minute (nur Liveticker)
-  chancenFaktor: 1.6,     // vergebene Chancen je erwartetem Tor (nur Liveticker)
+  chancenFaktor: 1.6,     // vergebene Chancen je erwartetem Tor, daraus folgt auch der xG-Wert je Schuss (nur Liveticker)
   szenenRate: 0.18,       // Wahrscheinlichkeit einer Spielszene je Minute (nur Liveticker)
   malusNeben: 0.04,       // Stärkeverlust auf einer Nebenposition
   malusNah: 0.12,         // auf einer verwandten Position (Linksverteidiger als Innenverteidiger)

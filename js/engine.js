@@ -596,6 +596,11 @@ function schwachstelle(S, L, s){
 }
 
 const heimFaktor = (S, sp) => sp.neutral ? 1 : BALANCE.heimvorteil*fanHeimFaktor(S, sp);
+// xG eines Abschlusses. Die Verteilung hat den Mittelwert 1/(1+chancenFaktor), das ist der Anteil der Tore an allen Schüssen. Behalten wird ein Wert w mit der
+// Wahrscheinlichkeit w (Tor) oder 1-w (vergeben): Tore entstehen meist aus guten Chancen, und die Summe trifft im Mittel bis auf wenige Prozent die erwarteten Tore
+function schussXg(tor){ for(;;){ const w = Math.pow(Math.random(), BALANCE.chancenFaktor); if(Math.random() < (tor ? w : 1-w)) return begrenzt(w, 0.02, 0.96); } }
+// Schuss in die Statistik des laufenden Spiels eintragen
+function schussZaehlen(L, s, xg){ if(!L.st) return; L.st.sch[s]++; (L.st.xg = L.st.xg||[0,0])[s] += xg; }
 // Eine Phase von L.min bis bis (KI-Spiele in 15er-Schritten, das eigene Spiel Minute für Minute)
 function phase(S, sp, L, bis){
   const b = BALANCE, von = L.min, len = bis-von, anteil = len/90, m = spielerMap(S);
@@ -627,23 +632,22 @@ function phase(S, sp, L, bis){
   const ev = [], minute = () => ganz(von+1, bis);
   const teile = [stdTeile(xH, std[0], tw[0].st), stdTeile(xG, std[1], tw[1].st)];
   [[xH,H,0],[xG,G,1]].forEach(([x,W,s])=>{
-    const md = lage[s].gedeckt, t = teile[s], l = std[s], tore = poisson(t.offen); let schuesse = 0, ecken = 0;
-    for(let i=poisson(t.ecke); i>0; i--){ ev.push(stdEreignis(minute(), 'tor', s, 'ecke', l)); schuesse++; ecken++; }
-    for(let i=poisson(t.frei); i>0; i--){ ev.push(stdEreignis(minute(), 'tor', s, 'frei', l)); schuesse++; }
-    for(let i=poisson(t.elfer); i>0; i--){ const e = [minute(), 'elfer', s, l.elfer.id, Math.random()<l.quote ? 1 : 0]; e.q = 'foul'; ev.push(e); schuesse++; }
-    for(let i=0;i<tore;i++) ev.push([minute(), 'tor', s, torschuetze(W.elf,L.rolle[s],md,lage[s].anw).id, ganz(0,TEXTE.tor.length-1)]);
+    const md = lage[s].gedeckt, t = teile[s], l = std[s], tore = poisson(t.offen); let ecken = 0;
+    for(let i=poisson(t.ecke); i>0; i--){ ev.push(stdEreignis(minute(), 'tor', s, 'ecke', l)); schussZaehlen(L, s, schussXg(true)); ecken++; }
+    for(let i=poisson(t.frei); i>0; i--){ ev.push(stdEreignis(minute(), 'tor', s, 'frei', l)); schussZaehlen(L, s, schussXg(true)); }
+    for(let i=poisson(t.elfer); i>0; i--){ const e = [minute(), 'elfer', s, l.elfer.id, Math.random()<l.quote ? 1 : 0]; e.q = 'foul'; ev.push(e); schussZaehlen(L, s, l.quote); }
+    for(let i=0;i<tore;i++){ ev.push([minute(), 'tor', s, torschuetze(W.elf,L.rolle[s],md,lage[s].anw).id, ganz(0,TEXTE.tor.length-1)]); schussZaehlen(L, s, schussXg(true)); }
     if(L.ticker){
       const ch = poisson(x*b.chancenFaktor);
       for(let i=0;i<ch;i++){ const w = Math.random(), art = !l ? null : w<b.standard.chancen.ecke ? 'ecke' : w<b.standard.chancen.ecke+b.standard.chancen.frei ? 'frei' : null;
-        if(art==='ecke') ecken++;
+        if(art==='ecke') ecken++; schussZaehlen(L, s, schussXg(false));
         ev.push(art ? stdEreignis(minute(), 'chance', s, art, l) : [minute(), 'chance', s, torschuetze(W.elf,L.rolle[s],md,lage[s].anw).id, wahl([0,1,2,4,5,7])]); } // 3 und 6 sind die alten Texte für Ecke und Freistoß
       if(l) for(let i=poisson(b.standard.eckenRate*len*x/(xH+xG)); i>0; i--){ ev.push(stdEreignis(minute(), 'szene', s, 'ecke', l)); ecken++; }
-      if(L.st){ L.st.sch[s] += tore + ch + schuesse; (L.st.eck = L.st.eck||[0,0])[s] += ecken; }
+      if(L.st) (L.st.eck = L.st.eck||[0,0])[s] += ecken;
     }
   });
   if(L.st){ const p0 = begrenzt(0.5 + 0.5*(xH/(xH+xG)-0.5) + BALLBESITZ[L.tk[0].sw] - BALLBESITZ[L.tk[1].sw] + 0.03*(L.tk[0].pr-L.tk[1].pr) + zufall(-0.12,0.12), 0.25, 0.75);
     L.st.bb[0] += p0*len; L.st.bb[1] += (1-p0)*len;
-    L.st.xg = L.st.xg || [0,0]; L.st.xg[0] += teile[0].summe; L.st.xg[1] += teile[1].summe;
     // grobe Heatmap: 3 Drittel (hinten, Mitte, vorn) mal 3 Bahnen, aus Überlegenheit, Ballbesitz, Taktik
     const hm = L.st.hm || (L.st.hm = [[0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0]]), seite = L.seite || (L.seite = [zufall(-0.07,0.07), zufall(-0.07,0.07)]);
     [[xH/(xH+xG), p0, 0], [xG/(xH+xG), 1-p0, 1]].forEach(([d, bb, s])=>{
@@ -673,7 +677,7 @@ function phase(S, sp, L, bis){
     for(let i=poisson(b.verletzungRate*anteil*fv*risiko*(sp.neutral ? 1 : rasenVerletzung(vs[0]))); i>0; i--) ev.push([minute(), 'verl', s, gewichtet(wv).id, gewichtet(b.verletzungDauer)]);
     W.elf.forEach(p=>{ if(p.rf && Math.random() < p.rf.r*anteil*(an && an[p.id] ? an[p.id].ve : 1)) ev.push([minute(), 'verl', s, p.id, rueckfallDauer(p), 1]); }); // 1: Rückfall
   });
-  if(Math.random() < b.schiriElfer*(5-sr.kompetenz)*len){ const s = Math.random()<0.6 ? 0 : 1; if(std[s]) ev.push([minute(), 'elfer', s, std[s].elfer.id, Math.random() < std[s].quote ? 1 : 0]); }
+  if(Math.random() < b.schiriElfer*(5-sr.kompetenz)*len){ const s = Math.random()<0.6 ? 0 : 1; if(std[s]){ ev.push([minute(), 'elfer', s, std[s].elfer.id, Math.random() < std[s].quote ? 1 : 0]); schussZaehlen(L, s, std[s].quote); } }
   const m2 = spielerMap(S), nm = p => `${p.vorname} ${p.name}`;
   const halt = (s, text) => { if(L.ticker && mensch[s]){ L.halt = (L.halt ? L.halt+' ' : '') + text; L.haltSeite = s; } };
   ev.sort((a,c)=>a[0]-c[0]).forEach(e=>{
