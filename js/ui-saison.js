@@ -17,11 +17,16 @@ const geldKurz = x => x ? (x>0?'+':'−')+tsdT(Math.abs(x)) : '0 €';
 function preisTeil(v){
   const preis = S.ticketpreis||BALANCE.ticketpreis, fair = fairerPreis(v), z = S.zuschlag||{}, platz = S.spieltag>5 ? platzVon(tabelle(S), v.id) : planungVon(S).platz;
   const stufen = [-0.4,-0.3,-0.2,-0.1,0,0.1,0.2,0.3,0.4,0.5,0.6,0.8,1];
+  const w = euroVon(S, S.eigen), aufschlag = (art, name) => `<select data-zuschlag="${art}" aria-label="Preis ${name}">${[...new Set([...stufen, z[art]||0])].sort((a,c)=>a-c).map(x=>`<option value="${x}" ${x===(z[art]||0)?'selected':''}>${preisArt(preis,{x},'x')} €${x?` (${x>0?'+':'−'}${Math.round(Math.abs(x)*100)} %)`:''}</option>`).join('')}</select>`;
+  const wettbewerbe = ['pokal', ...(w ? [w] : [])].map(k=>{ const b = BALANCE.preise.wettbewerb[k], f = Math.round(fair*b.duldung), p = preisArt(preis, z, k);
+    return `<div class="preiszeile"><div><b>${w===k ? EURO[k].name : 'Pokal'}</b><span class="leise">alle Heimspiele</span></div>${aufschlag(k, w===k ? EURO[k].im : 'im Pokal')}
+      <p>Fair wären ${f} €, ab dem Achtelfinale mehr.${p>f*1.04?' <span class="minus">Die Fans murren.</span>':''}</p></div>`; }).join('');
   return `<select id="preisWahl" aria-label="Normaler Eintrittspreis">${[...new Set([10,12,14,16,18,20,22,25,28,32,36,40,50,60,fair,preis])].sort((a,c)=>a-c).map(x=>`<option value="${x}" ${x===preis?'selected':''}>Normaler Preis: ${x} €</option>`).join('')}</select>
     <p class="leise">Fair fänden die Fans etwa ${fair} €. Je Gegnerart kannst du davon abweichen.</p>
     ${preisVorschau(S, v, platz).map(r=>`<div class="preiszeile"><div><b>${GEGNERART[r.art]}</b><span class="leise">${r.gs.length>6 ? `${r.gs.length} Vereine` : r.gs.map(g=>esc(kurzname(g,S.vereine))).join(', ')}</span></div>
-      ${r.art==='normal' ? `<b class="preisfest">${r.preis} €</b>` : `<select data-zuschlag="${r.art}" aria-label="Preis gegen ${GEGNERART[r.art]}">${[...new Set([...stufen, z[r.art]||0])].sort((a,c)=>a-c).map(x=>`<option value="${x}" ${x===(z[r.art]||0)?'selected':''}>${preisArt(preis,{x},'x')} €${x?` (${x>0?'+':'−'}${Math.round(Math.abs(x)*100)} %)`:''}</option>`).join('')}</select>`}
+      ${r.art==='normal' ? `<b class="preisfest">${r.preis} €</b>` : aufschlag(r.art, 'gegen '+GEGNERART[r.art])}
       <p>Etwa ${stk(r.z)} Zuschauer, das Stadion ist zu ${ganzProzent(r.voll)} voll. Tageskasse ${tsdT(tsdRund(r.geld))} je Spiel.${r.zuviel?` <span class="minus">Fair wären ${r.fair} €, die Fans murren.</span>`:''}</p></div>`).join('')}
+    ${wettbewerbe}<p class="leise">Den Preis für ein einzelnes Pokal- oder Europaspiel stellst du unter „Vorverkauf und Heimspiele“ ein.</p>
     <p class="leise">Für Derbys und große Namen zahlen Fans mehr, ohne wegzubleiben. Gegen Kellerkinder entscheidet der Preis, ob sie überhaupt kommen. Ein leereres Stadion kostet Heimvorteil, ein volleres bringt welchen.</p>`;
 }
 const sponsorText = o => `${euro(o.fix)} je Spieltag${o.sieg?`, ${euro(o.sieg)} je Sieg`:''}${o.bonus?`, ${mio(o.bonus)} am Ende für Platz ${o.ziel===1?'1':`${o.ziel} oder besser`}`:''}`;
@@ -141,7 +146,7 @@ function saisonKlick(d){
   if(d.blitz){ x.blitz = !x.blitz; return fertig(); }
   if((d.akt==='planStart' || d.akt==='planSchnell') && terminFaellig(S)){ zeige('woche'); melde('Hier steht noch ein Gespräch an.'); return true; }
   if(d.arena!==undefined) return fertig(arenaEntscheiden(S, v, d.arena==='1'));
-  if(d.akt==='preisVorschlag'){ S.zuschlag = PREISVORSCHLAG(); return fertig('Derbys und Spitzenspiele kosten jetzt mehr, Spiele gegen Abstiegskandidaten weniger.'); }
+  if(d.akt==='preisVorschlag'){ S.zuschlag = PREISVORSCHLAG(S); return fertig('Große Spiele kosten jetzt mehr, Spiele gegen Abstiegskandidaten weniger.'); }
   if(d.akt==='planStart'){ if(vorbKosten(S,v).aus > Math.max(0, freiesGeld(S))) return true; return pausenBeginnen('juli'); }
   if(d.akt==='planSchnell'){ planungVorschlag(S, v); return pausenBeginnen('juli'); }
   return false;

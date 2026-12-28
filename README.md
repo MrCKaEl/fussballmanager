@@ -364,6 +364,7 @@ Die Ansicht (`stadion3d`) rechnet jede Fläche in ein SVG um, ohne WebGL. Alles 
 
 Für Vereine mit menschlichem Manager verkauft jeder Trainingstag (`vorverkaufTag`) einen Teil der Einzelkarten für die nächsten Heimspiele, auch im Pokal. Der Stand liegt am Spiel (`sp.vv`), der Rest geht beim Abpfiff an die Tageskasse (`vorverkaufEnde`). Jeder Tag rechnet mit dem Preis und der Stimmung dieses Tages, Änderungen wirken also nur auf unverkaufte Karten. Bleibt alles gleich, kommen so viele Zuschauer wie ohne Vorverkauf.
 Nach der Abrechnung ersetzt `heimBilanz` den Stand durch `sp.hb` (Karten, Umsatz je Posten, Vorschläge aus `heimTipps`). Neue Einnahmen, die nur beim Heimspiel anfallen, in `HEIMPOSTEN` eintragen. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.vorverkauf`.
+In Pokal, Relegation und Europa gilt `sp.preis` für genau ein Spiel (bis zum Anpfiff änderbar), sonst der Zuschlag des Wettbewerbs (`S.zuschlag.pokal`, `.cl`, `.el`, `.ec`). Was fair ist und wie stark der Preis Zuschauer kostet, steht in `BALANCE.preise.wettbewerb` und `wucher`.
 
 ## Titelkampf und Meisterfeier
 
