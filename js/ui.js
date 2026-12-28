@@ -30,8 +30,10 @@ async function cloudSchreiben(){
 }
 function speichern(){
   if(!S || probe) return; // Im Probelauf bleibt der echte Spielstand unberührt
+  if(fremdOffen || fremdGespeichert()){ fremdZeigen(); return; } // ein anderes Fenster hat inzwischen weitergespielt
   S.gespeichert = Date.now();
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+  fensterZeichnen();
   cloudSchreiben();
 }
 function gueltig(x){ return x && x.format>=1 && x.format<=FORMAT && Array.isArray(x.vereine) && Array.isArray(x.spieler) && Array.isArray(x.spiele); }
@@ -154,7 +156,7 @@ const wechselOrtMerken = el => { wechselOrt = ankerSetzen(el && el.closest('#rau
 function wechselFertig(){ const a = wechselOrt; wechselOrt = null; renderAnker(a); }
 function wechselZeigen(){ renderHalten(); insBild(document.querySelector('#inhalt .feldbank .ersatz')); }
 
-function render(){ ortMerken(); seiteBauen(); raumBinden(); document.querySelectorAll('.vlog').forEach(l=>{ l.scrollTop = l.scrollHeight; }); szBilder(); }
+function render(){ ortMerken(); seiteBauen(); raumBinden(); document.querySelectorAll('.vlog').forEach(l=>{ l.scrollTop = l.scrollHeight; }); szBilder(); neuBand(); }
 function seiteBauen(){
   const main = $('inhalt'); document.body.classList.remove('mitnav'); document.body.classList.toggle('plant', ansicht==='planung' || ansicht==='winter' || ansicht==='sommer');
   if(!S){ $('nav').hidden = true; main.innerHTML = startSeite(); return; }
@@ -176,6 +178,7 @@ function startSeite(){
   const rolle = n => n>=72 ? 'Spitzenklub' : n>=66 ? 'Mittelfeld' : 'Außenseiter';
   return `<div class="band titel">${titelBild()}<h1>Fußballmanager</h1><p>Such dir einen von achtzehn fiktiven Klubs aus, stell deine Elf auf und coach sie durch 34 Spieltage.</p></div>
   ${lokal?`<button class="gross" data-akt="fortsetzen">Fortsetzen: ${esc(vereinVon(lokal,lokal.eigen).name)}, Saison ${saisonText(lokal.saison)}</button>`:''}
+  ${lokal?'':appStartHinweis()}
   <h2 style="margin-top:18px">Neues Spiel</h2>
   ${mehrModus ? mehrTeil() : `<button class="knopf" data-akt="mehrAn" style="width:100%;margin-bottom:10px">${symbol('leute')}Zu mehreren an einem Gerät spielen</button>
   <div class="reihe" style="margin-bottom:8px"><select id="stufeStart" aria-label="Schwierigkeit">${Object.keys(STUFE).map(k=>`<option value="${k}" ${k===stufeStart?'selected':''}>Schwierigkeit: ${STUFE[k]}</option>`).join('')}</select></div>
@@ -889,6 +892,7 @@ function optionenSeite(){
   ${namenKarte()}
   <div class="karte"><h3>Sichern</h3><p class="leise">Das Spiel speichert automatisch auf diesem Gerät${cloudRef?' und in deinem Claude-Konto':''}. Für eine Sicherung oder den Umzug auf ein anderes Gerät den Spielstand exportieren.</p>
   <div class="reihe"><button class="knopf voll" data-akt="export">Als Datei speichern</button><button class="knopf" data-akt="kopieren">Text kopieren</button></div></div>
+  ${appKarte()}
   <div class="karte"><h3>Darstellung</h3><select id="themaWahl" aria-label="Darstellung">${Object.keys(THEMEN).map(k=>`<option value="${k}" ${k===thema?'selected':''}>Farben: ${THEMEN[k]}</option>`).join('')}</select>
   <p class="leise">Dunkel schont den Akku und die Augen am Abend. Diese Wahl gilt für dieses Gerät.</p>
   ${/SamsungBrowser/.test(navigator.userAgent) ? '<p class="leise">Bleibt Hell trotzdem dunkel, färbt der Samsung-Browser die Seite selbst ein. Dann im Menü des Browsers „Dunkles Webseiten-Theme“ ausschalten.</p>' : ''}
@@ -1012,7 +1016,8 @@ document.addEventListener('click', async e=>{
   if(akt==='namenAlt'){ S.namen = 1; speichern(); render(); melde('Die Namen bleiben. Unter „Optionen“ kannst du es dir anders überlegen.'); return; }
   if(akt==='neuFrage'){ $('neuBest').innerHTML = '<p><b>Wirklich? Der aktuelle Spielstand wird überschrieben.</b></p><div class="reihe"><button class="knopf voll" data-akt="neuJa">Ja, neues Spiel</button><button class="knopf" data-akt="neuNein">Abbrechen</button></div>'; return; }
   if(akt==='neuNein'){ $('neuBest').innerHTML=''; return; }
-  if(akt==='neuJa'){ S = null; try{ localStorage.removeItem(KEY); }catch(err){} if(cloudRef){ try{ await cloudRef.delete(); }catch(err){} } render(); return; }
+  if(akt && akt.startsWith('app')){ appKlick(akt); return; }
+  if(akt==='neuJa'){ if(fremdGespeichert()){ fremdZeigen(); return; } S = null; try{ localStorage.removeItem(KEY); }catch(err){} fensterZeichnen(); if(cloudRef){ try{ await cloudRef.delete(); }catch(err){} } render(); return; }
 });
 document.addEventListener('change', e=>{
   const t = e.target;
@@ -1061,6 +1066,7 @@ S = lokalLaden();
 if(S && S.live) ansicht = 'live';
 render();
 feierMelden();
+appStart();
 window.fmBereit = true; // das Notprogramm in index.html greift nur, wenn es bis hierher nicht kommt
 cloudHolen().then(async ref=>{
   cloudRef = ref; if(!ref) return;
