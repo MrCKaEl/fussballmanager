@@ -159,7 +159,7 @@ function weitergeben(S){ S.nachspiel = false; if((S.schlange||[]).length) naechs
 // wer: Index des Vereins oder Liste [{name, idx, stufe}] für mehrere Manager
 function neuesSpiel(wer){
   const leute = Array.isArray(wer) ? wer : [{name:'', idx:wer, stufe:'leicht'}];
-  const S = {format:FORMAT, saison:SAISONSTART, spieltag:1, vereine:[], spieler:[], spiele:[], letzterSpieltag:null, naechsteId:1, live:null, schlange:[], namen:1};
+  const S = {format:FORMAT, saison:SAISONSTART, spieltag:1, vereine:[], spieler:[], spiele:[], letzterSpieltag:null, naechsteId:1, live:null, schlange:[], namen:1, sfSchwelle:BALANCE.spezial.schwelle};
   const nmin = Math.min(...VEREINE.map(v=>v[2])), nmax = Math.max(...VEREINE.map(v=>v[2]));
   VEREINE.forEach(([name,kurz,niveau,plaetze],i)=>{
     const niv = niveau + gauss()*BALANCE.vereinStreuung, rel = (niveau-nmin)/(nmax-nmin);
@@ -182,6 +182,7 @@ function neuesSpiel(wer){
 
 // Alte Spielstände um die neuen Felder ergänzen
 function migrieren(S){
+  sfSchwelleRichten(S);
   if(S.format>=FORMAT) winterLiga(S); // Stände, die beim Update schon vor dem 18. Spieltag waren
   if(S.format>=10) freieWelle(S); // Spielstände, die beim Update schon im Winterfenster oder in der Rückrunde waren
   if(S.format>=FORMAT){ bankRichten(S); gelbRotRichten(S); auslandDazu(S); return S; }
@@ -190,6 +191,11 @@ function migrieren(S){
   if(S.format<11) pokalNeu(S, S.spieltag+1); // Format 11: Pokal, bei laufender Saison mit zusammengerückten Terminen
   S.format = FORMAT; auslandDazu(S);
   return S;
+}
+// Fortschritt im Spezialtraining bleibt prozentual gleich, wenn eine Stufe seit dem Speichern mehr oder weniger Training kostet. Bis zum 28.12.2026 waren es 12 Punkte
+function sfSchwelleRichten(S){
+  const f = BALANCE.spezial.schwelle/(S.sfSchwelle||12); S.sfSchwelle = BALANCE.spezial.schwelle;
+  if(f!==1) (S.spieler||[]).forEach(p=>{ for(const k in p.sfp||{}) p.sfp[k] *= f; });
 }
 // Bis zum 27.12.2026 zählte bei Gelb-Rot auch die erste Gelbe. War es die fünfte, kam eine Gelbsperre dazu: laufende Sperren berichtigen
 function gelbRotRichten(S){
@@ -791,6 +797,9 @@ function nachSpiel(S, vid, diff, gespielt){
   if(moralAb) msg(`Nach der Niederlage sinkt bei ${moralAb===1?'einem Spieler':moralAb+' Spielern'} die Moral.`, 'minus');
 }
 
+// Trainingspunkte einer Halbserie, wie sie bei der Auf- und Abwertung zählen: Über der Grenze bringt mehr Training nur noch wenig
+const tpWirksam = tp => { const {satt, sattRest} = BALANCE.training; return Math.min(tp, satt) + Math.max(0, tp-satt)*sattRest; };
+const tpSatt = p => (p.tp||0)>=BALANCE.training.satt;
 // Auf- und Abwertungsrunde (Winterpause und Saisonende): alle eigenen Spieler in Kaderreihenfolge
 function aufAbwertung(S, titel){
   const listen = {}; S.manager.forEach(m=> listen[m.verein] = []);
@@ -804,7 +813,7 @@ function aufAbwertung(S, titel){
     if(p.leihe && a<=BALANCE.leihe.entwicklungAlter && p.einsaetzeHalb>=BALANCE.leihe.entwicklungSpiele) d += BALANCE.leihe.entwicklung;
     // Computervereine haben keine Trainingswoche, ihre Spieler bekommen pauschal Trainingspunkte
     const tp = istMensch(S, p.verein) ? p.tp||0 : Math.max(p.tp||0, BALANCE.training.computer*(0.15+p.talent*0.05));
-    d += tp*BALANCE.training.entwicklung*(a<=24 ? 1.3 : a>=30 ? 0.6 : 1); if(p.tp) p.tp = 0;
+    d += tpWirksam(tp)*BALANCE.training.entwicklung*(a<=24 ? 1.3 : a>=30 ? 0.6 : 1); if(p.tp) p.tp = 0;
     d += gauss()*1.3;
     let n = Math.round(p.staerke + d);
     if(n>p.staerke) n = Math.min(n, Math.max(p.staerke, p.potenzial));

@@ -17,7 +17,7 @@ function itStand(p){
   if(!itAktiv(S,p)) return '<span class="minus">Wartet, für ihn ist kein Platz frei.</span>';
   const pause = itPause(S,p), z = itZiel(p, p.it.a), n = p.it.n ? `${p.it.n} ${p.it.n===1?'Extraschicht':'Extraschichten'}` : 'Noch keine Extraschicht';
   if(pause) return `<span class="minus">Setzt aus: ${pause}.</span>`;
-  if(!z) return p.alter>=30 ? `${n}. Bremst den Abbau im Alter.` : itAusgereizt(p) ? `<span class="minus">${n}. Er ist ausgereizt, hier bringt Stärke nichts mehr.</span>` : `${n}. Zahlt sich bei der nächsten Auf- und Abwertung aus.`;
+  if(!z) return p.alter>=30 ? `${n}. Bremst den Abbau im Alter.` : itAusgereizt(p) ? `<span class="minus">${n}. Er ist ausgereizt, hier bringt Stärke nichts mehr.</span>` : tpSatt(p) ? `${n}. Er hat in dieser Halbserie schon viel trainiert, weitere Schichten in Stärke bringen nur noch wenig.` : `${n}. Zahlt sich bei der nächsten Auf- und Abwertung aus.`;
   const x = Math.min(99, Math.floor(z.ist/z.soll*100));
   return `<span class="itbalken"><i style="width:${x}%"></i></span>${x} %, ${itDauer(p,p.it.a)}`;
 }
@@ -48,7 +48,7 @@ function einzelnSeite(){
   ${vor.length ? `<div class="karte"><h3 style="margin-top:0">Vorschlag von ${STAB.training.namen[st-1]}</h3>${vor.map(x=>`<p><b>${pname(x.p)}</b> (${x.p.pos}): ${itName(x.a)}, ${x.grund}.</p>`).join('')}<div class="reihe"><button class="knopf voll" data-akt="itVorschlag">Vorschlag übernehmen</button></div></div>` : ''}
   ${frei ? `<button class="knopf" data-akt="itNeu" aria-expanded="${itNeu}" style="width:100%;margin-bottom:12px">${itNeu?'Liste schließen':'Spieler dauerhaft eintragen'}</button>
   ${itNeu ? `<div class="karte liste">${waehlbar.map(p=>`<button class="zeile" data-itplus="${p.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${p.alter} J · ${sterne(p)} · Frische ${Math.round(p.frische)}${p.verl>0?' · <span class="minus">verletzt</span>':''}</span></span><span class="st">${sk(p.staerke)}</span></button>`).join('')}</div>` : ''}` : ''}
-  <div class="karte leise"><p><b>Stärke:</b> bessere Aussichten bei der nächsten Auf- und Abwertung, am meisten bei Spielern bis 24 Jahre. Ab 30 bremst es den Abbau.</p>
+  <div class="karte leise"><p><b>Stärke:</b> bessere Aussichten bei der nächsten Auf- und Abwertung, am meisten bei Spielern bis 24 Jahre. Ab 30 bremst es den Abbau. Wer in einer Halbserie schon sehr viel trainiert hat, gewinnt durch weitere Schichten nur noch wenig.</p>
     <p><b>Fähigkeit:</b> bringt den Spieler eine Stufe weiter, unabhängig vom Spezialtraining der Mannschaft. Beides zählt zusammen.</p>
     <p><b>Nebenposition:</b> Danach spielt er dort fast ohne Verlust (−${Math.round(BALANCE.malusNeben*100)} %). Verwandte Positionen gehen schneller, jede weitere dauert länger. Begonnenes bleibt erhalten, wenn du zwischendurch wechselst.</p>
     <p>Ehrgeizige Spieler mögen Extraschichten, launische und Egoisten murren manchmal.</p></div>`;
