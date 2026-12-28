@@ -113,12 +113,12 @@ function kaderAnlegen(S, C, vid){
   else if(EUROPA[v.land]){ const T = {land:v.land, sp:[]}; auslandKader(S, T, {id:'a0', kurz:v.kurz}, v.niveau+1, {}, true); T.sp.forEach(z=>rein(auslandVoll(z))); }
   else { const plan = {...BALANCE.kaderPlan, IV:3, ST:3}; for(const pos in plan) for(let k=0;k<plan[pos];k++) rein(neuerSpieler(S, pos, v.niveau, ganz(18,34), vid)); }
 }
-function pokalNachricht(S, vid, text){ const n = feldVon(S, vid, 'nachrichten'); if(n) n.push({t:S.spieltag, text, typ:'pokal', pk:1}); }
+function pokalNachricht(S, vid, text, mehr){ const n = feldVon(S, vid, 'nachrichten'); if(n) n.push({t:S.spieltag, text, typ:'pokal', pk:1, ...mehr}); }
 function pokalDabeiMelden(S, C){ // Auslosung für die Manager. In der ersten Runde steht sie auf der Pokalseite
   const r = C.runde, R = planVon(C)[r]; if(!r || R.bein===2 || R.liga && R.liga>1) return;
   S.manager.forEach(m=>{ const sp = C.spiele.find(x=>x.pk===r && spieltMit(x, m.verein)); if(!sp) return;
     const heim = sp.h===m.verein, geg = vereinVon(S, heim ? sp.g : sp.h), wer = `${geg.name}${geg.liga ? ` (${geg.liga})` : ''}`;
-    pokalNachricht(S, m.verein, R.liga ? `Der Spielplan der Ligaphase steht. Zum Auftakt geht es ${heim ? 'zu Hause gegen' : 'zu'} ${wer}, Mittwoch vor dem ${sp.t}. Spieltag.` : R.s===4 ? `Finale! Der Gegner heißt ${wer}, gespielt wird im Pokalstadion.` : `Auslosung ${rundeKurz(R)}: ${heim ? 'Heimspiel gegen' : 'auswärts bei'} ${wer}, Mittwoch vor dem ${sp.t}. Spieltag.${R.bein ? ' Das Rückspiel folgt später.' : ''}`); });
+    pokalNachricht(S, m.verein, R.liga ? `Der Spielplan der Ligaphase steht. Zum Auftakt geht es ${heim ? 'zu Hause gegen' : 'zu'} ${wer}, Mittwoch vor dem ${sp.t}. Spieltag.` : R.s===4 ? `Finale! Der Gegner heißt ${wer}, gespielt wird im Pokalstadion.` : `Auslosung ${rundeKurz(R)}: ${heim ? 'Heimspiel gegen' : 'auswärts bei'} ${wer}, Mittwoch vor dem ${sp.t}. Spieltag.${R.bein ? ' Das Rückspiel folgt später.' : ''}`, {los:[C.w||'pokal', losKey(C)]}); }); // verrät den Gegner erst nach der Auslosung (losVerdeckt)
 }
 
 // Spiel ohne Manager und mit mindestens einem Klub ohne Kader: Ergebnis aus der Stärke, Torschützen nur aus der eigenen Liga
