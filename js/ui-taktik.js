@@ -51,5 +51,5 @@ function taktikSeite(){
     ${vglZeile('Unsere Außen gegen ihre Außenverteidiger', skW(r.W.sf.aussen), skW(r.G.sf.hinten), 15)}${vglZeile('Unsere Außenverteidiger gegen ihre Außen', skW(r.W.sf.hinten), skW(r.G.sf.aussen), 15)}${vglZeile('Zentrum (DM und OM)', skW(r.W.sf.zentrum), skW(r.G.sf.zentrum), 15)}
     ${tipps.length?`<p><b>Tipps:</b> ${tipps.join(' ')}</p>`:''}
     <button class="knopf" data-nav="gegner">${stabVon(S).scout?'Zum Scoutbericht':'Mehr zum Gegner'}</button></div>
-  ${hilfe}`;
+  ${akteKarte(r)}${hilfe}`;
 }

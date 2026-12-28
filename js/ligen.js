@@ -45,11 +45,13 @@ const zielName = (S, platz) => { const k = ligaKey(S), unten = pyramide(k)[0]!==
 
 function schlankerVerein(v, land){
   const x = {id:schlankId(v.id), name:v.name, kurz:v.kurz, land, plaetze:v.plaetze, niveau:v.niveau, ansehen:v.ansehen, konto:0, elf:[], stil:{formation:'4-4-2', ausrichtung:0}, b:[0,0,0,0,0,0]};
+  if(v.trainer){ x.trainer = v.trainer; x.stil = v.stil; } // der Trainer zieht mit um, samt Lieblingstaktik
   auslandKasse(x); return x;
 }
 function vollerVerein(x){
   const v = {id:vollId(x.id), name:x.name, kurz:x.kurz, niveau:x.niveau, plaetze:x.plaetze, taktik:{ausrichtung:0}, ansehen:x.ansehen, konto:x.konto, elf:[]};
-  stilWuerfeln(v); return v;
+  if(x.trainer){ v.trainer = x.trainer; v.stil = x.stil; } else stilWuerfeln(v);
+  return v;
 }
 // Wer aus der ausführlichen Liga in eine schlanke zieht, wird zur Zeile, außer ein Manager hat noch mit ihm zu tun. Den Rest räumt gaesteHeim auf
 function kaderSchlank(S, vid, fest){

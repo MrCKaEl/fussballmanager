@@ -77,7 +77,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand','presse','vorfall','privat','beob','jobs'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand','presse','vorfall','privat','beob','jobs','akte'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -111,7 +111,7 @@ function managerHinzu(S, vid, name, stufe){
   if(S.manager.length>=BALANCE.managerMax) return `Höchstens ${BALANCE.managerMax} Manager.`;
   const v = vereinVon(S, vid); if(!v || istMensch(S, vid)) return 'Dieser Verein ist schon vergeben.';
   S.manager.push({name, verein:vid, daten:managerDaten(S, vid, stufe)});
-  v.konto = Math.max(v.konto, BALANCE.startkapitalMin); delete v.jugend;
+  v.konto = Math.max(v.konto, BALANCE.startkapitalMin); delete v.jugend; trainerWeg(S, v);
   aufstellen(S, v, v.stil.formation, true);
   jederManager(S, ()=>{ S.angebote = (S.angebote||[]).filter(a=>a.vid!==vid); });
   mitManager(S, S.manager.length-1, ()=>sponsorAngebote(S));
@@ -178,7 +178,7 @@ function neuesSpiel(wer, D){
   const m = spielerMap(S); // wer in der Startelf steht, kennt seine Nebenleute schon
   S.vereine.forEach(v=> v.elf.forEach(id=> m[id].stamm = ganz(4,8)));
   S.spiele = spielplan(S.vereine.map(v=>v.id));
-  ligaMass(S); weltNeu(S); schirisErzeugen(S); pokalNeu(S, 1); freieVorab(S); marktAuffrischen(S); jederManager(S, ()=>{ sponsorAngebote(S); euroZeilen(S, S.eigen).forEach(text=>S.nachrichten.push({t:1, text, typ:'pokal'})); });
+  ligaMass(S); trainerDazu(S); weltNeu(S); schirisErzeugen(S); pokalNeu(S, 1); freieVorab(S); marktAuffrischen(S); jederManager(S, ()=>{ sponsorAngebote(S); euroZeilen(S, S.eigen).forEach(text=>S.nachrichten.push({t:1, text, typ:'pokal'})); });
   return S;
 }
 
@@ -189,11 +189,11 @@ function migrieren(S){
   sfSchwelleRichten(S);
   if(S.format>=FORMAT) winterLiga(S); // Stände, die beim Update schon vor dem 18. Spieltag waren
   if(S.format>=10) freieWelle(S); // Spielstände, die beim Update schon im Winterfenster oder in der Rückrunde waren
-  if(S.format>=FORMAT){ bankRichten(S); gelbRotRichten(S); auslandDazu(S); return S; }
+  if(S.format>=FORMAT){ bankRichten(S); gelbRotRichten(S); auslandDazu(S); trainerDazu(S); return S; }
   if(S.format<10){ S.manager = [{name:'', verein:S.eigen}]; S.aktiv = 0; S.schlange = []; } // Format 10: Einzelspieler ist ein Spiel mit einem Manager
   if(S.format<9) vorFormat9(S);
   if(S.format<11) weltNeu(S), pokalNeu(S, S.spieltag+1); // Format 11: Pokal, bei laufender Saison mit zusammengerückten Terminen
-  S.format = FORMAT; auslandDazu(S);
+  S.format = FORMAT; auslandDazu(S); trainerDazu(S);
   return S;
 }
 // Fortschritt im Spezialtraining bleibt prozentual gleich, wenn eine Stufe seit dem Speichern mehr oder weniger Training kostet. Bis zum 28.12.2026 waren es 12 Punkte
@@ -461,30 +461,31 @@ function planZufall(S, vid, k){
 }
 const ueblicherPlan = v => ({formation:v.stil.formation, ausrichtung:v.stil.ausrichtung, tk:v.stil.tk, ohne:null});
 // Ein anderer Plan als üblich. n trennt den wirklichen Plan (0) vom Irrtum des Scouts (20)
+const formationKraft = (S, v) => { const m = spielerMap(S); return f => { const a = besteAufstellung(S, v.id, f, true); return a.elf.reduce((s,id)=>s+heute(m[id])*eignung(m[id],a.rolle[id]),0); }; };
 function andererPlan(S, v, n){
   const g = BALANCE.gegnerPlan, z = k => planZufall(S, v.id, n+k), aus = (liste, k) => liste[Math.floor(z(k)*liste.length)];
-  const plan = ueblicherPlan(v), T = plan.tk = {...tkVon(v.stil.tk)}, m = spielerMap(S);
-  const kraft = f => { const a = besteAufstellung(S, v.id, f, true); return a.elf.reduce((s,id)=>s+heute(m[id])*eignung(m[id],a.rolle[id]),0); };
+  const plan = ueblicherPlan(v), T = plan.tk = {...tkVon(v.stil.tk)}, kraft = formationKraft(S, v);
   if(z(1)<g.formation){ const soll = kraft(plan.formation)*g.formationMin, wahlen = Object.keys(FORMATIONEN).filter(f=>f!==plan.formation && kraft(f)>=soll); if(wahlen.length) plan.formation = aus(wahlen, 2); }
   if(z(5)<g.pressing) T.pr = aus([-1,0,1].filter(x=>x!==+T.pr), 6);
   if(z(7)<g.haltung) plan.ausrichtung += z(8)<0.5 ? -1 : 1;
   if(z(3)<g.spielweise || (plan.formation===v.stil.formation && +T.pr===+tkVon(v.stil.tk).pr && plan.ausrichtung===v.stil.ausrichtung)) T.sw = aus(Object.keys(TAKTIK.sw).filter(x=>x!==T.sw), 4);
   return plan;
 }
-// So spielt der Computergegner an diesem Spieltag wirklich
+// So spielt der Computergegner an diesem Spieltag wirklich. Erkennt sein Trainer ein Muster beim Manager, kommt ein Gegenplan (js/trainer.js)
 function matchplan(S, v){
-  const g = BALANCE.gegnerPlan, z = k => planZufall(S, v.id, k), plan = z(0)<g.anders ? andererPlan(S, v, 0) : ueblicherPlan(v);
+  const g = BALANCE.gegnerPlan, z = k => planZufall(S, v.id, k), gegen = z(15)<gegenChance(S, v), plan = gegen ? gegenPlan(S, v, erwartungVon(S, v), formationKraft(S, v)) : z(0)<typVon(S,v).anders ? andererPlan(S, v, 0) : ueblicherPlan(v);
+  plan.anders = gegen || z(0)<typVon(S,v).anders;
   if(z(10)<g.schont){ const feld = besteAufstellung(S, v.id, plan.formation, true), id = feld.elf.filter(x=>feld.rolle[x]!=='TW'); plan.ohne = id[Math.floor(z(11)*id.length)] || null; }
   return plan;
 }
 // Was der Scout vermutet. Ohne Scout bleibt nur das, was der Gegner sonst spielt
 function vermuteterPlan(S, v){
   const st = stabVon(S).scout, b = BALANCE.stab, z = k => planZufall(S, v.id, k);
-  const echt = matchplan(S, v), plan = z(0)<BALANCE.gegnerPlan.anders ? (z(12)<b.erkennt[st] ? echt : ueblicherPlan(v)) : z(13)<b.fehlalarm[st] ? andererPlan(S, v, 20) : ueblicherPlan(v);
+  const echt = matchplan(S, v), plan = echt.anders ? (z(12)<b.erkennt[st]*(echt.vorb ? BALANCE.gegentrainer.geheim : 1) ? echt : ueblicherPlan(v)) : z(13)<b.fehlalarm[st] ? andererPlan(S, v, 20) : ueblicherPlan(v);
   return {...plan, ohne: echt.ohne && z(14)<b.erkennt[st] ? echt.ohne : null};
 }
-// Trefferquote des Scouts für den Matchplan, in Prozent
-const scoutQuote = st => { const a = BALANCE.gegnerPlan.anders; return Math.round((a*BALANCE.stab.erkennt[st] + (1-a)*(1-BALANCE.stab.fehlalarm[st]))*100); };
+// Trefferquote des Scouts für den Matchplan, in Prozent. v: gegen diesen Verein, sonst gegen einen durchschnittlichen Trainer ohne Gegenplan
+const scoutQuote = (S, st, v) => { const g = v ? gegenChance(S, v) : 0, a = (1-g)*(v ? typVon(S,v).anders : BALANCE.gegnerPlan.anders); return Math.round(((g*BALANCE.gegentrainer.geheim + a)*BALANCE.stab.erkennt[st] + (1-g-a)*(1-BALANCE.stab.fehlalarm[st]))*100); };
 
 // KI-Ausrichtung: Grundhaltung nach Kräfteverhältnis und Stil, ab der 60. Minute Reaktion auf den Spielstand
 function kiAusrichtung(eigen, gegner, minute, vorsprung, stil){
@@ -507,6 +508,7 @@ function spielStart(S, sp, mitTicker){
   const m = spielerMap(S), W = [0,1].map(s=>werteVonIds(S,L.elf[s],m,L.rolle[s],null,{ort:L.ort[s]}));
   const plan = [vH,vG].map(v=> istMensch(S,v.id) ? null : matchplan(S, v));
   L.haltung = plan.map(p=> p ? p.ausrichtung : 0);
+  if(plan.some(p=>p && p.vorb)) L.vorb = plan.map(p=> p && p.vorb || null); // worauf sich ein Trainer eigens vorbereitet hat
   [vH,vG].forEach((v,s)=>{ L.aus[s] = istMensch(S,v.id) ? taktikVon(v).ausrichtung : kiAusrichtung(W[s],W[1-s],0,0,plan[s]); });
   L.tk = [vH,vG].map((v,s)=>{ const t = tkVon(plan[s] ? plan[s].tk : taktikVon(v)); if(t.md && !L.elf[1-s].includes(t.md)) t.md = null;
     for(const id in t.mann) if(!L.elf[s].includes(id) || !L.elf[1-s].includes(t.mann[id])) delete t.mann[id];
@@ -613,6 +615,7 @@ function phase(S, sp, L, bis){
     if(istMensch(S,ids[1-s]) && L.tk) kiDecken(S, L, s, m, von);
     const a = kiAusrichtung(W[s], W[1-s], von, vor, L.haltung ? {ausrichtung:L.haltung[s]} : vs[s].stil);
     if(a!==L.aus[s]){ L.aus[s] = a; sp.taktik.push([von,s,a]); if(L.ticker) L.ticker.push([von,'taktik',s,a]); }
+    if(istMensch(S,ids[1-s]) && L.tk) trainerReagiert(S, L, s, W, von, vor, ids[s]);
     if(von>=75 && vor<0 && L.tk[s].pr!=1){ L.tk[s].pr = 1; L.tk[s].ei = 1; if(L.ticker) L.ticker.push([von,'tk',s,'presst jetzt hoch und erhöht den Einsatz']); }
     else if(von>=75 && vor>0 && L.tk[s].pr!=-1){ L.tk[s].pr = -1; if(L.ticker) L.ticker.push([von,'tk',s,'zieht sich zurück und verteidigt den Vorsprung']); }
   }
@@ -624,7 +627,9 @@ function phase(S, sp, L, bis){
   const std = [stdLage(H.elf, L.rolle[0], L.tk[0], stdTorwart(G.elf, L.rolle[1])), stdLage(G.elf, L.rolle[1], L.tk[1], stdTorwart(H.elf, L.rolle[0]))];
   [tH,tG].forEach((t,s)=>{ if(std[s]) t.a *= 1 + b.spezial.freistoss*std[s].freiStufe; });
   if(!sp.neutral){ const r = rasenKurzpass(vs[0]); [tH,tG].forEach((x,s)=>{ if(L.tk[s].sw==='kurzpass') x.a *= r; }); }
-  const mensch = ids.map(id=>istMensch(S,id)), tw = ids.map((id,s)=>wochenWirkung(mensch[s] && feldVon(S,id,'tw')));
+  const mensch = ids.map(id=>istMensch(S,id));
+  [tH,tG].forEach((t,s)=>{ if(!mensch[s]) return; akteZaehlen(L, s, len); const [a,d] = vorbWirkung(L.vorb && L.vorb[1-s], L.tk[s]); t.a *= a; t.d *= d; });
+  const tw = ids.map((id,s)=>wochenWirkung(mensch[s] && feldVon(S,id,'tw')));
   const [kH, kG] = ids.map((id,s)=> mensch[s] ? (b.schwierigkeit[feldVon(S,id,'stufe')||'mittel']||1)*lagerSchub(S, id, von) : 1);
   const heim = heimFaktor(S, sp), kP = [pokalFaktor(S,sp,0), pokalFaktor(S,sp,1)], kAlleH = kH*kP[0], kAlleG = kG*kP[1];
   const xH = b.torBasis*anteil*Math.pow((H.A*L.f[0]*hA*tH.a*kAlleH*tw[0].an)/(G.D*L.f[1]*gD*tG.d*kAlleG*tw[1].ab), b.staerkeExponent)*heim;
@@ -766,6 +771,7 @@ function spielEnde(S, sp, L){
   klauselSpiel(S, sp, sp.h, L.gespielt[0]);
   klauselSpiel(S, sp, sp.g, L.gespielt[1]);
   fansNachSpiel(S, sp, L);
+  akteSchreiben(S, sp, L);
 }
 
 function spielBerechnen(S, sp){
@@ -1215,7 +1221,7 @@ function tagAbschliessen(S){
   if(t===SPIELTAGE){ aufAbwertung(S,'Auf- und Abwertungen zum Saisonende'); weltEntwickeln(S); }
   bewerbe(S).forEach(C=>{ delete C.zuletzt; });
   if(t===SPIELTAGE) jederManager(S, ()=>ligaMeldung(S));
-  pokalPruefen(S);
+  pokalPruefen(S); trainerPruefen(S, t);
   if(t===SPIELTAGE) saisonFesthalten(S); // vor der Rückkehr der Leihspieler
   if(!(t===SPIELTAGE && pokalDran(S))) leihenBeenden(S, t); // Stehen Relegation oder Finale noch aus, spielen Leihspieler sie mit
   gaesteHeim(S); jederManager(S, ()=>beobMelden(S));
@@ -1312,6 +1318,7 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
   const stI = stdLage(W.elf, meine, tI, stdTorwart(G.elf, auf.rolle)), stG = stdLage(G.elf, auf.rolle, null, stdTorwart(W.elf, meine));
   if(stI) wI.a *= 1 + b.spezial.freistoss*stI.freiStufe; if(stG) wG.a *= 1 + b.spezial.freistoss*stG.freiStufe;
   if(!sp.neutral){ const r = rasenKurzpass(heim ? ich : g); if(tI.sw==='kurzpass') wI.a *= r; if(tGg.sw==='kurzpass') wG.a *= r; }
+  { const [a,d] = vorbWirkung(plan.vorb, tI); wI.a *= a; wI.d *= d; }
   const k = (b.schwierigkeit[S.stufe||'mittel']||1)*lagerSchub(S, S.eigen), kG = (mensch ? (b.schwierigkeit[feldVon(S,gid,'stufe')||'mittel']||1)*lagerSchub(S, gid) : 1)*pokalFaktor(S, sp, heim ? 1 : 0);
   iA *= wI.a*k; iD *= wI.d*k; const gA2 = gA*wG.a*kG, gD2 = gD*wG.d*kG;
   const hv0 = heimFaktor(S,sp), hv = heim ? hv0 : 1/hv0, aus = sp.neutral ? 1 : 0.98;
@@ -1372,7 +1379,7 @@ function neueSaison(S){
     S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; planungSaisonwechsel(S); vorfallSaison(S); presseSaison(S); handratenZahlen(S); const rat = vorstandSaisonstart(S);
     S.bericht = {titel:'Saisonwechsel: Abgänge und Jugend', liste:[], neu:true, gezeigt:0, jugend:1,
       teile:[['Auf- und Abstieg',ligenBericht(S, m.verein, wandel)], ['Der Vorstand',rat], ['Europa',euroZeilen(S, m.verein)], ['Ansehen',rufText[m.verein]], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
-  freieVorab(S);
+  freieVorab(S); trainerSaison(S);
   weltTausch(S, ganz(...BALANCE.ausland.tausch)); marktAuffrischen(S); gaesteHeim(S);
   jederManager(S, ()=>{ beobMelden(S); jobAngebote(S, wandel); euroZeilen(S, S.eigen).forEach(text=>S.nachrichten.push({t:1, text, typ:'pokal'})); });
 }
