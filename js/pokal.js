@@ -104,9 +104,19 @@ function auslosen(S, C){
   paare.forEach(x=>{ const sp = {t:C.termine[r], pk:r, th:null, tg:null, ...x}; if(C.w) sp.w = C.w; if(R.bein) sp.bein = R.bein; if(R.regel) sp.regel = R.regel; if(R.neutral) sp.neutral = 1;
     C.spiele.push(sp); if(managerImSpiel(S, sp).length) [sp.h,sp.g].forEach(id=>kaderAnlegen(S, C, id)); });
 }
+// Auch Gegner aus anderen Ligen haben am Wochenende gespielt. Ihre Liga läuft nur als Ergebnis mit, deshalb kommt die Frische aus dem Schnitt der Computervereine zur gleichen Zeit der Saison.
+// Je Runde einmal (v.fr), sonst wären sie nach jedem Laden anders. Läuft auch für Kader aus älteren Spielständen
+function gastFrische(S, C, v){
+  if(v.fr===C.runde) return; v.fr = C.runde;
+  const b = BALANCE.pokal.gast, t = Math.min((C.termine||[])[C.runde]||S.spieltag, SPIELTAGE)/SPIELTAGE, [, elf, bank] = b.frische.find(([bis])=>t<=bis) || b.frische.at(-1);
+  C.spieler.filter(p=>p.verein===v.id).sort((x,y)=>y.staerke-x.staerke).forEach((p,i)=>{ p.frische = Math.round(begrenzt((i<11 ? elf : i<16 ? bank : 99) + (i<16 ? gauss()*b.streuung : 0), b.min, 100)); });
+}
 // Kader für einen Klub aus einer anderen Liga: eine Kopie der Spieler dort oder gewürfelt
 function kaderAnlegen(S, C, vid){
-  const v = C.klubs.find(x=>x.id===vid); if(!v) return; const da = new Set(C.spieler.filter(p=>p.verein===vid).map(p=>`${p.vorname} ${p.name}`)); if(v.elf && da.size>14) return;
+  const v = C.klubs.find(x=>x.id===vid); if(!v) return; kaderFuellen(S, C, v, vid); gastFrische(S, C, v);
+}
+function kaderFuellen(S, C, v, vid){
+  const da = new Set(C.spieler.filter(p=>p.verein===vid).map(p=>`${p.vorname} ${p.name}`)); if(v.elf && da.size>14) return;
   if(!v.elf){ v.elf = []; stilWuerfeln(v); }
   const L = v.src && S.welt.ligen.find(x=>x.klubs.some(y=>y.id===v.src)), rein = p => { if(da.has(`${p.vorname} ${p.name}`)) return; p.verein = vid; p.stamm = ganz(3,8); C.spieler.push(p); };
   if(L) kaderAusland(L)[v.src].forEach(z=>{ const p = auslandVoll(z); p.id = 'p'+S.naechsteId++; rein(p); });
@@ -127,11 +137,17 @@ function pokalDabeiMelden(S, C){ // Auslosung für die Manager. In der ersten Ru
 
 // Spiel ohne Manager und mit mindestens einem Klub ohne Kader: Ergebnis aus der Stärke, Torschützen nur aus der eigenen Liga
 const kraftVon = (S, vid) => { const k = pokalKlub(S, vid); return k ? k.kraft||k.niveau+3 : besteVierzehn(spielerVon(S, vid).map(p=>p.staerke)); };
+// Auch ein nur überschlagenes Spiel kostet die Elf eines Vereins aus der eigenen Liga Frische, gleich mit der Erholung bis zum Wochenende
+function leichtMuede(S, vid){
+  const v = vereinVon(S,vid), a = besteAufstellung(S, vid, v.stil ? v.stil.formation : v.formation, true), m = spielerMap(S), B = BALANCE;
+  a.elf.forEach(id=>{ const p = m[id]; p.frische = begrenzt(Math.round(p.frische - (B.frischeKosten + (p.alter>=31 ? 2 : 0))*(a.rolle[id]==='TW' ? B.frischeTorwart : 1)*B.pokal.leicht + B.pokal.erholung*B.pokal.leicht), 0, 100); });
+}
 function leichtRechnen(S, sp){
   const b = BALANCE.ausland, f = Math.exp((kraftVon(S,sp.h)-kraftVon(S,sp.g))*b.kraft/2), heim = sp.neutral ? 1 : b.heim, tore = n => [Math.min(9, poisson(b.tore*heim*f*n)), Math.min(9, poisson(b.tore/heim/f*n))];
   [sp.th, sp.tg] = tore(1); if(mitVerlaengerung(sp)){ sp.nv = 1; const [h,g] = tore(1/3); sp.th += h; sp.tg += g; }
   if(mitElfmetern(sp)){ const [a,c] = wahl([[4,2],[4,3],[5,3],[5,4],[3,1],[6,5]]); sp.elf = Math.random()<0.5 ? [a,c] : [c,a]; }
   const wo = sperrFeld(sp), sitzen = () => [sp.h,sp.g].forEach(vid=>{ if(vid[0]==='v') spielerVon(S,vid).forEach(p=>sperreAbsitzen(p, wo)); });
+  [sp.h,sp.g].forEach(vid=>{ if(vid[0]==='v') leichtMuede(S, vid); });
   if(istEuro(sp.w)){ sitzen(); return; } // davon gibt es rund 500 je Saison
   sp.tore = []; [[sp.h,sp.th,0],[sp.g,sp.tg,1]].forEach(([vid,n,s])=>{ if(vid[0]!=='v' || !n) return; const l = spielerVon(S,vid).filter(p=>!(p.verl>0) && !sperreIn(p, wo)).map(p=>[p, BALANCE.torGewicht[p.pos]*Math.pow(1.08, p.staerke-65)]).filter(x=>x[1]>0); if(l.length) while(n-->0) sp.tore.push([ganz(1, sp.nv ? 120 : 90), gewichtet(l).id, s]); });
   sitzen();
