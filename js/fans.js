@@ -74,7 +74,7 @@ function fansNachSpiel(S, sp, L){
     if(!eigen) return;
     if(derby && diff) msg(diff>0 ? `Derbysieg! Vor dem Stadion singen die Fans noch eine Stunde nach dem Abpfiff.` : `Derby verloren. Die Kurve ist bedient.`);
     if(!s && !sp.neutral){ // Eintrittspreis beim Heimspiel
-      const fair = istPokal(sp) ? fairerPreis(v) : fairGegen(S, v, vs[1]), zu = (vvPreis(sp) || vvEintritt(S, v, sp))/fair - 1;
+      const fair = vvFair(S, v, sp), zu = (vvPreis(sp) || vvEintritt(S, v, sp))/fair - 1;
       fanGefuehl(f, zu>0 ? {kurve:-zu*b.preisAerger, stamm:-zu*b.preisAerger*1.2, familie:-zu*b.preisAerger*1.3} : {kurve:-zu*3, stamm:-zu*3, familie:-zu*4});
       if(zu>0.25 && Math.random()<0.4) msg(`In der Kurve hängt ein Spruchband: „Fußball muss bezahlbar sein“. Gegen ${vs[1].name} fänden die Fans etwa ${Math.round(fair)} € fair.`);
     }
