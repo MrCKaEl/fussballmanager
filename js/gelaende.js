@@ -133,11 +133,15 @@ function gelaendeAbrechnung(S, v, sp, buch){
   st.event = null;
   const m = hausWirkung(v,'museum'), h = hausWirkung(v,'fanhaus'); if(m || h) fanGefuehl(f, {stamm:m, kurve:h});
   if(sp.h!==v.id) return;
+  if(st.rasen<40 && !st.gemahnt){ st.gemahnt = true; nachrichtAn(S, v.id, `Der Rasen ist ${RASENTEXT(st.rasen)}. Kurzpässe verspringen, und es verletzen sich mehr Spieler.`, 'stadion'); }
+  if(st.rasen>=55) delete st.gemahnt;
+}
+// Ordnungsdienst und Ärger auf den Rängen, bei jedem Heimspiel (aus stadionHeimspiel)
+function ordnungHeimspiel(S, v, sp, buch){
+  const b = BALANCE.gelaende, f = fansVon(S,v);
   const o = stelle(S,v,'ordnung'); if(o) fanGefuehl(f, {familie:b.ordnung.familie*o});
   const risiko = b.ordnung.risiko*(istDerby(v, vereinVon(S,sp.g)) ? b.ordnung.derby : 1)*(1 - b.ordnung.schutz*o)*(1 - b.ordnung.fanhaus*hausStufe(v,'fanhaus'));
   if(Math.random()<risiko){ const s = ganz(b.ordnung.strafe[0], b.ordnung.strafe[1])*1000; buch('Strafe des Verbands', -s, 'Strafen'); fanGefuehl(f, {familie:-2.5});
     nachrichtAn(S, v.id, `${wahl(AERGER)} Der Verband verlangt ${tsdT(s)} Strafe.`, 'stadion'); }
-  if(st.rasen<40 && !st.gemahnt){ st.gemahnt = true; nachrichtAn(S, v.id, `Der Rasen ist ${RASENTEXT(st.rasen)}. Kurzpässe verspringen, und es verletzen sich mehr Spieler.`, 'stadion'); }
-  if(st.rasen>=55) delete st.gemahnt;
 }
 function gelaendeSommer(v){ const st = gelaendeErgaenzen(v.stadion); st.rasen = Math.max(st.rasen, BALANCE.gelaende.rasen.sommer); st.event = null; delete st.gemahnt; }
