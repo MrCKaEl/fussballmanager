@@ -120,7 +120,7 @@ function profilZeigen(pid, reihe){
 function profilSchliessen(){
   if(!profilAuf) return;
   ausProfil = {pid:profilAuf, reihe:profilListe}; setTimeout(()=>{ ausProfil = null; }, 0); // führt der Knopf im Profil woandershin, kommt man per Zurück wieder ins Profil
-  profilAuf = null; $('profil').hidden = true; $('profil').innerHTML = ''; document.body.classList.toggle('gesperrt', !!rueckAuf);
+  profilAuf = null; $('profil').hidden = true; $('profil').innerHTML = ''; document.body.classList.toggle('gesperrt', !!(rueckAuf || feierAuf || losAuf));
   wegAngleichen();
   if(profilUhr){ profilUhr = false; uhrStart(); }
 }
@@ -158,7 +158,7 @@ const wechselOrtMerken = el => { wechselOrt = ankerSetzen(el && el.closest('#rau
 function wechselFertig(){ const a = wechselOrt; wechselOrt = null; renderAnker(a); }
 function wechselZeigen(){ renderHalten(); insBild(document.querySelector('#inhalt .feldbank .ersatz')); }
 
-function render(){ ortMerken(); seiteBauen(); raumBinden(); document.querySelectorAll('.vlog').forEach(l=>{ l.scrollTop = l.scrollHeight; }); szBilder(); neuBand(); }
+function render(){ ortMerken(); seiteBauen(); raumBinden(); document.querySelectorAll('.vlog').forEach(l=>{ l.scrollTop = l.scrollHeight; }); szBilder(); neuBand(); losMelden(); }
 function seiteBauen(){
   const main = $('inhalt'); document.body.classList.remove('mitnav'); document.body.classList.toggle('plant', ansicht==='planung' || ansicht==='winter' || ansicht==='sommer');
   if(!S){ $('nav').hidden = true; main.innerHTML = startSeite(); return; }
@@ -928,7 +928,7 @@ document.addEventListener('click', async e=>{
   if(probeSperre(d)) return;
   if(d.nav==='ausland'){ auslandZeigen('alle', 'beob'); return; }
   if(d.nav){ zeige(d.nav); return; }
-  if(feierKlick(d) || rueckKlick(d) || pausenKlick(d) || saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d) || presseKlick(d) || privatKlick(d)) return;
+  if(feierKlick(d) || losKlick(d) || rueckKlick(d) || pausenKlick(d) || saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d) || presseKlick(d) || privatKlick(d)) return;
   if(klauselKlick(d, b) || raumKlick(d) || anwKlick(d) || gelbKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || auslandKlick(d) || aufbauKlick(d) || kabineKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || belKlick(d) || einzelnKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
