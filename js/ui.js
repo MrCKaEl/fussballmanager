@@ -29,7 +29,7 @@ async function cloudSchreiben(){
   if(cloudWartet){ cloudWartet = false; cloudSchreiben(); }
 }
 function speichern(){
-  if(!S || probe) return; // Im Probelauf bleibt der echte Spielstand unberührt
+  if(!S) return;
   if(fremdOffen || fremdGespeichert()){ fremdZeigen(); return; } // ein anderes Fenster hat inzwischen weitergespielt
   S.gespeichert = Date.now();
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ melde('Speichern hat nicht geklappt, der Speicher des Browsers ist voll. Sichere deinen Stand unter „Optionen“ als Datei.'); }
@@ -166,13 +166,13 @@ function seiteBauen(){
   const gefuehrt = S.uebergabe ? uebergabeSeite : S.nachspiel ? (berichtNach()==='pokalspiel' ? pokalspielSeite : spieltagSeite) : S.live ? liveSeite : null;
   if(gefuehrt===liveSeite) ansicht = 'live'; // auch nach dem Laden eines Stands mitten im Spiel
   if(S.uebergabe) $('meldung').style.display = 'none'; // Meldungen gehören dem Vorgänger
-  if(gefuehrt){ $('nav').hidden = true; main.innerHTML = probeBand() + gefuehrt(); return; }
+  if(gefuehrt){ $('nav').hidden = true; main.innerHTML = gefuehrt(); return; }
   if(vorstandVorrang()) ansicht = 'vorstand';
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = leisteTeil();
   const seiten = {buero, gespraeche:gespraecheSeite, medizin:medizinSeite, kabine:kabineSeite, vertraege:vertraegeSeite, verkaufen:marktSeite, leihen:marktSeite, suche:sucheTeil, spiele:spieleSeite, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, anweisung:anweisungSeite, kader:kaderSeite, tabelle:tabellenSeite, geld:geldSeite, spieltag:spieltagSeite,
     optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, einzeln:einzelnSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, winter:winterSeite, sommer:sommerSeite, heimspiele:heimspieleSeite, pokalspiel:pokalspielSeite, vorstand:vorstandSeite, presse:presseSeite, privat:privatSeite};
-  main.innerHTML = probeBand() + reiterTeil() + planungsRueckweg() + winterRueckweg() + sommerRueckweg() + wochenRueckweg() + zurueckTipp() + (seiten[ansicht]||buero)();
+  main.innerHTML = reiterTeil() + planungsRueckweg() + winterRueckweg() + sommerRueckweg() + wochenRueckweg() + zurueckTipp() + (seiten[ansicht]||buero)();
 }
 
 function startSeite(){
@@ -909,7 +909,6 @@ function optionenSeite(){
   <div class="karte"><h3>Bedienung</h3><p><b>Zurück:</b> eine freie Stelle der Seite kurz gedrückt halten. Die Zurück-Geste des Geräts macht dasselbe.</p><p><b>Spielerprofil:</b> einen Spieler gedrückt halten.</p></div>
   <div class="karte"><h3>Schwierigkeit</h3><select id="stufeWahl" aria-label="Schwierigkeit">${Object.keys(STUFE).map(k=>`<option value="${k}" ${k===(S.stufe||'mittel')?'selected':''}>${STUFE[k]}</option>`).join('')}</select>
   <p class="leise">${mehrere(S)?`Gilt nur für ${esc(managerName(S,S.aktiv))}. `:''}Leicht: eigene Mannschaft 7 % stärker. Mittel: alle gleich. Schwer: 7 % schwächer.</p></div>
-  ${probeKarte()}
   ${mitspielerOptionen()}
   <div class="karte"><h3>Importieren</h3>${importTeil()}</div>
   ${standKarte()}`;
@@ -917,7 +916,6 @@ function optionenSeite(){
 
 function laden(x, quelle){
   if(x && x.art==='fm-datensatz'){ dsSpeichern(x); return; }
-  if(probe){ melde('Erst den Probelauf beenden.'); return; }
   if(!gueltig(x)){ melde('Das ist kein gültiger Spielstand.'); return; }
   S = migrieren(x); ansicht = 'buero'; speichern(); render(); feierMelden(); melde(`Spielstand geladen (${quelle}).`);
 }
@@ -925,7 +923,6 @@ function laden(x, quelle){
 document.addEventListener('click', async e=>{
   const b = e.target.closest('button'); if(!b) return;
   const d = b.dataset;
-  if(probeSperre(d)) return;
   if(d.nav==='ausland'){ auslandZeigen('alle', 'beob'); return; }
   if(d.nav){ zeige(d.nav); return; }
   if(feierKlick(d) || losKlick(d) || rueckKlick(d) || pausenKlick(d) || saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d) || presseKlick(d) || privatKlick(d)) return;

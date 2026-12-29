@@ -49,7 +49,7 @@ window.addEventListener('storage', e => { if((e.key===KEY || e.key===FENSTER) &&
 // ----- Kommen und Gehen -----
 document.addEventListener('visibilitychange', () => {
   if(document.hidden){ appWegSeit = Date.now(); return; }
-  if(!probe && fremdGespeichert()){ location.reload(); return; }
+  if(fremdGespeichert()){ location.reload(); return; }
   if(appWegSeit && Date.now()-appWegSeit>APP_WARTEN.lange) beruehrt = false;
   if(appGeht && Date.now()-appGeprueft>APP_WARTEN.pruefung) appFragen(); else if(neuerStand) neuMelden();
 });

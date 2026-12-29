@@ -86,7 +86,7 @@ function feierZeigen(saison, vid, neu){
 }
 // Von selbst, je Titel und Manager einmal. Liefert true, wenn gefeiert wird
 function feierMelden(){
-  if(!S || S.live || S.uebergabe || (S.schlange||[]).length || probe || feierAuf) return !!feierAuf;
+  if(!S || S.live || S.uebergabe || (S.schlange||[]).length || feierAuf) return !!feierAuf;
   const x = feierOffen(S); if(!x) return false;
   S.manager[S.aktiv].feier = x.saison; speichern(); return feierZeigen(x.saison, x.verein, true);
 }

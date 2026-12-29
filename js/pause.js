@@ -62,7 +62,7 @@ function pausenRest(S){
   P.L.ohne = 1; if(P.L.fall) fallEntscheiden(S);
   while(pausenTick(S, true)!=='ende');
 }
-// Ein ganzer Abschnitt auf einmal, für Simulation, Probelauf und alle, die nicht planen
+// Ein ganzer Abschnitt auf einmal, für Simulation und alle, die nicht planen
 function pausenDurch(S, art){ pausenStarten(S, art, false); pausenRest(S); }
 
 // Neue Namen auf der Transferliste und Gebote für eigene Spieler, einmal je Abschnitt

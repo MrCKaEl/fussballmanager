@@ -41,7 +41,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ausland.js` | Auslandsligen ohne Oberfläche: Spieltage, Entwicklung, Transfers, Beobachten |
 | `js/ui-ausland.js` | Ligaauswahl über der Tabelle, Vereine im Ausland, Suche im Ausland |
 | `js/saison.js` | Saisonplanung ohne Oberfläche: Preise je Gegnerart, Sponsoren, Stadionname, Haushaltsplan, Trainingslager, Testspiele |
-| `js/ui-saison.js` | Geführte Saisonplanung, Preise und Sponsor in den Finanzen, Probelauf |
+| `js/ui-saison.js` | Geführte Saisonplanung, Preise und Sponsor in den Finanzen |
 | `js/winter.js` | Winterpause ohne Oberfläche: Urlaub, Hallenturnier, Trainingslager, Testspiele, kleine Geschichten |
 | `js/ui-winter.js` | Geführte Planung der Winterpause und Bericht danach |
 | `js/sommer.js` | Sommerpause bis zum 30. Juni ohne Oberfläche: Abschlussfahrt, Urlaub, kleine Geschichten |
@@ -394,14 +394,13 @@ Neue Besonderheiten sind ein Aufruf von `neu` in `rueckTexte` (Gewicht, Symbol, 
 Vor dem ersten Spieltag führt die Seite „planung“ durch sieben Schritte. Ein neues Spiel beginnt im Büro, dort führen die Zeile unter „Zu erledigen“ und der große Knopf (`planungsKnoepfe`) hinein. Aus der Sommerpause geht es direkt weiter (`startOrt`). Der Stand liegt in `S.vorb` und gehört dem Manager, ebenso `S.zuschlag` (Auf- und Abschlag je Gegnerart) und `S.plan` (Haushaltsplan für den Vergleich in den Finanzen). Der verkaufte Stadionname hängt am Verein (`v.arena`). Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 `gegnerArt` teilt die Gegner vor der Saison nach Derby und Ansehen ein, `preisGegen` liefert den Eintritt für ein Spiel. Preise in Liga und Kasse immer darüber holen, der Pokal nimmt den normalen Preis.
 Trainingslager, Testspiele und Fanfeste laufen im Zeitraffer (`juliSchritte`, siehe unten), das Protokoll steht danach in `S.vorb.log`. Wer nicht plant, bekommt am ersten Montag eine einfache Vorbereitung (`planungNachholen`). Verletzungen laufen nur über `vorbVerletzung`. Das Trainingslager wirkt danach über `lagerSchub` und `kondFaktor` in den ersten Spieltagen nach.
-Der Probelauf (Optionen) rechnet auf einer Kopie bis zum letzten Spieltag. Solange `probe` gesetzt ist, speichert `speichern` nichts.
 Werte in `BALANCE.preise` und `BALANCE.saison`.
 
 ## Sommerpause
 
 Teil 1 ist die Seite „sommer“, solange `sommerOffen` gilt (`S.spieltag` hinter dem letzten Spieltag, Pokal beendet): Rückblick, Abschlussfahrt, Urlaub, Kader. Teil 2 ist die Saisonplanung nach `neueSaison`. Was in Teil 1 gefragt wird, fragt Teil 2 nicht noch einmal.
 Der Stand liegt in `S.sommer` und gehört dem Manager, `saison` ist die abgelaufene Saison. Der Juni läuft im Zeitraffer (`juniSchritte`), `log` ist da, sobald er vorbei ist. `sommerWechsel` rechnet beim Saisonwechsel die Folgen des Urlaubs ab. Wer nicht plant oder mittendrin aufhört, bekommt den Rest in `juniNachholen`. Der Urlaub bestimmt in Teil 2 über `vorbTests` und `vorbTage` die Termine. Fehlt `S.sommer` (ältere Spielstände, erste Saison), gilt der normale Urlaub.
-Gespräche gehen auch in Teil 2 sofort, höchstens `BALANCE.gespraeche.juli` (`pauseVorSpieltag`, `x.wp` am Termin). Der Probelauf endet am letzten Spieltag und zeigt beide Teile.
+Gespräche gehen auch in Teil 2 sofort, höchstens `BALANCE.gespraeche.juli` (`pauseVorSpieltag`, `x.wp` am Termin).
 Neue Geschichten kommen in `SOMMERGESCHICHTE`. Werte in `BALANCE.sommer`, Blitzturnier in `BALANCE.saison.blitz`.
 
 ## Zeitraffer der Pausen

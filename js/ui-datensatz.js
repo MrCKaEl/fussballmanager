@@ -60,10 +60,10 @@ const standName = x => `${vereinVon(x, x.eigen).name}, Saison ${saisonText(x.sai
 const ablageName = () => lagerLesen(ABLAGE)===null ? '' : lagerLesen(ABLAGE_NAME)||'zweiter Spielstand';
 const ablageStart = () => ablageName() ? `<button class="gross" data-akt="ablageHer">Zurück zu: ${esc(ablageName())}</button>` : '';
 function standKarte(){
-  const n = ablageName(), geht = !probe;
+  const n = ablageName();
   return `<div class="karte" id="standKarte"><h3>${n ? 'Zwei Spielstände' : 'Neues Spiel'}</h3>
-  ${n ? `<p>Du spielst gerade <b>${esc(standName(S))}</b>. Beiseite liegt <b>${esc(n)}</b>.</p><div class="reihe"><button class="knopf voll" data-akt="ablageTausch" ${geht?'':'disabled'}>Dorthin wechseln</button><button class="knopf" data-akt="neuFrage">Aktuellen Spielstand ersetzen</button></div>`
-    : `<p>Dein Spielstand bleibt erhalten und wartet, bis du zurückwechselst. Auch ein Spiel mit eigenem Datensatz fängst du hier an.</p><button class="knopf voll" data-akt="ablageNeu" ${geht?'':'disabled'}>Zweites Spiel beginnen</button>
+  ${n ? `<p>Du spielst gerade <b>${esc(standName(S))}</b>. Beiseite liegt <b>${esc(n)}</b>.</p><div class="reihe"><button class="knopf voll" data-akt="ablageTausch">Dorthin wechseln</button><button class="knopf" data-akt="neuFrage">Aktuellen Spielstand ersetzen</button></div>`
+    : `<p>Dein Spielstand bleibt erhalten und wartet, bis du zurückwechselst. Auch ein Spiel mit eigenem Datensatz fängst du hier an.</p><button class="knopf voll" data-akt="ablageNeu">Zweites Spiel beginnen</button>
     <p class="leise" style="margin-top:14px">Oder den aktuellen Spielstand aufgeben und ersetzen:</p><button class="knopf" data-akt="neuFrage">Aktuellen Spielstand ersetzen</button>`}<div id="neuBest"></div></div>`;
 }
 // Den laufenden Stand beiseitelegen oder mit dem anderen tauschen. Klappt ein Schritt nicht, steht danach alles wie vorher
@@ -80,11 +80,10 @@ function dsKlick(akt){
   if(akt==='dsAn' || akt==='dsAus'){ dsWahl = akt==='dsAn'; neuListe = []; renderHalten(); return true; }
   if(akt==='dsWeg'){ try{ localStorage.removeItem(DS_KEY); }catch(e){} dsBilderSichern(null).then(renderHalten); dsSpeicher = dsKopf = null; dsWahl = false; neuListe = []; renderHalten(); melde('Datensatz entfernt.'); return true; }
   if(akt.startsWith('dsNeu')){ if(!dsNeu) return true;
-    if(akt==='dsNeuLos'){ if(probe) melde('Erst den Probelauf beenden.'); else dsNeuStart(); return true; }
+    if(akt==='dsNeuLos'){ dsNeuStart(); return true; }
     if(akt==='dsNeuAb') dsNeu = dsWeicht = null; else dsWeicht = akt==='dsNeuHier' ? 'hier' : 'dort';
     renderHalten(); return true; }
   if(!['ablageNeu','ablageTausch','ablageHer'].includes(akt)) return false;
-  if(probe){ melde('Erst den Probelauf beenden.'); return true; }
   if(!ablageTauschen()) return true; dsNeu = dsWeicht = null;
   uhrStop(); S = akt==='ablageNeu' ? null : lokalLaden(); vh = null; ansicht = 'buero'; if(S) ansichtSetzen(S.live ? 'live' : startOrt());
   render(); window.scrollTo(0,0);

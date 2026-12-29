@@ -4,7 +4,7 @@
 const LOSTAKT = {vorher:3, halb:620, paar:950, wir:1500, gegner:2000, start:700};
 let losAuf = null, losUhr = null; // {w, art, seite:'topf'|'phase'|'info', F: Folge, i: laufende Paarung, halb: 0 nichts, 1 erste, 2 beide Kugeln, fertig, vid: Gegner im Porträt, neu}
 const losC = () => S[losAuf.w], losRuhig = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
-const losFrei = () => S && !S.live && !S.uebergabe && !S.nachspiel && !(S.schlange||[]).length && !probe && !feierAuf && !rueckAuf && !profilAuf && !losAuf && !wochenUhr && !pausenUhr && !planungOffen(S) && !feierOffen(S) && !rueckUngesehen(S);
+const losFrei = () => S && !S.live && !S.uebergabe && !S.nachspiel && !(S.schlange||[]).length && !feierAuf && !rueckAuf && !profilAuf && !losAuf && !wochenUhr && !pausenUhr && !planungOffen(S) && !feierOffen(S) && !rueckUngesehen(S);
 function losMelden(){ if(!losFrei() || !['buero','pokal'].includes(ansicht)) return; const C = losOffen(S); if(C) losZeigen(C.w||'pokal', false, true); }
 function losZeigen(w, info, neu){
   const C = S[w], sp = losSpiel(S, C, S.eigen); if(!sp || losAuf || S.live) return false; const R = planVon(C)[C.runde], art = losArt(C, R);
