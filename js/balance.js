@@ -202,6 +202,9 @@ const BALANCE = {
     andrang: {derby:1, top:1.08, normal:1, keller:0.95},         // Zugkraft des Gegners (für Derbys kommt derbyAndrang dazu)
     elastizitaet: {derby:0.35, top:0.45, normal:0.7, keller:1.1}, // wie stark ein höherer Preis Zuschauer kostet
     duldung: {derby:1.2, top:1.3, normal:1, keller:0.9},          // fairer Preis im Verhältnis zum üblichen
+    // Pokal, Relegation und Europa: fairer Preis im Verhältnis zum üblichen, dazu je Runde ab dem Achtelfinale, und wie stark ein höherer Preis Zuschauer kostet
+    wettbewerb: {pokal:{duldung:1, runde:0.08, elastizitaet:0.7}, rel:{duldung:1.2, runde:0, elastizitaet:0.4}, cl:{duldung:1.4, runde:0.08, elastizitaet:0.45}, el:{duldung:1.3, runde:0.08, elastizitaet:0.5}, ec:{duldung:1.2, runde:0.08, elastizitaet:0.55}},
+    wucher: 0.65,         // Pokal und Europa: über dem fairen Preis bleiben zusätzlich so viel mehr Leute weg, Wucher lohnt sich nicht
     laut: 0.15, lautMax: 0.05},                                   // leerere oder vollere Ränge durch den Preis verändern den Heimvorteil
   saison: {               // Saisonplanung (js/saison.js)
     blitz: {last:3, stamm:0.5, verletzung:0.12, antritt:25000, preis:[50000,25000,12000,0], tore:1.6, moral:0.25, wirkung:[{kurve:3,familie:2},{familie:2},{familie:1},{kurve:-2}], entscheid:'Elfmeterschießen'}, // Blitzturnier, Werte nach Platzierung
@@ -308,6 +311,12 @@ const BALANCE = {
     gehalt: 1.15, handgeldZaehlt: 0.5,         // Gehaltswunsch im Verhältnis zum üblichen Gehalt; ein Euro Handgeld zählt wie so viel Jahresgehalt
     geduld: 3, interesseMin: 0.25,             // Verhandlungsrunden, Wechselwille, unter dem er gar nicht redet
     konkurrenz: 0.35, konkurrenzJeStaerke: 0.02, konkurrenzSchnell: 0.2}, // Chance auf Mitbieter bei Stärke 65, Zuschlag je Punkt, Chance je Runde, dass sie schneller sind
+  siegpraemie: {          // Prämie an die Mannschaft für ein Pokal- oder Europaspiel (js/klausel.js), Stufen: keine, klein, ordentlich, üppig
+    anteil: [0, 0.15, 0.35, 0.7],     // Summe als Anteil an den Gehältern eines Spieltags
+    schub: [0, 0.01, 0.02, 0.035],    // so viel mehr Angriff und Abwehr
+    gewohnt: 0.006, merkt: 0.4,       // Abzug je gewohnter Stufe, so schnell gewöhnt sich die Mannschaft um
+    minus: -0.01,                     // tiefer fällt die Wirkung nicht
+    moral: [0, 0.1, 0.2, 0.35]},      // Chance je eingesetztem Spieler auf bessere Moral nach der Auszahlung
   klausel: {              // Klauseln und Prämien in Verträgen und Ablösegesprächen (js/klausel.js)
     spiele: {Stamm:28, Rotation:18, 'Ergänzung':8}, // Einsätze je Saison, mit denen ein Spieler je Rolle rechnet
     toreJeGewicht: 0.055, zuNull: 0.28, // Tore je Spiel und Punkt torGewicht, Anteil der Spiele ohne Gegentor
