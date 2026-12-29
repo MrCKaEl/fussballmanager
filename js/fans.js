@@ -227,9 +227,9 @@ function saisonFaktor(k, t){
 }
 // Kaufinteresse nach Preis: Zufriedene Fans zahlen mehr, 1 beim üblichen Preis und mittlerer Stimmung
 const preisWirkung = (k, preis, laune) => begrenzt(2.4 - 1.4*preis/(artWert(k).preis*(0.8+0.4*laune/100)), 0, 2.2);
-function shopNachfrage(S, v, k, o){ // o: {t, zuschauer, preis, ohneSaison, plan, naechste}
+function shopNachfrage(S, v, k, o){ // o: {t, zuschauer, preis, ohneSaison, plan, naechste, vorOrt}. vorOrt: nur die Käufe im Stadion
   const f = fansVon(S,v), A = artWert(k), laune = fanStimmung(f);
-  let n = A.rate*(o.zuschauer + BALANCE.fans.onlineAnteil*f.mitglieder) * (o.ohneSaison ? 1 : saisonFaktor(k,o.t)) * preisWirkung(k, o.preis, laune) * (0.6 + 0.8*f.familie/100);
+  let n = A.rate*(o.zuschauer + (o.vorOrt ? 0 : BALANCE.fans.onlineAnteil*f.mitglieder)) * (o.ohneSaison ? 1 : saisonFaktor(k,o.t)) * preisWirkung(k, o.preis, laune) * (0.6 + 0.8*f.familie/100);
   if(!ARTIKEL[k]) n *= neuFaktor(S, v, k, o.t+(o.naechste ? SPIELTAGE : 0), o.plan);
   if(k==='trikot' && f.liebling) n *= 1.2;
   if(aktionHeute(S,v,'autogramm') && o.t===S.spieltag) n *= 1.3;
@@ -252,12 +252,14 @@ const euroT = x => Math.round(x).toLocaleString('de-DE')+' €';
 function shopVorschlag(S, v){
   const st = Math.max(1, shopStufe(S)), s = shopVon(S,v), f = fansVon(S,v), laune = fanStimmung(f), liste = [], hinweise = [], nach = S.spieltag>SPIELTAGE;
   const t0 = nach ? 1 : S.spieltag, bis = nach ? 4 : Math.min(SPIELTAGE, t0+BALANCE.fans.vorrat-1);
+  const pokal = nach ? [] : heimspieleOffen(S,v).filter(sp=>istPokal(sp) && sp.t<=bis); // schon ausgeloste Heimspiele in Pokal und Europa
   for(const k of sortiment(s)){
     const A = artWert(k), neu = !ARTIKEL[k] && s.neu[k]; let preis = s.preis[k];
     if(st>=2){ let best = -1; for(const q of preisStufen(k)){ if(q>A.preis*1.2) continue; const g = (q-A.einkauf)*preisWirkung(k,q,laune); if(g>best){ best = g; preis = q; } } }
     let bedarf = 0;
     for(let t=t0; t<=bis; t++){ const sp = nach ? null : spielAm(S,v,t), heim = sp ? sp.h===v.id : t%2===1;
       bedarf += shopNachfrage(S, v, k, {t, zuschauer:heim ? zuschauerSchaetzung(v) : 0, preis, ohneSaison:st<2, plan:true, naechste:nach}); }
+    pokal.forEach(sp=>{ bedarf += shopNachfrage(S, v, k, {t:sp.t, zuschauer:zuschauerSchaetzung(v), preis, ohneSaison:st<2, plan:true, vorOrt:true}); });
     const n = bedarf*(bis>=SPIELTAGE && k==='trikot' ? 0.9 : 1.1) - s.lager[k], menge = n>=bedarf*0.25 && !(neu && laeuftAusArtikel(S,k,neu)) ? Math.ceil(n/50)*50 : 0;
     liste.push({k, menge, preis, kosten:Math.round(menge*einkaufspreis(S,k,menge))});
   }
@@ -277,18 +279,27 @@ function shopVorschlagAnnehmen(S, v){
   if(summe) S.buchungen.push({t:S.spieltag, text:`Einkauf Fanshop (${stueck.toLocaleString('de-DE')} Artikel)`, betrag:-summe, k:'Fanartikel'});
   return {summe, stueck};
 }
+// Ein Spieltag der Liga bringt Käufe im Stadion und im Netz, ein Heimspiel in Pokal, Relegation oder Europa zusätzlich die im Stadion
 function shopVerkauf(S, v, sp){
-  const s = shopVon(S,v), f = fansVon(S,v), heim = sp.h===v.id, zeilen = {}; let umsatz = 0, leer = [];
+  const s = shopVon(S,v), f = fansVon(S,v), heim = sp.h===v.id, pk = istPokal(sp), zeilen = {}; let umsatz = 0, leer = [];
   for(const k of sortiment(s)){
-    let gefragt = Math.round(shopNachfrage(S, v, k, {t:sp.t, zuschauer:heim ? sp.z : 0, preis:s.preis[k]})*zufall(0.85,1.15)), n = Math.min(gefragt, s.lager[k]);
+    let gefragt = Math.round(shopNachfrage(S, v, k, {t:sp.t, zuschauer:heim ? sp.z : 0, preis:s.preis[k], vorOrt:pk})*zufall(0.85,1.15)), n = Math.min(gefragt, s.lager[k]);
     if(!ARTIKEL[k] && laeuftAusArtikel(S,k,s.neu[k],sp.t)) gefragt = n; // Auslaufmodelle vermisst niemand
+    if(k==='trikot' && sp.t>SPIELTAGE) gefragt = n; // Nach dem letzten Spieltag sind die alten Trikots schon weg
     s.lager[k] -= n; umsatz += n*s.preis[k]; zeilen[k] = [n, gefragt];
     if(gefragt>20 && n<gefragt*0.7) leer.push(artName(k));
     if(s.preis[k] > artWert(k).preis*1.25) fanGefuehl(f, {stamm:-0.3, familie:-0.6});
   }
   if(leer.length){ S.nachrichten.push({t:sp.t, text:`Fanshop: Ausverkauft, obwohl noch Leute anstanden (${leer.join(', ')}).`, typ:'fans'}); fanGefuehl(f, {familie:-0.4*leer.length}); }
-  s.letzter = {t:sp.t, zeilen, umsatz:Math.round(umsatz)};
+  s.letzter = {t:sp.t, zeilen, umsatz:Math.round(umsatz), ...(pk ? {wo:rundeText(S, sp)} : {})};
   return Math.round(umsatz);
+}
+
+// Heimspiel in Pokal, Relegation oder Europa: nur der Verkauf. Lagerkosten und neue Artikel laufen je Ligaspieltag. Liefert den Umsatz
+function shopPokal(S, v, sp){
+  return mitManager(S, managerIdx(S, v.id), ()=>{ const umsatz = shopVerkauf(S, v, sp);
+    if(umsatz){ v.konto += umsatz; S.buchungen.push({t:S.spieltag, text:`${rundeText(S, sp)}: Verkauf Fanshop`, betrag:umsatz, k:'Fanartikel'}); }
+    return umsatz; });
 }
 
 // ----- Einhängepunkte im Spielablauf -----

@@ -101,12 +101,12 @@ function heimTipps(S, v, sp, h){
     if(zu) l.push({k:'', geld:0, rang:1, text:`Etwa ${zahl(ohne)} Leute bekamen keine Karte. Solange die Tribüne umgebaut wird, fehlen ${zahl(zu)} Plätze.`});
     else if(!pk && geplantePlaetze(v)+2000<=einzugsgebiet(v)) l.push({k:'ausbau', geld:Math.min(ohne,2000)*(h.preis*ek+jeKopf), text:`Etwa ${zahl(ohne)} Leute bekamen keine Karte. Mehr Plätze würden sich füllen.`});
   }
-  if(pk) return tippsWaehlen(l);
   // Fanshop: was fehlte, obwohl jemand danach gefragt hat
   const shop = v.fans && v.fans.shop && v.fans.shop.letzter;
   if(shop && shop.t===sp.t){ let fehlt = 0; const leer = [];
     for(const k in shop.zeilen){ if(!v.fans.shop.preis[k]) continue; const [n, gefragt] = shop.zeilen[k], x = gefragt-n; if(x>20){ fehlt += x*(v.fans.shop.preis[k]-artWert(k).einkauf); leer.push([x, artName(k)]); } }
     if(fehlt>=b.tippAb/2) l.push({k:'shop', geld:fehlt, text:`Im Fanshop war zu wenig Ware da: ${leer.sort((a,c)=>c[0]-a[0]).slice(0,3).map(([x,n])=>`${x.toLocaleString('de-DE')} × ${n}`).join(', ')} hätten noch Käufer gefunden.`}); }
+  if(pk) return tippsWaehlen(l);
   const leerstand = h.kap-sp.z, F = BALANCE.fans, f = fansVon(S,v);
   if(leerstand>h.kap*0.05){
     if(f.stamm<45){ const mehr = Math.min(leerstand, h.will*(1/(1-(50-f.stamm)/50*F.andrangMinus)-1)); if(mehr>=100) l.push({k:'fans', geld:mehr*(h.preis*ek+jeKopf), text:`Das Stammpublikum ist schlecht gelaunt, deshalb blieben etwa ${zahl(mehr)} Plätze leer.`}); }

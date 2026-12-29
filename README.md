@@ -359,6 +359,7 @@ Vereinbarte Zugänge (`S.vorvertraege`) tragen das Fenster in `ab` (Saison mal 1
 Alle Fandaten hängen am Verein (`v.fans`) und werden bei Bedarf angelegt, ältere Spielstände laufen deshalb weiter. Bei mehreren Managern hat so jeder seine eigenen Fans.
 Die Stimmung besteht aus drei Gruppen: Kurve (Heimvorteil), Stammpublikum (Zuschauer, Dauerkarten), Familien (Fanshop). Alle Werte stehen in `BALANCE.fans`.
 Neue Fanartikel: Ein Eintrag in `NEUHEIT` (Texte) und einer mit demselben Schlüssel in `BALANCE.fans.neuheit` (Zahlen) genügen.
+Heimspiele in Pokal, Relegation und Europa verkaufen über `shopPokal` nur im Stadion. Der Verkauf im Netz, die Lagerkosten und die Entwicklung neuer Artikel laufen weiter je Ligaspieltag, sonst zählten sie in solchen Wochen doppelt.
 
 ## Stadion
 
