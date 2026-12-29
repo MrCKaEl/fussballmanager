@@ -50,7 +50,7 @@ function rueckZeigen(r){
 function rueckMelden(){ if(feierMelden()) return; if(S && !S.live && !S.uebergabe && !(S.schlange||[]).length) rueckZeigen(rueckUngesehen(S)); }
 function rueckSchliessen(){
   if(!rueckAuf) return;
-  rueckAuf = null; $('rueck').hidden = true; $('rueck').innerHTML = ''; document.body.classList.remove('gesperrt'); wegAngleichen();
+  rueckAuf = null; $('rueck').hidden = true; $('rueck').innerHTML = ''; document.body.classList.remove('gesperrt'); wegAngleichen(); losMelden();
 }
 function rueckKlick(d){
   if(d.rprofil){ profilZeigen(d.rprofil, rueckAuf ? rueckAuf.elf.map(x=>x[0]).filter(id=>spielerMap(S)[id]) : null); return true; }

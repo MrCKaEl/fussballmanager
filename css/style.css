@@ -579,6 +579,31 @@ button.rpresse{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12
 .f-wehen{animation:f-wehen 1.3s ease-in-out infinite alternate}@keyframes f-wehen{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}
 @media(prefers-reduced-motion:reduce){.f-huepf,.f-heben,.f-blitz,.f-wehen{animation:none}}
 
+/* Auslosung und Gegnerporträt */
+#los{position:fixed;inset:0;z-index:19;background:linear-gradient(#0f4a2c,#07180f 75%);overflow-y:auto;color:#fff}#los[hidden]{display:none}
+.los{min-height:100%;display:flex;flex-direction:column}.los .ffuss{margin-top:auto;background:#07180f}.los .leise{color:#bcd8c8}.los .karte .leise{color:var(--leise)}
+.lkopf{text-align:center;padding:16px 14px 0;margin-top:auto}.lkopf p{margin:0}.lkopf h1{font-size:clamp(30px,6vw,46px);color:#f5cf6b}
+.lbuehne{position:relative;width:240px;height:190px;margin:4px auto 0}.lschale{position:absolute;left:0;bottom:0;width:240px;height:168px}
+.lkugel{position:absolute;left:50%;top:6px;width:84px;height:84px;margin-left:-42px;animation:l-hoch .45s ease-out both}
+.lkugel i{position:absolute;left:0;width:84px;height:42px;background:linear-gradient(100deg,#ffe9a3,#cf9a1d)}.lkugel .o{top:0;border-radius:42px 42px 0 0;animation:l-auf .3s ease-in .3s both}.lkugel .u{bottom:0;border-radius:0 0 42px 42px;animation:l-ab .3s ease-in .3s both}
+.lkugel span{position:absolute;inset:8px;display:grid;place-items:center;background:#fff;border-radius:10px;animation:l-los .25s ease-out .38s both}.lkugel .wappen{width:54px;height:54px}
+.lkugel.wir,.lkugel.gegner{animation-duration:.7s}.lkugel.wir i,.lkugel.gegner i{animation-delay:.75s}.lkugel.wir span,.lkugel.gegner span{animation-delay:.85s}.lkugel.gegner span{box-shadow:0 0 0 4px #f5cf6b}
+@keyframes l-hoch{from{transform:translateY(80px) scale(.3)}}@keyframes l-auf{to{transform:translateY(-34px) rotate(-14deg);opacity:0}}@keyframes l-ab{to{transform:translateY(34px) rotate(10deg);opacity:0}}@keyframes l-los{from{transform:scale(.3);opacity:0}}
+.lpaar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;width:100%;max-width:620px;margin:0 auto;padding:0 12px;text-align:center}
+.lplatz{height:148px;padding:8px;border-radius:14px;background:#ffffff14;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}.lplatz>small:first-child{color:#bcd8c8;font-size:14px;margin-bottom:4px}.lplatz i{font:700 54px/1 "Barlow Condensed",sans-serif;color:#ffffff59}.lplatz.wir{background:#ffffff2b;box-shadow:inset 0 0 0 2px #f5cf6b}
+.lspruch{text-align:center;min-height:48px;margin:12px auto;padding:0 16px;max-width:600px;font-size:18px}
+.lunten{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 20px;width:100%;max-width:860px;margin:0 auto;padding:0 14px 14px}.lunten h3{margin:8px 0;color:#f5cf6b}
+.ltopf{display:flex;flex-wrap:wrap;gap:6px}.ltopf span{padding:3px;border-radius:8px;line-height:0}.ltopf .wappen{vertical-align:0}.ltopf .wir{background:#f5cf6b}
+.los .lunten .erg td{border-color:#ffffff24}.los .lunten .erg .lang{display:none}.los .lunten .erg .kurz{display:inline}
+.lphase{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px;width:100%;max-width:860px;margin:16px auto 0;padding:0 14px}
+.lphase button{display:flex;align-items:center;gap:12px;text-align:left;padding:9px 12px;border-radius:12px;background:#ffffff17;color:#fff;animation:l-karte .4s ease-out both}.lphase.fertig button{animation:none}.lphase span{flex:1}.lphase b,.lphase small{display:block;line-height:1.3}.lphase small{color:#cfe6d8;font-size:14px}.lphase em{font-style:normal;font-size:14px;font-weight:600}.lphase em.S{color:#8fe0b0}.lphase em.U{color:#f5cf6b}.lphase em.N{color:#ffb0a4}
+@keyframes l-karte{from{transform:translateY(24px);opacity:0}}
+.lblatt{margin:auto;padding-top:16px;color:#fff}.lblatt .stadion{margin:0;width:100%;border-radius:14px}.lblatt .karte{margin-top:10px}.lwer{display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 12px}.lwer h2{margin:0}.lwer p{margin:4px 0 0}.lwer .wappen{width:92px;height:92px}
+.lfakten{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.lfakten small{display:block;color:var(--leise);font-size:14px}.lfakten b{line-height:1.25}.lfakten b .leise{font-weight:400;font-size:14px}.lstar{padding:0;font-weight:600;text-align:left;color:var(--gtext);text-decoration:underline;text-underline-offset:3px;min-height:28px}
+@media(max-width:480px){.lwer .wappen{width:68px;height:68px}.lbuehne{height:168px}.lplatz{height:140px}}
+@media(min-width:900px) and (max-height:820px){.lbuehne{height:178px;margin-top:0}.lplatz{height:126px}.lspruch{margin:6px auto;min-height:30px}}
+@media(prefers-reduced-motion:reduce){.lkugel,.lkugel i,.lkugel span,.lphase button{animation:none}.lkugel i{display:none}}
+
 /* Als App: Band bei neuer Version, Sperre bei zwei offenen Fenstern */
 #neuband{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--warnbg);border-bottom:1px solid var(--warnrand);padding:10px 16px}#neuband[hidden]{display:none}
 #fremd{position:fixed;inset:0;z-index:40;background:#000b;display:grid;place-items:center;padding:16px}#fremd .karte{max-width:480px}

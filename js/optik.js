@@ -54,12 +54,17 @@ function lagerAnlegen(){
 function wappen(v, klasse){
   lagerAnlegen();
   const id = 'wappen-'+[...String(v.kurz||v.name)].map(c=>c.codePointAt(0)).join('-');
-  if(!document.getElementById(id)){ const w = vereinsfarben(v), s = document.createElementNS('http://www.w3.org/2000/svg','symbol');
+  if(!document.getElementById(id)){ const s = document.createElementNS('http://www.w3.org/2000/svg','symbol');
     s.setAttribute('id', id); s.setAttribute('viewBox','0 0 48 48');
-    s.innerHTML = `<g clip-path="url(#wform-${w.form})"><rect width="48" height="48" fill="${w.f[0]}"/><path d="${WAPPENMUSTER[w.m]}" fill="${w.f[1]}"/>${w.z?`<path d="${WAPPENZEICHEN[w.z[0]]}" fill="${w.z[1]}"/>`:''}<rect width="48" height="48" fill="url(#gl-wappen)"/></g>
-      <path d="${WAPPENFORM[w.form]}" fill="none" stroke="#fff" stroke-width="4"/><path d="${WAPPENFORM[w.form]}" fill="none" stroke="#1a2a21" stroke-width="1.6"/>`;
-    wappenLager.appendChild(s); }
+    s.dataset.kurz = v.kurz||v.name; s.innerHTML = wappenInhalt(v); wappenLager.appendChild(s); }
   return `<svg class="wappen ${klasse||''}" viewBox="0 0 48 48" aria-hidden="true"><use href="#${id}"/></svg>`;
+}
+// Das Bild aus dem Datensatz, wenn es eines gibt, sonst das gezeichnete Wappen
+function wappenInhalt(v){
+  const bild = dsBild(v.kurz); if(bild) return `<image href="${bild}" width="48" height="48"/>`;
+  const w = vereinsfarben(v);
+  return `<g clip-path="url(#wform-${w.form})"><rect width="48" height="48" fill="${w.f[0]}"/><path d="${WAPPENMUSTER[w.m]}" fill="${w.f[1]}"/>${w.z?`<path d="${WAPPENZEICHEN[w.z[0]]}" fill="${w.z[1]}"/>`:''}<rect width="48" height="48" fill="url(#gl-wappen)"/></g>
+      <path d="${WAPPENFORM[w.form]}" fill="none" stroke="#fff" stroke-width="4"/><path d="${WAPPENFORM[w.form]}" fill="none" stroke="#1a2a21" stroke-width="1.6"/>`;
 }
 function trikot(v, zahl){
   const [r,a,z] = vereinsfarben(v).t; lagerAnlegen();

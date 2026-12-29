@@ -8,9 +8,12 @@ const neueWelt = () => dsWahl && dsLesen() || undefined; // Datensatz für ein n
 
 function dsSpeichern(D){
   const fehler = dsFehler(D); if(fehler){ melde(fehler); return; }
+  if(S && S.ds && D.id!==S.ds.id){ melde(`Diese Datei gehört nicht zu deinem Spielstand. Gebraucht wird „${S.ds.name}“.`); return; }
+  const bilder = D.wappen; delete D.wappen; // Bilder liegen getrennt, sonst fehlt der Platz den Spielständen
   try{ localStorage.setItem(DS_KEY, JSON.stringify(D)); }catch(e){ melde('Dafür reicht der Speicher auf diesem Gerät nicht. Es hat sich nichts geändert.'); return; }
   dsSpeicher = dsKopf = null; dsWahl = true; renderHalten();
-  melde(S ? 'Datensatz geladen. Dein Spielstand bleibt, wie er ist. Unter „Optionen“ kannst du ein zweites Spiel damit anfangen.' : 'Datensatz geladen. Such dir unten einen Verein aus.');
+  dsBilderSichern(D.id, bilder).then(ok=>{ renderHalten(); if(!ok) melde('Datensatz geladen. Für die Wappen reicht der Speicher auf diesem Gerät nicht, nach dem nächsten Start fehlen sie wieder.'); });
+  melde(S && S.ds ? bilder ? 'Datensatz und Wappen geladen. Dein Spielstand läuft damit weiter.' : 'Datensatz geladen. Dein Spielstand läuft damit weiter.' : S ? 'Datensatz geladen. Dein Spielstand bleibt, wie er ist. Unter „Optionen“ kannst du ein zweites Spiel damit anfangen.' : 'Datensatz geladen. Such dir unten einen Verein aus.');
 }
 // Startseite: mit welchen Vereinen das neue Spiel beginnt
 function weltKarte(){
@@ -21,9 +24,10 @@ function weltKarte(){
     : `<p>Das Spiel bringt erfundene Vereine und Spieler mit. Hast du eine Datensatz-Datei, wähl sie hier aus. Sie bleibt auf diesem Gerät.</p>${dsDatei()}`}</div>`;
 }
 const dsDatei = () => '<input type="file" id="dsDatei" accept=".json,application/json" aria-label="Datensatz-Datei wählen" style="min-height:44px;font-size:16px">';
-// Optionen: Der laufende Stand braucht einen Datensatz, der auf diesem Gerät fehlt
+// Optionen: Datei erneuern, oder der laufende Stand braucht einen Datensatz, der auf diesem Gerät fehlt
 function dsFehltKarte(){
-  if(!S.ds || (dsLesen()||{}).id===S.ds.id) return '';
+  if(!S.ds) return '';
+  if((dsLesen()||{}).id===S.ds.id) return `<div class="karte" id="dsKarte"><h3>Datensatz</h3><p>Du spielst mit „${esc(S.ds.name)}“, ${dsBilder.id===S.ds.id ? 'samt Vereinswappen' : 'die Wappen sind gezeichnet'}. Hast du eine neuere Datei davon, etwa mit Wappen, wähl sie hier aus. Dein Spielstand bleibt, wie er ist.</p>${dsDatei()}</div>`;
   return `<div class="karte warn"><h3>Datensatz fehlt</h3><p>Dieser Spielstand gehört zum Datensatz „${esc(S.ds.name)}“. Auf diesem Gerät liegt er nicht. Du kannst weiterspielen, neue Gegner aus anderen Ligen bekommen dann aber erfundene Spieler.</p>${dsDatei()}</div>`;
 }
 
@@ -49,7 +53,7 @@ function ablageTauschen(){
 }
 function dsKlick(akt){
   if(akt==='dsAn' || akt==='dsAus'){ dsWahl = akt==='dsAn'; neuListe = []; renderHalten(); return true; }
-  if(akt==='dsWeg'){ try{ localStorage.removeItem(DS_KEY); }catch(e){} dsSpeicher = dsKopf = null; dsWahl = false; neuListe = []; renderHalten(); melde('Datensatz entfernt.'); return true; }
+  if(akt==='dsWeg'){ try{ localStorage.removeItem(DS_KEY); }catch(e){} dsBilderSichern(null).then(renderHalten); dsSpeicher = dsKopf = null; dsWahl = false; neuListe = []; renderHalten(); melde('Datensatz entfernt.'); return true; }
   if(!['ablageNeu','ablageTausch','ablageHer'].includes(akt)) return false;
   if(probe){ melde('Erst den Probelauf beenden.'); return true; }
   if(!ablageTauschen()) return true;

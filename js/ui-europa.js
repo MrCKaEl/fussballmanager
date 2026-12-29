@@ -16,7 +16,7 @@ function europaSeite(w){
   const titel = (S.eurosieger||[]).filter(x=>x.w===w).reverse();
   return `<h2>${E.name} ${saisonText(C.saison)}</h2>
   <div class="tafel"><p class="leise mitte">${dabei ? esc(vereinVon(S,S.eigen).name) : 'Ohne euch'}</p><p class="zahl mitte">${dabei ? meine.length ? esc(euroWeg(S, S.eigen).replace(`${E.name}, `,'').replace(/^./, x=>x.toUpperCase())) : 'Dabei' : C.sieger ? vname(C.sieger) : plan[C.runde].n}</p>
-    <p class="mitte">${C.sieger ? `Sieger ist ${vname(C.sieger)}.` : `36 Klubs, jeder hat in der Ligaphase ${letzte} Gegner. Die ersten acht stehen im Achtelfinale, die Plätze 9 bis 24 spielen eine Zwischenrunde.`}</p></div>
+    <p class="mitte">${C.sieger ? `Sieger ist ${vname(C.sieger)}.` : `36 Klubs, jeder hat in der Ligaphase ${letzte} Gegner. Die ersten acht stehen im Achtelfinale, die Plätze 9 bis 24 spielen eine Zwischenrunde.`}</p>${losKnoepfe(C)}</div>
   ${meine.length ? `<h3>Eure Spiele</h3><div class="karte" style="padding:6px 8px"><table class="erg">${meine.map(sp=>wbZeile(sp, offen)).join('')}</table></div>` : ''}
   ${C.folge && dabei && C.runde<tage+letzte-1 ? `<p class="leise">Danach: ${C.folge.slice(C.runde-tage+1).map((l,i)=>{ const p = l.map(x=>x.map(j=>C.liste[j])).find(x=>x.includes(S.eigen)); return p ? `${tag(datum(C.runde+1+i))} ${p[0]===S.eigen ? 'gegen' : 'bei'} ${vname(p[0]===S.eigen ? p[1] : p[0],1)}` : ''; }).filter(Boolean).join(', ')}.</p>` : ''}
   ${C.rang || C.sieger ? runden : ''}
