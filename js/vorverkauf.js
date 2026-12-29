@@ -86,7 +86,7 @@ const heimUmsatz = h => h.posten.reduce((a,x)=>a+x[1],0);
 // Vorschläge aus den Zahlen dieses Spiels: {k: wohin der Knopf führt, text, geld: geschätzter Unterschied je Heimspiel}. Die wichtigsten zuerst
 function heimTipps(S, v, sp, h){
   const b = BALANCE.vorverkauf, pk = istPokal(sp), l = [], art = heimArt(S,v,sp), zahl = x => (Math.round(x/100)*100).toLocaleString('de-DE'), wer = pk ? sp.w==='rel' ? 'in der Relegation' : sp.w ? EURO[sp.w].im : 'im Pokal' : {derby:'in Derbys', top:'gegen Spitzenteams', normal:'gegen solche Gegner', keller:'gegen Abstiegskandidaten'}[art];
-  const jeKopf = pk ? 0 : BALANCE.stadion.gastro[einrichtung(v,'gastro')], anteil = vvAnteilVerein(sp), ek = eintrittFaktor(v), zug = p => pk ? wbAndrang(S, v, sp, p) : Math.pow(1/p, BALANCE.preise.elastizitaet[art]);
+  const jeKopf = BALANCE.stadion.gastro[einrichtung(v,'gastro')], anteil = vvAnteilVerein(sp), ek = eintrittFaktor(v), zug = p => pk ? wbAndrang(S, v, sp, p) : Math.pow(1/p, BALANCE.preise.elastizitaet[art]);
   const bei = p => Math.max(h.dk, Math.min(h.kap, h.will*zug(p)/zug(h.preis))), geld = p => (bei(p)-h.dk)*p*ek*anteil + bei(p)*jeKopf;
   // Eintritt: höchstens so viel, wie die Fans noch fair finden
   const fair = vvFair(S,v,sp), grenze = Math.floor(fair*1.04); let best = Math.round(h.preis);

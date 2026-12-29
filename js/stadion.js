@@ -168,15 +168,24 @@ function stadionTag(S, v){ // nach jedem Spieltag, auch wenn der Computer den Ve
 }
 const logenErloes = (S, v, stufe) => Math.round(BALANCE.stadion.logen[stufe]*groessenFaktor(v)*v.ansehen/60*(1 + BALANCE.gelaende.vertrieb*stelle(S,v,'vertrieb'))/1000)*1000;
 const ausbauUnterhalt = v => v.stadion ? (v.stadion.sitz+v.stadion.steh)*BALANCE.stadion.unterhalt : 0;
+// Was nur an einem Heimspiel hängt, egal in welchem Wettbewerb
+function stadionHeimspiel(S, v, sp, buch){
+  const l = einrichtung(v,'logen'), g = einrichtung(v,'gastro'), heim = extrasSumme(v,'heim');
+  if(l) buch('Vermietung der Logen', logenErloes(S,v,l), 'Stadion');
+  if(g) buch('Gastronomie im Stadion', Math.round(sp.z*BALANCE.stadion.gastro[g]), 'Stadion');
+  if(heim) buch('Fernsehzuschlag, Werbung und Vorplatz', heim, 'Stadion');
+  ordnungHeimspiel(S, v, sp, buch);
+}
+// Heimspiel in Pokal, Relegation oder Europa: ohne alles, was je Ligaspieltag läuft (Baustellen, Gelände, Solarstrom, Unterhalt). Liefert die Buchungen ohne den Namen der Runde
+function stadionPokal(S, v, sp){
+  const l = [], r = rundeText(S, sp); stadionVon(v);
+  mitManager(S, managerIdx(S, v.id), ()=>stadionHeimspiel(S, v, sp, (text, betrag, k)=>{ v.konto += betrag; S.buchungen.push({t:S.spieltag, text:`${r}: ${text}`, betrag, k}); l.push({text, betrag}); }));
+  return l;
+}
 function stadionAbrechnung(S, v, sp, buch){
   stadionVon(v);
-  if(sp.h===v.id){
-    const l = einrichtung(v,'logen'), g = einrichtung(v,'gastro');
-    if(l) buch('Vermietung der Logen', logenErloes(S,v,l), 'Stadion');
-    if(g) buch('Gastronomie im Stadion', Math.round(sp.z*BALANCE.stadion.gastro[g]), 'Stadion');
-  }
-  const heim = sp.h===v.id ? extrasSumme(v,'heim') : 0, strom = extrasSumme(v,'woche');
-  if(heim) buch('Fernsehzuschlag, Werbung und Vorplatz', heim, 'Stadion');
+  if(sp.h===v.id) stadionHeimspiel(S, v, sp, buch);
+  const strom = extrasSumme(v,'woche');
   if(strom) buch('Strom vom Solardach', strom, 'Stadion');
   const u = ausbauUnterhalt(v); if(u) buch('Unterhalt der neuen Tribünen', -u, 'Stadion');
   gelaendeAbrechnung(S, v, sp, buch);
