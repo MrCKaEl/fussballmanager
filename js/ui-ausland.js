@@ -12,22 +12,24 @@ const auslandKnopf = vid => `<button class="tknopf" data-averein="${vid}">${wp(v
 const ligaWahl = () => { const knopf = k => `<button class="knopf ${(tabLand||ligaKey(S))===k?'voll':''}" data-tland="${k===ligaKey(S)?'hier':k}">${ligaLang(k)}</button>`;
   const P = pyramide(ligaKey(S));
   return [...(P===DEUTSCH ? [] : [P]), DEUTSCH, LAENDER.filter(k=>!P.includes(k))].map(l=>`<div class="reihe suchpos landwahl">${l.map(knopf).join('')}</div>`).join(''); };
-// Farbe des Tabellenplatzes und die Erklärung dazu
-const platzFarbe = (liga, platz) => ({auf:'plus', po:'U', rel:'U', ab:'minus'})[platzFolge(liga, platz)]||({cl:'plus', clq:'plus', el:'U', ecq:'U'})[euroPlatz(S, liga, platz)]||'';
-// Beispiel: „Plätze 1 bis 2 steigen auf (grün), 3 spielt in der Relegation um den Aufstieg (gelb).“
-const folgeLegende = liga => { const n = GROESSE[liga], T = [], von = {}; for(let p=1;p<=n;p++){ const w = platzFolge(liga, p); if(w) (von[w+(p>n/2 ? 2 : '')] = von[w+(p>n/2 ? 2 : '')]||[]).push(p); }
-  const zahl = l => l.length>1 ? `Plätze ${l[0]} ${l.length>2 ? 'bis' : 'und'} ${l.at(-1)}` : `Platz ${l[0]}`, P = pyramide(liga), i = P.indexOf(liga), oben = GRENZEN[P[i-1]];
-  if(von.auf) T.push(`${zahl(von.auf)}: Aufstieg`); if(von.po) T.push(`${zahl(von.po)}: ${oben.po ? 'Playoffs' : 'Relegation'} um den Aufstieg`);
-  if(von.rel2) T.push(`${zahl(von.rel2)}: ${GRENZEN[liga].out ? 'Abstiegsspiel bei weniger als fünf Punkten Abstand' : 'Relegation gegen den Abstieg'}`); if(von.ab2) T.push(`${zahl(von.ab2)}: Abstieg${P[i+1] || !i ? '' : ` in die ${POKALE[P[0]].amateur}`}`);
-  return T.join('. ')+'.'+euroLegende(liga); };
+// Wofür ein Tabellenplatz steht: 'me' Meister, 'cl', 'clq', 'el', 'ecq' Europa, 'auf', 'po' nach oben, 'rel', 'ab' nach unten oder ''. Farben: .z-… in css/style.css
+const tabZone = (liga, platz) => platz===1 && EUROPLATZ[liga] ? 'me' : platzFolge(liga, platz)||euroPlatz(S, liga, platz);
+// Klassen einer Zeile. An jeder Grenze steht eine Linie in der Farbe des Bereichs, den sie abtrennt: unten die des Abstiegs, sonst die des besseren Platzes
+const zoneZeile = (zone, platz, n) => { const z = zone(platz), u = platz<n ? zone(platz+1) : z; return `z-${z||'kein'}${u!==z ? ` tgrenze l-${['rel','ab'].includes(u) ? u : z||u}` : ''}`; };
+// Legende: gleiche Plätze nebeneinander werden zu einem Eintrag. text: Name je Bereich
+const zoneLegende = (zone, n, text) => { const l = []; for(let p=1;p<=n;p++){ const z = zone(p), v = l.at(-1); if(v && v[0]===z) v[2] = p; else l.push([z,p,p]); }
+  return `<div class="tzonen">${l.filter(([z])=>z).map(([z,a,b])=>`<span class="z-${z}"><i></i><b>${a===b ? a : `${a}–${b}`}</b> ${text[z]}</span>`).join('')}</div>`; };
+const folgeLegende = liga => { const P = pyramide(liga), i = P.indexOf(liga), oben = GRENZEN[P[i-1]]||{}, E = EURO;
+  return zoneLegende(p=>tabZone(liga, p), GROESSE[liga], {me:`Meister und ${E.cl.name}`, cl:E.cl.name, clq:`${E.cl.name}, Qualifikation`, el:E.el.name, ecq:`${E.ec.name}, Qualifikation`,
+    auf:'Aufstieg', po:`${oben.po ? 'Playoffs' : 'Relegation'} um den Aufstieg`, rel:GRENZEN[liga].out ? 'Abstiegsspiel bei weniger als fünf Punkten Abstand' : 'Relegation gegen den Abstieg', ab:`Abstieg${P[i+1] || !i ? '' : ` in die ${POKALE[P[0]].amateur}`}`}); };
 const folgeText = platz => { const w = folgeAmEnde(S, S.eigen, platz); return w==='auf' ? ' <b class="U">Aufgestiegen!</b>' : w==='ab' ? ' <b class="U">Abstiegsplatz.</b>' : ''; };
 function auslandLigaSeite(){
   if(tabVerein && ligaVon(S,tabVerein)) return auslandVereinTeil(tabVerein);
   const L = ligaIn(S, tabLand), tab = auslandTabelle(L), tor = L.sp.filter(z=>z[AZ.tore]>0).sort((a,b)=>b[AZ.tore]-a[AZ.tore]).slice(0,5);
   const news = S.welt.news.filter(x=>[x[4],x[5]].some(id=>(vereinVon(S,id)||{}).land===tabLand)).slice(0,6);
   return `${ligaWahl()}<div class="karte" style="padding:6px 8px"><table class="liga"><thead><tr><th class="r">Pl.</th><th>Verein</th><th class="r">Sp</th><th class="r weg">S</th><th class="r weg">U</th><th class="r weg">N</th><th class="r weg">Tore</th><th class="r">Diff</th><th class="r">Pkt</th></tr></thead><tbody>
-  ${tab.map((r,i)=>`<tr><td class="r platz ${platzFarbe(tabLand, i+1)}">${i+1}</td><td>${auslandKnopf(r.id)}</td><td class="r">${r.sp}</td><td class="r weg">${r.s}</td><td class="r weg">${r.u}</td><td class="r weg">${r.n}</td><td class="r weg">${r.tp}:${r.tm}</td><td class="r">${vz(r.tp-r.tm)}</td><td class="r"><b>${r.pkt}</b></td></tr>`).join('')}</tbody></table></div>
-  <p class="leise">${folgeLegende(tabLand)} Verein antippen für den Kader.</p>
+  ${tab.map((r,i)=>`<tr class="${zoneZeile(p=>tabZone(tabLand,p), i+1, tab.length)}"><td class="r platz">${i+1}</td><td>${auslandKnopf(r.id)}</td><td class="r">${r.sp}</td><td class="r weg">${r.s}</td><td class="r weg">${r.u}</td><td class="r weg">${r.n}</td><td class="r weg">${r.tp}:${r.tm}</td><td class="r">${vz(r.tp-r.tm)}</td><td class="r"><b>${r.pkt}</b></td></tr>`).join('')}</tbody></table></div>
+  ${folgeLegende(tabLand)}<p class="leise">${euroHinweis(tabLand)}Verein antippen für den Kader.</p>
   <div class="reihe"><button class="knopf voll" data-asuche="${tabLand}">Spieler ${LAND[tabLand].in} suchen</button></div>
   ${tor.length?`<div class="karte"><h3>Torjäger</h3>${tor.map(z=>`<p><b>${z[AZ.tore]}</b> ${esc(z[AZ.vor])} ${esc(z[AZ.name])} <span class="leise">${esc(kurzname(auslandVerein(S,'a'+z[AZ.v]), S.vereine))}</span></p>`).join('')}</div>`:''}
   ${news.length?`<div class="karte"><h3>Wechsel zwischen ${LAENDER.includes(tabLand) ? '' : 'der '}${ligaLang(tabLand)} und unserer Liga</h3>${news.map(([s,,nm,pos,von,nach])=>`<p>${esc(nm)} (${pos}): ${esc(vereinVon(S,von).name)} zu ${esc(vereinVon(S,nach).name)} <span class="leise">${saisonText(s)}</span></p>`).join('')}</div>`:''}
