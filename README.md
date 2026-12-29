@@ -511,6 +511,8 @@ Vereine stehen je Liga nach Ansehen sortiert. Sind es mehr als die Liga Plätze 
 
 Wappen trennt das Spiel beim Laden ab und legt sie in IndexedDB (`fm_wappen`), damit der knappe Platz in `localStorage` den Spielständen bleibt. Vereine ohne Bild behalten das gezeichnete Wappen. Wer schon mit einem Datensatz spielt, lädt dieselbe Datei mit Wappen in den Optionen nach.
 
+Eine Datei mit anderer `id` passt nicht zum laufenden Spiel. `dsNeuKarte` führt dann direkt in ein neues Spiel und fragt bei zwei belegten Spielständen, welcher weicht.
+
 `dsWelt(S.ds)` tauscht die Listen `VEREINE`, `ZWEITE`, `EUROPA` und so weiter gegen die des Spielstands, `migrieren` ruft das bei jedem Laden zuerst auf. Der Kern (Vereine, Nationen, Derbys) steckt in `S.ds`, deshalb läuft ein solcher Spielstand auch auf einem Gerät ohne die Datei. Dort bekommen neu auftauchende Gegner erfundene Spieler.
 
 ### Zweiter Spielstand
