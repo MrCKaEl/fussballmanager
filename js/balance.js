@@ -458,6 +458,8 @@ const BALANCE = {
     praemie: [100000,200000,400000,800000,1500000], amateur: 3, siegpraemie: 1500000, // € je erreichter Runde, dazu für den Titel
     finalpreis: 30,       // € je Karte im Finale
     erholung: 6,          // Frische bis zum Wochenende, ein Pokalspiel kostet etwa 16
+    gast: {frische:[[0.09,94,98],[0.24,81,91],[0.5,70,85],[0.59,88,95],[1,73,86]], streuung:10, min:35}, // Klubs aus anderen Ligen: Frische der ersten Elf und der Bank bis zu diesem Anteil der Saison. So gewählt, dass die aufgestellte Elf so frisch ist wie die der Computervereine in der eigenen Liga
+    leicht: 0.5,          // Computervereine der eigenen Liga: Anteil der Müdigkeit aus Pokal- und Europaspielen, die nur überschlagen werden (sie wechseln durch)
     wechselExtra: 1,      // zusätzlicher Wechsel in der Verlängerung
     elferBasis: 0.76, elferStaerke: 0.004, // Trefferquote im Elfmeterschießen und Einfluss je Stärkepunkt
     fansWeiter: 1.5, fansTitel: 14, fansBlamage: 4, siegAnsehen: 2},
