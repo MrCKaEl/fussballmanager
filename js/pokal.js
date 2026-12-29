@@ -191,7 +191,7 @@ function pokalKasse(S, C, sp){
     if(geteilt || vid===sp.h) buch(`${r}: ${geteilt ? 'halbe Einnahmen' : 'Einnahmen'} (${sp.z.toLocaleString('de-DE')} Zuschauer)`, anteil);
     if(!sp.w && R.s===4 && vid===pokalSieger(sp)) buch('Prämie für den Pokalsieg', b.siegpraemie); });
   if(istEuro(sp.w)) euroPraemien(S, C, sp);
-  if(istMensch(S, sp.h) && !sp.neutral) heimBilanz(S, vH, sp, [], anteil);
+  if(istMensch(S, sp.h) && !sp.neutral) heimBilanz(S, vH, sp, [{text:'Verkauf Fanshop', betrag:shopPokal(S, vH, sp)}], anteil);
 }
 // Zuschauer: Der Pokal zieht, vor allem in den späten Runden. Kleine Plätze sind gegen einen Erstligisten fast immer voll
 function pokalAuslastung(S, sp, r = zufall(-0.05,0.05)){
