@@ -94,7 +94,7 @@ function kabineWoche(S, melden){
     else if(x.p.moral>=2){ const n = launeAendern(rest.filter(p=>p.moral<0), b.hoch); if(n) zeilen.push([1, 'plus', `${kName(x.p)} hat in der Kabine die richtigen Worte gefunden. ${launeText(n, true)}`, x.p]); } });
   rivalen(S, S.eigen, K).forEach(r=>{ const raus = r.wer===r.a.id ? r.c : r.wer===r.c.id ? r.a : null; if(!raus) return;
     if(r.stufe===2 && Math.random()<b.rivalen.zoff){ launeAendern([r.a,r.c], -1); zeilen.push([4, 'kabine', `${kName(r.a)} und ${kName(r.c)} ${wahl(ZOFF)} Beide wollen den Platz als ${POSITION[r.pos]}, bei beiden sinkt die Moral.`, raus]); }
-    else if(r.stufe===0 && raus.form<3 && !fehltHeute(raus) && Math.random()<b.rivalen.ansporn){ raus.form++; zeilen.push([1, 'plus', `${kName(raus)} will ${kName(raus===r.a ? r.c : r.a)} den Platz abnehmen und hängt sich rein (Form ${vz(raus.form)}).`, raus]); } });
+    else if(r.stufe===0 && raus.form<3 && !fehltHeute(S,raus) && Math.random()<b.rivalen.ansporn){ raus.form++; zeilen.push([1, 'plus', `${kName(raus)} will ${kName(raus===r.a ? r.c : r.a)} den Platz abnehmen und hängt sich rein (Form ${vz(raus.form)}).`, raus]); } });
   zeilen.sort((x,y)=>y[0]-x[0]).slice(0, b.meldungen).forEach(z=>melden(z[1], z[2], z[3]));
 }
 

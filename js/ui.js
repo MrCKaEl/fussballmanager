@@ -250,8 +250,8 @@ const prozent = x => Math.round(x*100)+' %';
 
 // Wer in der Elf fehlt, dazu die Wege zu Aufstellung und Gegner
 function ausfallTeil(){
-  const v = vereinVon(S,S.eigen), m = spielerMap(S), fehlen = v.elf.map(id=>m[id]).filter(p=>p && fehltHeute(p));
-  return `${fehlen.length ? `<p class="minus" style="font-weight:600">In deiner Elf fehlen: ${fehlen.map(p=>`${esc(p.vorname)} ${esc(p.name)} (${p.sperre>0?'gesperrt':'verletzt'})`).join(', ')}. Stellst du nicht um, rückt beim Anpfiff der beste Ersatz auf seiner Position nach.</p>` : ''}
+  const v = vereinVon(S,S.eigen), m = spielerMap(S), fehlen = v.elf.map(id=>m[id]).filter(p=>p && fehltHeute(S,p));
+  return `${fehlen.length ? `<p class="minus" style="font-weight:600">In deiner Elf fehlen: ${fehlen.map(p=>`${esc(p.vorname)} ${esc(p.name)} (${sperreHeute(S,p) ? 'gesperrt':'verletzt'})`).join(', ')}. Stellst du nicht um, rückt beim Anpfiff der beste Ersatz auf seiner Position nach.</p>` : ''}
     <div class="reihe"><button class="knopf ${fehlen.length?'voll':''}" data-nav="elf">Aufstellung anpassen</button><button class="knopf" data-nav="gegner">${stabVon(S).scout?'Scoutbericht':'Gegner ansehen'}</button></div>`;
 }
 // Woche starten, Spiel anpfeifen oder das Gerät weitergeben, je nachdem, was als Nächstes dran ist
@@ -330,7 +330,7 @@ function gegnerSeite(){
     ${hinweis.length?`<p>${hinweis.join(' ')}</p>`:''}
   </div>
   <div class="karte"><p class="leise">Schiedsrichter</p><p>${schiriText(schiriVon(S, r.sp))}</p><p class="leise">Ein strenger Schiedsrichter verteilt mehr Karten, hoher Einsatz und hohes Pressing erhöhen das Risiko zusätzlich. Ein unsicherer Schiedsrichter nimmt eher Tore zurück oder gibt strittige Elfmeter.</p></div>
-  ${(a=>a.length?`<div class="karte"><p class="leise">Beim Gegner fehlen</p><p>${a.map(p=>`${esc(p.vorname)} ${esc(p.name)} (${p.pos}, ${sk(p.staerke)}, ${p.sperre>0?'gesperrt':'verletzt'})`).join(', ')}</p></div>`:'')(spielerVon(S,r.gid).filter(fehltHeute))}
+  ${(a=>a.length?`<div class="karte"><p class="leise">Beim Gegner fehlen</p><p>${a.map(p=>`${esc(p.vorname)} ${esc(p.name)} (${p.pos}, ${sk(p.staerke)}, ${sperreHeute(S,p) ? 'gesperrt':'verletzt'})`).join(', ')}</p></div>`:'')(spielerVon(S,r.gid).filter(p=>fehltHeute(S,p)))}
   <h3>Schlüsselspieler</h3><div class="karte liste">${r.schluessel.map(p=>`<div class="zeile" data-sid="${p.id}" style="grid-template-columns:40px minmax(0,1fr) auto">${posTafel(p.pos)}<span>${spielerName(p)}<br><span class="info">${p.alter} J · ${esc(p.charakter)} · Form ${vz(p.form)}</span><br><span class="info">${statText(p)}</span></span><span class="st">${sk(heute(p))}<small>heute</small></span></div>`).join('')}</div>
   <div class="reihe">${klein?'':`<button class="knopf" data-sverein="${r.gid}">Statistik des Gegners</button>`}</div>`;
 }
@@ -365,7 +365,10 @@ const sfText = p => Object.entries(p.sf||{}).map(([k,v])=>`${SF[k][0]} ${'★'.r
 const punkte = n => '●'.repeat(n)+'○'.repeat(5-n);
 const STRENGE = ['','lässt viel laufen','großzügig','normal','streng','sehr kleinlich'], KOMPETENZ = ['','unsicher, oft Fehlentscheidungen','wackelig','solide','souverän','Spitzenklasse'];
 const schiriText = r => `<b>${esc(r.name)}</b>: Strenge ${punkte(r.strenge)} (${STRENGE[r.strenge]}), Kompetenz ${punkte(r.kompetenz)} (${KOMPETENZ[r.kompetenz]})`;
-const statusText = p => p.sperre>0 ? ` · <span class="minus">gesperrt (${p.sperre} Sp.)</span>` : p.verl>0 ? ` · <span class="minus">verletzt (${p.verl} Sp.)</span>` : p.rf ? ` · <span class="${p.rf.r>=0.15?'minus':'U'}">Rückfallgefahr</span>` : (p.gelb||0)%BALANCE.gelbSperre===BALANCE.gelbSperre-1 ? ` · <span class="U">${p.gelb} Gelbe</span>` : '';
+// Sperren in anderen Wettbewerben als dem des nächsten Spiels
+const sperreSonst = p => !p.sperren ? '' : Object.keys(SPERRORT).filter(f=>f!==sperrJetzt(S, p.verein) && sperreIn(p, f)).map(f=>` · <span class="U">${SPERRORT[f][0]}: gesperrt (${sperreIn(p, f)} Sp.)</span>`).join('');
+const statusText = p => statusJetzt(p) + sperreSonst(p);
+const statusJetzt = p => sperreHeute(S, p) ? ` · <span class="minus">gesperrt (${sperreHeute(S, p)} Sp.)</span>` : p.verl>0 ? ` · <span class="minus">verletzt (${p.verl} Sp.)</span>` : p.rf ? ` · <span class="${p.rf.r>=0.15?'minus':'U'}">Rückfallgefahr</span>` : (p.gelb||0)%BALANCE.gelbSperre===BALANCE.gelbSperre-1 ? ` · <span class="U">${p.gelb} Gelbe</span>` : '';
 function tickerText(e, sp, m){
   const [min, typ, s] = e, kurz = esc(vereinVon(S, s ? sp.g : sp.h).kurz);
   const fuell = (t, p) => esc(t).replace(/\{P\}/g, pname(m[p])).replace('{Q}', pname(m[e[7]])).replace('{T}', kurz).replace('{S}', `${e[5]}:${e[6]}`);
@@ -409,8 +412,8 @@ function feldAufstellung(elf, rolle, attr, gewaehlt, frei, k, ort){
   ort = k ? k.ort : ort || {};
   const orte = {...grundOrte([...elf.map(p=>[p.id, stammplatz(rolle, ort, p)]), ...(frei||[]).map((r,i)=>['platz:'+i, r])])}; elf.forEach(p=>{ if(ort[p.id]) orte[p.id] = ort[p.id]; });
   const leer = (frei||[]).map((r,i)=>`<button class="mk leer ${gewaehlt==='platz:'+r?'an':''}" ${ortStil(orte['platz:'+i])} data-platz="${r}" aria-label="Freier Platz: ${POSITION[r]}"><b>+</b><span class="schild"><i>${r}</i></span></button>`).join('');
-  const mk = elf.map(p=>{ const mix = mischungVon(p, rolle, ort), r = platzName(mix), e = eignungFeld(p, rolle, ort), fr = fehltHeute(p) ? 'l' : p.frische>=70 ? '' : p.frische>=50 ? 'm' : 'l';
-    return `<button class="mk ${[].concat(gewaehlt).includes(p.id)?'an':''}" ${ortStil(orte[p.id])} ${attr(p)} ${k && !imTor(k,p.id) ? `data-zieh="${p.id}"` : ''} aria-label="${esc(p.vorname)} ${esc(p.name)}, ${mix[0][0]===r ? POSITION[r] : r}${e<1?`, gelernt ${POSITION[p.pos]}`:''}">${trikot(vereinVon(S,p.verein), fehltHeute(p)?'–':sk(heute(p)*e))}<span class="schild"><i class="${e<1-BALANCE.malusNeben-0.001?'fremd':''}">${r}</i><span>${esc(p.name)}</span></span><span class="fr ${fr}"><i style="width:${fehltHeute(p)?100:Math.round(p.frische)}%"></i></span>${k ? anwMarke(k, p) : ''}${k && k.L ? gelbMarke(p) : ''}</button>`; }).join('');
+  const mk = elf.map(p=>{ const mix = mischungVon(p, rolle, ort), r = platzName(mix), e = eignungFeld(p, rolle, ort), fr = fehltHeute(S,p) ? 'l' : p.frische>=70 ? '' : p.frische>=50 ? 'm' : 'l';
+    return `<button class="mk ${[].concat(gewaehlt).includes(p.id)?'an':''}" ${ortStil(orte[p.id])} ${attr(p)} ${k && !imTor(k,p.id) ? `data-zieh="${p.id}"` : ''} aria-label="${esc(p.vorname)} ${esc(p.name)}, ${mix[0][0]===r ? POSITION[r] : r}${e<1?`, gelernt ${POSITION[p.pos]}`:''}">${trikot(vereinVon(S,p.verein), fehltHeute(S,p)?'–':sk(heute(p)*e))}<span class="schild"><i class="${e<1-BALANCE.malusNeben-0.001?'fremd':''}">${r}</i><span>${esc(p.name)}</span></span><span class="fr ${fr}"><i style="width:${fehltHeute(S,p)?100:Math.round(p.frische)}%"></i></span>${k ? anwMarke(k, p) : ''}${k && k.L ? gelbMarke(p) : ''}</button>`; }).join('');
   return `<div class="feld">${feldSVG()}${k && raumZeigen ? raumBild(k) : ''}${leer}${mk}</div>`;
 }
 const malusText = (p, r) => { const e = eignung(p,r); return e===1 ? '' : `<span class="${e<1-BALANCE.malusNeben-0.001?'U':''}">als ${r} −${Math.round((1-e)*100)} %</span> · `; };
@@ -521,7 +524,7 @@ function liveSeite(){
       wechselTeil = `<div class="karte">${ordnungKnoepfe(k, wechselRaus, `<button class="knopf" data-akt="wechselAbbruch">Fertig</button>`)}</div>`;
     }
     const duell = duellLive(S) ? `<div class="reihe" style="margin-top:10px">${managerImSpiel(S,sp).map(i=>`<button class="knopf ${i===S.aktiv?'voll':''}" data-coach="${i}" style="flex:1 1 130px">${esc(managerName(S,i))} coacht</button>`).join('')}</div>` : '';
-    const sw0 = schwachstelle(S, L, s), sw = sw0 && !fehltHeute(sw0.p) ? sw0 : null;
+    const sw0 = schwachstelle(S, L, s), sw = sw0 && !fehltHeute(S,sw0.p) ? sw0 : null;
     coaching = `${duell}${vermutungKarte()}${sw?`<div class="karte warn">${schwachText(sw)}<div class="reihe" style="margin-top:8px"><button class="knopf" data-anwzu="${sw.p.id}">Anweisung geben</button></div></div>`:''}<div class="teil"><h3>Eingreifen</h3><span class="leise">${form} · eingespielt ${W.eing.abwehr.wert} / ${W.eing.mittelfeld.wert} / ${W.eing.angriff.wert}</span></div>
     <div class="reiter">${[['elf','Aufstellung'],['deckung','Deckung'],['anweisung','Anweisungen']].map(([x,n])=>{ const an = x===(anwModus ? 'anweisung' : deckModus ? 'deckung' : 'elf'); return `<button class="knopf ${an?'voll':''}" data-livesicht="${x}" aria-pressed="${an}">${n}</button>`; }).join('')}</div>
     <div class="reihe" style="margin-bottom:12px"><select id="liveAusr" aria-label="Ausrichtung" style="flex:1 1 160px">${Object.keys(AUSRICHTUNG).sort((x,y)=>x-y).map(a=>`<option value="${a}" ${+a===L.aus[s]?'selected':''}>Ausrichtung: ${AUSRICHTUNG[a]}</option>`).join('')}</select>
@@ -678,7 +681,7 @@ function kaderSeite(){
 // Das Gespräch selbst, auf der Trainingsseite und am Tag des Termins
 function gespraechKarte(p, nurVertrag){
   return `<div class="karte"><div class="reihe" style="flex-wrap:nowrap;gap:14px;margin-bottom:10px">${portraet(p, 'mittel-p')}<span><b>${esc(p.vorname)} ${esc(p.name)}</b> (${p.pos}, ${sk(p.staerke)}, Moral ${MORAL[p.moral]}, Vertrag bis ${vertragJahr(p.vertragBis)}, ${euro(p.gehalt)} im Jahr)</span></div>
-  ${nurVertrag ? vertragTeil(p) : `<div class="reihe"><button class="knopf" data-gpid="${p.id}" data-gespr="loben">Loben</button><button class="knopf" data-gpid="${p.id}" data-gespr="kritik">Kritisieren</button>${S.spieltag>SPIELTAGE || fehltHeute(p)?'':`<button class="knopf" data-gpid="${p.id}" data-gespr="einsatz">Einsatz versprechen</button>`}${kabineKnoepfe(p)}</div>
+  ${nurVertrag ? vertragTeil(p) : `<div class="reihe"><button class="knopf" data-gpid="${p.id}" data-gespr="loben">Loben</button><button class="knopf" data-gpid="${p.id}" data-gespr="kritik">Kritisieren</button>${S.spieltag>SPIELTAGE || fehltHeute(S,p)?'':`<button class="knopf" data-gpid="${p.id}" data-gespr="einsatz">Einsatz versprechen</button>`}${kabineKnoepfe(p)}</div>
   <p class="leise">Lob hilft bei gedrückter Stimmung, Kritik weckt Ehrgeizige, kann andere aber kränken. Ein versprochener Einsatz hebt die Moral, am stärksten bei Spielern von der Bank. Bleibt er aus, folgt Ärger.</p>${kabineHilfe(p)}
   ${gespraechWirkung(S,p)<1 ? '<p class="gelb">Er hört heute nur mit halbem Ohr zu: Je mehr Einzelgespräche du in einer Woche führst und je öfter mit demselben Spieler, desto weniger wirken sie.</p>' : ''}`}</div>`;
 }

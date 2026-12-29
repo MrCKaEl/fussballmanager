@@ -28,11 +28,11 @@ function meldungenKarte(){
 function aufgaben(){
   const v = vereinVon(S,S.eigen), m = spielerMap(S), b = S.bericht, saison = S.spieltag<=SPIELTAGE || pokalDran(S), pr = elfPruefen(S,S.eigen);
   const vertr = spielerVon(S,S.eigen).filter(p=>laeuftAus(S,p)).length, gebote = (S.angebote||[]).length;
-  const fehlen = v.elf.map(id=>m[id]).filter(p=>p && fehltHeute(p));
+  const fehlen = v.elf.map(id=>m[id]).filter(p=>p && fehltHeute(S,p));
   const termin = terminFaellig(S), jug = jugendHier(), lockt = jug.angebot && jug.spieler.find(p=>p.id===jug.angebot.pid), alt18 = jugendAbschluss(S,v).filter(p=>jugendUrteil(S,v,p)[0]>0).length;
   return [...vorstandAufgaben(), ...presseAufgaben(),
     [saison && !pr.ok, 'elf', `Aufstellung unvollständig (${pr.anzahl} von 11${pr.torwart?'':', kein Torwart'}). Sonst spielt die beste Elf.`, 'data-nav="elf"'],
-    [saison && fehlen.length, 'verletzt', `In deiner Elf ${fehlen.length===1?'fehlt':'fehlen'} ${fehlen.map(p=>`${pname(p)} (${p.sperre>0?'gesperrt':'verletzt'})`).join(', ')}. Sonst rückt der beste Ersatz nach.`, 'data-nav="elf"'],
+    [saison && fehlen.length, 'verletzt', `In deiner Elf ${fehlen.length===1?'fehlt':'fehlen'} ${fehlen.map(p=>`${pname(p)} (${sperreHeute(S,p) ? 'gesperrt':'verletzt'})`).join(', ')}. Sonst rückt der beste Ersatz nach.`, 'data-nav="elf"'],
     [saison && !amSpieltag(S) && medOffen(S).length, 'verletzt', `Reha festlegen: ${medOffen(S).map(pname).join(', ')}`, 'data-nav="medizin"'],
     [namenOffen(S), 'leute', 'Viele Spieler heißen gleich: Namen auffrischen?', 'data-nav="optionen"'],
     [termin, 'leute', termin && `Steht an: ${esc(terminName(S, termin))}`, 'data-nav="woche"'],

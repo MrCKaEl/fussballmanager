@@ -49,7 +49,7 @@ function portraet(p, klasse){
   const a = aussehen(p), [haut, schatten] = a.haut, v = vereinVon(S, p.verein), [rumpf, aermel] = v ? vereinsfarben(v).t : ['#888','#666'], f = FRISUR[a.frisur];
   const moral = begrenzt(Math.round(p.moral||0), -3, 3), [mund, lacht] = MUND[moral], li = 50-a.abstand, re = 50+a.abstand, dunkel = HAUT.findIndex(h=>h[0]===haut)>=4;
   const brDick = 1.8+a.brauen*1.5, neig = moral<=-2 ? 2.4 : moral===-1 ? 1 : moral>=2 ? -1.4 : -0.3; // zornig nach innen, froh nach außen
-  const muede = p.frische<50, verletzt = p.verl>0, gesperrt = p.sperre>0, linie = dunkel ? '#2a1509' : '#7d3a2a', haar = a.haar;
+  const muede = p.frische<50, verletzt = p.verl>0, gesperrt = sperreHeute(S, p)>0, linie = dunkel ? '#2a1509' : '#7d3a2a', haar = a.haar;
   const auge = x => `<ellipse cx="${x}" cy="46" rx="4.1" ry="${moral===3?2.2:muede?2.1:2.9}" fill="#fff"/><circle cx="${x}" cy="46.2" r="2.1" fill="${a.auge}"/><circle cx="${x}" cy="46.4" r="1" fill="#120b07"/><circle cx="${x-.8}" cy="45.3" r=".7" fill="#fff"/><path d="M${x-4.6} ${muede?45.2:44.6}Q${x} ${muede?43.2:41.6} ${x+4.6} ${muede?45.2:44.6}" fill="none" stroke="#1d120c" stroke-width="1.3"/>${muede?`<path d="M${x-3.6} 51Q${x} 53 ${x+3.6} 51" fill="none" stroke="${schatten}" stroke-width="1.4"/>`:''}`;
   const bart = {'':'', stoppeln:`<path d="M31.5 52Q34 70 50 73Q66 70 68.5 52Q66 56 59 56Q50 53 41 56Q34 56 31.5 52Z" fill="${haar}" opacity=".26"/>`,
     voll:`<path d="M31 47Q31 73 50 77Q69 73 69 47Q67 56 60 56.5Q50 53.5 40 56.5Q33 56 31 47Z" fill="${haar}"/>`,

@@ -11,7 +11,7 @@ function duellSpieler(elf, rolle, ort, aus, pr, oben, attr, gewaehlt){
   const orte = orteVon(elf, rolle, ort).orte;
   return elf.map(p=>{
     const [x,yo] = orte[p.id], y = duellTiefe(yo, aus, pr), r = mischungVon(p, rolle, ort)[0][0], e = eignungFeld(p, rolle, ort);
-    return `<button class="mk ${oben?'geg':''} ${gewaehlt.includes(p.id)?'an':''}" style="left:${oben?100-x:x}%;top:${(oben?y:100-y).toFixed(1)}%" ${attr(p)} aria-label="${esc(p.vorname)} ${esc(p.name)}, ${POSITION[r]}">${trikot(vereinVon(S,p.verein), fehltHeute(p)?'–':sk(heute(p)*e))}<span class="schild"><span>${esc(p.name)}</span></span></button>`; }).join('');
+    return `<button class="mk ${oben?'geg':''} ${gewaehlt.includes(p.id)?'an':''}" style="left:${oben?100-x:x}%;top:${(oben?y:100-y).toFixed(1)}%" ${attr(p)} aria-label="${esc(p.vorname)} ${esc(p.name)}, ${POSITION[r]}">${trikot(vereinVon(S,p.verein), fehltHeute(S,p)?'–':sk(heute(p)*e))}<span class="schild"><span>${esc(p.name)}</span></span></button>`; }).join('');
 }
 const deckLinien = () => `<svg viewBox="0 0 68 125" preserveAspectRatio="none" aria-hidden="true"><rect width="68" height="125" fill="#1d7f49"/>${[0,1,2,3,4,5,6].map(i=>`<rect y="${i*18}" width="68" height="9" fill="#23884f"/>`).join('')}
     <g fill="none" stroke="#ffffffb0" stroke-width=".45"><rect x="2" y="2" width="64" height="121"/><path d="M2 62.5H66"/><circle cx="34" cy="62.5" r="9"/><rect x="15" y="2" width="38" height="16"/><rect x="25" y="2" width="18" height="5.5"/><rect x="15" y="107" width="38" height="16"/><rect x="25" y="117.5" width="18" height="5.5"/></g></svg>`;

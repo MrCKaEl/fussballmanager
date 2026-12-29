@@ -9,7 +9,7 @@ const vorfallOffen = S => { const o = S.vorfall && S.vorfall.offen; return o && 
 function vorfallKontext(S, k){
   const v = vereinVon(S,S.eigen), nm = p => `${p.vorname} ${p.name}`;
   const K = {S, v, nm, f:fansVon(S,v), kader:spielerVon(S,v.id), p:id=>K.kader.find(p=>p.id===id), name:id=>{ const p = K.p(id) || S.spieler.find(p=>p.id===id); return p ? nm(p) : 'ein früherer Spieler'; },
-    fit:()=>K.kader.filter(p=>!fehltHeute(p)), geld:x=>Math.max(25000, vorstandGeld(S, x)), arm:x=>v.konto<x,
+    fit:()=>K.kader.filter(p=>!fehltHeute(S,p)), geld:x=>Math.max(25000, vorstandGeld(S, x)), arm:x=>v.konto<x,
     buch:(text, betrag)=>{ if(!betrag) return; v.konto += betrag; S.buchungen.push({t:S.spieltag, text, betrag, k:'Vorfälle'}); },
     fans:w=>fanGefuehl(K.f, w), laune:(ps, c)=>launeText(launeAendern(ps, c), c>0), vorstand:(d, grund)=>vertrauenAendern(S, d, grund),
     frische:(ps, n)=>ps.forEach(p=>{ p.frische = begrenzt(p.frische+n, 0, 100); }), stamm:(ps, n)=>ps.forEach(p=>{ p.stamm = begrenzt(p.stamm+n, 0, 10); }),
@@ -50,7 +50,7 @@ const VORFALL = {
     spaet:K=>{ if(Math.random()<0.5){ K.fans({kurve:-3}); return `Hubertus Knack möchte, dass sein Neffe mittrainiert. Der Neffe ist 41. ${K.laune(K.kader, -0.15)}`; } K.fans({stamm:4, familie:3}); return 'Hubertus Knack hat beim Heimspiel an jeden im Stadion eine Bockwurst verteilt. Selbst die Kurve hat zugegriffen, aus Protest mit viel Senf.'; }},
   formfehler:{titel:'Frau Behrens findet ein Formular', egal:0, da:K=>{ const l = K.fit().filter(p=>!p.leihe && p.bank===0 && p.sn && p.sn[0]>=3); return l.length ? {pid:wahl(l).id} : null; },
     text:(K,d)=>`Es liegt seit August hinter der Kaffeemaschine: die Spielerlaubnis für ${K.name(d.pid)}. Nicht abgeschickt. Er hat seitdem ${K.p(d.pid) ? K.p(d.pid).sn[0] : 'mehrere'} Mal gespielt.`,
-    wahl:(K,d)=>{ const strafe = K.geld(90000), anwalt = K.geld(45000), p = K.p(d.pid), sperren = () => { if(p) p.sperre = (p.sperre||0)+1; }; return [
+    wahl:(K,d)=>{ const strafe = K.geld(90000), anwalt = K.geld(45000), p = K.p(d.pid), sperren = () => { if(p) sperreDazu(p, sperrJetzt(K.S, p.verein), 1); }; return [
       [`Selbst anzeigen, etwa ${tsdT(strafe)}`, 'Strafe zahlen, er fehlt ein Spiel, danach ist Ruhe', K=>{ K.buch('Verbandsstrafe wegen Formfehler', -strafe); sperren(); K.vorstand(2, 'Formfehler offengelegt'); return 'Der Verband lobt die Ehrlichkeit und schickt die Rechnung.'; }],
       ['Zurück hinter die Kaffeemaschine', `Vielleicht merkt es niemand. Sonst gibt es ${BALANCE.vorfall.abzug} Punkte Abzug`, K=>{ K.spaeter(ganz(3,5), {pid:d.pid}); return 'Frau Behrens hat nichts gesehen. Sie sagt es dreimal, jedes Mal etwas lauter.'; }],
       [`Einen Anwalt fragen, ${tsdT(anwalt)}`, 'Er findet oft eine Lücke. Wenn nicht, kommt die Strafe obendrauf', K=>{ K.buch('Anwalt für Sportrecht', -anwalt); if(Math.random()<0.6) return 'Der Anwalt findet eine Frist, die der Verband selbst versäumt hat. Beide Seiten einigen sich auf Schweigen.'; K.buch('Verbandsstrafe wegen Formfehler', -strafe); sperren(); return 'Der Anwalt sagt, es sei ein sehr interessanter Fall. Leider auch ein klarer. Strafe und ein Spiel Sperre.'; }]]; },
@@ -73,7 +73,7 @@ const VORFALL = {
   zoff:{titel:'Es kracht im Training', egal:1, da:K=>{ const a = K.fit().filter(p=>['Launisch','Egoist'].includes(p.charakter)), p = a.length && wahl(a), q = p && wahl(K.fit().filter(x=>x!==p)); return q && K.fit().length>=16 ? {a:p.id, b:q.id} : null; },
     text:(K,d)=>`${K.name(d.a)} und ${K.name(d.b)} sind aneinandergeraten. Es begann mit einem Einwurf und endete im Wasserkasten. Die Mannschaft schaut dich an.`,
     wahl:(K,d)=>{ const l = [d.a,d.b].map(K.p).filter(Boolean), rest = K.kader.filter(p=>!l.includes(p)); return [
-      ['Beide für ein Spiel suspendieren', 'Sie fehlen im nächsten Spiel, die Mannschaft rückt zusammen', K=>{ l.forEach(p=>{ p.sperre = (p.sperre||0)+1; }); K.stamm(rest, 0.6); K.vorstand(2, 'Hart durchgegriffen'); return `Beide schauen am Spieltag von der Tribüne zu, mit einem freien Platz dazwischen. ${K.laune(rest, 0.1)}`; }],
+      ['Beide für ein Spiel suspendieren', 'Sie fehlen im nächsten Spiel, die Mannschaft rückt zusammen', K=>{ l.forEach(p=>{ sperreDazu(p, sperrJetzt(K.S, p.verein), 1); }); K.stamm(rest, 0.6); K.vorstand(2, 'Hart durchgegriffen'); return `Beide schauen am Spieltag von der Tribüne zu, mit einem freien Platz dazwischen. ${K.laune(rest, 0.1)}`; }],
       ['Geldstrafe und Handschlag', 'Beide spielen, beide schmollen', K=>{ K.buch('Geldstrafen', 2*BALANCE.pause.strafe); launeAendern(l, -1); return 'Sie geben sich die Hand. Es dauert, weil keiner zuerst loslassen will.'; }],
       ['Nichts gesehen', 'Vielleicht verläuft es im Sand. Vielleicht steht es in der Zeitung', K=>{ if(Math.random()<0.5) return 'Am Abend sitzen beide zusammen an der Spielkonsole. Es ging offenbar wirklich nur um den Einwurf.'; K.vorstand(-3, 'Zoff in der Kabine'); K.presse('g', 'Faustkampf um einen Einwurf', 'Der Trainer sah weg. Unser Fotograf nicht.'); return `Ein Handyvideo landet bei der Grätsche, mit Zeitlupe. ${K.laune(K.kader, -0.15)}`; }]]; }},
   erbe:{titel:'Ein Platz bleibt frei', egal:1, da:()=>({}), text:K=>`Ein treuer Fan hat dem Verein ${tsdT(K.geld(350000))} vererbt. Einzige Bedingung: Sein Platz, Reihe 4, Sitz 17, bleibt bei jedem Heimspiel leer. Wofür nehmt ihr das Geld?`,

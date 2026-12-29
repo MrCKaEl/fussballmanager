@@ -13,14 +13,14 @@ function ersatzVon(k){
 const wechselRest = k => k.L ? wechselMax(k.L)-k.L.wechsel[k.s] : 1;
 // Was ein Ersatzspieler auf dem Platz jedes Mitspielers wert wäre, der größte Gewinn zuerst: [{raus, jetzt, dann}]
 function bankVergleich(k, q){
-  return k.elf.map(p=>{ const mix = mischungVon(p, k.rolle, k.ort), wert = x => heute(x)*mischWert(mix, r=>eignung(x,r)); return {raus:p, platz:platzName(mix), jetzt:fehltHeute(p) ? 0 : wert(p), dann:wert(q)}; })
+  return k.elf.map(p=>{ const mix = mischungVon(p, k.rolle, k.ort), wert = x => heute(x)*mischWert(mix, r=>eignung(x,r)); return {raus:p, platz:platzName(mix), jetzt:fehltHeute(S,p) ? 0 : wert(p), dann:wert(q)}; })
     .sort((a,b)=>(b.dann-b.jetzt)-(a.dann-a.jetzt));
 }
 // wahl: gewählter Mann auf dem Feld oder 'platz:LV', dann zeigen alle Karten ihre Stärke auf diesem Platz
 function bankKarte(k, p, wahl, fest){
-  const fehlt = !k.L && fehltHeute(p), raus = k.m[wahl]; let zahl = sk(heute(p)), info = `Frische ${Math.round(p.frische)}`;
-  if(fehlt){ zahl = '–'; info = `<span class="minus">${p.sperre>0?'gesperrt':'verletzt'}</span>`; }
-  else if(wahl && !fest){ const mix = raus ? mischungVon(raus, k.rolle, k.ort) : [[wahl.slice(6),1]], wert = x => sk(heute(x)*mischWert(mix, r=>eignung(x,r))), d = raus && !fehltHeute(raus) ? wert(p)-wert(raus) : null;
+  const fehlt = !k.L && fehltHeute(S,p), raus = k.m[wahl]; let zahl = sk(heute(p)), info = `Frische ${Math.round(p.frische)}`;
+  if(fehlt){ zahl = '–'; info = `<span class="minus">${sperreHeute(S,p) ? 'gesperrt':'verletzt'}</span>`; }
+  else if(wahl && !fest){ const mix = raus ? mischungVon(raus, k.rolle, k.ort) : [[wahl.slice(6),1]], wert = x => sk(heute(x)*mischWert(mix, r=>eignung(x,r))), d = raus && !fehltHeute(S,raus) ? wert(p)-wert(raus) : null;
     zahl = wert(p); info = `als ${platzName(mix)}${d===null ? '' : ` <span class="${d>0?'plus':d<0?'minus':''}">${d>0?'+':d<0?'−':'±'}${Math.abs(d)}</span>`}`; }
   else if(!fest){ const x = bankVergleich(k, p)[0], d = x ? sk(x.dann)-sk(x.jetzt) : 0; if(d>0) info = `<span class="plus">+${d}</span> für ${esc(x.raus.name)}`; }
   return `<button class="bankplatz ${bankWahl===p.id?'an':''} ${fehlt?'fehlt':''}" data-bank="${p.id}" ${fest || fehlt ? '' : `data-zieh="${p.id}"`} aria-pressed="${bankWahl===p.id}" aria-label="${esc(p.vorname)} ${esc(p.name)}, ${POSITION[p.pos]}">${posTafel(p.pos)}<span><b>${esc(p.name)}</b><small>${info}</small></span><span class="zahl">${zahl}</span></button>`;
@@ -95,7 +95,7 @@ function sichtGrenzen(){
 function ersetzen(raus, rein){
   const m = spielerMap(S), q = m[rein], fertig = t => { bankWahl = feldWahl = wechselRaus = null; platzTauschAn = false; speichern(); wechselFertig(); if(t) melde(t); };
   if(S.live){ fertig(liveWechsel(S, raus, rein) ? `${q.name} kommt für ${m[raus].name}.` : `Keine Wechsel mehr möglich (höchstens ${wechselMax(S.live.L)}).`); return; }
-  if(fehltHeute(q)){ melde(`${q.name} ist ${q.sperre>0?'gesperrt':'verletzt'}.`); return; }
+  if(fehltHeute(S,q)){ melde(`${q.name} ist ${sperreHeute(S,q) ? 'gesperrt':'verletzt'}.`); return; }
   fertig(elfTausch(S, vereinVon(S,S.eigen), raus, rein) ? (m[raus] ? `${q.name} spielt für ${m[raus].name}.` : `${q.name} ist aufgestellt.`) : '');
 }
 const aufBank = id => bankVon(S, vereinVon(S,S.eigen)).includes(id);
@@ -116,7 +116,7 @@ function bankKlick(d){
   const wahl = S.live ? wechselRaus : feldWahl;
   if(wahl && !lief){ ersetzen(wahl, d.bank); return true; }
   const p = spielerMap(S)[d.bank];
-  if(!S.live && fehltHeute(p)){ melde(`${p.name} ist ${p.sperre>0?'gesperrt':'verletzt'}.`); return true; }
+  if(!S.live && fehltHeute(S,p)){ melde(`${p.name} ist ${sperreHeute(S,p) ? 'gesperrt':'verletzt'}.`); return true; }
   if(!S.live && bankWahl && bankWahl!==d.bank && aufBank(bankWahl)!==aufBank(d.bank)) return bankWechseln(bankWahl, d.bank);
   if(!lief && bankWahl===null) wechselOrtMerken();
   bankWahl = !lief && bankWahl===d.bank ? null : d.bank; wechselRaus = null; platzTauschAn = deckModus = anwModus = false; speichern();

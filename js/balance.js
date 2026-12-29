@@ -630,6 +630,5 @@ const KARTEN_GEWICHT = {TW:0.2, LV:1.2, IV:1.4, RV:1.2, DM:1.6, LM:1, RM:1, OM:1
 function schirisErzeugen(S){ S.schiris = SCHIRI_NAMEN.map(n=>({name:n, strenge:ganz(1,5), kompetenz:gewichtet([[1,8],[2,17],[3,35],[4,28],[5,12]])})); }
 // Schiedsrichter eines Spiels: fest aus der Position im Spielplan, ohne Speicherplatz
 const schiriVon = (S, sp) => { const i = spielNr(S, sp); return S.schiris[((Math.imul(i+1, 2654435761) ^ Math.imul(S.saison, 40503)) >>> 0) % S.schiris.length]; };
-const fehltHeute = p => p.sperre>0 || p.verl>0;
 const einsatzbereit = (S, p) => !(p.verl>0) && p.fehlt!==tagNr(S);
 
