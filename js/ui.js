@@ -927,7 +927,7 @@ document.addEventListener('click', async e=>{
   if(d.nav==='ausland'){ auslandZeigen('alle', 'beob'); return; }
   if(d.nav){ zeige(d.nav); return; }
   if(feierKlick(d) || rueckKlick(d) || pausenKlick(d) || saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d) || presseKlick(d) || privatKlick(d)) return;
-  if(klauselKlick(d, b) || raumKlick(d) || anwKlick(d) || gelbKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || auslandKlick(d) || aufbauKlick(d) || kabineKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || belKlick(d) || einzelnKlick(d)) return;
+  if(praemieKlick(d) || klauselKlick(d, b) || raumKlick(d) || anwKlick(d) || gelbKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || auslandKlick(d) || aufbauKlick(d) || kabineKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || belKlick(d) || einzelnKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
   if(d.mraus!==undefined){ neuListe.splice(+d.mraus,1); renderHalten(); return; }
@@ -1049,7 +1049,7 @@ document.addEventListener('change', e=>{
   if(t.id==='mSort'){ marktSort = t.value; renderHalten(); return; }
   if(t.id==='mMax'){ marktMax = t.value; renderHalten(); return; }
   if(t.id==='mAlter'){ marktAlter = t.value; renderHalten(); return; }
-  if(t.dataset && (spielPreisWahl(t) || praemieWahl(t))) return;
+  if(t.dataset && spielPreisWahl(t)) return;
   if(t.dataset && t.dataset.zuschlag){ S.zuschlag = {...S.zuschlag, [t.dataset.zuschlag]:+t.value}; speichern(); renderHalten(); return; }
   if(t.dataset && t.dataset.test){ planungVon(S).tests[+t.dataset.test] = t.value; speichern(); renderHalten(); return; }
   if(t.dataset && t.dataset.wtest){ winterVon(S).tests[+t.dataset.wtest] = t.value; speichern(); renderHalten(); return; }

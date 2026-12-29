@@ -76,25 +76,45 @@ function klAnlegen(p, kl, vid, ab, e0){
 }
 const klSaison = S => S.saison+(S.spieltag>SPIELTAGE ? 1 : 0); // Saison, in der ein heute beginnender Vertrag zuerst zählt
 
-// ----- Siegprämie für ein Pokal-, Relegations- oder Europaspiel. sp.pr = {Verein: Stufe 1 bis 3}, S.praemien = {g: gewohnte Stufe, saison} gehört dem Manager -----
+// ----- Siegprämie, vor jedem Spiel wählbar. In der Liga für den Sieg, im Pokal fürs Weiterkommen (Hin- und Rückspiel gemeinsam), in der Ligaphase in Europa eine für alle Spiele bis zur nächsten Runde -----
+// .pr = {Verein: Stufe 1 bis 3} und .pb = {Verein: zugesagter Betrag} liegen am Spiel, am Hinspiel oder für die Ligaphase am Wettbewerb. S.praemien = {g: gewohnte Stufe, saison} gehört dem Manager
 const PRAEMIENSTUFE = ['keine','klein','ordentlich','üppig'];
 const praemieGewohnt = (S, vid) => { const x = feldVon(S, vid, 'praemien'); return x && x.saison===S.saison ? x.g : 0; };
-const praemieBetrag = (S, vid, stufe) => Math.round(gehaltKader(S, vid)/SPIELTAGE*BALANCE.siegpraemie.anteil[stufe]/1000)*1000;
-const praemieWirkung = (S, vid, stufe) => { const b = BALANCE.siegpraemie; return Math.max(b.minus, b.schub[stufe] - b.gewohnt*praemieGewohnt(S, vid)); };
-const praemieStufe = (sp, vid) => (sp.pr && sp.pr[vid])||0;
-const praemienSchub = (S, sp, vid) => istPokal(sp) && istMensch(S, vid) ? 1 + praemieWirkung(S, vid, praemieStufe(sp, vid)) : 1;
-// Gezahlt wird für einen Sieg, im Rückspiel und bei Entscheidung nach Elfmetern fürs Weiterkommen
-const praemieVerdient = (sp, vid) => { if(sp.bein===2) return pokalSieger(sp)===vid; const d = heimDiff(sp); return (sp.h===vid ? d : -d)>0; };
+const praemieArt = sp => !istPokal(sp) ? 'sieg' : sp.liga ? 'liga' : sp.bein ? 'bein' : 'runde';
+const praemieOrt = (S, sp) => { const a = praemieArt(sp); if(a==='liga') return bewerbVon(S, sp); return sp.bein===2 ? bewerbVon(S, sp).spiele.find(x=>x.pk===sp.pk-1 && x.h===sp.g && x.g===sp.h) || sp : sp; };
+const praemieStufe = (S, sp, vid) => { const o = praemieOrt(S, sp); return o.pb && o.pb[vid] ? o.pr[vid] : 0; };
+// Spiele, für die die Zusage gilt: [noch offen, schon gespielt]
+function praemieSpiele(S, sp, vid){
+  const a = praemieArt(sp); if(a==='bein') return sp.bein===2 ? [1,1] : [2,0]; if(a!=='liga') return [1,0];
+  const C = bewerbVon(S, sp), n = planVon(C).filter(R=>R.liga).length, da = C.spiele.filter(x=>x.liga && x.th!==null && spieltMit(x, vid)).length; return [n-da, da];
+}
+// Was die Stufe jetzt kostet. Wer unterwegs erhöht, zahlt den Aufschlag nur für die restlichen Spiele
+function praemieBetrag(S, sp, vid, stufe){
+  const b = BALANCE.siegpraemie, [offen, da] = praemieSpiele(S, sp, vid), o = praemieOrt(S, sp), alt = praemieStufe(S, sp, vid), fest = (o.pb||{})[vid]||0;
+  if(stufe && stufe===alt) return fest;
+  const x = st => gehaltKader(S, vid)/SPIELTAGE*b.anteil[st]*(b.je[praemieArt(sp)]||1)*offen; return Math.round((da ? fest+x(stufe)-x(alt) : x(stufe))/1000)*1000;
+}
+function praemieSetzen(S, sp, vid, stufe){
+  if(praemieSpiele(S, sp, vid)[1] && stufe<praemieStufe(S, sp, vid)) return; // versprochen ist versprochen
+  const o = praemieOrt(S, sp), betrag = praemieBetrag(S, sp, vid, stufe); (o.pr = o.pr||{}); (o.pb = o.pb||{});
+  if(stufe){ o.pr[vid] = stufe; o.pb[vid] = betrag; } else { delete o.pr[vid]; delete o.pb[vid]; }
+}
+const praemieWirkung = (S, vid, stufe) => { const b = BALANCE.siegpraemie; return Math.max(0, b.schub[stufe] - b.gewohnt*praemieGewohnt(S, vid)); };
+const praemienSchub = (S, sp, vid) => istMensch(S, vid) ? 1 + praemieWirkung(S, vid, praemieStufe(S, sp, vid)) : 1;
+function praemieZahlen(S, vid, o, dabei, wofuer, k){
+  const stufe = (o.pr||{})[vid], betrag = (o.pb||{})[vid]; if(!stufe || !betrag) return; let n = 0;
+  vereinVon(S, vid).konto -= betrag; feldVon(S, vid, 'buchungen').push({t:S.spieltag, text:`Siegprämie an die Mannschaft, ${wofuer}`, betrag:-betrag, k});
+  spielerVon(S, vid).forEach(p=>{ if(dabei(p) && p.moral<3 && Math.random()<BALANCE.siegpraemie.moral[stufe]){ p.moral++; n++; } });
+  const text = `Die Siegprämie von ${tsdT(betrag)} ist verdient und ausgezahlt (${wofuer}).${n ? ` Bei ${n===1?'einem Spieler':n+' Spielern'} steigt die Moral.` : ''}`;
+  k==='Gehälter' ? nachrichtAn(S, vid, text, 'plus') : pokalNachricht(S, vid, text);
+}
+// Nach jedem Spiel. Die Ligaphase rechnet euroNach ab (js/europa.js)
 function praemieSpiel(S, sp, vid, gespielt){
-  if(!istPokal(sp) || !istMensch(S, vid)) return;
-  const b = BALANCE.siegpraemie, stufe = praemieStufe(sp, vid), g = praemieGewohnt(S, vid)*(1-b.merkt) + stufe*b.merkt, i = managerIdx(S, vid);
-  if(stufe && praemieVerdient(sp, vid)){
-    const v = vereinVon(S, vid), betrag = praemieBetrag(S, vid, stufe), dabei = new Set(gespielt); let n = 0;
-    v.konto -= betrag; feldVon(S, vid, 'buchungen').push({t:S.spieltag, text:`${rundeText(S, sp)}: Siegprämie an die Mannschaft`, betrag:-betrag, k:istEuro(sp.w) ? 'Europa' : 'Pokal'});
-    spielerVon(S, vid).forEach(p=>{ if(dabei.has(p.id) && p.moral<3 && Math.random()<b.moral[stufe]){ p.moral++; n++; } });
-    pokalNachricht(S, vid, `Die Siegprämie von ${tsdT(betrag)} ist verdient und ausgezahlt.${n ? ` Bei ${n===1?'einem Spieler':n+' Spielern'} steigt die Moral.` : ''}`);
-  }
-  mitManager(S, i, ()=>{ S.praemien = {g:Math.round(g*100)/100, saison:S.saison}; });
+  if(!istMensch(S, vid)) return;
+  const b = BALANCE.siegpraemie, a = praemieArt(sp), g = praemieGewohnt(S, vid)*(1-b.merkt) + praemieStufe(S, sp, vid)*b.merkt, da = new Set(gespielt), d = heimDiff(sp);
+  const verdient = a==='sieg' ? (sp.h===vid ? d : -d)>0 : a!=='liga' && sp.bein!==1 && pokalSieger(sp)===vid;
+  if(verdient) praemieZahlen(S, vid, praemieOrt(S, sp), p=>da.has(p.id), a==='sieg' ? `Sieg am ${sp.t}. Spieltag` : `${rundeKurz(rundeVon(S, sp))} ${rundeVon(S, sp).s===4 ? 'gewonnen' : 'überstanden'}`, a==='sieg' ? 'Gehälter' : istEuro(sp.w) ? 'Europa' : 'Pokal');
+  mitManager(S, managerIdx(S, vid), ()=>{ S.praemien = {g:Math.round(g*100)/100, saison:S.saison}; });
 }
 
 // ----- Nach jedem Pflichtspiel: Prämien, Verlängerung, Stammplatz, Nachzahlungen. Läuft in spielEnde, auch für nicht aktive Manager -----

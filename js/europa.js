@@ -110,6 +110,7 @@ function euroNach(S, C, R, runde){
   if(R.liga && !planVon(C)[C.runde+1].liga){ const tab = euroTabelle(S, C);
     S.manager.forEach(m=>{ const p = tab.findIndex(x=>x.id===m.verein)+1; if(!p) return;
       pokalNachricht(S, m.verein, p<=8 ? `Platz ${p} ${E.im}: Ihr steht direkt im Achtelfinale.` : p<=24 ? `Platz ${p} ${E.im}: Ihr spielt eine Zwischenrunde um den Einzug ins Achtelfinale.` : `Platz ${p} ${E.im}, damit ist die Reise vorbei. Busfahrer Lüdemann hatte die Mautstationen gerade auswendig.`);
+      if(p<=24) praemieZahlen(S, m.verein, C, x=>x.einsaetze>0, `Ligaphase ${E.im} überstanden`, 'Europa');
       if(p<=8) euroBuchen(S, m.verein, `${E.name}: Prämie für Platz ${p}`, b.top); }); }
 }
 function euroBuchen(S, vid, text, betrag){ const B = feldVon(S, vid, 'buchungen'); if(!B || !betrag) return; vereinVon(S, vid).konto += betrag; B.push({t:S.spieltag, text, betrag, k:'Europa'}); }

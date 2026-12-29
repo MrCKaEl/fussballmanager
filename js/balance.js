@@ -311,11 +311,11 @@ const BALANCE = {
     gehalt: 1.15, handgeldZaehlt: 0.5,         // Gehaltswunsch im Verhältnis zum üblichen Gehalt; ein Euro Handgeld zählt wie so viel Jahresgehalt
     geduld: 3, interesseMin: 0.25,             // Verhandlungsrunden, Wechselwille, unter dem er gar nicht redet
     konkurrenz: 0.35, konkurrenzJeStaerke: 0.02, konkurrenzSchnell: 0.2}, // Chance auf Mitbieter bei Stärke 65, Zuschlag je Punkt, Chance je Runde, dass sie schneller sind
-  siegpraemie: {          // Prämie an die Mannschaft für ein Pokal- oder Europaspiel (js/klausel.js), Stufen: keine, klein, ordentlich, üppig
+  siegpraemie: {          // Prämie an die Mannschaft für einen Sieg oder das Weiterkommen (js/klausel.js), Stufen: keine, klein, ordentlich, üppig
     anteil: [0, 0.15, 0.35, 0.7],     // Summe als Anteil an den Gehältern eines Spieltags
     schub: [0, 0.01, 0.02, 0.035],    // so viel mehr Angriff und Abwehr
     gewohnt: 0.006, merkt: 0.4,       // Abzug je gewohnter Stufe, so schnell gewöhnt sich die Mannschaft um
-    minus: -0.01,                     // tiefer fällt die Wirkung nicht
+    je: {sieg:1, bein:0.75, liga:0.5}, // so viel kostet jedes Spiel davon: einzelnes Spiel, Hin- und Rückspiel, Ligaphase in Europa
     moral: [0, 0.1, 0.2, 0.35]},      // Chance je eingesetztem Spieler auf bessere Moral nach der Auszahlung
   klausel: {              // Klauseln und Prämien in Verträgen und Ablösegesprächen (js/klausel.js)
     spiele: {Stamm:28, Rotation:18, 'Ergänzung':8}, // Einsätze je Saison, mit denen ein Spieler je Rolle rechnet
