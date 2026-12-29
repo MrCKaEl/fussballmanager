@@ -6,8 +6,14 @@
 const spielDatum = sp => sp.t*6 + (istPokal(sp) ? 2 : 5); // laufender Tag, eine Woche hat sechs: Montag 0 bis Samstag 5
 const heimArt = (S, v, sp) => gegnerArt(S, v, vereinVon(S, sp.h===v.id ? sp.g : sp.h));
 const vvDauerkarten = (S, v, sp) => istPokal(sp) ? 0 : dauerkartenVon(S, v);
-const vvEintritt = (S, v, sp) => istPokal(sp) ? eintrittVon(S, v) : preisGegen(S, v, vereinVon(S, sp.g));
-const vvFair = (S, v, sp) => istPokal(sp) ? fairerPreis(v) : fairGegen(S, v, vereinVon(S, sp.g));
+// Pokal, Relegation und Europa: sp.preis ist der Preis nur für dieses Spiel, sonst gilt der Zuschlag des Wettbewerbs (S.zuschlag.pokal, .cl, .el, .ec)
+const wbWerte = sp => BALANCE.preise.wettbewerb[sp.w||'pokal'];
+const wbUeblich = (S, v, sp) => preisArt(eintrittVon(S, v), feldVon(S, v.id, 'zuschlag'), sp.w||'pokal');
+const vvEintritt = (S, v, sp) => istPokal(sp) ? sp.preis || wbUeblich(S, v, sp) : preisGegen(S, v, vereinVon(S, sp.g));
+const vvFair = (S, v, sp) => istPokal(sp) ? fairerPreis(v)*(wbWerte(sp).duldung + wbWerte(sp).runde*rundeVon(S, sp).s) : fairGegen(S, v, vereinVon(S, sp.g));
+// Faktor auf die Auslastung durch den Preis p
+const wbAndrang = (S, v, sp, p) => Math.pow(BALANCE.ticketpreis/p, wbWerte(sp).elastizitaet)*Math.min(1, Math.pow(vvFair(S, v, sp)/p, BALANCE.preise.wucher));
+const vvAnteilVerein = sp => istPokal(sp) && !sp.w ? 0.5 : 1; // nur im nationalen Pokal bekommt der Gegner die Hälfte
 // Mittlerer Preis der verkauften Karten, 0 ohne Verkauf
 const vvPreis = sp => sp.vv && sp.vv.n+(sp.vv.a||0)>0 ? sp.vv.p/(sp.vv.n+(sp.vv.a||0)) : 0;
 // Anteil der freien Nachfrage, der d Tage vor dem Spiel schon gekauft hat. Für Derbys und Spitzenspiele greifen die Leute früher zu
@@ -19,7 +25,7 @@ function vvAnteil(S, v, sp, d){
 const vvNachfrage = (S, v, sp, r) => stadionWille(v, istPokal(sp) ? pokalAuslastung(S, sp, r) : ligaAuslastung(S, sp, r), sp.t);
 function heimspieleOffen(S, v){
   const jetzt = S.spieltag, offen = sp => sp.h===v.id && !sp.neutral && sp.th===null && sp.t>=jetzt;
-  return (S.pokal ? S.pokal.spiele.filter(offen) : []).concat(S.spiele.filter(offen)).sort((a,b)=>spielDatum(a)-spielDatum(b));
+  return bewerbe(S).flatMap(C=>C.spiele.filter(offen)).concat(S.spiele.filter(offen)).sort((a,b)=>spielDatum(a)-spielDatum(b));
 }
 const vvWartet = (S, v) => dauerkartenOffen(S, v); // Erst die Dauerkarten, dann die Einzelkarten
 // Wird während des Verkaufs gebaut, gibt es weniger Plätze: überzählige Karten gehen zurück
@@ -49,7 +55,7 @@ function vorverkaufEnde(S, v, sp, will, kap){
 }
 // Stand und Hochrechnung für die Anzeige, null solange nichts verkauft wird
 function vorverkaufStand(S, v, sp){
-  const W = sp.vv; if(!W || sp.th!==null) return null;
+  const W = sp.vv || (istPokal(sp) ? {k:0, n:0, w:0, p:0, r:0, v:[]} : null); if(!W || sp.th!==null) return null; // Pokalspiele zeigen die Erwartung schon vor dem Verkaufsstart, so lässt sich der Preis abwägen
   const dk = vvDauerkarten(S,v,sp), kap = platzAngebot(v), frei = Math.max(0, vvNachfrage(S,v,sp,W.r)-dk), wollen = dk+W.w+frei*(1-W.k), ziel = Math.round(Math.max(dk, Math.min(kap, dk+W.n+frei*(1-W.k)))/100)*100;
   const n = W.v.length, preis = vvEintritt(S,v,sp), fair = vvFair(S,v,sp), art = heimArt(S,v,sp), quote = ziel/kap, x = {dk, n:W.n, kap, ziel:Math.min(kap,ziel), wollen, quote, preis, fair, art, zuletzt:n ? W.v[n-1][1]-(n>1 ? W.v[n-2][1] : 0) : 0, voll:W.n>=kap-dk, rat:[]};
   const f = fansVon(S,v), grenze = Math.floor(fair*1.04);
@@ -79,9 +85,9 @@ function heimBilanz(S, v, sp, buchungen, karten){
 const heimUmsatz = h => h.posten.reduce((a,x)=>a+x[1],0);
 // Vorschläge aus den Zahlen dieses Spiels: {k: wohin der Knopf führt, text, geld: geschätzter Unterschied je Heimspiel}. Die wichtigsten zuerst
 function heimTipps(S, v, sp, h){
-  const b = BALANCE.vorverkauf, pk = istPokal(sp), l = [], art = heimArt(S,v,sp), zahl = x => (Math.round(x/100)*100).toLocaleString('de-DE'), wer = pk ? 'im Pokal' : {derby:'in Derbys', top:'gegen Spitzenteams', normal:'gegen solche Gegner', keller:'gegen Abstiegskandidaten'}[art];
-  const jeKopf = pk ? 0 : BALANCE.stadion.gastro[einrichtung(v,'gastro')], anteil = pk ? 0.5 : 1, ek = eintrittFaktor(v), elast = pk ? BALANCE.preisElastizitaet : BALANCE.preise.elastizitaet[art];
-  const bei = p => Math.max(h.dk, Math.min(h.kap, h.will*Math.pow(h.preis/p, elast))), geld = p => (bei(p)-h.dk)*p*ek*anteil + bei(p)*jeKopf;
+  const b = BALANCE.vorverkauf, pk = istPokal(sp), l = [], art = heimArt(S,v,sp), zahl = x => (Math.round(x/100)*100).toLocaleString('de-DE'), wer = pk ? sp.w==='rel' ? 'in der Relegation' : sp.w ? EURO[sp.w].im : 'im Pokal' : {derby:'in Derbys', top:'gegen Spitzenteams', normal:'gegen solche Gegner', keller:'gegen Abstiegskandidaten'}[art];
+  const jeKopf = pk ? 0 : BALANCE.stadion.gastro[einrichtung(v,'gastro')], anteil = vvAnteilVerein(sp), ek = eintrittFaktor(v), zug = p => pk ? wbAndrang(S, v, sp, p) : Math.pow(1/p, BALANCE.preise.elastizitaet[art]);
+  const bei = p => Math.max(h.dk, Math.min(h.kap, h.will*zug(p)/zug(h.preis))), geld = p => (bei(p)-h.dk)*p*ek*anteil + bei(p)*jeKopf;
   // Eintritt: höchstens so viel, wie die Fans noch fair finden
   const fair = vvFair(S,v,sp), grenze = Math.floor(fair*1.04); let best = Math.round(h.preis);
   if(h.preis>fair*1.04+0.5){ const p = Math.round(fair), mehr = bei(p)-sp.z, d = geld(p)-geld(h.preis);

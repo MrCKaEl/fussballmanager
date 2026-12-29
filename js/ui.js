@@ -1052,6 +1052,7 @@ document.addEventListener('change', e=>{
   if(t.id==='mSort'){ marktSort = t.value; renderHalten(); return; }
   if(t.id==='mMax'){ marktMax = t.value; renderHalten(); return; }
   if(t.id==='mAlter'){ marktAlter = t.value; renderHalten(); return; }
+  if(t.dataset && (spielPreisWahl(t) || praemieWahl(t))) return;
   if(t.dataset && t.dataset.zuschlag){ S.zuschlag = {...S.zuschlag, [t.dataset.zuschlag]:+t.value}; speichern(); renderHalten(); return; }
   if(t.dataset && t.dataset.test){ planungVon(S).tests[+t.dataset.test] = t.value; speichern(); renderHalten(); return; }
   if(t.dataset && t.dataset.wtest){ winterVon(S).tests[+t.dataset.wtest] = t.value; speichern(); renderHalten(); return; }

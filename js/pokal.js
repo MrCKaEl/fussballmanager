@@ -113,6 +113,10 @@ function kaderAnlegen(S, C, vid){
   else if(EUROPA[v.land]){ const T = {land:v.land, sp:[]}; auslandKader(S, T, {id:'a0', kurz:v.kurz}, v.niveau+1, {}, true); T.sp.forEach(z=>rein(auslandVoll(z))); }
   else { const plan = {...BALANCE.kaderPlan, IV:3, ST:3}; for(const pos in plan) for(let k=0;k<plan[pos];k++) rein(neuerSpieler(S, pos, v.niveau, ganz(18,34), vid)); }
 }
+// Wer den Verein wechselt, übernimmt Pokalgegner, die bei der Auslosung noch keinen Kader brauchten
+function kaderNachholen(S){
+  if(!amSpieltag(S)) bewerbe(S).forEach(C=>C.spiele.forEach(sp=>{ if(sp.pk===C.runde && sp.th===null && managerImSpiel(S, sp).length) [sp.h,sp.g].forEach(id=>kaderAnlegen(S, C, id)); }));
+}
 function pokalNachricht(S, vid, text){ const n = feldVon(S, vid, 'nachrichten'); if(n) n.push({t:S.spieltag, text, typ:'pokal', pk:1}); }
 function pokalDabeiMelden(S, C){ // Auslosung für die Manager. In der ersten Runde steht sie auf der Pokalseite
   const r = C.runde, R = planVon(C)[r]; if(!r || R.bein===2 || R.liga && R.liga>1) return;
@@ -180,7 +184,7 @@ function pokalEnde(S, C, sp){
 // Prämie je erreichter Runde, die Zuschauereinnahmen teilen sich beide Vereine. In Relegation und Playoffs gibt es keine Prämie, die Einnahmen behält der Gastgeber
 function pokalKasse(S, C, sp){
   if(!managerImSpiel(S, sp).length && (sp.w || sp.h[0]==='k' && sp.g[0]==='k')) return;
-  const b = BALANCE.pokal, R = planVon(C)[sp.pk], vH = vereinVon(S,sp.h), preis = sp.neutral ? b.finalpreis : eintrittVon(S, vH)*eintrittFaktor(vH), alles = sp.vv ? sp.vv.p*eintrittFaktor(vH) : sp.z*preis, geteilt = !sp.w || sp.neutral, anteil = Math.round(geteilt ? alles/2 : alles), r = rundeText(S, sp);
+  const b = BALANCE.pokal, R = planVon(C)[sp.pk], vH = vereinVon(S,sp.h), preis = sp.neutral ? b.finalpreis : vvEintritt(S, vH, sp)*eintrittFaktor(vH), alles = sp.vv ? sp.vv.p*eintrittFaktor(vH) : sp.z*preis, geteilt = !sp.w || sp.neutral, anteil = Math.round(geteilt ? alles/2 : alles), r = rundeText(S, sp);
   [sp.h,sp.g].forEach(vid=>{ const v = vereinVon(S,vid), B = feldVon(S, vid, 'buchungen');
     const buch = (text, betrag)=>{ v.konto += betrag; if(B) B.push({t:S.spieltag, text, betrag, k:istEuro(sp.w) ? 'Europa' : 'Pokal'}); };
     if(!sp.w && sp.bein!==2) buch(`${r}: Prämie`, b.praemie[R.s]);
@@ -194,7 +198,7 @@ function pokalAuslastung(S, sp, r = zufall(-0.05,0.05)){
   if(sp.neutral) return 1;
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g);
   if(klein(vH)) return zufall(0.98,1.1);
-  return (0.4 + 0.3*vH.ansehen/100 + 0.2*vG.ansehen/100 + (sp.w==='rel' ? 0.3 : sp.w ? BALANCE.europa.andrang+0.03*rundeVon(S, sp).s : 0.08*rundeVon(S, sp).s) + r) * Math.pow(BALANCE.ticketpreis/eintrittVon(S,vH), BALANCE.preisElastizitaet) * fanAndrang(S,sp);
+  return (0.4 + 0.3*vH.ansehen/100 + 0.2*vG.ansehen/100 + (sp.w==='rel' ? 0.3 : sp.w ? BALANCE.europa.andrang+0.03*rundeVon(S, sp).s : 0.08*rundeVon(S, sp).s) + r) * wbAndrang(S, vH, sp, vvEintritt(S,vH,sp)) * fanAndrang(S,sp);
 }
 // Stellschraube für Sensationen: über 1 wachsen Unterklassige gegen Erstligisten über sich hinaus
 const pokalFaktor = (S, sp, s) => istPokal(sp) && klein(vereinVon(S, s ? sp.g : sp.h)) && !vereinVon(S, s ? sp.h : sp.g).liga ? BALANCE.pokal.kampfgeist : 1;

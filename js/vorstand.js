@@ -210,7 +210,7 @@ function vereinUebernehmen(S, vid){
   S.manager[S.aktiv].verein = vid; neu.konto = Math.max(neu.konto, BALANCE.startkapitalMin); delete neu.jugend;
   aufstellen(S, neu, neu.stil.formation, true);
   S.manager.forEach((m,i)=>{ if(i!==S.aktiv && m.daten.angebote) m.daten.angebote = m.daten.angebote.filter(a=>a.vid!==vid); });
-  sponsorAngebote(S); marktAuffrischen(S);
+  sponsorAngebote(S); marktAuffrischen(S); kaderNachholen(S);
   S.vorstand = {vertrauen:BALANCE.vorstand.start, seit:0, log:[], minus:0};
   S.nachrichten.push({t:S.spieltag, text:`Willkommen bei ${neu.name}. Der Präsident heißt hier zufällig auch Oltmanns, ein Vetter.`, typ:'vorstand'});
   return `Du trainierst jetzt ${neu.name}.`;
