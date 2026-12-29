@@ -522,7 +522,7 @@ const wechselMax = L => BALANCE.wechselMax + (L.nv ? BALANCE.pokal.wechselExtra 
 function wechseln(S, sp, L, s, raus, rein, min){
   const i = L.elf[s].indexOf(raus);
   if(i<0 || L.elf[s].includes(rein) || L.gespielt[s].includes(rein) || (L.bank && !L.bank[s].includes(rein)) || L.wechsel[s]>=wechselMax(L)) return false;
-  L.elf[s][i] = rein; L.wechsel[s]++; L.gespielt[s].push(rein);
+  L.elf[s][i] = rein; L.wechsel[s]++; L.gespielt[s].push(rein); if(L.wund) L.wund[s] = L.wund[s].filter(id=>id!==raus);
   // Der Neue übernimmt den Platz. Fehlt der Torwart (Rote Karte), geht ein eingewechselter Torwart ins Tor
   const platz = L.rolle[s][raus], neu = spielerMap(S)[rein]; delete L.rolle[s][raus];
   L.rolle[s][rein] = neu.pos==='TW' && !L.elf[s].some(id=>L.rolle[s][id]==='TW') ? 'TW' : platz || neu.pos;
@@ -535,12 +535,26 @@ function wechseln(S, sp, L, s, raus, rein, min){
   return true;
 }
 
+// Verletzte des Managers: Im Live-Spiel wechselt niemand von selbst, sie warten in L.wund[Seite], bis er entscheidet.
+// Solange einer noch in L.elf steht, steht die Uhr. Läuft sie ohne Wechsel weiter, geht er raus (verletzteRaus), sein Platz bleibt frei und lässt sich später besetzen.
+const verletzteDrin = L => (L.wund||[]).some((w,s)=>w.some(id=>L.elf[s].includes(id)));
+function verletzteRaus(L){ (L.wund||[]).forEach((w,s)=>{ if(w.length) L.elf[s] = L.elf[s].filter(id=>!w.includes(id)); }); }
+const wundErsatz = (S, sp, L, s, pid) => ersatzFuer(wechselbar(S, L, s, s ? sp.g : sp.h), L.rolle[s][pid]||spielerMap(S)[pid].pos);
+// Ohne Eingriffe bis zum Abpfiff: Der Co-Trainer ersetzt, wer gerade verletzt am Boden liegt
+function verletzteErsetzen(S, sp, L){
+  (L.wund||[]).forEach((w,s)=> w.filter(id=>L.elf[s].includes(id)).forEach(id=>{ const ers = wundErsatz(S, sp, L, s, id); if(ers) wechseln(S, sp, L, s, id, ers.id, L.min); }));
+}
+// Einen Platz, der seit einer Verletzung frei ist, wieder zum Wechseln anbieten
+function wundHolen(L, s, pid){ if(((L.wund||[])[s]||[]).includes(pid) && !L.elf[s].includes(pid)) L.elf[s].push(pid); }
+
 // Umstellen auf eine andere Formation ohne Wechsel: Jeder bekommt den Platz, der ihm am besten liegt. In Unterzahl bleiben Plätze frei
 function umstellen(S, sp, L, s, formation, min){
   const m = spielerMap(S);
   if(!L.tk) L.tk = [tkVon(),tkVon()];
   if(L.ticker) umbauMerken({L, s, m});
   L.rolle[s] = zuordnen(L.elf[s].map(id=>m[id]), FORMATIONEN[formation]); ortLive(L)[s] = {}; L.tk[s].zone = {};
+  const frei = FORMATIONEN[formation].slice(); L.elf[s].forEach(id=>{ const i = frei.indexOf(L.rolle[s][id]); if(i>=0) frei.splice(i,1); });
+  ((L.wund||[])[s]||[]).forEach(id=>{ if(!L.elf[s].includes(id) && frei.length) L.rolle[s][id] = frei.shift(); }); // wer für einen Verletzten noch kommt, übernimmt den freien Platz
 }
 
 // Bester Ersatz für einen Platz aus einer Liste, nur wer dort halbwegs zu Hause ist
@@ -701,10 +715,12 @@ function phase(S, sp, L, bis){
       if(!L.elf[s].includes(pid)) return;
       const p = m2[pid], art = verletzen(S, p, e[4], e[5] && p.rf ? p.rf.a : null);
       if(L.ticker) L.ticker.push(e);
-      const ers = ersatzFuer(wechselbar(S, L, s, ids[s]), L.rolle[s][pid]||p.pos);
-      if(!(ers && wechseln(S, sp, L, s, pid, ers.id, e[0]))) L.elf[s] = L.elf[s].filter(id=>id!==pid);
+      const selbst = L.ticker && mensch[s] && !L.auto, wartet = selbst && L.wechsel[s]<wechselMax(L) && wechselbar(S, L, s, ids[s]).length>0; // im Live-Spiel entscheidet der Manager
+      if(selbst) (L.wund = L.wund||[[],[]])[s].push(pid);
+      const ers = selbst ? null : wundErsatz(S, sp, L, s, pid);
+      if(!wartet && !(ers && wechseln(S, sp, L, s, pid, ers.id, e[0]))) L.elf[s] = L.elf[s].filter(id=>id!==pid);
       if(mensch[s]){ nachrichtAn(S, ids[s], `${nm(p)} ${e[5]?'hat einen Rückfall erlitten':'hat sich verletzt'} (${art}) und fällt voraussichtlich ${spieleText(e[4])} aus.`, 'verletzt');
-        halt(s, `${nm(p)} ${e[5]?'hat sich wieder':'hat sich'} verletzt (${art})${ers?`, ${nm(ers)} ist für ihn gekommen`:''}.`); }
+        halt(s, `${nm(p)} ${e[5]?'hat sich wieder':'hat sich'} verletzt (${art}). ${wartet ? 'Gewechselt ist noch niemand, du entscheidest.' : `Ein Wechsel ist nicht mehr möglich, es geht mit ${L.elf[s].length} Mann weiter.`}`); }
       return;
     }
     if(L.ticker) L.ticker.push(e);
@@ -1168,17 +1184,21 @@ const liveSeite_ = S => liveSpiel(S).h===S.eigen ? 0 : 1;
 function liveMinute(S){
   if(!S.live) return true;
   const L = S.live.L, sp = liveSpiel(S);
-  umbauMelden(S, L);
+  verletzteRaus(L); umbauMelden(S, L);
   if(L.es){ if(!elferSchuss(S, sp, L)) return false; }
   else {
     phase(S, sp, L, L.min+1); titelMinute(S, sp, L);
     if(L.min<spielLaenge(L)) return false;
-    if(mitElfmetern(sp)){ elferStart(S, sp, L); return false; }
+    if(mitElfmetern(sp)){ verletzteRaus(L); elferStart(S, sp, L); return false; }
   }
   spieltagAbschliessen(S); return true;
 }
 // ziel Infinity: bis alles entschieden ist, auch durch Verlängerung und Elfmeterschießen
-function liveBis(S, ziel){ while(S.live && S.live.L.min<ziel) liveMinute(S); }
+// Mit einer Zielminute hält das Spiel bei einer eigenen Verletzung an, ohne Eingriffe wechselt der Co-Trainer
+function liveBis(S, ziel){
+  if(S.live && ziel===Infinity){ S.live.L.auto = 1; verletzteErsetzen(S, liveSpiel(S), S.live.L); }
+  while(S.live && S.live.L.min<ziel){ liveMinute(S); if(ziel!==Infinity && S.live && verletzteDrin(S.live.L)) break; }
+}
 function liveTaktik(S, a){
   const sp = liveSpiel(S), L = S.live.L, s = liveSeite_(S);
   if(L.aus[s]===a) return;

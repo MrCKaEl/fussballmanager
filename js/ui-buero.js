@@ -7,6 +7,7 @@ const MELDUNG = {verletzt:['verletzt','medizin'], medizin:['verletzt','medizin']
 const MELDUNG_AUFGABE = ['post','gebot','jugendgebot','presseruf']; // stehen im Büro schon als Aufgabe
 
 function meldungZeile(n, alt){
+  if(losVerdeckt(n)) return losZeile(n);
   const [sym, ziel] = MELDUNG[n.typ] || ['bericht'], text = `${symbol(sym)}<span>${n.tag!==undefined?`<b>${WTAGE[n.tag]}</b> `:''}${n.typ==='notiz'?'<em class="rand">Am Rande:</em> ':''}${esc(n.text)}</span>`;
   return ziel ? `<button class="mzeile ${alt?'alt':''}" ${ziel==='shop'?'data-fanakt':'data-nav'}="${ziel}">${text}<i class="pfeil"></i></button>` : `<div class="mzeile ${alt?'alt':''}">${text}</div>`;
 }

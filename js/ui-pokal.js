@@ -48,7 +48,7 @@ function pokalTeil(){
   const jaeger = Object.entries(tore).filter(([id,n])=>m[id] && m[id].verein[0]==='v' && n>1).sort((x,y)=>y[1]-x[1]).slice(0,5);
   return `<h2>Pokal ${saisonText(P.saison)}</h2>
   <div class="tafel"><p class="leise mitte">${esc(vereinVon(S,S.eigen).name)}</p><p class="zahl mitte">${weg ? weg[0].toUpperCase()+weg.slice(1) : 'Nicht dabei'}</p>
-    <p class="mitte">${P.sieger ? `Pokalsieger ist ${vname(P.sieger)}.` : P.f ? POKALTEXT[P.f] : '32 Klubs, ein Spiel, kein Rückspiel.'}</p></div>
+    <p class="mitte">${P.sieger ? `Pokalsieger ist ${vname(P.sieger)}.` : P.f ? POKALTEXT[P.f] : '32 Klubs, ein Spiel, kein Rückspiel.'}</p>${losKnoepfe(P)}</div>
   ${runden}
   ${jaeger.length?`<div class="karte"><h3>Pokaltore aus unserer Liga</h3><table>${jaeger.map(([id,n])=>`<tr class="${m[id].verein===S.eigen?'eigen':''}"><td>${pname(m[id])}</td><td>${wp(m[id].verein)}${esc(vereinVon(S,m[id].verein).kurz)}</td><td class="r"><b>${n}</b></td></tr>`).join('')}</table></div>`:''}
   ${tafel}

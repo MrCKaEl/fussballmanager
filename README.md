@@ -87,6 +87,9 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-aufbau.js` | Aufbau der App: Bereiche der Leiste und ihre Reiter (`BEREICHE`), dazu die Seiten „Verträge“, „Gespräche“ und „Spieltag“ |
 | `js/ui-buero.js` | Startseite „Büro“: Aufgaben, nächstes Spiel, Meldungen, Überblick |
 | `js/ui-fans.js` | Seite „Fans“ mit Fanpost und Fanshop |
+| `js/orte.js` | Stadtkunde: Ort und ein Satz dazu, gefunden über den Vereinsnamen |
+| `js/los.js` | Auslosung ohne Oberfläche: Reihenfolge der Ziehung, wer sie gesehen hat, Daten des Gegnerporträts |
+| `js/ui-los.js` | Fenster „Auslosung“ und „Gegner im Porträt“ |
 | `js/ui-pokal.js` | Seite „Pokal“, Kalendereinträge, Reihenfolge der Elfmeterschützen |
 | `js/stadion3d.js` | Räumliche, drehbare Ansicht von Stadion und Gelände als SVG, mit Vorschau geplanter Bauten |
 | `js/ui-stadion.js` | Seite „Stadion“ mit Überblick, Ausbau, Gelände und Team |
@@ -160,6 +163,10 @@ In der Aufstellung und beim Coaching darf die Ansicht nach einem Wechsel nicht s
 Zum Spieltagskader gehören die Elf und höchstens `BALANCE.bank.plaetze` Ersatzspieler, für alle Vereine und im Pokal gleich. Wer sonst im Kader steht, sitzt auf der Tribüne. `v.bank` ist die Wahl des Managers, `bankVon` ergänzt freie Plätze (Ausfälle, keine eigene Wahl) nach `BALANCE.bank.soll`. Mit dem Anpfiff steht die Bank in `L.bank`, wer noch kommen darf, sagt `wechselbar`. Spiele ohne `L.bank` stammen aus der Zeit davor, dort gilt der ganze Kader. Keine neue Formatnummer.
 `p.bank` ist etwas anderes: die Zahl der Spiele ohne Einsatz, auf der Bank wie auf der Tribüne.
 In der Oberfläche laufen alle Wechsel vor und in dem Spiel über `ersetzen` (`js/ui-bank.js`), egal ob getippt oder gezogen. Ziehziele erkennt `zugZiel` in `js/ui-raum.js`.
+
+## Verletzungen im Live-Spiel
+
+Verletzt sich ein Spieler eines Managers, wechselt nichts von selbst. Er kommt in `L.wund[Seite]`, bleibt vorerst in `L.elf`, und die Uhr hält an. `wundKarten` (`js/ui-bank.js`) bietet Ersatz, eigene Auswahl und Umstellen an. Läuft das Spiel ohne Wechsel weiter, nimmt `verletzteRaus` ihn vom Feld, sein Platz lässt sich später noch besetzen (`wundHolen`). „Bis x. Minute“ hält ebenfalls an. Nur ohne Eingriffe (`L.auto`: sofort spielen, bis zum Abpfiff) und bei Computervereinen wechselt das Spiel selbst. `L.wund` entsteht bei Bedarf, keine neue Formatnummer.
 
 ## Büro und Meldungen
 
@@ -237,6 +244,7 @@ Torhüter verbrauchen im Spiel nur `BALANCE.frischeTorwart` der üblichen Frisch
 Jedes Land hat seinen Pokal mit den echten Runden, Einstiegen und Heimrechten (`POKALE` in `js/ligen-daten.js`). Relegation und Playoffs (`js/relegation.js`, `S.rel`) haben dieselbe Form und laufen nach dem letzten Spieltag vor dem Pokalfinale. Klubs aus anderen Ligen haben eine Nummer mit `k` und zunächst keinen Kader, den legt `kaderAnlegen` erst an, wenn es gegen einen Manager geht. Spiele ohne Manager, an denen ein solcher Klub beteiligt ist, sind ein Ergebnis aus der Stärke (`leichtRechnen`). `vereinVon`, `spielerVon` und `spielerMap` finden sie, `S.vereine` und `S.spieler` enthalten nur die Liga. Pokale aus älteren Spielständen haben kein `f` und laufen mit `POKAL_ALT` zu Ende.
 Ein Pokalspiel erkennt man an `sp.pk` (Runde ab 0, `istPokal`). `S.live` und `S.schlange` tragen dann `pk:1` (in Relegation und Playoffs dazu `w:'rel'`), das Spiel dazu liefert `spielZu` oder `liveSpiel`, nie `S.spiele[i]`.
 Gespielt wird am Mittwoch vor einem Spieltag: `pokalTermine` sucht zum echten Datum den nächsten Mittwoch ohne Ligaspiel, Runden ohne Datum kommen nach dem letzten Spieltag. Steht eine Runde mit eigenem Spiel an, ist `pokalDran(S)` wahr: Die Trainingswoche hält nach Dienstag, `spielVon` liefert das Pokalspiel, `spieltagStarten` startet die Pokalrunde, und nur Manager im Pokal sind an der Reihe. Danach läuft die Woche weiter. `S.spieltag` bleibt dabei gleich.
+Die Paarungen entstehen in `auslosen` und stehen damit fest. Die Auslosung (`js/los.js`, `js/ui-los.js`) zeigt sie nur nach und nach, im Büro und auf der Pokalseite je Runde einmal von selbst (`losMelden`). Gesehen ist sie über `m.los` je Manager, ohne neue Formatnummer. Bis dahin verdeckt `losVerdeckt` die Meldung mit dem Gegner. Finale und internationales Achtelfinale zeigen gleich das Porträt, die Ligaphase alle Gegner auf einmal. Neue Orte bekommen eine Zeile in `js/orte.js`, fehlt einer, entfällt die Zeile im Porträt.
 Ob angepfiffen werden kann, sagt `wocheBereit`, wer weiterkommt, `pokalSieger` (mit Hinspiel, Elfmeterschießen und Vorteil des Besserplatzierten), wie dieses eine Spiel ausging, `heimDiff`.
 
 ## Positionen
