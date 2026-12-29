@@ -8,8 +8,11 @@ const DS_KEY = 'fm_datensatz', DS_LIGEN = ['GER','GE2','GE3','ENG','EN2','ESP','
 const DS_FEHLT = {GER:18, GE2:18, GE3:20, ENG:20, ESP:20, ITA:20, FRA:18}; // so viele Vereine braucht jede Liga mindestens
 const kopie = x => JSON.parse(JSON.stringify(x));
 const DS_ALT = {vereine:kopie(VEREINE), land:Object.fromEntries(DS_LIGEN.map(k=>[k, kopie({vereine:LAND[k].vereine, stark:LAND[k].stark})])), zweite:kopie(ZWEITE), europa:kopie(EUROPA), nationen:kopie(NATIONEN), sprachen:kopie(SPRACHE), derbys:kopie(DERBYS)};
-let dsAktiv = null, dsFarben = {}; // Kennung der Welt, die gerade in den Tabellen steht, und ihre Vereinsfarben je Kürzel
+let dsAktiv = null, dsId = null, dsFarben = {}; // dsId: Kennung des Datensatzes.
+// Kennung der Welt, die gerade in den Tabellen steht, und ihre Vereinsfarben je Kürzel
 
+// Wappen als Bild: Base64 einer PNG- oder WebP-Datei, höchstens 30 KB Text
+const dsBildArt = x => typeof x==='string' && x.length<=30000 && /^[A-Za-z0-9+/]+={0,2}$/.test(x) ? x.startsWith('iVBOR') ? 'png' : x.startsWith('UklGR') ? 'webp' : '' : '';
 const dsText = x => typeof x==='string' && !!x && !/[<>"]/.test(x);
 // ----- Datei prüfen: liefert einen Fehlertext oder '' -----
 function dsFehler(D){
@@ -20,6 +23,7 @@ function dsFehler(D){
   for(const k in DS_FEHLT) if(!Array.isArray(D.ligen[k]) || D.ligen[k].length<DS_FEHLT[k]) return `In der Liga ${k} stehen weniger als ${DS_FEHLT[k]} Vereine.`;
   for(const k in D.ligen) if(!DS_LIGEN.includes(k)) return `Die Liga ${k} kennt das Spiel nicht.`;
   for(const k in D.europa) if(!/^[A-Z]{3}$/.test(k) || LAND[k] || !(D.nationen[k]||NATIONEN[k]) || !Array.isArray(D.europa[k]) || !Array.isArray(D.europa[k][2]) || !D.europa[k][2].length) return `Land ${k}: Die Angaben passen nicht.`;
+  if(D.wappen!==undefined && (!D.wappen || typeof D.wappen!=='object' || Object.values(D.wappen).some(x=>!dsBildArt(x)))) return 'Die Wappen in der Datei passen nicht.';
   const kurz = new Set(), pos = Object.keys(GRUPPE).filter(x=>x!=='LA' && x!=='RA');
   for(const v of dsVereine(D)){
     if(!Array.isArray(v) || !dsText(v[0])) return 'Ein Verein hat keinen oder einen ungültigen Namen.';
@@ -49,7 +53,7 @@ const besteListe = l => l.sort((a,b)=>b-a).slice(0,14);
 // ----- Welt umschalten. ds: Kern oder nichts für die erfundene Welt. Muss vor allem anderen laufen, was mit einem Spielstand rechnet -----
 function dsWelt(ds){
   const id = ds ? ds.id+JSON.stringify([ds.ligen, ds.europa]) : null; if(id===dsAktiv) return; // Inhalt statt nur Kennung: Eine ausgebesserte Datei darf dieselbe Kennung tragen
-  dsAktiv = id; dsFarben = {};
+  dsAktiv = id; dsId = ds ? ds.id : null; dsFarben = {}; if(typeof dsBilderHolen==='function') dsBilderHolen();
   const ersetzen = (ziel, neu) => { for(const k in ziel) delete ziel[k]; Object.assign(ziel, neu); }, liste = (ziel, neu) => ziel.splice(0, ziel.length, ...neu);
   liste(VEREINE, kopie(DS_ALT.vereine)); DS_LIGEN.forEach(k=>Object.assign(LAND[k], kopie(DS_ALT.land[k]))); ersetzen(ZWEITE, kopie(DS_ALT.zweite)); ersetzen(EUROPA, kopie(DS_ALT.europa));
   ersetzen(NATIONEN, kopie(DS_ALT.nationen)); ersetzen(SPRACHE, kopie(DS_ALT.sprachen)); liste(DERBYS, DS_ALT.derbys);

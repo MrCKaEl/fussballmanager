@@ -37,6 +37,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ligen-daten.js` | 1. bis 3. Liga in Deutschland: Vereine der 2. und 3. Liga |
 | `js/ligen.js` | Auf- und Abstieg, Wechsel der eigenen Liga, ohne Oberfläche |
 | `js/datensatz.js` | Eigener Datensatz ohne Oberfläche: prüfen, Welt tauschen, Kader und Stärken umrechnen |
+| `js/ds-wappen.js` | Vereinswappen aus dem Datensatz: ablegen, holen, anzeigen |
 | `js/ausland.js` | Auslandsligen ohne Oberfläche: Spieltage, Entwicklung, Transfers, Beobachten |
 | `js/ui-ausland.js` | Ligaauswahl über der Tabelle, Vereine im Ausland, Suche im Ausland |
 | `js/saison.js` | Saisonplanung ohne Oberfläche: Preise je Gegnerart, Sponsoren, Stadionname, Haushaltsplan, Trainingslager, Testspiele |
@@ -500,12 +501,15 @@ Aufbau (`dsFehler` prüft ihn beim Laden):
   "sprachen": { "de":"Deutsch" },
   "ligen":    { "GER":[Verein, …], "GE2":[…], "GE3":[…], "ENG":[…], "EN2":[…], … },
   "europa":   { "POR":["Portugal","aus Portugal",[Verein, …]] },
-  "derbys":   ["ABC-DEF"] }
+  "derbys":   ["ABC-DEF"],
+  "wappen":   { "ABC":"iVBOR…" } }                         freiwillig: Kürzel und Bild (PNG oder WebP, Base64, quadratisch)
 Verein:  [Name, Kürzel, Stadionplätze, "Farbe Farbe Muster", [Spieler, …]]
 Spieler: [Vorname, Nachname, Nation, Position, Alter, Stärke, Maximalstärke, "Nebenpositionen", Fuß, Fähigkeiten, Aussehen]
 ```
 
 Vereine stehen je Liga nach Ansehen sortiert. Sind es mehr als die Liga Plätze hat, warten die übrigen darunter. Stärken gehen von 1 bis 12, `BALANCE.datensatz` rechnet sie um. Fuß: 1 rechts, 2 links, 3 beidfüßig. Aussehen: Hautton mal zehn plus Haarfarbe. Gehälter, Verträge und Marktwerte erzeugt das Spiel.
+
+Wappen trennt das Spiel beim Laden ab und legt sie in IndexedDB (`fm_wappen`), damit der knappe Platz in `localStorage` den Spielständen bleibt. Vereine ohne Bild behalten das gezeichnete Wappen. Wer schon mit einem Datensatz spielt, lädt dieselbe Datei mit Wappen in den Optionen nach.
 
 `dsWelt(S.ds)` tauscht die Listen `VEREINE`, `ZWEITE`, `EUROPA` und so weiter gegen die des Spielstands, `migrieren` ruft das bei jedem Laden zuerst auf. Der Kern (Vereine, Nationen, Derbys) steckt in `S.ds`, deshalb läuft ein solcher Spielstand auch auf einem Gerät ohne die Datei. Dort bekommen neu auftauchende Gegner erfundene Spieler.
 
