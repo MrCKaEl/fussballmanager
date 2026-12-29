@@ -64,6 +64,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/fans.js` | Fanarbeit ohne Oberfläche: Stimmung, Aktionen, Fanpost, Dauerkarten, Fanshop |
 | `js/artikel.js` | Neue Fanartikel ohne Oberfläche: Ideen (`NEUHEIT`), Entwicklung, Reiz des Neuen, Auslauf |
 | `js/ui-artikel.js` | Karte „Neue Artikel“ im Fanshop |
+| `js/sperren.js` | Karten und Sperren je Wettbewerb, Neustart zur Saison |
 | `js/pokal.js` | Pokal ohne Oberfläche: Teilnehmer, Auslosung, Runden, Hin- und Rückspiel, Elfmeterschießen, Prämien |
 | `js/relegation.js` | Relegation und Aufstiegsplayoffs je Land |
 | `js/stadion.js` | Stadionausbau ohne Oberfläche: Tribünen, Einrichtungen, Baustellen, Nachfrage |
@@ -246,6 +247,10 @@ Ein Pokalspiel erkennt man an `sp.pk` (Runde ab 0, `istPokal`). `S.live` und `S.
 Gespielt wird am Mittwoch vor einem Spieltag: `pokalTermine` sucht zum echten Datum den nächsten Mittwoch ohne Ligaspiel, Runden ohne Datum kommen nach dem letzten Spieltag. Steht eine Runde mit eigenem Spiel an, ist `pokalDran(S)` wahr: Die Trainingswoche hält nach Dienstag, `spielVon` liefert das Pokalspiel, `spieltagStarten` startet die Pokalrunde, und nur Manager im Pokal sind an der Reihe. Danach läuft die Woche weiter. `S.spieltag` bleibt dabei gleich.
 Die Paarungen entstehen in `auslosen` und stehen damit fest. Die Auslosung (`js/los.js`, `js/ui-los.js`) zeigt sie nur nach und nach, im Büro und auf der Pokalseite je Runde einmal von selbst (`losMelden`). Gesehen ist sie über `m.los` je Manager, ohne neue Formatnummer. Bis dahin verdeckt `losVerdeckt` die Meldung mit dem Gegner. Finale und internationales Achtelfinale zeigen gleich das Porträt, die Ligaphase alle Gegner auf einmal. Neue Orte bekommen eine Zeile in `js/orte.js`, fehlt einer, entfällt die Zeile im Porträt.
 Ob angepfiffen werden kann, sagt `wocheBereit`, wer weiterkommt, `pokalSieger` (mit Hinspiel, Elfmeterschießen und Vorteil des Besserplatzierten), wie dieses eine Spiel ausging, `heimDiff`.
+
+## Karten und Sperren
+
+Sperren stehen je Wettbewerb in `p.sperren` (`l` Liga, `g` Liga nach Gelben Karten, `p` Pokal, `e` international) und werden nur dort abgesessen. Relegation und Playoffs zählen zur Liga, auch ihre Gelben Karten. Ob jemand fehlt, hängt am nächsten Spiel seines Vereins: `fehltHeute(S, p)` und `sperreHeute(S, p)`, nie die Felder direkt lesen. `p.gelb` und `g` beginnen mit jeder Saison neu (`gelbNeustart`), Sperren nach Platzverweis laufen weiter. Das frühere `p.sperre` verteilt `sperrenRichten` beim Laden, ohne neue Formatnummer.
 
 ## Positionen
 

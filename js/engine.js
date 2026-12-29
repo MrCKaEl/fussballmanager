@@ -189,11 +189,11 @@ function migrieren(S){
   sfSchwelleRichten(S);
   if(S.format>=FORMAT) winterLiga(S); // Stände, die beim Update schon vor dem 18. Spieltag waren
   if(S.format>=10) freieWelle(S); // Spielstände, die beim Update schon im Winterfenster oder in der Rückrunde waren
-  if(S.format>=FORMAT){ bankRichten(S); gelbRotRichten(S); auslandDazu(S); trainerDazu(S); kaderNachholen(S); return S; }
+  if(S.format>=FORMAT){ bankRichten(S); gelbRotRichten(S); sperrenRichten(S); auslandDazu(S); trainerDazu(S); kaderNachholen(S); return S; }
   if(S.format<10){ S.manager = [{name:'', verein:S.eigen}]; S.aktiv = 0; S.schlange = []; } // Format 10: Einzelspieler ist ein Spiel mit einem Manager
   if(S.format<9) vorFormat9(S);
   if(S.format<11) weltNeu(S), pokalNeu(S, S.spieltag+1); // Format 11: Pokal, bei laufender Saison mit zusammengerückten Terminen
-  S.format = FORMAT; auslandDazu(S); trainerDazu(S);
+  S.format = FORMAT; sperrenRichten(S); auslandDazu(S); trainerDazu(S);
   return S;
 }
 // Fortschritt im Spezialtraining bleibt prozentual gleich, wenn eine Stufe seit dem Speichern mehr oder weniger Training kostet. Bis zum 28.12.2026 waren es 12 Punkte
@@ -356,7 +356,7 @@ function zuordnen(ps, plaetze, wert){
 // Beste Elf mit Plätzen, ohne etwas zu verändern
 function besteAufstellung(S, vid, formation, ki, ohne){
   const plaetze = FORMATIONEN[formation] || FORMATIONEN['4-4-2'];
-  const rolle = zuordnen(spielerVon(S,vid).filter(p=>!fehltHeute(p) && p.id!==ohne), plaetze, p => heute(p) + (ki ? Math.min(p.stamm,8)*0.4 : 0));
+  const rolle = zuordnen(spielerVon(S,vid).filter(p=>!fehltHeute(S,p) && p.id!==ohne), plaetze, p => heute(p) + (ki ? Math.min(p.stamm,8)*0.4 : 0));
   return {elf:Object.keys(rolle).sort((a,b)=>ORD[rolle[a]]-ORD[rolle[b]]), rolle};
 }
 const besteElf = (S, vid, formation, ki) => besteAufstellung(S, vid, formation, ki).elf;
@@ -378,7 +378,7 @@ function elfOrdnen(S, v, formation){ v.formation = formation; v.rolle = {}; ordn
 function elfPruefen(S, vid){
   const m = spielerMap(S), v = vereinVon(S,vid), rolle = feldRollen(S,v,m), elf = v.elf.map(id=>m[id]).filter(p=>p && p.verein===vid);
   const z = {TW:0,AB:0,MF:0,ST:0}; elf.forEach(p=>z[GRUPPE[rolle[p.id]]]++);
-  const tw = elf.find(p=>rolle[p.id]==='TW'), torwart = !!tw && (tw.pos==='TW' || !spielerVon(S,vid).some(p=>p.pos==='TW' && !fehltHeute(p)));
+  const tw = elf.find(p=>rolle[p.id]==='TW'), torwart = !!tw && (tw.pos==='TW' || !spielerVon(S,vid).some(p=>p.pos==='TW' && !fehltHeute(S,p)));
   return {ok: elf.length===11 && torwart, torwart, anzahl:elf.length, z, rolle, formation:v.formation, form:formationVon(elf, rolle), fremd:elf.filter(p=>eignungFeld(p,rolle,v.ort)<1-BALANCE.malusNeben-0.001)};
 }
 
@@ -774,12 +774,7 @@ function spielEnde(S, sp, L){
     });
   });
   if(noten.length) sp.noten = noten;
-  const gelbRot = new Set((L.karten||[]).filter(k=>k[3]==='gr').map(k=>k[1])); // bei Gelb-Rot zählt die Gelbe aus demselben Spiel nicht für die Gelbsperre
-  (L.karten||[]).forEach(([min, pid, s, typ])=>{ const p = m[pid]; if(!p || (typ==='g' && gelbRot.has(pid))) return; const nm = `${p.vorname} ${p.name}`;
-    if(typ==='g'){ if(pk) return; p.gelb = (p.gelb||0)+1; if(p.gelb % BALANCE.gelbSperre === 0){ p.sperre = (p.sperre||0)+1; nachrichtAn(S, p.verein, `${nm} sieht seine ${p.gelb}. Gelbe Karte und ist im nächsten Spiel gesperrt.`, 'gesperrt'); } }
-    else { const n = typ==='r' ? BALANCE.rotSperre : BALANCE.gelbRotSperre; p.sperre = (p.sperre||0)+n;
-      nachrichtAn(S, p.verein, `${nm} ist nach ${typ==='r'?'der Roten':'Gelb-Rot'} für ${n===1?'ein Spiel':n+' Spiele'} gesperrt.`, 'gesperrt'); }
-  });
+  kartenBuchen(S, sp, L, m); // js/sperren.js
   if(L.ticker) sp.karten = (L.karten||[]).length;
   rueckSammeln(S, sp, L, rueck);
   nachSpiel(S, sp.h, d, L.gespielt[0]);
@@ -953,7 +948,7 @@ function wochenTag(S){
   if(i===W.wurf.post) fangen('post', ()=>fanpostWuerfeln(S, v));
   trainingstag(S, e, mehr, melden);
   if(e==='jugendtag') melden('jugend', jugendtagLaufen(S, v));
-  const kader = spielerVon(S,S.eigen).filter(p=>!fehltHeute(p)), nm = p => `${p.vorname} ${p.name}`;
+  const kader = spielerVon(S,S.eigen).filter(p=>!fehltHeute(S,p)), nm = p => `${p.vorname} ${p.name}`;
   const zufallsfall = (k, chance, wer, f, training) => { if(i!==W.wurf[k]) return;
     if(training && ruhigerTag(e)){ if(i<4) W.wurf[k]++; return; } // am freien Tag trainiert niemand, dann vielleicht morgen
     if(Math.random()<chance && wer.length) f(wahl(wer)); };
@@ -977,7 +972,7 @@ function wochenTag(S){
 function gegnerLage(S, t, elf){
   const sp = S.spiele.find(x=>x.t===t && (x.h===S.eigen || x.g===S.eigen)); if(!sp || !elf.length) return null;
   const heim = sp.h===S.eigen, gid = heim ? sp.g : sp.h, b = BALANCE, schnitt = ps => ps.reduce((a,p)=>a+p.staerke,0)/Math.max(1,ps.length);
-  const gElf = spielerVon(S,gid).filter(p=>!fehltHeute(p)).sort((x,y)=>y.staerke-x.staerke).slice(0,11);
+  const gElf = spielerVon(S,gid).filter(p=>!fehltHeute(S,p)).sort((x,y)=>y.staerke-x.staerke).slice(0,11);
   const d = schnitt(elf)*(b.schwierigkeit[S.stufe||'mittel']||1) - schnitt(gElf) + (heim ? 1 : -1)*b.trainer.heim;
   return {name:vereinVon(S,gid).name, heim, d, art: d>=b.trainer.klar ? 'leicht' : d<=-b.trainer.klar ? 'stark' : 'eng'};
 }
@@ -1009,7 +1004,7 @@ function spezialWahl(S, elf, rolle, tk){
 function planVorschlag(S){
   const st = Math.max(1, stabVon(S).training), b = BALANCE.trainer, v = vereinVon(S,S.eigen), kader = spielerVon(S,S.eigen), m = spielerMap(S), gruende = [];
   const danach = wocheFertig(S), t = S.spieltag + (danach ? 1 : 0), fest = wocheLaeuft(S) ? S.woche.tage.map(x=>x.e) : [];
-  const elf = v.elf.map(id=>m[id]).filter(p=>p && !fehltHeute(p)), schnitt = f => elf.reduce((a,p)=>a+f(p),0)/Math.max(1,elf.length);
+  const elf = v.elf.map(id=>m[id]).filter(p=>p && !fehltHeute(S,p)), schnitt = f => elf.reduce((a,p)=>a+f(p),0)/Math.max(1,elf.length);
   const pokal = !!pokalSpielAm(S, S.eigen, t), pokalKommt = pokal && fest.length<3, jt = jugendtagAm(S, t), jtKommt = jt>=fest.length, geg = gegnerLage(S, t, elf), art = geg ? geg.art : 'eng';
   let fr = schnitt(p=>p.frische); const stamm = schnitt(p=>p.stamm);
   if(danach) fr += BALANCE.frischeErholung + (100-fr)*BALANCE.erholungMuede - BALANCE.frischeKosten; // das Spiel kommt noch davor
@@ -1101,7 +1096,7 @@ function gespraechFuehren(S, p, art, jahre, gehalt, kl){
     if(r < gut*w){ p.form = Math.min(3, p.form+1); return `${nm} nimmt die Kritik an und will es zeigen (Form ${vz(p.form)}).`; }
     if(r >= gut && r < sauer){ p.moral = Math.max(-3, p.moral-1); return `${nm} ist beleidigt (Moral ${MORAL[p.moral]}).`; } return `${nm} hört zu, ohne Reaktion.`; }
   if(art==='einsatz'){ if(S.spieltag>SPIELTAGE) return `${nm} winkt ab: Über Einsätze redet ihr, wenn die neue Saison läuft.`;
-    if(fehltHeute(p)) return `${nm} winkt ab: ${p.verl>0 ? 'Erst muss er wieder fit werden' : 'Erst muss er seine Sperre absitzen'}, dann redet ihr über Einsätze.`;
+    if(fehltHeute(S,p)) return `${nm} winkt ab: ${p.verl>0 ? 'Erst muss er wieder fit werden' : 'Erst muss er seine Sperre absitzen'}, dann redet ihr über Einsätze.`;
     const plus = p.bank ? 2 : 1; p.versprechen = S.spieltag; // wer ohnehin spielt, hat weniger davon
     if(Math.random()>=w) return `${nm} nimmt dich beim Wort, wirkt aber wenig beeindruckt. Er rechnet mit seinem Einsatz am ${S.spieltag}. Spieltag.`;
     p.moral = Math.min(3, p.moral+plus); return `${nm} ist erleichtert. Er rechnet fest damit, am ${S.spieltag}. Spieltag zu spielen.`; }
@@ -1134,7 +1129,7 @@ function wocheSpielen(S, halt){
 function antreten(S, runde){
   const dabei = new Set(runde.flatMap(sp=>[sp.h,sp.g])), tag = tagNr(S);
   alleVereine(S).forEach(v=>{ if(dabei.has(v.id) && !istMensch(S,v.id)){ const plan = matchplan(S, v); aufstellen(S, v, plan.formation, true, plan.ohne); } });
-  S.spieler.concat(pokalSpieler(S)).forEach(p=>{ if(dabei.has(p.verein) && fehltHeute(p)){ p.fehlt = tag; if(p.sperre>0) p.sperre--; if(p.verl>0) rehaSpiel(S, p); } });
+  S.spieler.concat(pokalSpieler(S)).forEach(p=>{ if(dabei.has(p.verein) && fehltHeute(S,p)){ p.fehlt = tag; sperreAbsitzen(p, sperrJetzt(S, p.verein)); if(p.verl>0) rehaSpiel(S, p); } });
 }
 // Startet den Spieltag oder, wenn gerade der Pokal dran ist, die Pokalrunde
 function spieltagStarten(S){
@@ -1166,10 +1161,10 @@ function elfFertigstellen(S){
   vorverkaufTag(S, eigen, pokalDran(S) ? 1 : 4); // holt nur nach, was die Woche ausgelassen hat
   const ersetzt = [], vergeben = new Set();
   rollenVon(S, eigen, m);
-  eigen.elf = eigen.elf.map(id=>{ const p = m[id]; if(!p || !fehltHeute(p)) return id;
-    const platz = eigen.rolle[id], ers = ersatzFuer(spielerVon(S,S.eigen).filter(q=>!fehltHeute(q) && !eigen.elf.includes(q.id) && !vergeben.has(q.id)), platz);
+  eigen.elf = eigen.elf.map(id=>{ const p = m[id]; if(!p || !fehltHeute(S,p)) return id;
+    const platz = eigen.rolle[id], ers = ersatzFuer(spielerVon(S,S.eigen).filter(q=>!fehltHeute(S,q) && !eigen.elf.includes(q.id) && !vergeben.has(q.id)), platz);
     if(ers){ vergeben.add(ers.id); eigen.rolle[ers.id] = platz; ordnungErben(eigen.ort, taktikVon(eigen), id, ers.id); }
-    ersetzt.push(`${p.vorname} ${p.name} fehlt (${p.sperre>0?'gesperrt':'verletzt'})${ers?`, für ihn spielt ${ers.vorname} ${ers.name}`:''}.`);
+    ersetzt.push(`${p.vorname} ${p.name} fehlt (${sperreHeute(S,p) ? 'gesperrt':'verletzt'})${ers?`, für ihn spielt ${ers.vorname} ${ers.name}`:''}.`);
     return ers ? ers.id : null; }).filter(Boolean);
   const auffuellen = !elfPruefen(S,S.eigen).ok;
   if(auffuellen) aufstellen(S, eigen, eigen.formation);
@@ -1388,7 +1383,7 @@ function neueSaison(S){
       von.elf = von.elf.filter(id=>id!==p.id); p.verein = ziel.id; p.vk = null; }
     if(p.vertragBis<S.saison){ p.vertragBis = S.saison+computerJahre(p)-1; p.gehalt = gehaltFuer(p.staerke); }
     medSommer(p);
-    p.frische = 100; p.form = 0; p.bank = 0; p.einsaetzeHalb = 0; p.sn = [0,0,0]; p.gelb = 0;
+    p.frische = 100; p.form = 0; p.bank = 0; p.einsaetzeHalb = 0; p.sn = [0,0,0]; gelbNeustart(p);
   });
   S.spieler = S.spieler.filter(p=>!schluss.has(p.id));
   euroSaisonende(S, tab);

@@ -54,7 +54,7 @@ function deckFeld(k){
     if(eigen && (eigen[0]||eigen[1])) bild += `<path d="M${X(von[0])} ${Y(von[1])}L${X(z.x)} ${Y(z.y)}" stroke="#fff" stroke-width=".5" stroke-dasharray="1.2 1"/>`; });
   for(const id in M) bild += `<path d="M${X(o[id][0])} ${Y(o[id][1])}L${X(gOrt[M[id]][0])} ${Y(gOrt[M[id]][1])}" stroke="#ff9d3c" stroke-width="1.1"/>`;
   const gedeckt = new Set(Object.values(M));
-  const mk = (p, w, geg) => `<button class="mk ${geg?'geg':''} ${p.id===deckWahl||gedeckt.has(p.id)?'an':''}" ${deckStil(w)} data-deck="${p.id}" ${!geg && !M[p.id] && !imTor(k,p.id) ? `data-zieh="${p.id}"` : ''} aria-label="${geg?'Gegner ':''}${esc(p.vorname)} ${esc(p.name)}">${trikot(geg?g.v:k.v, !S.live && fehltHeute(p) ? '–' : sk(heute(p)*(geg?eignungFeld(p,g.rolle,g.ort):eignungFeld(p,k.rolle,k.ort))))}<span class="schild"><span>${esc(p.name)}</span></span>${k.L ? gelbMarke(p) : ''}</button>`;
+  const mk = (p, w, geg) => `<button class="mk ${geg?'geg':''} ${p.id===deckWahl||gedeckt.has(p.id)?'an':''}" ${deckStil(w)} data-deck="${p.id}" ${!geg && !M[p.id] && !imTor(k,p.id) ? `data-zieh="${p.id}"` : ''} aria-label="${geg?'Gegner ':''}${esc(p.vorname)} ${esc(p.name)}">${trikot(geg?g.v:k.v, !S.live && fehltHeute(S,p) ? '–' : sk(heute(p)*(geg?eignungFeld(p,g.rolle,g.ort):eignungFeld(p,k.rolle,k.ort))))}<span class="schild"><span>${esc(p.name)}</span></span>${k.L ? gelbMarke(p) : ''}</button>`;
   return `<div class="feld deckfeld" data-art="zone">${deckLinien()}<svg class="raumbild" viewBox="0 ${DECK_Y[0]*FELD_M[1]} 68 ${DECK_Y[1]*FELD_M[1]}" preserveAspectRatio="none" aria-hidden="true">${bild}</svg>${g?g.elf.map(p=>mk(p,gOrt[p.id],true)).join(''):''}${k.elf.map(p=>mk(p,o[p.id],false)).join('')}</div>`;
 }
 function deckTeil(k){

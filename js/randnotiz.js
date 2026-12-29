@@ -127,7 +127,7 @@ const REIHE_TRAINING = {hund:1};
 function notizLage(S, mehr){
   const v = vereinVon(S,S.eigen), stab = stabVon(S), name = r => stab[r] ? STAB[r].namen[stab[r]-1] : '';
   return {S, v, t:S.spieltag, platz:platzVon(tabelle(S), S.eigen), rasen:v.stadion && v.stadion.rasen || 0, haus:k=>hausStufe(v,k)>0,
-    K:name('greenkeeper') || 'Der Platzwart', B:name('bauleiter'), C:name('scout'), kader:spielerVon(S,S.eigen).filter(p=>!fehltHeute(p)), ...mehr};
+    K:name('greenkeeper') || 'Der Platzwart', B:name('bauleiter'), C:name('scout'), kader:spielerVon(S,S.eigen).filter(p=>!fehltHeute(S,p)), ...mehr};
 }
 function notizText(text, x, P, Q){
   const werte = {P:P && `${P.vorname} ${P.name}`, Q:Q && `${Q.vorname} ${Q.name}`, PA:P && P.alter, QA:Q && Q.alter, G:x.G, K:x.K, B:x.B, C:x.C};

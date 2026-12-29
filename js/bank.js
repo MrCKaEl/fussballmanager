@@ -3,7 +3,7 @@
 // v.bank: Bank, die ein Manager selbst bestimmt hat (Spieler-IDs). Fehlt sie oder fällt jemand aus, wird sinnvoll aufgefüllt. Im Spiel steht sie fest in L.bank[Seite].
 // Nicht verwechseln mit p.bank: Das zählt, wie viele Spiele ein Spieler zuletzt nicht eingesetzt wurde.
 function bankVon(S, v, bereit){
-  const b = BALANCE.bank, frei = spielerVon(S, v.id).filter(p=>!v.elf.includes(p.id) && (bereit ? bereit(p) : !fehltHeute(p)));
+  const b = BALANCE.bank, frei = spielerVon(S, v.id).filter(p=>!v.elf.includes(p.id) && (bereit ? bereit(p) : !fehltHeute(S,p)));
   const bank = (istMensch(S, v.id) && v.bank || []).map(id=>frei.find(p=>p.id===id)).filter(Boolean).slice(0, b.plaetze);
   const zahl = f => bank.filter(f).length, rest = frei.filter(p=>!bank.includes(p));
   // Der nächste Platz geht an den Besten, gleiche Positionen zählen jedes Mal weniger

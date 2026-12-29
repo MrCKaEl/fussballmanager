@@ -131,8 +131,10 @@ function leichtRechnen(S, sp){
   const b = BALANCE.ausland, f = Math.exp((kraftVon(S,sp.h)-kraftVon(S,sp.g))*b.kraft/2), heim = sp.neutral ? 1 : b.heim, tore = n => [Math.min(9, poisson(b.tore*heim*f*n)), Math.min(9, poisson(b.tore/heim/f*n))];
   [sp.th, sp.tg] = tore(1); if(mitVerlaengerung(sp)){ sp.nv = 1; const [h,g] = tore(1/3); sp.th += h; sp.tg += g; }
   if(mitElfmetern(sp)){ const [a,c] = wahl([[4,2],[4,3],[5,3],[5,4],[3,1],[6,5]]); sp.elf = Math.random()<0.5 ? [a,c] : [c,a]; }
-  if(istEuro(sp.w)) return; // davon gibt es rund 500 je Saison
-  sp.tore = []; [[sp.h,sp.th,0],[sp.g,sp.tg,1]].forEach(([vid,n,s])=>{ if(vid[0]!=='v' || !n) return; const l = spielerVon(S,vid).filter(p=>!(p.verl>0) && !(p.sperre>0)).map(p=>[p, BALANCE.torGewicht[p.pos]*Math.pow(1.08, p.staerke-65)]).filter(x=>x[1]>0); if(l.length) while(n-->0) sp.tore.push([ganz(1, sp.nv ? 120 : 90), gewichtet(l).id, s]); });
+  const wo = sperrFeld(sp), sitzen = () => [sp.h,sp.g].forEach(vid=>{ if(vid[0]==='v') spielerVon(S,vid).forEach(p=>sperreAbsitzen(p, wo)); });
+  if(istEuro(sp.w)){ sitzen(); return; } // davon gibt es rund 500 je Saison
+  sp.tore = []; [[sp.h,sp.th,0],[sp.g,sp.tg,1]].forEach(([vid,n,s])=>{ if(vid[0]!=='v' || !n) return; const l = spielerVon(S,vid).filter(p=>!(p.verl>0) && !sperreIn(p, wo)).map(p=>[p, BALANCE.torGewicht[p.pos]*Math.pow(1.08, p.staerke-65)]).filter(x=>x[1]>0); if(l.length) while(n-->0) sp.tore.push([ganz(1, sp.nv ? 120 : 90), gewichtet(l).id, s]); });
+  sitzen();
   const v = vereinVon(S, sp.h); sp.z = sp.neutral ? POKALSTADION.plaetze : Math.round(v.plaetze*begrenzt(0.55+(vereinVon(S,sp.g).ansehen||30)/200+zufall(-0.1,0.1), 0.3, 1)/10)*10;
 }
 const hatKader = (S, vid) => { const v = pokalKlub(S, vid); return !v || (v.st===undefined && !!v.elf); };

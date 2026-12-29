@@ -137,7 +137,7 @@ function auslandAuffuellen(S, L, zahl){
 function weltTausch(S, n){
   if(!S.welt) return;
   const unten = ligaKraft(S)-12, vv = new Set(alleVorvertraege(S).map(x=>x.pid)), markt = new Set([...(S.markt||[]), ...(S.leihmarkt||[])].map(e=>e.id));
-  const hier = S.spieler.filter(p=>!istAusland(p.verein) && !istMensch(S,p.verein) && p.alter<=30 && p.staerke>=unten && !p.leihe && !p.ende && !p.frei && !p.wv && !p.nz && !(p.verl>0) && !(p.sperre>0) && !vv.has(p.id) && !markt.has(p.id) && !hatTermin(S,p.id));
+  const hier = S.spieler.filter(p=>!istAusland(p.verein) && !istMensch(S,p.verein) && p.alter<=30 && p.staerke>=unten && !p.leihe && !p.ende && !p.frei && !p.wv && !p.nz && !(p.verl>0) && !p.sperren && !vv.has(p.id) && !markt.has(p.id) && !hatTermin(S,p.id));
   for(let i=0;i<n && hier.length;i++){
     const p = hier.splice(Math.floor(Math.random()*hier.length),1)[0], alt = vereinVon(S,p.verein), L = wahl(S.welt.ligen);
     const z = wahl(L.sp.filter(x=>x[AZ.pos]===p.pos && Math.abs(x[AZ.st]-p.staerke)<=2 && Math.abs(x[AZ.alt]-p.alter)<=5 && !S.manager.some(m=>beobVon(S, m.verein)['p'+x[0]]))); if(!z) continue;

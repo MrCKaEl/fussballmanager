@@ -39,7 +39,7 @@ function pokalTeil(){
   ${runden}
   ${jaeger.length?`<div class="karte"><h3>Pokaltore aus unserer Liga</h3><table>${jaeger.map(([id,n])=>`<tr class="${m[id].verein===S.eigen?'eigen':''}"><td>${pname(m[id])}</td><td>${wp(m[id].verein)}${esc(vereinVon(S,m[id].verein).kurz)}</td><td class="r"><b>${n}</b></td></tr>`).join('')}</table></div>`:''}
   ${tafel}
-  <p class="leise">Gespielt wird mittwochs, das Training fällt an diesem Tag aus. Die Zuschauereinnahmen teilen sich beide Vereine, der Sieger bekommt zusätzlich ${mio(b.siegpraemie)}. Gelbe Karten zählen nur im jeweiligen Spiel, Sperren nach Platzverweis gelten auch in der Liga.</p>`;
+  <p class="leise">Gespielt wird mittwochs, das Training fällt an diesem Tag aus. Die Zuschauereinnahmen teilen sich beide Vereine, der Sieger bekommt zusätzlich ${mio(b.siegpraemie)}. Gelbe Karten zählen nur im jeweiligen Spiel, Sperren nach Platzverweis gelten nur im Pokal, notfalls in der nächsten Saison.</p>`;
 }
 // Relegation und Playoffs unter der Tabelle, sobald sie beginnen
 function relKarte(){

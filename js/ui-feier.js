@@ -12,7 +12,7 @@ function schaleSvg(x, y, g, v){ // eigene Form: Silberteller mit Lorbeerkranz un
 }
 const feierDefs = `<defs>${verlaufDef('f-silber','x1="0" y1="0" x2="1" y2="1"',[[0,'#ffffff',1],[.35,'#c3ced5',1],[.6,'#f3f6f8',1],[1,'#8f9ca5',1]])}${verlaufDef('f-gold','x1="0" y1="0" x2="1" y2="1"',[[0,'#ffe9a3',1],[1,'#cf9a1d',1]])}${verlaufDef('f-abend','x1="0" y1="0" x2="0" y2="1"',[[0,'#14233f',1],[.55,'#5a4a78',1],[1,'#e58a5a',1]])}</defs>`;
 // Porträt ohne Hintergrund als Teil eines größeren Bildes, gut gelaunt und im Trikot der Meistersaison
-const feierKopf = (x, vid, X, Y, g) => portraet({...x.p, verein:vid, moral:3, frische:100, verl:0, sperre:0}, 'frei').replace('<svg ', `<svg x="${X}" y="${Y}" width="${g}" height="${g}" `);
+const feierKopf = (x, vid, X, Y, g) => portraet({...x.p, verein:vid, moral:3, frische:100, verl:0, sperren:null}, 'frei').replace('<svg ', `<svg x="${X}" y="${Y}" width="${g}" height="${g}" `);
 const feierArm = (v, x0, y0, x1, y1, d) => { const [r,a] = vereinsfarben(v).t; return `<path d="M${x0} ${y0}L${x1} ${y1}" stroke="#0005" stroke-width="${d+2.5}" stroke-linecap="round"/><path d="M${x0} ${y0}L${x1} ${y1}" stroke="${a===r?r:a}" stroke-width="${d}" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="${d*.55}" fill="#eabf9b" stroke="#0004"/>`; };
 
 // Ausschnitt passend zur Fläche: mehr Himmel im Hochformat, mehr Umgebung im Querformat. Gezeichnet wird in B mal H, der Rest liegt darüber und daneben
@@ -58,7 +58,7 @@ function feierBalkon(D, v, b, h){
 }
 // Bild 3: Zahlen und Gesichter der Saison
 function feierZahlen(D, v){
-  const kopf = (titel, x, text) => x ? `<button class="fheld" ${spielerMap(S)[x.p.id] ? `data-fprofil="${x.p.id}"` : 'disabled'}>${portraet({...x.p, verein:D.vid, moral:3, verl:0, sperre:0})}<span><span class="leise">${titel}</span><b>${esc(x.p.vorname)} ${esc(x.p.name)}</b><span>${text}</span></span></button>` : '';
+  const kopf = (titel, x, text) => x ? `<button class="fheld" ${spielerMap(S)[x.p.id] ? `data-fprofil="${x.p.id}"` : 'disabled'}>${portraet({...x.p, verein:D.vid, moral:3, verl:0, sperren:null})}<span><span class="leise">${titel}</span><b>${esc(x.p.vorname)} ${esc(x.p.name)}</b><span>${text}</span></span></button>` : '';
   const t = D.spiele, eigene = D.tab.find(x=>x[0]===D.vid), zweiter = D.tab.find(x=>x[0]!==D.vid), d = eigene[1]-zweiter[1], n = titelZahl(S);
   return `<div class="fblatt"><p class="leise mitte">${meisterVon(saisonLiga(S, D.saison))} ${saisonText(D.saison)}</p><h2 class="mitte">${esc(v.name)}</h2>
     <p class="mitte">${eigene[1]} Punkte, ${d ? `${d===1?'einer':d} mehr als ${esc(vereinVon(S,zweiter[0]).name)}` : `punktgleich mit ${esc(vereinVon(S,zweiter[0]).name)} und nur durch die Tore vorn`}.${t ? ` ${t.s} Siege, ${t.u} Unentschieden, ${t.n} Niederlagen, ${t.tp}:${t.tm} Tore.` : ''} ${n>1 ? `Es ist dein ${n}. Titel. Die Vitrine wird eng.` : 'Dein erster Titel. Zeugwart Pahl hat die Vitrine zweimal geputzt.'}</p>
