@@ -19,19 +19,6 @@ const POKALTEXT = {
   ITA:'44 Klubs, gesetzt nach der Vorsaison, der Stärkere hat Heimrecht. Die ersten acht steigen im Achtelfinale ein, nur das Halbfinale hat Hin- und Rückspiel.',
   FRA:'Die 2. Liga beginnt in der 7. Runde, die 1. Liga im Zweiunddreißigstelfinale. Bis zum Halbfinale folgt nach 90 Minuten sofort das Elfmeterschießen. Wer zwei Klassen tiefer spielt, hat Heimrecht.'};
 
-// Siegprämie im Büro vor einem Pokal- oder Europaspiel
-function praemieTeil(sp){
-  if(!istPokal(sp) || sp.th!==null || amSpieltag(S)) return '';
-  const st = praemieStufe(sp, S.eigen), frei = Math.max(0, freiesGeld(S)), w = Math.round(praemieWirkung(S, S.eigen, st)*1000)/10, g = praemieGewohnt(S, S.eigen), wort = sp.bein===2 || !sp.liga && sp.bein!==1 ? 'fürs Weiterkommen' : 'für einen Sieg';
-  return `<label class="praemie"><b>Siegprämie</b><select data-siegpraemie="1">${PRAEMIENSTUFE.map((n,i)=>{ const x = praemieBetrag(S, S.eigen, i); return `<option value="${i}" ${i===st?'selected':''} ${i && x>frei?'disabled':''}>${n}${i ? `, ${tsdT(x)}` : ''}</option>`; }).join('')}</select>
-    <small>${w ? `Angriff und Abwehr ${w>0?'+':'−'}${Math.abs(w).toLocaleString('de-DE')} %. ` : ''}${st ? `Gezahlt wird nur ${wort}.` : 'Eine Prämie macht die Elf bissiger.'}${g>=0.4 ? ' Die Mannschaft hat sich an Prämien gewöhnt, das dämpft die Wirkung.' : ''}</small></label>`;
-}
-function praemieWahl(t){
-  if(!t.dataset.siegpraemie) return false;
-  const sp = spielVon(S, S.eigen), st = +t.value; if(!istPokal(sp) || sp.th!==null || amSpieltag(S)) return true;
-  if(st) sp.pr = {...sp.pr, [S.eigen]:st}; else if(sp.pr) delete sp.pr[S.eigen];
-  speichern(); renderHalten(); return true;
-}
 function pokalSeite(){ return pokalWahl()+(S[pokalSicht] ? europaSeite(pokalSicht) : pokalTeil()); }
 function pokalTeil(){
   const P = S.pokal, sieger = (S.pokalsieger||[]).slice().reverse();

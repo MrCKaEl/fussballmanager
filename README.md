@@ -375,7 +375,7 @@ Für Vereine mit menschlichem Manager verkauft jeder Trainingstag (`vorverkaufTa
 Nach der Abrechnung ersetzt `heimBilanz` den Stand durch `sp.hb` (Karten, Umsatz je Posten, Vorschläge aus `heimTipps`). Neue Einnahmen, die nur beim Heimspiel anfallen, in `HEIMPOSTEN` eintragen. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.vorverkauf`.
 In Pokal, Relegation und Europa gilt `sp.preis` für genau ein Spiel (bis zum Anpfiff änderbar), sonst der Zuschlag des Wettbewerbs (`S.zuschlag.pokal`, `.cl`, `.el`, `.ec`). Was fair ist und wie stark der Preis Zuschauer kostet, steht in `BALANCE.preise.wettbewerb` und `wucher`.
 
-Vor einem Pokal-, Relegations- oder Europaspiel lässt sich im Büro eine Siegprämie aussetzen (`sp.pr`, js/klausel.js, Auswahl in js/ui-pokal.js). Sie stärkt Angriff und Abwehr und wird nur bei Sieg oder Weiterkommen gezahlt. `S.praemien.g` merkt sich, woran die Mannschaft gewöhnt ist, das dämpft die Wirkung. Werte in `BALANCE.siegpraemie`.
+Auf der Taktikseite lässt sich vor jedem Spiel eine Siegprämie aussetzen (js/klausel.js, Karte in js/ui-taktik.js). In der Liga gilt sie für den Sieg, im Pokal und in K.-o.-Runden fürs Weiterkommen (Hin- und Rückspiel gemeinsam), in Europas Ligaphase einmal für alle Spiele bis zur nächsten Runde. `pr` und `pb` (Stufe und zugesagter Betrag) liegen am Spiel, am Hinspiel oder am Wettbewerb. `S.praemien.g` merkt sich, woran die Mannschaft gewöhnt ist, das dämpft die Wirkung. Werte in `BALANCE.siegpraemie`.
 
 ## Titelkampf und Meisterfeier
 

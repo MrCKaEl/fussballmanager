@@ -19,11 +19,36 @@ function duellFeld(r, T, aus, v){
   return `<div class="feld duellfeld">${deckLinien()}${duellSpieler(r.G.elf, r.G.rolle, {}, r.ausG, +r.tk.pr, true, p=>p.pos==='TW' ? `data-sid="${p.id}"` : `data-mdeck="${p.id}"`, [T.md, ...Object.values(T.mann)])}${duellSpieler(r.W.elf, v.rolle, v.ort, aus, +T.pr, false, p=>`data-sid="${p.id}"`, [])}</div>`;
 }
 
+// ----- Siegprämie als Sondermotivation: Karte auf der Taktikseite, Zeile im Büro -----
+const praemieSpielJetzt = () => { const sp = spielVon(S, S.eigen); return sp && sp.th===null && !amSpieltag(S) ? sp : null; };
+function praemieFuer(sp){ // wofür gezahlt wird
+  const a = praemieArt(sp), R = a==='sieg' ? null : rundeVon(S, sp); if(a==='sieg') return 'für einen Sieg in diesem Spiel';
+  if(a==='liga') return `fürs Erreichen der nächsten Runde (Platz 24 oder besser), gültig für alle ${planVon(bewerbVon(S, sp)).filter(x=>x.liga).length} Spiele der Ligaphase`;
+  return R.s===4 ? 'für den Titel' : a==='bein' ? 'fürs Weiterkommen nach Hin- und Rückspiel' : 'fürs Weiterkommen';
+}
+function praemieKarte(){
+  const sp = praemieSpielJetzt(); if(!sp) return '';
+  const st = praemieStufe(S, sp, S.eigen), frei = Math.max(0, freiesGeld(S)), fest = praemieSpiele(S, sp, S.eigen)[1]>0, w = Math.round(praemieWirkung(S, S.eigen, st)*1000)/10, g = praemieGewohnt(S, S.eigen);
+  return `<div class="karte" id="siegpraemie"><h3>Sondermotivation</h3><p class="leise">${istPokal(sp) ? esc(rundeText(S, sp)) : `${sp.t}. Spieltag`}, ${sp.h===S.eigen || sp.neutral ? 'gegen' : 'bei'} ${esc(vereinVon(S, sp.h===S.eigen ? sp.g : sp.h).name)}. Die Siegprämie gibt es ${praemieFuer(sp)}.</p>
+    <div class="reihe praemien">${PRAEMIENSTUFE.map((n,i)=>{ const x = i ? praemieBetrag(S, sp, S.eigen, i) : 0, aus = i!==st && (fest && i<st || x>frei); return `<button class="knopf ${i===st?'voll':''}" data-siegpraemie="${i}" aria-pressed="${i===st}" ${aus?'disabled':''}>${n[0].toUpperCase()+n.slice(1)}<small>${i ? tsdT(x) : 'kein Geld'}</small></button>`; }).join('')}</div>
+    <p class="leise">${st ? w ? `Angriff und Abwehr +${w.toLocaleString('de-DE')} %. Wird das Ziel verfehlt, zahlst du nichts.` : 'Die Mannschaft ist so an Prämien gewöhnt, dass diese nichts mehr bewirkt.' : 'Eine Prämie macht die Elf bissiger.'}${g>=0.4 && w ? ' Sie hat sich schon etwas an Prämien gewöhnt, das dämpft die Wirkung.' : ''}${fest && st ? ' Die Zusage steht, erhöhen geht noch.' : ''}</p></div>`;
+}
+// Im Büro vor Pokal- und Europaspielen, in der Liga nur, wenn eine Prämie ausgesetzt ist
+function praemieZeile(){
+  const sp = praemieSpielJetzt(); if(!sp) return ''; const st = praemieStufe(S, sp, S.eigen); if(!istPokal(sp) && !st) return '';
+  return `<button class="vvzeile" data-siegziel="1"><span>Siegprämie: <b>${PRAEMIENSTUFE[st]}</b></span><span>${st ? tsdT(praemieBetrag(S, sp, S.eigen, st)) : 'aussetzen'}</span></button>`;
+}
+function praemieKlick(d){
+  if(d.siegziel){ zeige('taktik'); const e = $('siegpraemie'); if(e) e.scrollIntoView(); return true; }
+  if(d.siegpraemie===undefined) return false;
+  const sp = praemieSpielJetzt(); if(sp){ praemieSetzen(S, sp, S.eigen, +d.siegpraemie); speichern(); } renderHalten(); return true;
+}
+
 function taktikSeite(){
   const r = gegnerBericht(S), ordnung = eigeneOrdnung(S, r);
   const v = vereinVon(S,S.eigen), pr = elfPruefen(S,S.eigen), T = tkVon(taktikVon(v)), aus = taktikVon(v).ausrichtung;
   const ausrichtung = `<select id="ausrWahl" aria-label="Ausrichtung" style="flex:1 1 220px">${Object.keys(AUSRICHTUNG).sort((x,y)=>x-y).map(k=>`<option value="${k}" ${+k===aus?'selected':''}>Ausrichtung: ${AUSRICHTUNG[k]}</option>`).join('')}</select>`;
-  const wahl = `<div class="karte taktikwahl"><h3>Deine Taktik</h3><div class="reihe">${formationWahl(pr.formation)}${ausrichtung}</div>${taktikWahl(T)}</div>${standardKarte(ordnung)}`;
+  const wahl = `<div class="karte taktikwahl"><h3>Deine Taktik</h3><div class="reihe">${formationWahl(pr.formation)}${ausrichtung}</div>${taktikWahl(T)}</div>${praemieKarte()}${standardKarte(ordnung)}`;
   const hilfe = `<div class="karte leise"><p><b>Ausrichtung:</b> Offensiv bringt mehr eigene Chancen und mehr Gegentore, defensiv weniger von beidem. Eine andere Formation behält deine Elf und verteilt sie neu.</p>${TAKTIK_HILFE}</div>`;
   if(!r) return `${wahl}<p class="leise">Es ist kein Spiel angesetzt, deshalb gibt es keine Gegenüberstellung.</p>${hilfe}`;
   const geheim = r.mensch, name = esc(kurzname(r.g, S.vereine)), tipps = geheim ? [] : gegnerTipps(r);
