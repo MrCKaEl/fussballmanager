@@ -77,7 +77,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand','presse','vorfall','privat','beob','jobs','akte','kabine'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand','presse','vorfall','privat','beob','jobs','akte','kabine','praemien'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -189,7 +189,7 @@ function migrieren(S){
   sfSchwelleRichten(S);
   if(S.format>=FORMAT) winterLiga(S); // Stände, die beim Update schon vor dem 18. Spieltag waren
   if(S.format>=10) freieWelle(S); // Spielstände, die beim Update schon im Winterfenster oder in der Rückrunde waren
-  if(S.format>=FORMAT){ bankRichten(S); gelbRotRichten(S); auslandDazu(S); trainerDazu(S); return S; }
+  if(S.format>=FORMAT){ bankRichten(S); gelbRotRichten(S); auslandDazu(S); trainerDazu(S); kaderNachholen(S); return S; }
   if(S.format<10){ S.manager = [{name:'', verein:S.eigen}]; S.aktiv = 0; S.schlange = []; } // Format 10: Einzelspieler ist ein Spiel mit einem Manager
   if(S.format<9) vorFormat9(S);
   if(S.format<11) weltNeu(S), pokalNeu(S, S.spieltag+1); // Format 11: Pokal, bei laufender Saison mit zusammengerückten Terminen
@@ -630,7 +630,7 @@ function phase(S, sp, L, bis){
   const mensch = ids.map(id=>istMensch(S,id));
   [tH,tG].forEach((t,s)=>{ if(!mensch[s]) return; akteZaehlen(L, s, len); const [a,d] = vorbWirkung(L.vorb && L.vorb[1-s], L.tk[s]); t.a *= a; t.d *= d; });
   const tw = ids.map((id,s)=>wochenWirkung(mensch[s] && feldVon(S,id,'tw')));
-  const [kH, kG] = ids.map((id,s)=> mensch[s] ? (b.schwierigkeit[feldVon(S,id,'stufe')||'mittel']||1)*lagerSchub(S, id, von) : 1);
+  const [kH, kG] = ids.map((id,s)=> mensch[s] ? (b.schwierigkeit[feldVon(S,id,'stufe')||'mittel']||1)*lagerSchub(S, id, von)*praemienSchub(S, sp, id) : 1);
   const heim = heimFaktor(S, sp), kP = [pokalFaktor(S,sp,0), pokalFaktor(S,sp,1)], kAlleH = kH*kP[0], kAlleG = kG*kP[1];
   const xH = b.torBasis*anteil*Math.pow((H.A*L.f[0]*hA*tH.a*kAlleH*tw[0].an)/(G.D*L.f[1]*gD*tG.d*kAlleG*tw[1].ab), b.staerkeExponent)*heim;
   const xG = b.torBasis*anteil*Math.pow((G.A*L.f[1]*gA*tG.a*kAlleG*tw[1].an)/(H.D*L.f[0]*hD*tH.d*kAlleH*tw[0].ab), b.staerkeExponent)/heim*(sp.neutral ? 1 : 0.98);
@@ -768,6 +768,7 @@ function spielEnde(S, sp, L){
   rueckSammeln(S, sp, L, rueck);
   nachSpiel(S, sp.h, d, L.gespielt[0]);
   nachSpiel(S, sp.g, -d, L.gespielt[1]);
+  praemieSpiel(S, sp, sp.h, L.gespielt[0]); praemieSpiel(S, sp, sp.g, L.gespielt[1]);
   klauselSpiel(S, sp, sp.h, L.gespielt[0]);
   klauselSpiel(S, sp, sp.g, L.gespielt[1]);
   fansNachSpiel(S, sp, L);
@@ -1322,7 +1323,7 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
   if(stI) wI.a *= 1 + b.spezial.freistoss*stI.freiStufe; if(stG) wG.a *= 1 + b.spezial.freistoss*stG.freiStufe;
   if(!sp.neutral){ const r = rasenKurzpass(heim ? ich : g); if(tI.sw==='kurzpass') wI.a *= r; if(tGg.sw==='kurzpass') wG.a *= r; }
   { const [a,d] = vorbWirkung(plan.vorb, tI); wI.a *= a; wI.d *= d; }
-  const k = (b.schwierigkeit[S.stufe||'mittel']||1)*lagerSchub(S, S.eigen), kG = (mensch ? (b.schwierigkeit[feldVon(S,gid,'stufe')||'mittel']||1)*lagerSchub(S, gid) : 1)*pokalFaktor(S, sp, heim ? 1 : 0);
+  const k = (b.schwierigkeit[S.stufe||'mittel']||1)*lagerSchub(S, S.eigen)*praemienSchub(S, sp, S.eigen), kG = (mensch ? (b.schwierigkeit[feldVon(S,gid,'stufe')||'mittel']||1)*lagerSchub(S, gid)*praemienSchub(S, sp, gid) : 1)*pokalFaktor(S, sp, heim ? 1 : 0);
   iA *= wI.a*k; iD *= wI.d*k; const gA2 = gA*wG.a*kG, gD2 = gD*wG.d*kG;
   const hv0 = heimFaktor(S,sp), hv = heim ? hv0 : 1/hv0, aus = sp.neutral ? 1 : 0.98;
   const xIch = b.torBasis*Math.pow((W.A*iA)/(G.D*gD2), b.staerkeExponent)*hv*(heim?1:aus)*stdTeile(1, stI).summe;

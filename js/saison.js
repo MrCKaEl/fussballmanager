@@ -1,6 +1,6 @@
 // ================= Saisonplanung: Preise je Gegnerart, Sponsoren, Haushaltsplan, Trainingslager, Testspiele (ohne Oberfläche, in Node ladbar) =================
 // S.vorb = {saison, schritt, platz, lager, pensum, tests, blitz, einsatz, fans, arena, fertig, log, kond}: Stand der Planung, gehört dem Manager.
-// S.zuschlag = {derby, top, keller}: Auf- oder Abschlag auf den Eintritt. S.plan = {saison, platz, posten}: Haushaltsplan zum Vergleich in den Finanzen.
+// S.zuschlag = {derby, top, keller, pokal, cl, el, ec}: Auf- oder Abschlag auf den Eintritt. S.plan = {saison, platz, posten}: Haushaltsplan zum Vergleich in den Finanzen.
 // v.arena = {name, fix, bis}: verkaufter Stadionname. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Stellschrauben: BALANCE.preise und BALANCE.saison.
 const GEGNERART = {derby:'Derbys', top:'Spitzenteams', normal:'Alle anderen', keller:'Abstiegskandidaten'};
 const LAGER = {
@@ -53,7 +53,7 @@ function preisVorschau(S, v, platz){
     const preis = preisArt(eintrittVon(S,v), feldVon(S, v.id, 'zuschlag'), art), z = gs.reduce((a,g)=>a+besuchErwartet(S,v,g,preis,platz),0)/gs.length, fair = Math.round(fairerPreis(v)*BALANCE.preise.duldung[art]);
     return {art, gs, preis, z:Math.round(z/100)*100, voll:z/platzAngebot(v), geld:Math.max(0,z-dk)*preis*eintrittFaktor(v), fair, zuviel:preis>fair*1.04}; }).filter(Boolean);
 }
-const PREISVORSCHLAG = () => { const d = BALANCE.preise.duldung; return {derby:Math.round((d.derby-1)*10)/10, top:Math.round((d.top-1)*10)/10, keller:Math.round((d.keller-1)*10)/10}; };
+const PREISVORSCHLAG = S => { const d = BALANCE.preise.duldung, w = euroVon(S, S.eigen); return {...(w ? {[w]:Math.round((BALANCE.preise.wettbewerb[w].duldung-1)*10)/10} : {}), derby:Math.round((d.derby-1)*10)/10, top:Math.round((d.top-1)*10)/10, keller:Math.round((d.keller-1)*10)/10}; };
 
 // ----- Hauptsponsor: vier Angebote, nachverhandeln, Laufzeit bis drei Jahre -----
 const sponsorBasisVon = v => BALANCE.sponsorBasis*(BALANCE.sponsorSockel + v.ansehen/BALANCE.sponsorJeAnsehen);
@@ -228,7 +228,7 @@ function blitzturnier(S, v, {buch, merken}){
 // Alles Offene nach Vorschlag entscheiden. Was schon entschieden ist, bleibt
 function planungVorschlag(S, v){
   const x = planungVon(S), B = BALANCE.saison; if(x.lauf) return;
-  if(!S.zuschlag) S.zuschlag = PREISVORSCHLAG();
+  if(!S.zuschlag) S.zuschlag = PREISVORSCHLAG(S);
   if(dauerkartenOffen(S,v)) S.nachrichten.push({t:S.spieltag, text:dauerkartenVerkaufen(S,v,'fair'), typ:'fans'});
   if(!S.sponsor && S.sponsorWahl) S.nachrichten.push({t:S.spieltag, text:sponsorUnterschreiben(S, Math.min(1, S.sponsorWahl.length-1), 1), typ:'planung'});
   if(!x.schritt){ x.lager = v.konto > B.schnellAb ? 'team' : 'heim'; x.tests = ['dorf','zweite','europa','frei']; x.fans = v.konto > B.schnellAb ? ['fest'] : []; }
