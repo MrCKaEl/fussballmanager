@@ -1,6 +1,6 @@
-// ================= Oberfläche der Saisonplanung: geführter Ablauf vor dem ersten Spieltag, Preise und Sponsor (auch in den Finanzen), Probelauf =================
+// ================= Oberfläche der Saisonplanung: geführter Ablauf vor dem ersten Spieltag, Preise und Sponsor (auch in den Finanzen) =================
 const PLANSCHRITT = ['Ausblick','Eintritt','Sponsoren','Trainingslager','Testspiele','Fans','Haushalt'];
-let sponsorOffen = null, sponsorJahre = 1, probe = null; // probe: echter Spielstand als Text, solange der Probelauf läuft
+let sponsorOffen = null, sponsorJahre = 1;
 // Ein neues Spiel und ein neuer Verein beginnen im Büro. Nur wer aus der Sommerpause kommt, plant ohne Umweg weiter
 const startOrt = () => planungOffen(S) && !S.uebergabe && sommerVorher(S) ? 'planung' : 'buero';
 function planungsKnoepfe(){
@@ -133,8 +133,6 @@ function saisonKlick(d){
   if(d.sponsorjahre){ sponsorJahre = +d.sponsorjahre; renderHalten(); return true; }
   if(d.sponsormehr){ const [i,p] = d.sponsormehr.split('|').map(Number), n = S.sponsorWahl.length, r = sponsorNachverhandeln(S, i, p); if(S.sponsorWahl.length<n) sponsorOffen = null; return fertig(r); }
   if(d.sponsor!==undefined){ const r = sponsorUnterschreiben(S, +d.sponsor, sponsorJahre); sponsorOffen = null; sponsorJahre = 1; return fertig(r); }
-  if(d.akt==='probeEnde'){ probeBeenden(); return true; }
-  if(d.akt==='probeStart'){ probeStarten(); return true; }
   if(!planungOffen(S) || pausenStand(S)) return false;
   const x = planungVon(S);
   if(d.planschritt!==undefined){ x.schritt = +d.planschritt; sponsorOffen = null; return oben(); }
@@ -150,27 +148,4 @@ function saisonKlick(d){
   if(d.akt==='planStart'){ if(vorbKosten(S,v).aus > Math.max(0, freiesGeld(S))) return true; return pausenBeginnen('juli'); }
   if(d.akt==='planSchnell'){ planungVorschlag(S, v); return pausenBeginnen('juli'); }
   return false;
-}
-
-// ----- Probelauf: der nächste Sommer zum Ausprobieren, auf einer Kopie. Gespeichert wird dabei nichts, auch ein Neuladen führt zum echten Stand zurück -----
-function probeKarte(){
-  const geht = !amSpieltag(S) && !S.nachspiel && !probe && !planungOffen(S) && !sommerOffen(S);
-  return `<div class="karte"><h3>Sommerpause ausprobieren</h3><p class="leise">Rechnet den Rest dieser Saison auf einer Kopie durch und zeigt dir die Sommerpause danach. Dein echter Spielstand bleibt, wie er ist. Du kannst jederzeit zurück.</p>
-    <button class="knopf" data-akt="probeStart" ${geht?'':'disabled'}>Probelauf starten</button></div>`;
-}
-const probeBand = () => probe ? '<div class="probe"><span><b>Probelauf.</b> Nichts davon wird gespeichert.</span><button class="knopf" data-akt="probeEnde">Beenden</button></div>' : '';
-function probeStarten(){
-  if(probe || amSpieltag(S) || S.nachspiel) return;
-  speichern(); const text = JSON.stringify(S);
-  $('inhalt').innerHTML = '<div class="tafel"><h2 class="mitte">Der Rest der Saison wird gerechnet …</h2><p class="mitte">Auf älteren Geräten dauert das einen Moment.</p></div>'; window.scrollTo(0,0);
-  setTimeout(()=>{ probe = text; let ok = false;
-    try{ S = JSON.parse(text); ok = probeVorspulen(S); }catch(e){ console.error(e); }
-    if(!ok){ probeBeenden(); melde('Der Probelauf hat nicht geklappt. Dein Spielstand ist unverändert.'); return; }
-    S.uebergabe = false; zeige('sommer'); }, 60);
-}
-function probeBeenden(){ if(!probe) return; S = JSON.parse(probe); probe = null; zeige('buero'); melde('Zurück in deinem Spielstand.'); }
-// Was den echten Spielstand berühren würde, ist im Probelauf gesperrt
-function probeSperre(d){
-  if(!probe || !['neuJa','neuFrage','importText','export','kopieren'].includes(d.akt)) return false;
-  melde('Erst den Probelauf beenden.'); return true;
 }

@@ -9,9 +9,9 @@ function sommerKnoepfe(){
   if(da) return P ? `<button class="gross" data-nav="sommer">Sommerpause fortsetzen (${pausenDatum(P)})</button>${sommerWeiter('knopf', 'Gleich in die neue Saison')}` : `${sommerWeiter('gross', `Weiter in die Saison ${saisonText(S.saison+1)}`)}<button class="knopf" data-nav="sommer" style="width:100%">Bericht aus dem Juni</button>`;
   return `<button class="gross" data-nav="sommer">${angefangen ? 'Sommerpause weiter planen' : 'Sommerpause planen'}</button>${sommerWeiter('knopf', 'Gleich in die neue Saison')}`;
 }
-// Weiter in die neue Saison oder, zu mehreren, ans nächste Büro. Der Probelauf zeigt nur den eigenen Sommer
+// Weiter in die neue Saison oder, zu mehreren, ans nächste Büro.
 function sommerWeiter(klasse, text){
-  const j = mehrere(S) && !probe ? naechsterImBuero(S) : undefined;
+  const j = mehrere(S) ? naechsterImBuero(S) : undefined;
   return `<button class="${klasse}" data-akt="sommerWeiter" ${klasse==='knopf'?'style="width:100%"':''}>${j!==undefined ? `Fertig, weiter an ${esc(managerName(S,j))}` : text}</button>`;
 }
 function saisonUrteil(platz, rang){
@@ -110,6 +110,6 @@ function sommerKlick(d){
   if(terminFaellig(S)){ zeige('woche'); melde('Hier steht noch ein Gespräch an.'); return true; }
   if(d.akt==='sommerStart') return pausenBeginnen('juni');
   $('meldung').style.display = 'none';
-  if(mehrere(S) && !probe) zugBeenden(S); else neueSaison(S);
+  if(mehrere(S)) zugBeenden(S); else neueSaison(S);
   speichern(); zeige(startOrt()); return true;
 }

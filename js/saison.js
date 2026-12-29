@@ -256,9 +256,3 @@ function lagerSchub(S, vid, minute){
   const f = l.L.schub*(1 - (1-l.rest)*l.n/(l.von-1)), ab = l.L.abMinute||0;
   return 1 + (minute===undefined ? f*(90-ab)/90 : minute>=ab ? f : 0);
 }
-
-// ----- Probelauf: Rest der Saison ohne Liveticker rechnen und bis in den nächsten Sommer. Nur auf einer Kopie des Spielstands aufrufen -----
-function probeVorspulen(S){
-  while(S.spieltag<=SPIELTAGE || pokalDran(S)){ S.manager.forEach(m=>{ m.ohne = true; }); if(!spieltagStarten(S)) return false; S.nachspiel = false; }
-  return true;
-}

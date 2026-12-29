@@ -421,8 +421,6 @@ p.gelb{color:var(--gelb);font-weight:600}
 .preiszeile .leise{display:block}.preiszeile p{grid-column:1/-1;margin:0;font-size:15px}.preisfest{text-align:right;font-size:20px;padding-right:12px}
 .testzeile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) 82px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--linie)}.testzeile span{text-align:right}
 .angebot{padding:12px;background:var(--bg);border-bottom:1px solid var(--linie)}
-.probe{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:-12px -16px 12px;padding:8px 16px;background:var(--warnbg);border-bottom:1px solid var(--warnrand)}
-.probe+.tafel,.probe+.haupt{margin-top:0}
 @media(max-width:600px){.schritte i{display:none}.schritte button{min-height:44px}.testzeile{grid-template-columns:minmax(0,1fr) 82px}.testzeile select{grid-row:2;grid-column:1/-1}}
 @media(min-width:1000px){.planfuss{bottom:0}}
 body.plant #meldung{bottom:calc(150px + env(safe-area-inset-bottom))} /* Meldung über der Knopfleiste */

@@ -41,7 +41,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ausland.js` | Auslandsligen ohne Oberfläche: Spieltage, Entwicklung, Transfers, Beobachten |
 | `js/ui-ausland.js` | Ligaauswahl über der Tabelle, Vereine im Ausland, Suche im Ausland |
 | `js/saison.js` | Saisonplanung ohne Oberfläche: Preise je Gegnerart, Sponsoren, Stadionname, Haushaltsplan, Trainingslager, Testspiele |
-| `js/ui-saison.js` | Geführte Saisonplanung, Preise und Sponsor in den Finanzen, Probelauf |
+| `js/ui-saison.js` | Geführte Saisonplanung, Preise und Sponsor in den Finanzen |
 | `js/winter.js` | Winterpause ohne Oberfläche: Urlaub, Hallenturnier, Trainingslager, Testspiele, kleine Geschichten |
 | `js/ui-winter.js` | Geführte Planung der Winterpause und Bericht danach |
 | `js/sommer.js` | Sommerpause bis zum 30. Juni ohne Oberfläche: Abschlussfahrt, Urlaub, kleine Geschichten |
@@ -394,14 +394,13 @@ Neue Besonderheiten sind ein Aufruf von `neu` in `rueckTexte` (Gewicht, Symbol, 
 Vor dem ersten Spieltag führt die Seite „planung“ durch sieben Schritte. Ein neues Spiel beginnt im Büro, dort führen die Zeile unter „Zu erledigen“ und der große Knopf (`planungsKnoepfe`) hinein. Aus der Sommerpause geht es direkt weiter (`startOrt`). Der Stand liegt in `S.vorb` und gehört dem Manager, ebenso `S.zuschlag` (Auf- und Abschlag je Gegnerart) und `S.plan` (Haushaltsplan für den Vergleich in den Finanzen). Der verkaufte Stadionname hängt am Verein (`v.arena`). Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 `gegnerArt` teilt die Gegner vor der Saison nach Derby und Ansehen ein, `preisGegen` liefert den Eintritt für ein Spiel. Preise in Liga und Kasse immer darüber holen, der Pokal nimmt den normalen Preis.
 Trainingslager, Testspiele und Fanfeste laufen im Zeitraffer (`juliSchritte`, siehe unten), das Protokoll steht danach in `S.vorb.log`. Wer nicht plant, bekommt am ersten Montag eine einfache Vorbereitung (`planungNachholen`). Verletzungen laufen nur über `vorbVerletzung`. Das Trainingslager wirkt danach über `lagerSchub` und `kondFaktor` in den ersten Spieltagen nach.
-Der Probelauf (Optionen) rechnet auf einer Kopie bis zum letzten Spieltag. Solange `probe` gesetzt ist, speichert `speichern` nichts.
 Werte in `BALANCE.preise` und `BALANCE.saison`.
 
 ## Sommerpause
 
 Teil 1 ist die Seite „sommer“, solange `sommerOffen` gilt (`S.spieltag` hinter dem letzten Spieltag, Pokal beendet): Rückblick, Abschlussfahrt, Urlaub, Kader. Teil 2 ist die Saisonplanung nach `neueSaison`. Was in Teil 1 gefragt wird, fragt Teil 2 nicht noch einmal.
 Der Stand liegt in `S.sommer` und gehört dem Manager, `saison` ist die abgelaufene Saison. Der Juni läuft im Zeitraffer (`juniSchritte`), `log` ist da, sobald er vorbei ist. `sommerWechsel` rechnet beim Saisonwechsel die Folgen des Urlaubs ab. Wer nicht plant oder mittendrin aufhört, bekommt den Rest in `juniNachholen`. Der Urlaub bestimmt in Teil 2 über `vorbTests` und `vorbTage` die Termine. Fehlt `S.sommer` (ältere Spielstände, erste Saison), gilt der normale Urlaub.
-Gespräche gehen auch in Teil 2 sofort, höchstens `BALANCE.gespraeche.juli` (`pauseVorSpieltag`, `x.wp` am Termin). Der Probelauf endet am letzten Spieltag und zeigt beide Teile.
+Gespräche gehen auch in Teil 2 sofort, höchstens `BALANCE.gespraeche.juli` (`pauseVorSpieltag`, `x.wp` am Termin).
 Neue Geschichten kommen in `SOMMERGESCHICHTE`. Werte in `BALANCE.sommer`, Blitzturnier in `BALANCE.saison.blitz`.
 
 ## Zeitraffer der Pausen
@@ -510,6 +509,8 @@ Spieler: [Vorname, Nachname, Nation, Position, Alter, Stärke, Maximalstärke, "
 Vereine stehen je Liga nach Ansehen sortiert. Sind es mehr als die Liga Plätze hat, warten die übrigen darunter. Stärken gehen von 1 bis 12, `BALANCE.datensatz` rechnet sie um. Fuß: 1 rechts, 2 links, 3 beidfüßig. Aussehen: Hautton mal zehn plus Haarfarbe. Gehälter, Verträge und Marktwerte erzeugt das Spiel.
 
 Wappen trennt das Spiel beim Laden ab und legt sie in IndexedDB (`fm_wappen`), damit der knappe Platz in `localStorage` den Spielständen bleibt. Vereine ohne Bild behalten das gezeichnete Wappen. Wer schon mit einem Datensatz spielt, lädt dieselbe Datei mit Wappen in den Optionen nach.
+
+Eine Datei mit anderer `id` passt nicht zum laufenden Spiel. `dsNeuKarte` führt dann direkt in ein neues Spiel und fragt bei zwei belegten Spielständen, welcher weicht.
 
 `dsWelt(S.ds)` tauscht die Listen `VEREINE`, `ZWEITE`, `EUROPA` und so weiter gegen die des Spielstands, `migrieren` ruft das bei jedem Laden zuerst auf. Der Kern (Vereine, Nationen, Derbys) steckt in `S.ds`, deshalb läuft ein solcher Spielstand auch auf einem Gerät ohne die Datei. Dort bekommen neu auftauchende Gegner erfundene Spieler.
 
