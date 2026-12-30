@@ -18,7 +18,7 @@ const DERBYS = ['HAM-HAF','BRE-HAM','BRE-HAF','BRE-WOB','DOR-MGL','DOR-KÖL','DO
 // Zugriffe auf den Manager eines Vereins, gebündelt an einer Stelle
 const hatManager = (S, v) => istMensch(S, v.id);
 const fanNachricht = (S, v, text) => nachrichtAn(S, v.id, text, 'fans');
-const eintrittVon = (S, v) => feldVon(S, v.id, 'ticketpreis')||BALANCE.ticketpreis;
+const eintrittVon = (S, v) => feldVon(S, v.id, 'ticketpreis')||fairerPreis(v);
 const istDerby = (a, b) => DERBYS.includes(a.kurz+'-'+b.kurz) || DERBYS.includes(b.kurz+'-'+a.kurz);
 const fanZeit = S => S.saison*100 + S.spieltag;
 const spielAm = (S, v, t) => S.spiele.find(s=>s.t===t && (s.h===v.id || s.g===v.id));
@@ -122,8 +122,8 @@ const dauerkartenOffen = (S, v) => S.spieltag===1 && !amSpieltag(S) && fansVon(S
 function dauerkartenAngebot(S, v, art){
   const b = BALANCE.fans, f = fansVon(S,v), faktor = b.dauerkarte[art], einzel = preisMittel(S,v);
   const preis = Math.round(einzel*HINRUNDE*faktor/5)*5;
-  const anteil = b.dauerkartenAnteil*(0.6+v.ansehen/150)*(0.5+f.stamm/100)*Math.pow(fairerPreis(v)*HINRUNDE*0.85/preis, b.dauerkartenElastizitaet);
-  const n = Math.round(Math.min(nachfrageBasis(v), platzAngebot(v))*begrenzt(anteil,0.05,0.6)/10)*10;
+  const anteil = b.dauerkartenAnteil*(0.6+v.ansehen/150)*(0.5+f.stamm/100)*Math.pow(fairerPreis(v)*HINRUNDE*b.dauerkarte.fair/preis, b.dauerkartenElastizitaet);
+  const n = Math.round(Math.min(nachfrageBasis(v), platzAngebot(v))*begrenzt(anteil,0.05,b.dauerkartenMax)/10)*10;
   return {art, preis, n, summe:n*preis};
 }
 function dauerkartenVerkaufen(S, v, art){
@@ -235,7 +235,7 @@ function shopNachfrage(S, v, k, o){ // o: {t, zuschauer, preis, ohneSaison, plan
   if(aktionHeute(S,v,'autogramm') && o.t===S.spieltag) n *= 1.3;
   return n*(1 + BALANCE.fans.assistentVerkauf*shopStufe(S) + hausWirkung(v,'shop'));
 }
-const zuschauerSchaetzung = v => Math.min(platzAngebot(v), nachfrageBasis(v)*begrenzt(0.6+0.3*v.ansehen/100, 0.3, 1));
+const zuschauerSchaetzung = v => Math.min(platzAngebot(v), nachfrageBasis(v)*begrenzt(grundAndrang(v, 60), 0.3, 1.5));
 const mengenRabatt = n => BALANCE.fans.rabatt.reduce((r,[ab,x])=> n>=ab ? x : r, 0);
 const einkaufspreis = (S, k, n) => artWert(k).einkauf*(1-mengenRabatt(n))*(shopStufe(S)>=3 ? 1-BALANCE.fans.assistentEinkauf : 1);
 function shopBestellen(S, v, k, n, still){

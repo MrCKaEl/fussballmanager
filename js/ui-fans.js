@@ -13,7 +13,7 @@ function fanpostKarte(){
 function dauerkartenKarte(){
   const v = vereinVon(S,S.eigen), f = fansVon(S,v);
   if(dauerkartenOffen(S,v)){
-    const n = {guenstig:'Günstig', fair:'Üblich', teuer:'Teuer'}, info = {guenstig:'30 % Nachlass, die Fans freuen sich', fair:'15 % Nachlass', teuer:'kein Nachlass, die Fans murren'};
+    const n = {guenstig:'Günstig', fair:'Üblich', teuer:'Teuer'}, rabatt = k => Math.round((1-BALANCE.fans.dauerkarte[k])*100), info = {guenstig:`${rabatt('guenstig')} % Nachlass, die Fans freuen sich`, fair:`${rabatt('fair')} % Nachlass`, teuer:`nur ${rabatt('teuer')} % Nachlass, die Fans murren`};
     return `<div class="karte"><h3 style="margin-top:0">Dauerkarten für die Saison ${saisonText(S.saison)}</h3><p>Lege den Preis vor dem ersten Spieltag fest. Die eine Hälfte des Geldes kommt sofort, die andere zur Winterpause. Dafür zahlen diese Zuschauer bei den Heimspielen keinen Eintritt mehr.</p>
       <div class="liste">${Object.keys(n).map(k=>{ const a = dauerkartenAngebot(S,v,k); return `<button class="zeile" data-dauerkarte="${k}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${n[k]}: ${a.preis} €</b><br><span class="info">${info[k]}. Etwa ${stk(a.n)} Käufer</span></span><span class="st">${mio(a.summe)}<small>für die Saison</small></span></button>`; }).join('')}</div>
       <p class="leise">Ohne deine Entscheidung gilt beim ersten Anpfiff der übliche Preis. Grundlage ist dein durchschnittlicher Eintrittspreis von ${Math.round(preisMittel(S,v))} €.</p></div>`;
