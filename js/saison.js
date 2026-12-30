@@ -36,11 +36,11 @@ const preisGegen = (S, v, g) => preisArt(eintrittVon(S,v), feldVon(S, v.id, 'zus
 const fairGegen = (S, v, g) => fairerPreis(v)*BALANCE.preise.duldung[gegnerArt(S,v,g)];
 const preisMittel = (S, v) => { const gs = S.vereine.filter(g=>g.id!==v.id); return gs.reduce((a,g)=>a+preisGegen(S,v,g),0)/gs.length; };
 // Faktor auf die Auslastung: Zugkraft des Gegners und Eintrittspreis
-const preisAndrang = (S, v, g, preis) => { const a = gegnerArt(S,v,g), b = BALANCE.preise; return b.andrang[a]*Math.pow(BALANCE.ticketpreis/preis, b.elastizitaet[a]); };
+const preisAndrang = (S, v, g, preis) => { const a = gegnerArt(S,v,g), b = BALANCE.preise; return b.andrang[a]*Math.pow(fairerPreis(v)/preis, b.elastizitaet[a])*Math.min(1, Math.pow(fairerPreis(v)*b.duldung[a]/preis, b.wucher)); };
 // Leere Ränge kosten Heimvorteil, volle bringen welchen: verglichen mit dem üblichen Preis
-const preisLaut = (S, v, g, preis) => istMensch(S, v.id) ? begrenzt((preisAndrang(S,v,g,preis || preisGegen(S,v,g))/preisAndrang(S,v,g,BALANCE.ticketpreis) - 1)*BALANCE.preise.laut, -BALANCE.preise.lautMax, BALANCE.preise.lautMax) : 0;
+const preisLaut = (S, v, g, preis) => istMensch(S, v.id) ? begrenzt((preisAndrang(S,v,g,preis || preisGegen(S,v,g))/preisAndrang(S,v,g,fairerPreis(v)) - 1)*BALANCE.preise.laut, -BALANCE.preise.lautMax, BALANCE.preise.lautMax) : 0;
 function auslastungGegen(S, v, g, preis, platz){
-  return (0.5 + 0.35*v.ansehen/100 + 0.15*g.ansehen/100 + (platz<=4 ? 0.08 : platz>S.vereine.length-4 ? -0.08 : 0))*preisAndrang(S,v,g,preis)*fanAndrang(S, {h:v.id, g:g.id});
+  return (grundAndrang(v, g.ansehen) + (platz<=4 ? 0.08 : platz>S.vereine.length-4 ? -0.08 : 0))*preisAndrang(S,v,g,preis)*fanAndrang(S, {h:v.id, g:g.id});
 }
 // Erwartete Zuschauer eines Ligaspiels ohne Zufall. platz: eigener Tabellenplatz, mit dem gerechnet wird
 function besuchErwartet(S, v, g, preis, platz){
@@ -110,7 +110,7 @@ function haushaltsplan(S, v, platz){
   plus('Fanartikel', alt && alt.Fanartikel ? alt.Fanartikel : Object.keys(ARTIKEL).reduce((s,k)=>{ const q = shopVon(S,v).preis[k]; let m = 0; for(let t=1;t<=n;t++) m += shopNachfrage(S,v,k,{t, zuschauer:t%2 ? z : 0, preis:q}); return s + m*(q-BALANCE.fans.artikel[k].einkauf); },0)*BALANCE.saison.shopVorsicht);
   plus('Pokal', BALANCE.pokal.praemie[0]);
   if(v.stadion){ plus('Stadion', HINRUNDE*(logenErloes(S,v,einrichtung(v,'logen')) + z*BALANCE.stadion.gastro[einrichtung(v,'gastro')]) - n*ausbauUnterhalt(v) + n*gelaendeErloes(S,v) + HINRUNDE*extrasSumme(v,'heim') + n*extrasSumme(v,'woche')); }
-  plus('Gehälter', -(gehaltKader(S,v.id) + gehaltVerliehen(S,v.id))); plus('Betrieb', -betriebskosten(S)*n);
+  plus('Gehälter', -(gehaltKader(S,v.id) + gehaltVerliehen(S,v.id))); plus('Betrieb', -betriebskosten(S)*n - zahl*spielKosten(v));
   plus('Personal', -Object.keys(STAB).reduce((s,r)=>s+(BALANCE.stab[r][stabVon(S)[r]]||0),0)*n);
   plus('Jugend', -BALANCE.jugend.etat[jugendVon(S,v).etat]*n);
   plus('Kredit', -(S.kredite||[]).reduce((s,k)=>s+Math.min(k.rest, k.rate*n),0));

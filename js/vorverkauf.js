@@ -12,7 +12,7 @@ const wbUeblich = (S, v, sp) => preisArt(eintrittVon(S, v), feldVon(S, v.id, 'zu
 const vvEintritt = (S, v, sp) => istPokal(sp) ? sp.preis || wbUeblich(S, v, sp) : preisGegen(S, v, vereinVon(S, sp.g));
 const vvFair = (S, v, sp) => istPokal(sp) ? fairerPreis(v)*(wbWerte(sp).duldung + wbWerte(sp).runde*rundeVon(S, sp).s) : fairGegen(S, v, vereinVon(S, sp.g));
 // Faktor auf die Auslastung durch den Preis p
-const wbAndrang = (S, v, sp, p) => Math.pow(BALANCE.ticketpreis/p, wbWerte(sp).elastizitaet)*Math.min(1, Math.pow(vvFair(S, v, sp)/p, BALANCE.preise.wucher));
+const wbAndrang = (S, v, sp, p) => Math.pow(fairerPreis(v)/p, wbWerte(sp).elastizitaet)*Math.min(1, Math.pow(vvFair(S, v, sp)/p, BALANCE.preise.wucher));
 const vvAnteilVerein = sp => istPokal(sp) && !sp.w ? 0.5 : 1; // nur im nationalen Pokal bekommt der Gegner die Hälfte
 // Mittlerer Preis der verkauften Karten, 0 ohne Verkauf
 const vvPreis = sp => sp.vv && sp.vv.n+(sp.vv.a||0)>0 ? sp.vv.p/(sp.vv.n+(sp.vv.a||0)) : 0;
@@ -64,7 +64,7 @@ function vorverkaufStand(S, v, sp){
     if(preis>fair*1.04) x.rat.push(['preis', `${preis} € sind den Fans zu viel, fair wären etwa ${Math.round(fair)} €. Das bremst den Verkauf und kostet Stimmung.`]);
     if(quote<0.9 && !istPokal(sp) && sp.t===S.spieltag && !aktionSperre(S,v,'familientag')) x.rat.push(['fans', 'Ein Familientag würde den Verkauf ankurbeln, je früher in der Woche, desto besser.']);
     if(quote<0.95 && f.stamm<40) x.rat.push(['fans', 'Das Stammpublikum ist schlecht gelaunt und bleibt lieber zu Hause.']);
-    if(quote<0.8 && art==='keller' && preis>=BALANCE.ticketpreis) x.rat.push(['preis', 'Gegen einen Abstiegskandidaten zieht vor allem ein niedriger Preis.']);
+    if(quote<0.8 && art==='keller' && preis>=fairerPreis(v)*0.9) x.rat.push(['preis', 'Gegen einen Abstiegskandidaten zieht vor allem ein niedriger Preis.']);
   }
   return x;
 }
@@ -77,7 +77,7 @@ function heimBilanz(S, v, sp, buchungen, karten){
   const W = sp.vv, dk = vvDauerkarten(S,v,sp), kap = platzBeim(sp, v), posten = [['Einzelkarten', Math.round(karten)]];
   buchungen.forEach(b=>{ if(b.betrag>0 && HEIMPOSTEN[b.text]) posten.push([HEIMPOSTEN[b.text], b.betrag]); });
   posten.sort((a,c)=>c[1]-a[1]);
-  const einzel = Math.max(0, sp.z-dk), h = {dk, vvk:W ? W.n : 0, kasse:W ? W.a||0 : einzel, kap, will:Math.round(W ? dk+W.w : sp.z), preis:Math.round((vvPreis(sp) || vvEintritt(S,v,sp))*10)/10, posten};
+  const einzel = Math.max(0, sp.z-dk), h = {dk, vvk:W ? W.n : 0, kasse:W ? W.a||0 : einzel, kap, will:Math.round(W ? dk+W.w : sp.z), preis:Math.round((vvPreis(sp) || vvEintritt(S,v,sp))*10)/10, posten, kosten:Math.round(sp.z*spielKosten(v, sp))};
   if(W && W.voll) h.voll = W.voll;
   h.tipps = heimTipps(S, v, sp, h);
   sp.hb = h; delete sp.vv;
@@ -86,7 +86,7 @@ const heimUmsatz = h => h.posten.reduce((a,x)=>a+x[1],0);
 // Vorschläge aus den Zahlen dieses Spiels: {k: wohin der Knopf führt, text, geld: geschätzter Unterschied je Heimspiel}. Die wichtigsten zuerst
 function heimTipps(S, v, sp, h){
   const b = BALANCE.vorverkauf, pk = istPokal(sp), l = [], art = heimArt(S,v,sp), zahl = x => (Math.round(x/100)*100).toLocaleString('de-DE'), wer = pk ? sp.w==='rel' ? 'in der Relegation' : sp.w ? EURO[sp.w].im : 'im Pokal' : {derby:'in Derbys', top:'gegen Spitzenteams', normal:'gegen solche Gegner', keller:'gegen Abstiegskandidaten'}[art];
-  const jeKopf = BALANCE.stadion.gastro[einrichtung(v,'gastro')], anteil = vvAnteilVerein(sp), ek = eintrittFaktor(v), zug = p => pk ? wbAndrang(S, v, sp, p) : Math.pow(1/p, BALANCE.preise.elastizitaet[art]);
+  const jeKopf = BALANCE.stadion.gastro[einrichtung(v,'gastro')] - spielKosten(v, sp), anteil = vvAnteilVerein(sp), ek = eintrittFaktor(v), zug = p => pk ? wbAndrang(S, v, sp, p) : preisAndrang(S, v, vereinVon(S, sp.g), p);
   const bei = p => Math.max(h.dk, Math.min(h.kap, h.will*zug(p)/zug(h.preis))), geld = p => (bei(p)-h.dk)*p*ek*anteil + bei(p)*jeKopf;
   // Eintritt: höchstens so viel, wie die Fans noch fair finden
   const fair = vvFair(S,v,sp), grenze = Math.floor(fair*1.04); let best = Math.round(h.preis);

@@ -193,7 +193,7 @@ const BALANCE = {
     raus: {ab:8, schluss:3, schonzeit:8, spiele:6, punkte:3, chance:0.4}, spruch:0.6}, // Entlassung: frühestens, nicht kurz vor Schluss, Schonzeit, höchstens so viele Punkte aus so vielen Spielen, Chance je Spieltag. spruch: Chance auf einen Satz nach dem Spiel
   gehaltBasis: 400000,    // Jahresgehalt (€) bei Stärke 60
   gehaltExponent: 3,
-  ticketpreis: 18,        // € je Zuschauer (Standard, selbst einstellbar)
+  ticketpreis: 18,        // € je Zuschauer, nur noch für sehr alte Spielstände. Üblich ist sonst der faire Preis, siehe fans.fairBasis
   preisElastizitaet: 0.7, // wie stark ein höherer Ticketpreis Zuschauer kostet
   sponsorBasis: 80000,    // € je Spieltag bei Ansehen 55 (Festbetrag-Angebot)
   sponsorSockel: 0.13, sponsorJeAnsehen: 63, // Faktor darauf: Sockel plus Ansehen geteilt durch 63
@@ -204,7 +204,7 @@ const BALANCE = {
     duldung: {derby:1.2, top:1.3, normal:1, keller:0.9},          // fairer Preis im Verhältnis zum üblichen
     // Pokal, Relegation und Europa: fairer Preis im Verhältnis zum üblichen, dazu je Runde ab dem Achtelfinale, und wie stark ein höherer Preis Zuschauer kostet
     wettbewerb: {pokal:{duldung:1, runde:0.08, elastizitaet:0.7}, rel:{duldung:1.2, runde:0, elastizitaet:0.4}, cl:{duldung:1.4, runde:0.08, elastizitaet:0.45}, el:{duldung:1.3, runde:0.08, elastizitaet:0.5}, ec:{duldung:1.2, runde:0.08, elastizitaet:0.55}},
-    wucher: 0.65,         // Pokal und Europa: über dem fairen Preis bleiben zusätzlich so viel mehr Leute weg, Wucher lohnt sich nicht
+    wucher: 1.4,         // über dem fairen Preis bleiben zusätzlich so viel mehr Leute weg, Wucher lohnt sich nicht
     laut: 0.15, lautMax: 0.05},                                   // leerere oder vollere Ränge durch den Preis verändern den Heimvorteil
   saison: {               // Saisonplanung (js/saison.js)
     blitz: {last:3, stamm:0.5, verletzung:0.12, antritt:25000, preis:[50000,25000,12000,0], tore:1.6, moral:0.25, wirkung:[{kurve:3,familie:2},{familie:2},{familie:1},{kurve:-2}], entscheid:'Elfmeterschießen'}, // Blitzturnier, Werte nach Platzierung
@@ -351,10 +351,10 @@ const BALANCE = {
     gebot: 0.4,           // Anteil der Gebote für deine Spieler, die aus dem Ausland kommen, wenn dort jemand passt
     wechsel: 0.3, tausch: [4,7], tauschWinter: [1,3], // Anteil der auslaufenden Verträge, die zu einem Vereinswechsel führen, Wechsel zwischen deiner Liga und dem Ausland je Sommer und Winter
     tore: 1.33, heim: 1.12, kraft: 0.085, kader: 22}, // Tore je Mannschaft, Heimvorteil, Wirkung des Stärkeunterschieds, Kadergröße
-  europa: {               // Internationale Wettbewerbe (js/europa.js), € je Verein: Antrittsgeld, Sieg und Remis in der Ligaphase, die ersten acht, Achtelfinale bis Finale, Titel
-    cl: {start:2000000, sieg:250000, remis:80000, top:300000, runde:[1000000,1200000,1500000,1900000], titel:700000},
-    el: {start:500000, sieg:60000, remis:20000, top:80000, runde:[200000,300000,500000,800000], titel:600000},
-    ec: {start:350000, sieg:50000, remis:20000, top:50000, runde:[100000,150000,250000,450000], titel:350000},
+  europa: {               // Internationale Wettbewerbe (js/europa.js), € je Verein, in den Verhältnissen der echten Prämien 2026/27 und rund ein Viertel davon, wie die Gehälter im Spiel: Antrittsgeld, Sieg und Remis in der Ligaphase, die ersten acht, Achtelfinale bis Finale, Titel
+    cl: {start:3500000, sieg:500000, remis:170000, top:500000, runde:[1700000,2000000,2500000,3100000], titel:1200000},
+    el: {start:900000, sieg:110000, remis:37000, top:140000, runde:[350000,500000,850000,1400000], titel:1100000},
+    ec: {start:650000, sieg:95000, remis:32000, top:95000, runde:[180000,280000,480000,850000], titel:650000},
     streuung: 2.2, pokal: 0.18, andrang: 0.22}, // Zufall bei den Teilnehmern der übrigen Länder, Einfluss der Stärke auf die Pokalsieger anderer Länder, so viel voller ist das Stadion
   datensatz: {schnitt: 70, spreizung: 1.7, // Eigener Datensatz (js/datensatz.js): Schnitt der ersten Liga (beste 14 je Verein), so stark werden Unterschiede gestreckt
     stufeZwei: 76, jahre: 6}, // ab dieser Stärke beginnt eine Fähigkeit mit Stufe 2, so viele Jahre nach dem Datensatz kommen noch echte Kader dazu
@@ -399,12 +399,12 @@ const BALANCE = {
     imStadion: {grund:0.6, voll:24, derby:6, choreo:6, tor:9, torSpaet:9, erwartung:16, jubel:14, nachhall:10}, // angezeigte Stimmung im laufenden Heimspiel: Laune der Fans, volle Ränge, Spielstand, Erwartung, Nachhall eines Tors in Minuten
     heimKurve: 0.08,      // Heimvorteil ±8 % bei bester oder schlechtester Laune der Kurve
     choreo: 0.05, sonderzug: 0.05, // Choreo: +5 % Heimvorteil, Sonderzug: −5 % für den Gastgeber
-    andrangPlus: 0.12, andrangMinus: 0.4, familientagAndrang: 1.11, // Zuschauer nach Laune des Stammpublikums. Der Familientag wirkt nur auf Karten, die noch nicht verkauft sind, zusammen etwa 8 %
-    fairBasis: 14, fairJeAnsehen: 0.1, // fairer Eintritt in €: Basis plus Ansehen mal Faktor
-    preisAerger: 8,       // Stimmungsverlust je Heimspiel bei doppeltem fairem Preis
+    andrangPlus: 0.12, andrangMinus: 0.55, familientagAndrang: 1.11, // Zuschauer nach Laune des Stammpublikums. Der Familientag wirkt nur auf Karten, die noch nicht verkauft sind, zusammen etwa 8 %
+    fairBasis: 8, fairJeAnsehen: 0.37, // fairer Eintritt in €: Basis plus Ansehen mal Faktor
+    preisAerger: 14,       // Stimmungsverlust je Heimspiel bei doppeltem fairem Preis
     mitgliederWachstum: 0.006, // je Spieltag bei voller Begeisterung
-    dauerkarte: {guenstig:0.7, fair:0.85, teuer:1}, // Preis im Verhältnis zu 17 Einzelkarten
-    dauerkartenAnteil: 0.3, dauerkartenElastizitaet: 0.9,
+    dauerkarte: {guenstig:0.65, fair:0.75, teuer:0.9}, // Preis im Verhältnis zu 17 Einzelkarten
+    dauerkartenAnteil: 0.5, dauerkartenMax: 0.65, dauerkartenElastizitaet: 1.4,
     postChance: 0.25,     // Fanpost je Woche
     abnutzung: 4,         // Wiederholung einer Aktion innerhalb so vieler Spieltage wirkt halb
     trainingFrische: 4,   // Frischeverlust durch das öffentliche Training
@@ -456,7 +456,7 @@ const BALANCE = {
   pokal: {
     kampfgeist: 1,        // Faktor auf Angriff und Abwehr eines Unterklassigen gegen einen Erstligisten
     praemie: [100000,200000,400000,800000,1500000], amateur: 3, siegpraemie: 1500000, // € je erreichter Runde, dazu für den Titel
-    finalpreis: 30,       // € je Karte im Finale
+    finalpreis: 45,       // € je Karte im Finale
     erholung: 6,          // Frische bis zum Wochenende, ein Pokalspiel kostet etwa 16
     gast: {frische:[[0.09,94,98],[0.24,81,91],[0.5,70,85],[0.59,88,95],[1,73,86]], streuung:10, min:35}, // Klubs aus anderen Ligen: Frische der ersten Elf und der Bank bis zu diesem Anteil der Saison. So gewählt, dass die aufgestellte Elf so frisch ist wie die der Computervereine in der eigenen Liga
     leicht: 0.5,          // Computervereine der eigenen Liga: Anteil der Müdigkeit aus Pokal- und Europaspielen, die nur überschlagen werden (sie wechseln durch)
@@ -473,9 +473,11 @@ const BALANCE = {
     kredit: {anzahlung:0.4, zins:0.1, raten:68}, // Baukredit: Anzahlung, Zinsen einmalig, Raten in Spieltagen
     unterhalt: 1,                             // € je neuem Platz und Spieltag
     stehPreis: 0.5,                           // neue Stehplätze kosten den halben Eintritt
-    gebietAb: 17, gebietJeAnsehen: 1100,      // Einzugsgebiet in Plätzen: (Ansehen − 17) mal 1.100
+    gebietAb: 17, gebietJeAnsehen: 1100, gebietMin: 1.04, // Einzugsgebiet, also so viele Leute wollen im Mittel ins Stadion: (Ansehen − 17) mal 1.100, mindestens 4 % mehr als Plätze zu Spielbeginn
+    andrang: {sockel:0.3, eigen:0.85, gast:0.2}, // Anteil des Einzugsgebiets, der zu einem Ligaspiel kommen will: Sockel, dazu je 100 Ansehen des Gastgebers und des Gegners
+    spielbetrieb: 0.28,                       // Kosten je Zuschauer (Ordner, Nahverkehr, Reinigung) im Verhältnis zum fairen Eintritt
     zulaufJePlatz: 0.012, zulaufMax: 0.06,    // Wachstum des Einzugsgebiets je Tabellenplatz über der Erwartung und Saison
-    zugInnen: 0.95, zugAussen: 0.35, zugSteh: 1.15, // wie gut neue Plätze gefüllt werden: im Einzugsgebiet, darüber, Stehplätze
+    zugAussen: 0.35, zugSteh: 1.15, // Plätze über dem Einzugsgebiet locken noch so viele zusätzliche Leute an, neue Stehplätze ziehen so viel stärker
     neugier: 0.06, neugierSpiele: 3,          // nach einer Eröffnung kommen drei Heimspiele lang 6 % mehr
     lautSteh: 0.002, lautMax: 0.03, lautDach: 0.01, lautEcken: 0.005, // Heimvorteil je 1.000 neue Stehplätze (höchstens +3 %) und je Dachstufe
     anbindung: 0.04, dachWinter: 0.04,        // mehr Zuschauer je Stufe, das Dach nur im Winter
