@@ -104,7 +104,7 @@ function mitManager(S, j, f){ const alt = S.aktiv; aktivieren(S, j); try{ return
 const jederManager = (S, f) => S.manager.forEach((m,i)=> mitManager(S, i, ()=>f(m,i)));
 const verhandlungen = (S, id) => S.manager.map((m,i)=> i===S.aktiv ? ((S.markt||[]).find(e=>e.id===id)||{}).vh : m.daten.vhs[id]).filter(Boolean);
 const alleVorvertraege = S => S.manager.flatMap((m,i)=> (i===S.aktiv ? S.vorvertraege : m.daten.vorvertraege)||[]);
-const managerDaten = (S, vid, stufe) => ({eigen:vid, stufe, ticketpreis:BALANCE.ticketpreis, angebote:[], nachrichten:[], buchungen:[], historie:[], bericht:null, vhs:{}});
+const managerDaten = (S, vid, stufe) => ({eigen:vid, stufe, ticketpreis:fairerPreis(vereinVon(S, vid)), angebote:[], nachrichten:[], buchungen:[], historie:[], bericht:null, vhs:{}});
 // Jemand steigt in ein laufendes Spiel ein und übernimmt einen Verein vom Computer
 function managerHinzu(S, vid, name, stufe){
   if(amSpieltag(S) || S.nachspiel) return 'Einsteigen geht nur zwischen den Spieltagen.';
@@ -159,7 +159,7 @@ function weitergeben(S){ S.nachspiel = false; if((S.schlange||[]).length) naechs
 // wer: Index des Vereins oder Liste [{name, idx, stufe}] für mehrere Manager. D: Datensatz (js/datensatz.js), sonst die erfundene Welt
 function neuesSpiel(wer, D){
   const leute = Array.isArray(wer) ? wer : [{name:'', idx:wer, stufe:'leicht'}];
-  const S = {format:FORMAT, saison:SAISONSTART, spieltag:1, vereine:[], spieler:[], spiele:[], letzterSpieltag:null, naechsteId:1, live:null, schlange:[], namen:1, sfSchwelle:BALANCE.spezial.schwelle};
+  const S = {format:FORMAT, saison:SAISONSTART, spieltag:1, vereine:[], spieler:[], spiele:[], letzterSpieltag:null, naechsteId:1, live:null, schlange:[], namen:1, preisBasis:2, sfSchwelle:BALANCE.spezial.schwelle};
   if(D){ S.ds = dsKern(D); S.saison = D.saison; } dsWelt(S.ds);
   const nmin = Math.min(...VEREINE.map(v=>v[2])), nmax = Math.max(...VEREINE.map(v=>v[2]));
   VEREINE.forEach(([name,kurz,niveau,plaetze],i)=>{
@@ -189,12 +189,20 @@ function migrieren(S){
   sfSchwelleRichten(S);
   if(S.format>=FORMAT) winterLiga(S); // Stände, die beim Update schon vor dem 18. Spieltag waren
   if(S.format>=10) freieWelle(S); // Spielstände, die beim Update schon im Winterfenster oder in der Rückrunde waren
-  if(S.format>=FORMAT){ bankRichten(S); gelbRotRichten(S); sperrenRichten(S); auslandDazu(S); trainerDazu(S); kaderNachholen(S); return S; }
+  if(S.format>=FORMAT){ bankRichten(S); preisRichten(S); gelbRotRichten(S); sperrenRichten(S); auslandDazu(S); trainerDazu(S); kaderNachholen(S); return S; }
   if(S.format<10){ S.manager = [{name:'', verein:S.eigen}]; S.aktiv = 0; S.schlange = []; } // Format 10: Einzelspieler ist ein Spiel mit einem Manager
   if(S.format<9) vorFormat9(S);
   if(S.format<11) weltNeu(S), pokalNeu(S, S.spieltag+1); // Format 11: Pokal, bei laufender Saison mit zusammengerückten Terminen
-  S.format = FORMAT; sperrenRichten(S); auslandDazu(S); trainerDazu(S);
+  S.format = FORMAT; preisRichten(S); sperrenRichten(S); auslandDazu(S); trainerDazu(S);
   return S;
+}
+// Bis zum 30.12.2026 lag der faire Eintritt bei 14 € + 0,1 je Punkt Ansehen. Jetzt gelten echte Größenordnungen: eigene Preise ziehen im gleichen Verhältnis mit
+function preisRichten(S){
+  if(S.preisBasis===2) return; S.preisBasis = 2;
+  S.manager.forEach((mg,i)=>{ const v = vereinVon(S, mg.verein), d = i===S.aktiv ? S : mg.daten; if(!v || !d) return;
+    const f = fairerPreis(v)/Math.round(14+v.ansehen*0.1), alt = d.ticketpreis||BALANCE.ticketpreis; d.ticketpreis = Math.round(alt*f);
+    ['pokal','cl','el','ec','rel'].forEach(w=>((S[w]||{}).spiele||[]).forEach(sp=>{ if(sp.h===v.id && sp.preis && sp.th===null) sp.preis = Math.round(sp.preis*f); }));
+    nachrichtAn(S, v.id, `Frau Behrens hat bei der Konkurrenz angerufen: Eure Karten waren viel zu billig. Die Einzelkarte kostet jetzt ${d.ticketpreis} € statt ${alt} €, fair fänden die Fans ${fairerPreis(v)} €. Dafür zahlt ihr je Zuschauer für Ordner, Nahverkehr und Reinigung.`, 'geld'); });
 }
 // Fortschritt im Spezialtraining bleibt prozentual gleich, wenn eine Stufe seit dem Speichern mehr oder weniger Training kostet. Bis zum 28.12.2026 waren es 12 Punkte
 function sfSchwelleRichten(S){
@@ -738,7 +746,7 @@ function phase(S, sp, L, bis){
 // Auslastung eines Ligaspiels, r: Zufall von Spiel zu Spiel
 function ligaAuslastung(S, sp, r){
   const vH = vereinVon(S,sp.h), vG = vereinVon(S,sp.g), tab = tabelle(S), platz = platzVon(tab, sp.h);
-  return titelAndrang(S, sp, tab)*(0.5 + 0.35*vH.ansehen/100 + 0.15*vG.ansehen/100 + (platz<=4?0.08:platz>S.vereine.length-4?-0.08:0) + r)*preisAndrang(S, vH, vG, preisGegen(S,vH,vG))*fanAndrang(S,sp);
+  return titelAndrang(S, sp, tab)*(grundAndrang(vH, vG.ansehen) + (platz<=4?0.08:platz>S.vereine.length-4?-0.08:0) + r)*preisAndrang(S, vH, vG, preisGegen(S,vH,vG))*fanAndrang(S,sp);
 }
 function auslastungHeute(S, sp){
   const r = sp.vv ? sp.vv.r : zufall(-0.05,0.05); // mit Vorverkauf steht der Andrang schon fest

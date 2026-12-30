@@ -37,14 +37,17 @@ const einrichtung = (v, k) => v.stadion ? v.stadion.stufe[k] || 0 : 0;
 // ----- Nachfrage -----
 // So viele Plätze trägt das Umland. Darüber bleiben neue Plätze oft leer
 const einzugsgebiet = v => { const b = BALANCE.stadion, st = v.stadion;
-  return Math.round(Math.max((v.ansehen-b.gebietAb)*b.gebietJeAnsehen, (st ? st.basis : v.plaetze)*1.04)*(st ? st.zulauf : 1)/100)*100; };
-// Zahl der Plätze, auf die sich die Auslastung bezieht: Bestand plus neue Plätze, die über dem Einzugsgebiet kaum noch ziehen
+  return Math.round(Math.max((v.ansehen-b.gebietAb)*b.gebietJeAnsehen, (st ? st.basis : v.plaetze)*b.gebietMin)*(st ? st.zulauf : 1)/100)*100; };
+// So viele Leute wollen im Mittel kommen, unabhängig von der Größe des Stadions. Plätze über dem Einzugsgebiet ziehen nur noch wenige zusätzlich an
 function nachfrageBasis(v, plus){ // plus: {sitz, steh} zum Durchrechnen eines Ausbaus
-  const st = v.stadion; if(!st && !plus) return v.plaetze;
-  const b = BALANCE.stadion, sitz = (st ? st.sitz : 0)+((plus&&plus.sitz)||0), steh = (st ? st.steh : 0)+((plus&&plus.steh)||0), neu = sitz+steh; if(!neu) return v.plaetze;
-  const basis = st ? st.basis : v.plaetze, gut = begrenzt(einzugsgebiet(v)-basis, 0, neu);
-  return basis + (gut*b.zugInnen + (neu-gut)*b.zugAussen)*(sitz + steh*b.zugSteh)/neu;
+  const st = v.stadion, gebiet = einzugsgebiet(v); if(!st && !plus) return gebiet;
+  const b = BALANCE.stadion, sitz = (st ? st.sitz : 0)+((plus&&plus.sitz)||0), steh = (st ? st.steh : 0)+((plus&&plus.steh)||0);
+  return gebiet + steh*(b.zugSteh-1) + Math.max(0, (st ? st.basis : v.plaetze)+sitz+steh-gebiet)*b.zugAussen;
 }
+// Anteil davon, der zu einem Ligaspiel kommen will. gast: Ansehen des Gegners
+const grundAndrang = (v, gast) => { const a = BALANCE.stadion.andrang; return a.sockel + a.eigen*v.ansehen/100 + a.gast*gast/100; };
+// Ordner, Nahverkehr und Reinigung je Zuschauer
+const spielKosten = (v, sp) => (sp && istPokal(sp) ? fairerPreis(v)*wbWerte(sp).duldung*vvAnteilVerein(sp) : fairerPreis(v))*BALANCE.stadion.spielbetrieb; // in Europa ist mehr Aufwand, im Pokal zahlt der Gegner die Hälfte
 // Während des Baus ist die halbe Tribüne gesperrt
 const gesperrtePlaetze = v => v.stadion ? v.stadion.bau.reduce((a,x)=> a + (x.trib ? Math.round(v.stadion.trib[x.trib]*BALANCE.stadion.sperrung/100)*100 : 0), 0) + (v.stadion.sperre ? v.stadion.sperre.n : 0) : 0; // sperre: {n: Plätze, t: Spieltage}, siehe js/vorfall.js
 const platzAngebot = v => v.plaetze - gesperrtePlaetze(v);
@@ -174,6 +177,7 @@ function stadionHeimspiel(S, v, sp, buch){
   if(l) buch('Vermietung der Logen', logenErloes(S,v,l), 'Stadion');
   if(g) buch('Gastronomie im Stadion', Math.round(sp.z*BALANCE.stadion.gastro[g]), 'Stadion');
   if(heim) buch('Fernsehzuschlag, Werbung und Vorplatz', heim, 'Stadion');
+  buch('Ordner, Nahverkehr und Reinigung', -Math.round(sp.z*spielKosten(v, sp)), 'Betrieb');
   ordnungHeimspiel(S, v, sp, buch);
 }
 // Heimspiel in Pokal, Relegation oder Europa: ohne alles, was je Ligaspieltag läuft (Baustellen, Gelände, Solarstrom, Unterhalt). Liefert die Buchungen ohne den Namen der Runde
@@ -202,11 +206,11 @@ function stadionSommer(S, tab){ // zu Beginn der neuen Saison, tab ist die alte 
 // ----- Vorschau für die Entscheidung: Ertrag je Saison beim heutigen Eintrittspreis und mittlerer Tabellenlage -----
 function auslastungErwartet(S, v, preis){
   const f = fansVon(S,v), d = (f.stamm-50)/50, b = BALANCE.fans;
-  return (0.5 + 0.35*v.ansehen/100 + 0.1)*Math.pow(BALANCE.ticketpreis/preis, BALANCE.preisElastizitaet)*(1 + d*(d>0 ? b.andrangPlus : b.andrangMinus))*(1+BALANCE.stadion.anbindung*einrichtung(v,'anbindung'));
+  return grundAndrang(v, 60)*Math.pow(fairerPreis(v)/preis, BALANCE.preisElastizitaet)*Math.min(1, Math.pow(fairerPreis(v)/preis, BALANCE.preise.wucher))*(1 + d*(d>0 ? b.andrangPlus : b.andrangMinus))*(1+BALANCE.stadion.anbindung*einrichtung(v,'anbindung'));
 }
 function bauVorschau(S, v, a){
   const b = BALANCE.stadion, preis = S.ticketpreis||BALANCE.ticketpreis, ausl = auslastungErwartet(S, v, preis), heim = SPIELTAGE/2;
-  const jetzt = Math.min(v.plaetze, nachfrageBasis(v)*ausl), g = b.gastro[einrichtung(v,'gastro')];
+  const jetzt = Math.min(v.plaetze, nachfrageBasis(v)*ausl), g = b.gastro[einrichtung(v,'gastro')] - spielKosten(v);
   if(a.menge){
     const plus = {[a.art]:a.menge}, dann = Math.min(v.plaetze+a.menge, nachfrageBasis(v,plus)*ausl), mehr = Math.max(0, dann-jetzt);
     return {mehr:Math.round(mehr/100)*100, ertrag:mehr*heim*(preis*(a.art==='steh' ? b.stehPreis : 1)+g) - a.menge*b.unterhalt*SPIELTAGE, voll:geplantePlaetze(v)+a.menge>einzugsgebiet(v)};

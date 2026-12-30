@@ -21,7 +21,7 @@ function preisTeil(v){
   const wettbewerbe = ['pokal', ...(w ? [w] : [])].map(k=>{ const b = BALANCE.preise.wettbewerb[k], f = Math.round(fair*b.duldung), p = preisArt(preis, z, k);
     return `<div class="preiszeile"><div><b>${w===k ? EURO[k].name : 'Pokal'}</b><span class="leise">alle Heimspiele</span></div>${aufschlag(k, w===k ? EURO[k].im : 'im Pokal')}
       <p>Fair wären ${f} €, ab dem Achtelfinale mehr.${p>f*1.04?' <span class="minus">Die Fans murren.</span>':''}</p></div>`; }).join('');
-  return `<select id="preisWahl" aria-label="Normaler Eintrittspreis">${[...new Set([10,12,14,16,18,20,22,25,28,32,36,40,50,60,fair,preis])].sort((a,c)=>a-c).map(x=>`<option value="${x}" ${x===preis?'selected':''}>Normaler Preis: ${x} €</option>`).join('')}</select>
+  return `<select id="preisWahl" aria-label="Normaler Eintrittspreis">${[...new Set([10,12,15,18,20,22,25,28,30,33,36,40,45,50,55,60,70,80,fair,preis])].sort((a,c)=>a-c).map(x=>`<option value="${x}" ${x===preis?'selected':''}>Normaler Preis: ${x} €</option>`).join('')}</select>
     <p class="leise">Fair fänden die Fans etwa ${fair} €. Je Gegnerart kannst du davon abweichen.</p>
     ${preisVorschau(S, v, platz).map(r=>`<div class="preiszeile"><div><b>${GEGNERART[r.art]}</b><span class="leise">${r.gs.length>6 ? `${r.gs.length} Vereine` : r.gs.map(g=>esc(kurzname(g,S.vereine))).join(', ')}</span></div>
       ${r.art==='normal' ? `<b class="preisfest">${r.preis} €</b>` : aufschlag(r.art, 'gegen '+GEGNERART[r.art])}

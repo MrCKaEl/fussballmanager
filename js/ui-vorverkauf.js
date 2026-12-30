@@ -33,7 +33,7 @@ function vorverkaufKarte(sp){
 // Eintritt nur für dieses Pokal- oder Europaspiel, bis zum Anpfiff änderbar
 function spielPreis(sp, x){
   const v = vereinVon(S,S.eigen), ueblich = wbUeblich(S, v, sp), fair = Math.round(x.fair), fest = amSpieltag(S);
-  const l = [...new Set([5,8,10,12,14,16,18,20,22,25,28,32,36,40,45,50,60,70,80, fair, ueblich, x.preis])].sort((a,b)=>a-b);
+  const l = [...new Set([5,8,10,12,15,18,20,22,25,28,30,33,36,40,45,50,55,60,70,80,100, fair, ueblich, x.preis])].sort((a,b)=>a-b);
   const rat = x.voll ? 'Alle Karten sind verkauft, ein neuer Preis ändert nichts mehr.' : x.preis>x.fair*1.04 ? `<span class="minus">Fair wären etwa ${fair} €. Es kommen weniger Leute, und die Stimmung leidet.</span>`
     : x.wollen>x.kap*1.03 && x.preis<fair ? `Die Nachfrage ist größer als das Stadion. Bis ${fair} € finden die Fans den Preis fair.` : `Fair fänden die Fans etwa ${fair} €.`;
   return `<label class="spielpreis"><b>Eintritt für dieses Spiel</b><select data-spielpreis="${sp.w||'pokal'}|${bewerbVon(S,sp).spiele.indexOf(sp)}" ${fest || x.voll ? 'disabled' : ''}>${l.map(p=>`<option value="${p}" ${p===x.preis?'selected':''}>${p} €${p===fair ? ', fair' : ''}${p===ueblich ? ', üblich' : ''}</option>`).join('')}</select></label>
@@ -61,7 +61,8 @@ function heimKarte(sp, titel){
     ${plaetzeLegende([...(h.dk?[['dk',`Dauerkarten ${stk(h.dk)}`]]:[]), ['vk',`Vorverkauf ${stk(h.vvk)}`], ['tk',`Tageskasse ${stk(h.kasse)}`]])}
     <div class="reihe" style="justify-content:space-between;margin-top:14px"><b>Umsatz${vvAnteilVerein(sp)<1?' (euer Anteil)':''}</b><b class="plus" style="font-size:20px">${euro(ums)}</b></div>
     ${schnitt ? `<p class="leise" style="margin:2px 0 0">${Math.abs(d)<schnitt*0.03 ? 'So viel wie sonst bei Heimspielen.' : `${euro(Math.abs(d))} ${d>0?'mehr':'weniger'} als im Schnitt der ${istPokal(sp)?'Pokalheimspiele':'Heimspiele'} davor.`}</p>` : ''}
-    <div class="pbalken">${h.posten.map(([n,x])=>`<div><span>${n}</span><span>${euro(x)}</span><div class="balken"><i style="width:${Math.max(1,x/max*100)}%"></i></div></div>`).join('')}</div>
+    <div class="pbalken">${h.posten.map(([n,x])=>`<div><span>${n}</span><span>${euro(x)}</span><div class="balken"><i style="width:${Math.max(1,x/max*100)}%"></i></div></div>`).join('')}</div>${h.kosten ? `
+    <p class="leise">Davon gehen ${euro(h.kosten)} für Ordner, Nahverkehr und Reinigung ab.</p>` : ''}
     <p class="leise">Eine Karte kostete im Schnitt ${h.preis.toLocaleString('de-DE')} €.${h.dk ? ' Die Dauerkarten sind schon vor der Saison abgerechnet.' : ''}${vvAnteilVerein(sp)<1 ? ' Im Pokal teilen sich beide Vereine die Eintrittsgelder.' : ''}</p>
     <h4>Was besser ginge</h4>${h.tipps.length ? h.tipps.map(x=>tippZeile(x)).join('') : '<p>Nichts Dringendes. Der Schatzmeister lächelt, und das kommt selten vor.</p>'}</div>`;
 }
