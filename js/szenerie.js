@@ -272,9 +272,9 @@ function szZeichnen(B, jetzt, dt){
   if(!V.jubel) B.jubelVon = null;
   const jubelt = !!V.jubel, seit = jetzt-(B.jubelAb||0);
   // Kamera folgt dem Ball weich, bei Angriffen fährt sie heran
-  const bp = szP(b.x, b.y, 0), ganz = feldSicht==='ganz', K = B.fest || V.cam, form = B.breite/B.hoehe, ziel = V.jubel ? szP(V.jubel.x, V.jubel.y, 0) : bp;
-  if(!B.fest){ const wZ = ganz ? 136 : B.grund*(jubelt ? .66 : V.name ? .8 : 1), traege = 1-Math.exp(-sicher/(V.skript||jubelt ? 420 : 800)); K.w += (wZ-K.w)*traege;
-  const hK = K.w/form; K.x += ((ganz ? 52.5 : ziel[0])-K.x)*traege; K.y += ((ganz ? 86 : ziel[1]-hK*.13)-K.y)*traege; }
+  const bp = szP(b.x, b.y, 0), ganz = feldSicht==='ganz', K = B.fest || V.cam, form = B.breite/B.hoehe, ziel = V.jubel ? szP(V.jubel.x, V.jubel.y, 0) : V.platz ? szP(V.platz.ort.x, V.platz.ort.y, 0) : bp;
+  if(!B.fest){ const wZ = V.platz && V.platz.pfiff ? (B.handy ? 24 : 32) : ganz ? 136 : B.grund*(jubelt ? .66 : V.name ? .8 : 1), traege = 1-Math.exp(-sicher/(V.skript||jubelt ? 420 : 800)); K.w += (wZ-K.w)*traege;
+  const hK = K.w/form; K.x += ((ganz && !V.platz ? 52.5 : ziel[0])-K.x)*traege; K.y += ((ganz && !V.platz ? 86 : ziel[1]-hK*.13)-K.y)*traege; }
   const hK = K.w/form, wackel = jubelt && !B.fest && seit<700 ? Math.sin(seit/28)*(1-seit/700)*.35 : 0, x0 = begrenzt(K.x-K.w/2, SZ.x0, SZ.x1-K.w)+wackel*0, y0 = begrenzt(K.y-hK/2, SZ.y0, SZ.y1-hK)+wackel, m = B.breite*B.dpr/K.w;
   c.setTransform(1,0,0,1,0,0); c.imageSmoothingEnabled = true;
   const blatt = (bild, bis) => { const p = L.ppu, h = Math.min(hK, bis===undefined ? hK : SZ.y0+bis-y0); if(h<=.1) return; c.drawImage(bild, (x0-SZ.x0)*p, Math.max(0,(y0-SZ.y0)*p), K.w*p, h*p, 0, 0, K.w*m, h*m); };
@@ -286,7 +286,7 @@ function szZeichnen(B, jetzt, dt){
 
   // Schiedsrichter, Assistenten und Trainer spielen nur fürs Auge mit
   const zu = (p, x, y, t) => { const w = 1-Math.exp(-sicher/t); p.x += (x-p.x)*w; p.y += (y-p.y)*w; }, sr = V.sr, karte = V.karte;
-  if(karte) zu(sr, karte.p.x-2.6, karte.p.y+.6, 260); else zu(sr, begrenzt(b.x+(b.x>52.5 ? -8 : 8),8,97), begrenzt(b.y+(b.y>34 ? -7 : 7),5,63), 1300);
+  if(V.platz){} else if(karte) zu(sr, karte.p.x-2.6, karte.p.y+.6, 260); else zu(sr, begrenzt(b.x+(b.x>52.5 ? -8 : 8),8,97), begrenzt(b.y+(b.y>34 ? -7 : 7),5,63), 1300);
   const letzter = s => { const xs = leute.filter(p=>p.s===s && !p.ab && p.rolle!=='TW').map(p=>p.x); return xs.length ? (s ? Math.max(...xs) : Math.min(...xs)) : 52; };
   zu(V.lr[0], Math.min(52, letzter(0)), -1.6, 500); zu(V.lr[1], Math.max(53, letzter(1)), 69.8, 500);
   leute.forEach(p=>szGang(p, dt)); szGang(sr, dt); V.lr.forEach(p=>szGang(p, dt));
@@ -309,18 +309,19 @@ function szZeichnen(B, jetzt, dt){
     if(!ballDa && p.y>b.y+.3){ ballBild(); ballDa = true; }
     const s = szS(p.y), q = szP(p.x,p.y,0); let h = p.rennt ? (B.fest ? Math.floor(p.schritt/1.5)*1.5 : Math.floor(p.schritt)) : SZ_POSE.steht, w = p.rennt && p.w!==undefined ? p.w : Math.atan2(b.y-p.y, b.x-p.x), look, auf = 0;
     if(art===0){ look = szLook(B, p);
-      if(p.hecht && jetzt-p.hecht.t<p.hecht.ms){ const n = (jetzt-p.hecht.t)/p.hecht.ms; w = p.s ? Math.PI : 0; h = (p.hecht.y<0)===(p.s===0) ? SZ_POSE.hechtL : SZ_POSE.hechtR; auf = Math.sin(Math.min(1,n*1.4)*Math.PI)*1.1; }
+      if(p.pose){ h = p.pose.h; w = p.pose.w; }
+      else if(p.hecht && jetzt-p.hecht.t<p.hecht.ms){ const n = (jetzt-p.hecht.t)/p.hecht.ms; w = p.s ? Math.PI : 0; h = (p.hecht.y<0)===(p.s===0) ? SZ_POSE.hechtL : SZ_POSE.hechtR; auf = Math.sin(Math.min(1,n*1.4)*Math.PI)*1.1; }
       else if(p.sprung && jetzt-p.sprung<420){ auf = Math.sin((jetzt-p.sprung)/420*Math.PI)*.9; } // Kopfball
       else if(p.kick && jetzt-p.kick<230) h = SZ_POSE.schuss;
       else if(jubelt && p.s===V.jubel.s && !p.rennt){ const n = Math.floor(jetzt/230+p.ph)%2; h = n ? SZ_POSE.jubel2 : SZ_POSE.jubel1; w = Math.PI/2; auf = n ? .5 : 0; }
       else if(jubelt && p.s!==V.jubel.s){ if(!p.rennt){ h = SZ_POSE.frust; w = B.fest ? Math.PI/2 : p.ph; } }
       else if(p.blass>jetzt) h = SZ_POSE.boden; }
-    else if(art===1){ look = B.schiriLook; if(karte && Math.hypot(sr.x-karte.p.x, sr.y-karte.p.y)<4.5){ h = SZ_POSE.karte; w = .6; } }
+    else if(art===1){ look = B.schiriLook; if(karte && Math.hypot(sr.x-karte.p.x, sr.y-karte.p.y)<4.5){ h = SZ_POSE.karte; w = V.platz ? (V.platz.s ? .5 : Math.PI-.5) : .6; } }
     else if(art===2) look = B.schiriLook;
     else { const i = art-3; look = B.trainerLook[i]; w = jubelt && V.jubel.s===i ? Math.PI/2 : -Math.PI/2; if(jubelt) h = V.jubel.s===i ? (Math.floor(jetzt/230)%2 ? SZ_POSE.jubel1 : SZ_POSE.jubel2) : SZ_POSE.frust; else if(V.name && V.name.s===i) h = SZ_POSE.winkt; }
     zeig(szFigur(B, look, szRicht(w), h, p), q[0], q[1]-auf*s, ...SZ_ZELLE, s);
     if(art===0 && p.gelb && !p.ab && !B.fest){ const x = q[0]+.75*s, y = q[1]-4.6*s; c.fillStyle = '#0b2417'; c.fillRect(x-.1, y-.1, 1.1, 1.5); c.fillStyle = '#ffd21f'; c.fillRect(x, y, .9, 1.3); } // Verwarnte
-    if(art===1 && h===SZ_POSE.karte){ c.save(); c.translate(q[0]-.2*s, q[1]-4.5*s); c.rotate(-.12); c.fillStyle = '#0b2417'; c.fillRect(-.75,-1.05,1.5,2.1); c.fillStyle = karte.f; c.fillRect(-.63,-.93,1.26,1.86); c.restore(); }
+    if(art===1 && h===SZ_POSE.karte){ c.save(); if(karte.ab) c.translate(q[0]+(V.platz && !V.platz.s ? -.45 : 0)*s, q[1]-4.95*s); else c.translate(q[0]-.2*s, q[1]-4.5*s); c.rotate(-.12); if(karte.ab){ const n = Math.min(1,(jetzt-karte.ab)/260), g = n*((V.nah ? .72 : 1)+.5*Math.sin(n*Math.PI)); c.scale(g,g); } if(karte.zwei){ c.save(); c.translate(-1.25,.1); c.rotate(-.2); c.fillStyle = '#0b2417'; c.fillRect(-.75,-1.05,1.5,2.1); c.fillStyle = '#f2c21a'; c.fillRect(-.63,-.93,1.26,1.86); c.restore(); } c.fillStyle = '#0b2417'; c.fillRect(-.75,-1.05,1.5,2.1); c.fillStyle = karte.f; c.fillRect(-.63,-.93,1.26,1.86); c.restore(); }
   });
   if(!ballDa) ballBild();
   L.netze.forEach((n,i)=>(!B.fest || i===K.seite) && c.drawImage(n.o, n.x, n.y, n.w, n.h));
@@ -382,7 +383,7 @@ function raumAn(seite, weit){ // weit: erst die ganze Ecke zeigen, die Fahrt beg
 }
 function raumAus(){
   if(!vogel || !vogel.in3d) return;
-  vogel.in3d = false; const e = $('raumSzene'), B = vogel.raum; if(e) e.hidden = true;
+  vogel.in3d = false; vogel.nah = null; const e = $('raumSzene'), B = vogel.raum; if(e) e.hidden = true;
   if(!B || B.zeiten.length<15) return;
   const z = B.zeiten.slice(5).sort((a,b)=>a-b), mitte = z[z.length>>1]; B.zeiten = [];
   if(mitte>RAUM.langsam && B.stufe<2){ B.stufe = ++raumStufe; try{ localStorage.setItem('fm_raumstufe', raumStufe); }catch(e){} B.tropfen = szTropfen(B.lage, [.45,.2,0][raumStufe]); raumGroesse(B); szAusstatten(B); Object.values(vogel.leute).forEach(p=>{ p.zelle = null; }); }
@@ -398,10 +399,10 @@ function szVorwaermen(B){
     [0,1.5,3,4.5,SZ_POSE.steht].forEach(h=>{ for(let d=0;d<8;d++) r.push([B.schiriLook,d,h]); }); B.reihe = r.reverse(); }
   const ab = performance.now(); while(B.reihe.length && performance.now()-ab<4){ const [l,d,h] = B.reihe.pop(); szFigur(B, l, d, h); }
 }
-// Was räumlich gezeigt wird: Tore, Elfmeter, aberkannte Tore, Platzverweise, dazu ein paar Paraden und Pfostentreffer
+// Was räumlich gezeigt wird: Tore, Elfmeter, aberkannte Tore (Platzverweise: js/platzverweis.js), dazu ein paar Paraden und Pfostentreffer
 function raumWichtig(e){
   if(feldSicht!=='mix' || !vogel.raum) return false;
-  if(['tor','elfer','aberkannt'].includes(e[1]) || (e[1]==='karte' && e[4]!=='g')) return true;
+  if(['tor','elfer','aberkannt'].includes(e[1])) return true;
   if(e[1]!=='chance' || !['gehalten','pfosten'].includes(vogelAusgang(e)) || (vogel.zahl3d||0)>=RAUM.jeSpiel) return false;
   vogel.zahl3d = (vogel.zahl3d||0)+1; return true;
 }

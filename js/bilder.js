@@ -116,7 +116,7 @@ function szeneZeigen(vor){
   szeneWeg();
   const d = document.createElement('div'); d.id = 'szene'; d.className = (drin ? 'tor ' : '')+(art==='gelb' || art==='rot' ? art : wir===(art!=='elferweg' && art!=='aberkannt') ? 'gut' : 'schlecht'); const vf = vereinsfarben(v).f;
   d.style.setProperty('--v1', vf[0]); d.style.setProperty('--v2', vf[1]);
-  d.innerHTML = `<div class="s-bild">${bild}</div><div>${drin ? `<em>${e[1]==='elfer' ? 'Elfmeter, ' : ''}${e[0]}. Minute</em>` : ''}<b>${titel}</b>${drin && p ? `<strong>${pname(p)}</strong>` : ''}<span>${text}</span></div>${p && e[1]!=='aberkannt' ? portraet(p) : ''}`;
+  d.innerHTML = `<div class="s-bild">${bild}</div><div>${drin ? `<em>${e[1]==='elfer' ? 'Elfmeter, ' : ''}${e[0]}. Minute</em>` : art==='rot' ? `<em>${e[0]}. Minute, ${PLATZ_GRUND[platzGrund(e, p)].kurz}</em>` : ''}<b>${titel}</b>${drin && p ? `<strong>${pname(p)}</strong>` : ''}<span>${text}</span></div>${p && e[1]!=='aberkannt' ? portraet(p) : ''}`;
   document.body.appendChild(d); document.body.classList.add('mitszene');
   szenenUhr = setTimeout(szeneWeg, drin ? 4600 : 3800);
 }
