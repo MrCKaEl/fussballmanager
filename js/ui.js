@@ -379,8 +379,8 @@ function tickerText(e, sp, m){
   if(typ==='formation') return `${kurz} stellt die Formation um: ${esc(e[3])}.`;
   if(typ==='tk') return `${kurz} ${esc(e[3])}.`;
   if(typ==='karte') return e[4]==='g' ? `<span class="U">Gelb</span> für ${pname(m[e[3]])} nach einem harten Einsteigen. <span class="leise">(${kurz})</span>`
-    : e[4]==='gr' ? `<b class="N">Gelb-Rot</b> für ${pname(m[e[3]])}! ${kurz} muss mit einem Mann weniger weitermachen.`
-    : `<b class="N">Glatt Rot</b> für ${pname(m[e[3]])}! Eine Notbremse, der Schiedsrichter zögert keine Sekunde.`;
+    : e[4]==='gr' ? `<b class="N">Gelb-Rot</b> für ${pname(m[e[3]])}! ${PLATZ_GRUND[platzGrund(e, m[e[3]])].gr} ${kurz} muss mit einem Mann weniger weitermachen.`
+    : `<b class="N">Glatt Rot</b> für ${pname(m[e[3]])}! ${PLATZ_GRUND[platzGrund(e, m[e[3]])].r}`;
   if(typ==='verl') return `${pname(m[e[3]])} ${e[5]?'greift sich an die alte Verletzung':'bleibt verletzt liegen'} und muss raus. <span class="leise">(${kurz}, fällt ${e[4]===1?'ein Spiel':e[4]+' Spiele'} aus)</span>`;
   if(typ==='aberkannt') return `${pname(m[e[3]])} trifft, doch der Schiedsrichter nimmt das Tor zurück. Eine fragwürdige Entscheidung! <span class="leise">(${kurz})</span>`;
   if(typ==='elfer' && e[7]==='foul') return e[4] ? `<b>Foul im Strafraum, Elfmeter! ${pname(m[e[3]])} verwandelt zum ${e[5]}:${e[6]}.</b> <span class="leise">(${kurz})</span>` : `Elfmeter für ${kurz} nach einem klaren Foul, doch ${pname(m[e[3]])} scheitert!`;

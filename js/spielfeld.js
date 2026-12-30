@@ -53,7 +53,7 @@ function vogelMannschaften(){
   vogel.schwach = x.filter(Boolean).map(y=>vogel.leute[y.p.id]).filter(Boolean);
   const html = x.filter(Boolean).map(schwachText).join('<br>'); if(t && vogel.text!==html+cvNr){ vogel.text = html+cvNr; t.innerHTML = html; }
 }
-const vogelTeam = s => Object.values(vogel.leute).filter(p=>p.s===s && !p.ab);
+const vogelTeam = s => Object.values(vogel.leute).filter(p=>p.s===s && !p.ab && !p.weg);
 const vogelTorwart = s => vogelTeam(s).find(p=>p.rolle==='TW');
 const vogelNaechster = (liste, x, y) => liste.reduce((a,p)=>{ const d = Math.hypot(p.x-x,p.y-y); return !a || d<a[1] ? [p,d] : a; }, null);
 
@@ -90,7 +90,7 @@ const VOGEL_CHANCE = ['drueber','gehalten','pfosten','vorbei','geblockt','vorbei
 const STD_AUSGANG = {chance:{ecke:['vorbei','gehalten','pfosten','geblockt'], frei:['vorbei','gehalten','pfosten','drueber']}, szene:{ecke:['geklaert','gefangen','zuweit']}};
 const vogelAusgang = e => { const a = stdArt(e); return a ? (STD_AUSGANG[e[1]][a]||[])[e[4]-STD_AB[a]] : VOGEL_CHANCE[e[4]]; };
 // Banner über dem Feld, damit ein Standard sofort zu erkennen ist
-function vogelRuf(was, p){ const e = $('vogelRuf'); if(!e) return; e.hidden = !was; if(was) e.innerHTML = `${was}<span>${esc(p.name)}</span>`; }
+function vogelRuf(was, p, art){ const e = $('vogelRuf'); if(!e) return; e.hidden = !was; e.className = 'vogelruf '+(art||''); if(was) e.innerHTML = `${was}<span>${esc(p.name)}</span>`; }
 // Ecke: Der Schütze läuft zur Fahne, im Strafraum sucht sich jeder seinen Gegenspieler, dann fliegt der Ball herein. fern: hintere Ecke, nur sie ist in der 3D-Szene ganz im Bild
 function vogelEcke(s, schuetze, ziel, punkt, T, fern){
   const q = fern ? (s ? 0.985 : 0.015) : Math.random()<0.5 ? 0.015 : 0.985, seite = q<0.5 ? -1 : 1, lauf = (p, tiefe, quer) => { vogel.lauf[p.id] = vogelOrt(s, tiefe, quer); };
@@ -162,6 +162,7 @@ function vogelSzene(neu){
     vogel.anstoss = performance.now()+vogelDauer('pass'); Object.assign(vogel.ball, {x:52.5, y:34, t:1});
     const st = vogelTeam(1-anstoss.s).sort((a,b)=>b.tiefe-a.tiefe)[0]; if(st) vogelPass(st, 200); }
   let warten = 0; const T = vogelDauer('szene'), skript = [];
+  neu.forEach(e=>{ const p = istPlatzverweis(e) && vogel.leute[e[3]]; if(p) p.ab = false; }); // steht bis zu seiner Szene noch auf dem Platz
   neu.forEach(e=>{
     if(['tor','chance','elfer','aberkannt'].includes(e[1])){ const start = warten, in3d = raumWichtig(e), std = stdArt(e) || e[1]==='elfer', dauer = std ? T*1.7 : in3d ? T*1.35 : T, zug = vogelAngriff(e, dauer, in3d);
       if(zug.length){ skript.push([start, ()=>{ vogelRuf(); vogel.standard = null; if(in3d) raumAn(e[2], stdArt(e)==='ecke'); else raumAus(); }]); zug.forEach(([t,f])=> skript.push([start+t, f])); warten = start+dauer; } }
@@ -170,7 +171,10 @@ function vogelSzene(neu){
       if(e[4]===2){ vogelPass(vogelOrt(p.s, 100, Math.random()<0.5?0.01:0.99), T*0.3); return; } // Ecke
       if(e[4]===5 || e[4]===10) vogel.lauf[p.id] = vogelOrt(p.s, 88, e[4]===5 ? 0.5 : p.q<0.5 ? 0.08 : 0.92);
       vogelPass(p, T*0.25); }]); }
-    else if(e[1]==='karte'){ const p = vogel.leute[e[3]]; if(p) skript.push([warten, ()=>{ if(raumWichtig(e)) raumAn(p.x>52.5 ? 0 : 1); vogel.karte = {p, f:e[4]==='g'?'#f2c21a':'#d62f22'}; }]); if(p && e[4]!=='g' && feldSicht==='mix') warten += T*0.8; }
+    else if(istPlatzverweis(e)){ const p = vogel.leute[e[3]], start = warten, dauer = PLATZ.dauer[tempo] || PLATZ.dauer[500], zug = platzSzene(e, dauer); if(!p) return; // js/platzverweis.js
+      p.weg = true; if(!zug.length){ p.ab = true; return; }
+      skript.push([start, raumAus]); zug.forEach(([t,f])=> skript.push([start+t, f])); warten = start+dauer; }
+    else if(e[1]==='karte'){ const p = vogel.leute[e[3]]; if(p) skript.push([warten, ()=>{ vogel.karte = {p, f:'#f2c21a'}; }]); }
   });
   // In ruhigen Minuten ein Zweikampf, wenn der letzte schon vorbei ist
   if(!skript.length && !anstoss){ const z = (S.live.L.zkNeu||[]).find(z=>!z[4]);
@@ -178,7 +182,7 @@ function vogelSzene(neu){
   if(skript.length) vogel.skript = {start:performance.now(), schritte:skript, ende:Math.max(warten, warten ? 0 : vogelDauer('duell')), duell:!warten && skript.length===3};
   return warten;
 }
-function vogelRuhe(){ raumAus(); vogelRuf(); Object.assign(vogel, {standard:null, skript:null, lauf:{}, jubel:null, name:null, karte:null, elfer:null, anstoss:0}); }
+function vogelRuhe(){ platzEnde(); raumAus(); vogelRuf(); Object.assign(vogel, {standard:null, skript:null, lauf:{}, jubel:null, name:null, karte:null, elfer:null, anstoss:0}); }
 
 // ----- Bewegung und Zeichnen -----
 function vogelBewegen(jetzt, dt){
@@ -189,9 +193,11 @@ function vogelBewegen(jetzt, dt){
     if(b.kurve){ const dx = b.ziel.x-b.vx, dy = b.ziel.y-b.vy, l = Math.hypot(dx,dy)||1, k = Math.sin(Math.PI*w)*b.kurve; b.x -= dy/l*k; b.y += dx/l*k; } } // angeschnittener Ball
   else { if(b.ziel && b.ziel.id){ const r = b.ziel.s ? -1.3 : 1.3; b.x += (b.ziel.x+r-b.x)*Math.min(1,dt/60); b.y += (b.ziel.y+0.6-b.y)*Math.min(1,dt/60); }
     if(!V.skript && !V.jubel && (b.ruhe += dt) > vogelDauer('pass')*0.4){ vogelSpielzug(); b.ruhe = 0; } }
-  const jagd = [0,1].map(s=>{ if(s===V.team || V.elfer!==null || V.standard || V.jubel) return null; const n = vogelNaechster(vogelTeam(s).filter(p=>p.rolle!=='TW'), b.x, b.y); return n && n[0]; });
+  const jagd = [0,1].map(s=>{ if(s===V.team || V.elfer!==null || V.standard || V.jubel || V.platz) return null; const n = vogelNaechster(vogelTeam(s).filter(p=>p.rolle!=='TW'), b.x, b.y); return n && n[0]; });
   const zug = 1-Math.exp(-dt/(V.skript||V.jubel ? 260 : 520));
+  platzSchiri(dt);
   for(const id in V.leute){ const p = V.leute[id];
+    if(platzBewegen(p, dt)) continue;
     if(p.ab){ const d = 70-p.y; p.x += (52.5-p.x)*zug*0.5; p.y += d*zug*0.5; if(d<1) delete V.leute[id]; continue; }
     const bt = vogelTiefe(p.s, b.x); let z;
     if(p.rolle==='TW') z = {x:vogelOrt(p.s, 3+Math.max(0,bt-50)*0.12, 0).x, y:34+(b.y-34)*0.15};
@@ -203,6 +209,7 @@ function vogelBewegen(jetzt, dt){
     if(jagd[p.s]===p){ z.x += (b.x-z.x)*0.6; z.y += (b.y-z.y)*0.6; }
     if(V.jubel && V.jubel.s===p.s && p.rolle!=='TW'){ const w = p.ph, e = vogelOrt(p.s, 93, 0.14); z = p===V.jubel ? e : {x:e.x+Math.cos(w)*6, y:e.y+Math.sin(w)*5}; }
     else if(V.lauf[id]) z = V.lauf[id];
+    platzAbstand(z);
     if(p.rolle==='TW' && vogelTiefe(p.s, z.x)>16) z = {x:vogelOrt(p.s, 16, 0).x, y:z.y}; // der Torwart verlässt seinen Strafraum nie
     const w = zug*p.tempo; p.x += (z.x+Math.sin(jetzt/900+p.ph)*0.9-p.x)*w; p.y += (z.y+Math.cos(jetzt/1100+p.ph)*0.9-p.y)*w;
   }
@@ -218,7 +225,7 @@ function vogelZeichnen(c, B, jetzt){
   for(const id in vogel.leute){ const p = vogel.leute[id]; c.globalAlpha = p.blass>jetzt ? 0.4 : 1; c.drawImage(B.punkt[p.s], X(p.x)-r-2, Y(p.y)-r-2, 2*r+4, 2*r+4); }
   c.globalAlpha = 1;
   for(const id in vogel.leute){ const p = vogel.leute[id]; if(p.gelb && !p.ab){ const x = X(p.x)+r*0.55, y = Y(p.y)-r*1.75, w = Math.max(5, r*0.85), h = w*1.4; c.fillStyle = '#0b2417'; c.fillRect(x-1, y-1, w+2, h+2); c.fillStyle = '#ffd21f'; c.fillRect(x, y, w, h); } } // Verwarnte tragen eine kleine Karte
-  const k = vogel.karte; if(k){ c.fillStyle = k.f; c.fillRect(X(k.p.x)+r*0.6, Y(k.p.y)-r*2.4, r*1.1, r*1.6); }
+  const k = vogel.karte; if(vogel.platz) platzZeichnen(c, X, Y, r, jetzt); else if(k){ c.fillStyle = k.f; c.fillRect(X(k.p.x)+r*0.6, Y(k.p.y)-r*2.4, r*1.1, r*1.6); }
   const schild = (p, grund, schrift) => { c.font = `600 ${B.schrift}px Barlow,sans-serif`; c.textAlign = 'center'; const w = c.measureText(p.name).width/2+4, x = begrenzt(X(p.x), w, B.breite-w), y = Y(p.y)+r+3;
     c.fillStyle = grund; c.fillRect(x-w, y, 2*w, B.schrift+5); c.fillStyle = schrift; c.fillText(p.name, x, y+B.schrift); };
   (vogel.schwach||[]).forEach(p=>{ if(p!==vogel.name && !p.ab) schild(p, '#ffcf4d', '#1d1500'); });
@@ -249,7 +256,7 @@ function vogelStart(){
     zuletzt = jetzt;
     if(window.innerWidth!==breit){ breit = window.innerWidth; if(B3) B3 = szAufbauen(cv, f, szSparsam); else { messen(); raumAus(); vogel.raum = feldSicht==='mix' ? raumAufbauen(f) : null; } }
     vogelBewegen(jetzt, Math.min(dt,120));
-    if(vogel.in3d && vogel.raum){ raumZeichnen(vogel.raum, jetzt, dt); return; }
+    if(vogel.in3d && vogel.raum){ raumZeichnen(vogel.nah || vogel.raum, jetzt, dt); return; }
     if(!B3){ vogelZeichnen(c, B, jetzt); if(vogel.raum) szVorwaermen(vogel.raum); return; }
     szZeichnen(B3, jetzt, dt);
     if(szTempo(dt)){ if(raeumlich()) B3 = szAufbauen(cv, f, szSparsam); else { uhrStop(); uhrStart(); } }
