@@ -31,7 +31,7 @@ function folgeAmEnde(S, vid, platz){
 // Länge der Saison setzen. Muss nach jedem Laden und jedem Wechsel der Liga laufen
 function ligaMass(S){
   HINRUNDE = S.vereine.length-1; SPIELTAGE = 2*HINRUNDE;
-  BALANCE.transferFenster = [[1,4],[HINRUNDE,HINRUNDE+3]]; BALANCE.frei.ab = HINRUNDE; BALANCE.titel.ab = SPIELTAGE-8;
+  BALANCE.titel.ab = SPIELTAGE-8; kalenderMass(S);
 }
 // Reihenfolge einer Liga nach der Vorsaison. S.welt.vor = {schlanke Nummer: Liga ab 0 mal 100 plus Platz}, ohne Eintrag zählt das Ansehen
 function rangliste(S, k){

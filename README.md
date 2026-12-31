@@ -44,6 +44,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-ausland.js` | Ligaauswahl über der Tabelle, Vereine im Ausland, Suche im Ausland |
 | `js/saison.js` | Saisonplanung ohne Oberfläche: Preise je Gegnerart, Sponsoren, Stadionname, Haushaltsplan, Trainingslager, Testspiele |
 | `js/ui-saison.js` | Geführte Saisonplanung, Preise und Sponsor in den Finanzen |
+| `js/kalender.js` | Termine der Spieltage, Länderspielpausen, Winterpause, englische Wochen, Umstellung laufender Saisons |
 | `js/winter.js` | Winterpause ohne Oberfläche: Urlaub, Hallenturnier, Trainingslager, Testspiele, kleine Geschichten |
 | `js/ui-winter.js` | Geführte Planung der Winterpause und Bericht danach |
 | `js/sommer.js` | Sommerpause bis zum 30. Juni ohne Oberfläche: Abschlussfahrt, Urlaub, kleine Geschichten |
@@ -426,13 +427,20 @@ Neue Geschichten kommen in `SOMMERGESCHICHTE`. Werte in `BALANCE.sommer`, Blitzt
 Die Schritte leiten sich jedes Mal neu aus dem Plan ab, deshalb darf sich ein Plan während des Laufs nicht ändern und die Reihenfolge muss gleich bleiben. Was unterwegs anders kommt, steht in `lauf.z`. Den Kader liest jeder Schritt frisch, Transfers während der Pause wirken also mit. Was der Plan noch kostet, zieht `freiesGeld` über `pausenReserve` ab.
 Besondere Fälle stehen in `PAUSENFALL` und halten den Zeitraffer an, bis entschieden ist. Neue Fälle brauchen `wo`, `tage`, `such`, `text`, `wahl` und `egal`. Werte in `BALANCE.pause`.
 
+## Kalender
+
+`kalenderBauen` in `js/kalender.js` verteilt die Spieltage je Saison und Liga auf Samstage, Vorbild sind die Rahmenterminkalender 2026/27 (`KALENDER`, `LAENDERPAUSEN`). Fehlen Samstage, kommen englische Wochen dazu. Gespeichert wird nichts, die Termine folgen aus Saison, Liga und Zahl der Spieltage. Das Datum liefert immer `datumVon`.
+`WINTER` ist der letzte Spieltag des Kalenderjahres, je nach Liga und Jahr ein anderer. Daran hängen Winterpause, Winterfenster, Aufwertung und Leihen bis zum Winter. `HINRUNDE` bleibt die Zahl der Gegner. `ligaMass` setzt beides. England spielt durch, Spanien und Italien pausieren meist nur ein Wochenende, dort entfällt die Planung.
+An Wochenenden ohne Liga rechnet `freieTage` Erholung, Heilung und die Reisen der Nationalspieler (`BALANCE.laenderpause`).
+Saisons, die vor diesem Kalender begonnen haben, tragen `S.kalAlt` und rechnen mit `datumAlt`. `kalUmstellen` stellt sie um, solange der letzte Spieltag des Jahres noch bevorsteht, und legt Pokal und Europa auf neue Mittwoche. Sonst gilt der neue Kalender ab der nächsten Saison.
+
 ## Winterpause
 
-Zwischen dem 17. und 18. Spieltag führt die Seite „winter“ durch die Pause. Offen ist sie (`winterOffen`), solange `S.spieltag` 18 ist und die Trainingswoche noch nicht läuft. Der Stand liegt in `S.winter` und gehört dem Manager, ohne neue Formatnummer.
+Nach dem letzten Spieltag des Jahres (`WINTER`) führt die Seite „winter“ durch die Pause, sofern sie mindestens `PAUSEAB` Tage dauert (`mitPause`). Offen ist sie (`winterOffen`), solange `S.spieltag` gleich `WINTER+1` ist und die Trainingswoche noch nicht läuft. Der Stand liegt in `S.winter` und gehört dem Manager, ohne neue Formatnummer.
 Den Ablauf liefert `winterSchritte` an den Zeitraffer, das Protokoll steht danach in `S.winter.log`. Wer nicht plant, bekommt am Montag eine einfache Pause (`winterNachholen`). `winterLiga` gibt den Computervereinen einmal je Saison dieselbe Erholung.
 Testspiele rechnet `testspielAustragen` in `js/saison.js` für Sommer und Winter, auch die Nachwirkung beider Trainingslager steht dort (`lagerStand`).
 Gespräche finden in der Pause sofort statt, höchstens `BALANCE.gespraeche.winter` (`pauseJetzt`, `x.wp` am Termin).
-Neue Geschichten kommen in `WINTERGESCHICHTE`. Werte in `BALANCE.winter`.
+Was in die Pause passt, hängt an ihrer Länge (`WINTERMASS`). Neue Geschichten kommen in `WINTERGESCHICHTE`. Werte in `BALANCE.winter`.
 
 ## Standards
 

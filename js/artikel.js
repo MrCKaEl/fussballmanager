@@ -27,7 +27,7 @@ const artikelNeu = (S, v) => (shopVon(S,v).neu || {});
 const artikelAlter = (S, n, t) => Math.max(0, artZeit(S,t) - n.seit);
 // Reiz des Neuen: zum Start am größten, dann flaut er ab
 const neuReiz = alter => { const b = BALANCE.fans.entwicklung; return Math.max(b.reizMin, b.reizStart*Math.exp(-alter/b.reizDauer)); };
-const nachWeihnachten = (k, n, t) => BALANCE.fans.neuheit[k].zeit==='weihnachten' && t>HINRUNDE;
+const nachWeihnachten = (k, n, t) => BALANCE.fans.neuheit[k].zeit==='weihnachten' && t>WINTER;
 const laeuftAusArtikel = (S, k, n, t) => artikelAlter(S,n,t)>=BALANCE.fans.entwicklung.auslauf || nachWeihnachten(k,n,t===undefined ? S.spieltag : t);
 function neuFaktor(S, v, k, t, plan){ // plan: Schätzung des Assistenten, solange der Artikel sich noch nicht gezeigt hat
   const n = artikelNeu(S,v)[k]; if(!n) return 0;

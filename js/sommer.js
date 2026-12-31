@@ -3,9 +3,13 @@
 // Geplant wird, solange S.spieltag hinter dem letzten Spieltag steht. Den Juni rechnet js/pause.js Tag für Tag aus juniSchritte (log ist da, sobald er vorbei ist), sommerWechsel beim Saisonwechsel, was der Urlaub mit dem Kader macht.
 // Wer nicht plant, bekommt zwei Dinge, die nicht wehtun: Grillen und den üblichen Urlaub. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Stellschrauben: BALANCE.sommer.
 const SOMMERURLAUB = { // zurueck: Trainingsauftakt in Tagen vor dem ersten Spieltag
-  kurz:  {name:'Knapp sechs Wochen', text:'Trainingsauftakt, während andere noch am Buffet stehen. Der Mannschaftsrat hat einen Brief geschrieben.', wirkt:'weniger Rost und Trainingspunkte für die nächste Aufwertung, dafür etwas müdere Beine und bei manchen schlechtere Moral', zurueck:40},
-  normal:{name:'Knapp sieben Wochen', text:'So lang wie üblich. Alle finden es ein bisschen zu kurz, der Fitnesstrainer ein bisschen zu lang.', wirkt:'etwas Moral, üblicher Rost, alle vier Testspieltermine', zurueck:33},
-  lang:  {name:'Knapp acht Wochen', text:'Genug Zeit für die Familie, den Garten und zwei Grillfeste je Wochenende.', wirkt:'frische Beine und gute Moral, dafür deutlich weniger eingespielt, nur drei Testspiele und mehr Urlaubsspeck', zurueck:26}};
+  kurz:  {text:'Trainingsauftakt, während andere noch am Buffet stehen. Der Mannschaftsrat hat einen Brief geschrieben.', wirkt:'weniger Rost und Trainingspunkte für die nächste Aufwertung, dafür etwas müdere Beine und bei manchen schlechtere Moral', zurueck:40},
+  normal:{text:'So lang wie üblich. Alle finden es ein bisschen zu kurz, der Fitnesstrainer ein bisschen zu lang.', wirkt:'etwas Moral, üblicher Rost, alle vier Testspieltermine', zurueck:33},
+  lang:  {text:'Genug Zeit für die Familie, den Garten und zwei Grillfeste je Wochenende.', wirkt:'frische Beine und gute Moral, dafür deutlich weniger eingespielt, nur drei Testspiele und mehr Urlaubsspeck', zurueck:26}};
+// Beginnt die Saison schon Ende Juli (2. und 3. Liga), rückt der Auftakt auf den 1. Juli oder kurz danach. S0: {saison, liga} der Saison, auf die sich die Mannschaft vorbereitet
+const auftaktTag = (S0, k) => Math.min(SOMMERURLAUB[k].zurueck, tageBis(datumVon(S0,1), Date.UTC(S0.saison,6,1)) - {kurz:0, normal:1, lang:6}[k]);
+// Länge des Urlaubs in Worten: vom Ende der Abschlussfahrt bis zum Trainingsauftakt
+const urlaubName = (S, k) => { const n = naechsteSaison(S), tage = tageBis(datumVon(n,1), fahrtDatum(S))-5-auftaktTag(n, k), w = Math.floor(tage/7+0.3); return `${tage<w*7 ? 'Knapp' : 'Gut'} ${['null','eine','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf'][w]||w} Wochen`; };
 const ABSCHLUSS = {
   keine:  {name:'Keine Abschlussfahrt', text:'Handschlag am Spind, schönen Sommer.', wirkt:'Drückt bei einigen die Moral', log:'Der Mannschaftsbus fährt genau bis zum Parkplatz. Dort verabschieden sich alle sehr höflich.'},
   grillen:{name:'Grillen am Vereinsheim', text:'Zeugwart Pahl steht am Rost und lässt niemanden ran.', wirkt:'Hebt bei einigen die Moral', log:'Zeugwart Pahl grillt vier Stunden und isst selbst nichts. Er habe schon beim Einkaufen probiert.'},
@@ -41,7 +45,7 @@ function juniStart(S, v, x){
   return {von:fahrt+4, bis:tageBis(start, Date.UTC(S.saison+1, 5, 30)), fahrt, rund:[], g:geschichtenWahl(SOMMERGESCHICHTE, spielerVon(S,v.id), BALANCE.sommer.ereignisse)};
 }
 function juniSchritte(S, v, x){
-  const F = BALANCE.sommer.fahrt[x.fahrt], z = x.lauf.z, wann = {juni:62, urlaub:55, ende:49};
+  const F = BALANCE.sommer.fahrt[x.fahrt], z = x.lauf.z, wann = {juni:z.bis+16, urlaub:z.bis+9, ende:z.bis+3};
   return [
     {tag:z.fahrt, name:x.fahrt==='keine' ? '' : ABSCHLUSS[x.fahrt].name, kosten:F.kosten, f:K=>{ const n = launeAendern(K.kader, F.moral), presse = F.presse && Math.random()<F.presse;
       K.buch(ABSCHLUSS[x.fahrt].name, -F.kosten); if(presse) fanGefuehl(K.f, F.wirkung);
@@ -67,7 +71,7 @@ const fahrtDatum = S => { const d = datumVon(S, SPIELTAGE); d.setUTCDate(d.getUT
 function sommerAuftakt(S, v){
   const x = sommerVorher(S); if(!x) return null;
   const rund = (x.rund||[]).map(id=>S.spieler.find(p=>p.id===id && p.verein===v.id)).filter(Boolean), neu = spielerVon(S,v.id).length;
-  return {tag:SOMMERURLAUB[x.urlaub].zurueck, art:rund.length?'bericht':'plus', titel:'Trainingsauftakt', texte:[
+  return {tag:auftaktTag(S, x.urlaub), art:rund.length?'bericht':'plus', titel:'Trainingsauftakt', texte:[
     `${neu} Mann, ein Medizinball und 300 Zuschauer am Zaun.`,
     rund.length ? `Auf der Waage: ${rund.map(p=>`${p.vorname} ${p.name} plus ${ganz(3,6)} Kilo`).join(', ')}. ${rund.length===1?'Er spricht von Muskelmasse.':'Sie sprechen von Muskelmasse.'}` : 'Alle haben ihr Kampfgewicht gehalten. Der Fitnesstrainer lässt die Waage eichen.',
     launeText(x.laune, BALANCE.sommer.urlaub[x.urlaub].moral>0)].filter(Boolean)};

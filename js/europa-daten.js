@@ -28,7 +28,7 @@ Object.keys(EUROPA).forEach(k=>{ const E = EUROPA[k]; E.mix = [[k, E.nat], ...['
 const EUROPLATZ = {ENG:{cl:4, clq:0}, ITA:{cl:4, clq:0}, ESP:{cl:4, clq:0}, GER:{cl:4, clq:0}, FRA:{cl:3, clq:1}};
 const EURO_EXTRA = ['ENG','ESP'];
 // Termine der gemeinsamen Europawochen, [Monat ab 0, Tag]: zwei Wochen Qualifikation, acht Spieltage der Ligaphase, je zwei für Zwischenrunde, Achtel-, Viertel- und Halbfinale. Das Finale folgt nach der Liga
-const EURO_WANN = [[7,19],[7,26],[8,9],[8,30],[9,14],[9,21],[10,4],[10,25],[0,20],[0,27],[1,17],[1,24],[2,10],[2,17],[3,7],[3,14],[3,28],[4,5]];
+const EURO_WANN = [[7,19],[7,26],[8,9],[9,14],[9,21],[10,4],[10,25],[11,9],[0,20],[0,27],[1,17],[1,24],[2,10],[2,17],[3,7],[3,14],[3,28],[4,5]];
 const euroRunden = (quali, tage) => { const hr = (n, s, e, x) => [{n:`${n}, Hinspiel`, s, bein:1, e, ...x}, {n:`${n}, Rückspiel`, s, bein:2, e:e+1, ...x}];
   return [...(quali ? hr('Qualifikation', 0, 0, {quali:1}) : []), ...Array.from({length:tage}, (_,i)=>({n:`${i+1}. Spieltag`, s:0, liga:i+1, e:2+i})), ...hr('Zwischenrunde', 0, 10, {zwischen:1}), ...hr('Achtelfinale', 1, 12, {achtel:1}), ...hr('Viertelfinale', 2, 14), ...hr('Halbfinale', 3, 16), {n:'Finale', s:4, neutral:1}]; };
 // nr: ab hier zählen die Nummern der Teilnehmer (k…). ruhm: So viel Ansehen gewinnt der Sieger

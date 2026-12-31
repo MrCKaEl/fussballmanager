@@ -141,5 +141,5 @@ function euroWeg(S, vid){
 function euroZeilen(S, vid){
   const w = euroVon(S, vid); if(!w) return []; const C = S[w], q = (C.quali||[]).some(p=>p.includes(vid)), l = [];
   if(!q) return [`${vereinVon(S,vid).name} spielt ${EURO[w].im}: ${planVon(C).filter(R=>R.liga).length} Spiele in der Ligaphase, dann geht es K. o. weiter. Der Zeugwart sucht die Reisepässe.`];
-  const p = C.quali.find(x=>x.includes(vid)), g = vereinVon(S, p[0]===vid ? p[1] : p[0]); l.push(`${vereinVon(S,vid).name} spielt die Qualifikation für ${EURO[w].die}: gegen ${g.name} ${g.liga ? gegnerAus(g) : ''}, mit Hin- und Rückspiel im August.${w==='cl' ? ' Wer verliert, spielt in der Europatrophäe weiter.' : ''}`); return l;
+  const p = C.quali.find(x=>x.includes(vid)), g = vereinVon(S, p[0]===vid ? p[1] : p[0]); l.push(`${vereinVon(S,vid).name} spielt die Qualifikation für ${EURO[w].die}: gegen ${g.name} ${g.liga ? gegnerAus(g) : ''}, mit Hin- und Rückspiel zu Beginn der Saison.${w==='cl' ? ' Wer verliert, spielt in der Europatrophäe weiter.' : ''}`); return l;
 }

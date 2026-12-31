@@ -15,7 +15,7 @@ const rund = (x, r) => Math.round(x/r)*r;
 function leihEnden(S){
   const sommer = S.spieltag>SPIELTAGE, saison = S.saison+(sommer?1:0), ab = sommer ? 1 : S.spieltag;
   const e = (k, t, text) => ({k, bis:{saison, t}, spiele:t-ab+1, text});
-  return [...(ab<HINRUNDE ? [e('winter', HINRUNDE, 'bis zur Winterpause')] : []), e('saison', SPIELTAGE, 'bis zum Saisonende')];
+  return [...(ab<WINTER ? [e('winter', WINTER, `bis ${zumWinter()}`)] : []), e('saison', SPIELTAGE, 'bis zum Saisonende')];
 }
 const leihEnde = (S, k) => { const l = leihEnden(S); return l.find(x=>x.k===k) || l[l.length-1]; };
 const leihbar = (S, p) => /* p.ende: hört nach der Saison auf */ !p.leihe && !p.ende && !p.frei && p.alter<=BALANCE.leihe.alterMax && p.vertragBis>=leihEnde(S,'saison').bis.saison;

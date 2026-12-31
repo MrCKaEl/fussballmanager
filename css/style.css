@@ -631,3 +631,7 @@ button.rpresse{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12
 .m-neu .m-figur{animation:m-ruck .45s ease-out}.m-neu.m-l5 .m-figur{animation:m-toben .16s linear 5 alternate}.m-neu .m-flug{transform-origin:160px 190px;animation:m-flug .5s cubic-bezier(.2,.8,.4,1)}.m-neu .m-dampf{animation:m-dampf .7s ease-out 2}
 @keyframes m-ruck{0%{transform:translateY(0)}35%{transform:translateY(-7px)}100%{transform:none}}@keyframes m-toben{from{transform:translateX(-4px)}to{transform:translateX(4px)}}@keyframes m-flug{from{transform:scale(.1);opacity:0}}@keyframes m-dampf{from{opacity:0;transform:translateY(8px)}}
 @media(prefers-reduced-motion:reduce){.m-neu *{animation:none!important}}
+
+/* Spielplan: Pausen und Datum */
+.planpause td{text-align:center;opacity:.75;font-size:15px;padding:6px 4px}
+.plandatum{white-space:nowrap;opacity:.85}

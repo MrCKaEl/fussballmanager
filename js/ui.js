@@ -788,7 +788,7 @@ function tabellenSeite(){
   <button class="knopf" data-besten="tore">Torjäger und beste Noten</button>`;
 }
 
-// ----- Kalender: Samstage als Spieltage, Hinrunde ab Mitte August, Rückrunde ab Mitte Januar -----
+// ----- Kalender, die Termine kommen aus js/kalender.js -----
 const tagKey = d => d.toISOString().slice(0,10), plusTage = (d, n) => { const x = new Date(d); x.setUTCDate(x.getUTCDate()+n); return x; };
 const MONATE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'], WTAGE = ['Mo','Di','Mi','Do','Fr','Sa','So'];
 // Alle Termine der Saison als Tabelle Tag → Liste
@@ -803,14 +803,15 @@ function termine(){
     const jt = jugendtagAm(S, t); if(jt>=0) add(plusTage(d, jt-5), 'termin', 'Jugendtag, kein Training');
     if(t>=S.spieltag) plan.forEach((e,i)=> pk && i===2 || i===jt ? 0 : add(plusTage(d, i-5), 'training', `Training: ${EINHEIT[e]}${e==='spezial'?` (${SF[S.training.sf][0]})`:''}${e==='frei'?'':(M[i]||[]).filter(Boolean).map(z=>`, ${EINHEIT[z]}`).join('')}`));
   }
+  for(let t=2; t<=SPIELTAGE; t++) if(laenderpauseVor(S,t)) add(plusTage(datumVon(S,t-1),2), 'termin', `Länderspielpause bis zum ${kurzTag(datumVon(S,t))}`);
   pokalTage().forEach(x=> add(...x));
-  BALANCE.transferFenster.forEach(([a,c])=>{ add(plusTage(datumVon(S,a),-6), 'fenster', 'Transferfenster öffnet'); add(datumVon(S,c), 'fenster', 'Transferfenster schließt nach diesem Spieltag'); });
+  BALANCE.transferFenster.forEach(([a,c])=>{ add(fensterAuf(a), 'fenster', 'Transferfenster öffnet'); add(datumVon(S,c), 'fenster', 'Transferfenster schließt nach diesem Spieltag'); });
   (S.vorvertraege||[]).forEach(x=>{ const p = S.spieler.find(q=>q.id===x.pid), n = BALANCE.transferFenster.find(([a])=>a>S.spieltag), z = n ? n[0]-1 : SPIELTAGE;
     if(p && (!x.ab || Math.floor(x.ab/100)===S.saison)) add(plusTage(datumVon(S,x.ab ? x.ab%100-1 : z),1), 'termin', `Wechsel ${p.vorname} ${p.name}, Ablöse ${mio(ersteRate(x.abl, x.deal && x.deal.raten))} fällig`); });
   [...geliehenVon(S,S.eigen), ...verliehenVon(S,S.eigen)].filter(p=>p.leihe.bis.saison===S.saison).forEach(p=> add(plusTage(datumVon(S,p.leihe.bis.t),1), 'termin', `Leihe von ${p.vorname} ${p.name} endet`));
   const reise = (vereinVon(S,S.eigen).jugend||{}).reise; if(reise && S.spieltag+reise.rest-1<=SPIELTAGE) add(plusTage(datumVon(S,S.spieltag+reise.rest-1),1), 'termin', `${SICHTER} kommt von seiner Reise zurück`);
   winterTermine().forEach(x=> add(...x)); sommerTermine().forEach(x=> add(...x));
-  add(plusTage(datumVon(S,BALANCE.frei.ab),-6), 'termin', 'Ab jetzt sind ablösefreie Wechsel für den Sommer verhandelbar');
+  add(fensterAuf(BALANCE.frei.ab), 'termin', 'Ab jetzt sind ablösefreie Wechsel für den Sommer verhandelbar');
   termineOffen(S).filter(x=>x.t<=SPIELTAGE).forEach(x=> add(plusTage(datumVon(S,x.t), x.tag-5), 'termin', terminName(S, x)));
   freiZugaenge(S,S.eigen).forEach(p=> add(new Date(Date.UTC(S.saison+1,6,1)), 'termin', `${p.vorname} ${p.name} kommt ablösefrei`));
   add(plusTage(datumVon(S,SPIELTAGE),1), 'termin', 'Auf- und Abwertungen zum Saisonende, Sommerpause und Transferfenster');
@@ -818,9 +819,11 @@ function termine(){
   for(const k in T) if(T[k].some(x=>x.typ==='spiel')) T[k] = T[k].filter(x=>x.typ!=='training'); // in englischen Wochen liegt ein Spiel auf einem Trainingstag
   return T;
 }
-const fensterAm = d => { const k = tagKey(d); return BALANCE.transferFenster.some(([a,c])=> k>=tagKey(plusTage(datumVon(S,a),-6)) && k<=tagKey(datumVon(S,c))) || k<tagKey(plusTage(datumVon(S,1),-6)) || k>tagKey(datumVon(S,SPIELTAGE)); };
+// Das Winterfenster öffnet gleich nach dem letzten Spieltag des Jahres, damit in der Pause verhandelt werden kann
+const fensterAuf = a => a===WINTER+1 ? plusTage(datumVon(S,WINTER),1) : plusTage(datumVon(S,a),-6), kurzTag = d => `${d.getUTCDate()}. ${MONATE[d.getUTCMonth()]}`;
+const fensterAm = d => { const k = tagKey(d); return BALANCE.transferFenster.some(([a,c])=> k>=tagKey(fensterAuf(a)) && k<=tagKey(datumVon(S,c))) || k<tagKey(plusTage(datumVon(S,1),-6)) || k>tagKey(datumVon(S,SPIELTAGE)); };
 function kalenderSeite(){
-  const T = termine(), heuteD = winterOffen(S) ? plusTage(datumVon(S,HINRUNDE), 7) : sommerOffen(S) ? plusTage(datumVon(S,SPIELTAGE), 7) : planungOffen(S) ? plusTage(datumVon(S,1), -35) : datumVon(S, Math.min(S.spieltag, SPIELTAGE));
+  const T = termine(), heuteD = winterOffen(S) ? plusTage(datumVon(S,WINTER), 7) : sommerOffen(S) ? plusTage(datumVon(S,SPIELTAGE), 7) : planungOffen(S) ? plusTage(datumVon(S,1), -35) : datumVon(S, Math.min(S.spieltag, SPIELTAGE));
   const tabs = `<div class="reiter">${[['woche','Woche'],['monat','Monat'],['liste','Spielplan']].map(([k,tx])=>`<button class="knopf ${kTab===k?'voll':''}" data-ktab="${k}" style="flex:1">${tx}</button>`).join('')}</div>`;
   const zeileTag = (d, kurz) => { const ts = T[tagKey(d)]||[];
     return ts.map(x=>`<div class="ktermin ${x.typ} ${x.erg||''}">${esc(x.text)}</div>`).join('') || (kurz?'':'<div class="leise">frei</div>'); };
@@ -849,12 +852,14 @@ function kalenderSeite(){
   ${gew}`;
 }
 
+const freiText = t => { const n = Math.round((datumVon(S,t)-datumVon(S,t-1))/(7*864e5))-1; return n===1 ? 'ein Wochenende frei' : `${n} Wochenenden frei`; };
 function planSeite(){
   const meine = S.spiele.filter(s=>s.h===S.eigen||s.g===S.eigen);
-  return `<div class="karte" style="padding:6px 8px"><table><thead><tr><th class="r">ST</th><th></th><th>Gegner</th><th class="r">Ergebnis</th></tr></thead><tbody>
+  return `<div class="karte" style="padding:6px 8px"><table><thead><tr><th class="r">ST</th><th>Datum</th><th></th><th>Gegner</th><th class="r">Ergebnis</th></tr></thead><tbody>
   ${meine.map(s=>{ const heim=s.h===S.eigen, geg=heim?s.g:s.h, gesp=s.th!==null && !(S.live && s.t===S.spieltag);
     const erg = gesp ? (heim?`${s.th}:${s.tg}`:`${s.tg}:${s.th}`) : '';
-    return `<tr class="${s.t===S.spieltag?'eigen':''}"><td class="r">${s.t}.</td><td>${heim?'H':'A'}</td><td>${wp(geg)}${vname(geg,1)}</td><td class="r ${gesp?ausgang(s):''}">${erg}</td></tr>`; }).join('')}
+    const d = datumVon(S,s.t), pause = s.t===WINTER+1 && mitPause() ? 'Winterpause' : laenderpauseVor(S,s.t) ? 'Länderspielpause' : freieSamstage(S,s.t) ? 'Kein Ligaspiel' : '';
+    return `${pause ? `<tr class="planpause"><td colspan="5">${pause}, ${freiText(s.t)}</td></tr>` : ''}<tr class="${s.t===S.spieltag?'eigen':''}"><td class="r">${s.t}.</td><td class="plandatum">${WTAGE[(d.getUTCDay()+6)%7]} ${d.getUTCDate()}.${d.getUTCMonth()+1}.</td><td>${heim?'H':'A'}</td><td>${wp(geg)}${vname(geg,1)}</td><td class="r ${gesp?ausgang(s):''}">${erg}</td></tr>`; }).join('')}
   </tbody></table></div><p class="leise">Ergebnisse aus eigener Sicht. H heißt Heimspiel, A Auswärtsspiel.</p>`;
 }
 

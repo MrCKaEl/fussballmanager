@@ -1,7 +1,7 @@
 // ================= Oberfläche der Sommerpause, Teil 1: geführter Ablauf vom letzten Spieltag bis zum Saisonwechsel. Danach geht es mit der Saisonplanung weiter =================
 const SOMMERSCHRITT = ['Rückblick','Abschlussfahrt','Urlaub','Kader und Wechsel'];
 const datumText = d => `${WTAGE[(d.getUTCDay()+6)%7]}, ${d.getUTCDate()}. ${MONATE[d.getUTCMonth()]}`;
-const naechsterStart = () => datumVon({saison:S.saison+1}, 1);
+const naechsterStart = () => datumVon(naechsteSaison(S), 1);
 // Knöpfe im Büro nach dem letzten Spieltag
 function sommerKnoepfe(){
   const angefangen = S.sommer && S.sommer.saison===S.saison && S.sommer.schritt;
@@ -44,8 +44,8 @@ function schrittFahrt(x){
 function schrittSommerurlaub(x){
   const start = naechsterStart();
   return `<p>Der erste Spieltag ist am ${datumText(start)}. Wann sollen alle wieder da sein?</p>
-    <div class="karte liste">${Object.keys(SOMMERURLAUB).map(k=>{ const U = SOMMERURLAUB[k], d = plusTage(start, -U.zurueck);
-      return wahlZeile(`data-surlaub="${k}"`, x.urlaub===k, U.name, `${U.text}<br>Wirkung: ${U.wirkt}`, `<small>zurück am</small>${d.getUTCDate()}. ${MONATE[d.getUTCMonth()].slice(0,3)}.`); }).join('')}</div>
+    <div class="karte liste">${Object.keys(SOMMERURLAUB).map(k=>{ const U = SOMMERURLAUB[k], d = plusTage(start, -auftaktTag(naechsteSaison(S), k));
+      return wahlZeile(`data-surlaub="${k}"`, x.urlaub===k, urlaubName(S, k), `${U.text}<br>Wirkung: ${U.wirkt}`, `<small>zurück am</small>${d.getUTCDate()}. ${MONATE[d.getUTCMonth()].slice(0,3)}.`); }).join('')}</div>
     <p class="leise">Verletzte erholen sich in jedem Fall: Der Sommer zählt für sie wie ${BALANCE.medizin.sommer} Spiele.</p>`;
 }
 function schrittSommerkader(v, x){
@@ -59,7 +59,7 @@ function schrittSommerkader(v, x){
       ${alt18.length?`<p><b>Zu alt für die U19:</b> ${namen(alt18)}. Sie brauchen jetzt einen Profivertrag, sonst verabschieden sie sich.</p>`:''}
       <p>Das Transferfenster ist offen, auch im Juli noch. In der Pause finden Gespräche sofort statt, auch wenn du den Zeitraffer unterwegs anhältst, ${frei>0 ? `noch ${frei===1?'eines ist':frei+' sind'} möglich` : 'mehr sind aber nicht drin'}.</p>
       <div class="reihe"><button class="knopf ${endet.length?'voll':''}" data-nav="vertraege">Verträge</button><button class="knopf" data-nav="markt">Kaufen</button><button class="knopf" data-nav="verkaufen">Verkaufen</button><button class="knopf" data-nav="leihen">Leihen</button><button class="knopf ${alt18.length?'voll':''}" data-nav="jugend">Jugend</button></div></div>
-    <div class="karte"><h3>Euer Juni</h3><p>${ABSCHLUSS[x.fahrt].name}${BALANCE.sommer.fahrt[x.fahrt].kosten?` für ${tsdT(BALANCE.sommer.fahrt[x.fahrt].kosten)}`:''}. Trainingsauftakt am ${datumText(plusTage(naechsterStart(), -SOMMERURLAUB[x.urlaub].zurueck))}.</p></div>
+    <div class="karte"><h3>Euer Juni</h3><p>${ABSCHLUSS[x.fahrt].name}${BALANCE.sommer.fahrt[x.fahrt].kosten?` für ${tsdT(BALANCE.sommer.fahrt[x.fahrt].kosten)}`:''}. Trainingsauftakt am ${datumText(plusTage(naechsterStart(), -auftaktTag(naechsteSaison(S), x.urlaub)))}.</p></div>
     ${f ? `<p class="gelb">Vorher steht noch ein Gespräch an: ${esc(terminName(S, f))}.</p><button class="gross" data-nav="woche">Zum Gespräch</button>` : '<button class="gross" data-akt="sommerStart">Ab in den Sommer</button>'}`;
 }
 function sommerSeite(){
@@ -86,7 +86,7 @@ function sommerKarte(){
 // Einträge für den Kalender: [Datum, Art, Text]. Erst Teil 1 nach dem letzten Spieltag, dann die Vorbereitung auf die laufende Saison
 function sommerTermine(){
   const l = [], ab = n => plusTage(datumVon(S,1), -n), x = S.sommer, u = sommerVorher(S), p = S.vorb && S.vorb.saison===S.saison ? S.vorb : null;
-  if(u) l.push([ab(SOMMERURLAUB[u.urlaub].zurueck), 'termin', 'Trainingsauftakt nach dem Urlaub']);
+  if(u) l.push([ab(auftaktTag(S, u.urlaub)), 'termin', 'Trainingsauftakt nach dem Urlaub']);
   if(p){
     if(p.lager!=='heim') l.push([ab(vorbTage(S).lager), 'termin', LAGER[p.lager].name]);
     vorbTests(S).filter(t=>t.art!=='frei').forEach(t=> l.push([ab(t.tag), 'termin', `Testspiel: ${TESTGEGNER[t.art].name}`]));
@@ -94,7 +94,7 @@ function sommerTermine(){
   }
   if(x && x.saison===S.saison){
     if(x.fahrt!=='keine') l.push([fahrtDatum(S), 'termin', ABSCHLUSS[x.fahrt].name]);
-    l.push([plusTage(fahrtDatum(S), 5), 'termin', 'Urlaub beginnt'], [plusTage(naechsterStart(), -SOMMERURLAUB[x.urlaub].zurueck), 'termin', 'Trainingsauftakt nach dem Urlaub']);
+    l.push([plusTage(fahrtDatum(S), 5), 'termin', 'Urlaub beginnt'], [plusTage(naechsterStart(), -auftaktTag(naechsteSaison(S), x.urlaub)), 'termin', 'Trainingsauftakt nach dem Urlaub']);
   }
   return l;
 }
