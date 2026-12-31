@@ -5,7 +5,7 @@ const PAUSENSEITE = {winter:'winter', juni:'sommer', juli:'planung'}, PAUSENTITE
 const PAUSENSYMBOL = {plus:'bericht', minus:'training', bericht:'bericht', fans:'fans', training:'training', geschichte:'tasse', markt:'markt', fall:'leute'};
 const pausenTag = (art, n) => plusTage(pausenStart(S, art), -n);
 const pausenDatum = P => { const d = pausenTag(P.art, P.L.tag); return `${d.getUTCDate()}. ${MONATE[d.getUTCMonth()]}`; };
-const pausenPhase = P => P.art==='winter' ? P.L.tag>28 ? 'Advent' : P.L.tag>P.L.z.auftakt ? 'Urlaub' : 'Vorbereitung' : P.art==='juni' ? P.L.tag>P.L.z.fahrt-5 ? 'Saisonausklang' : 'Urlaub' : P.L.tag>P.L.z.auftakt && sommerVorher(S) ? 'Urlaub' : 'Vorbereitung';
+const pausenPhase = P => P.art==='winter' ? P.L.tag>urlaubStart() ? 'Advent' : P.L.tag>P.L.z.auftakt ? 'Urlaub' : 'Vorbereitung' : P.art==='juni' ? P.L.tag>P.L.z.fahrt-5 ? 'Saisonausklang' : 'Urlaub' : P.L.tag>P.L.z.auftakt && sommerVorher(S) ? 'Urlaub' : 'Vorbereitung';
 const pausenTermine = P => pausenSchritte(S, P.art, P.x).filter(s=>s.name);
 
 function pausenKopf(P){

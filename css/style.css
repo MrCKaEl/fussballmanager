@@ -621,3 +621,6 @@ button.rpresse{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12
 .l-me{--l:#e3b21f}.l-cl{--l:#2f74c9}.l-clq{--l:#86b6ec}.l-el{--l:#e8792b}.l-ecq{--l:#1fa7a0}.l-auf{--l:#1d9053}.l-po{--l:#8cc63f}.l-rel{--l:#f08a80}.l-ab{--l:#c9362a}
 .liga tr[class*="z-"] td:first-child{box-shadow:inset 5px 0 var(--z)}.liga tr.tgrenze td{border-bottom:2px solid var(--l)}
 .tzonen{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px;margin:0 0 10px}.tzonen i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--z)}
+/* Spielplan: Pausen und Datum */
+.planpause td{text-align:center;opacity:.75;font-size:15px;padding:6px 4px}
+.plandatum{white-space:nowrap;opacity:.85}

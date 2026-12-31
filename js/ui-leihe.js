@@ -1,7 +1,7 @@
 // ================= Leihen: Reiter „Leihen“ im Markt, dazu Hinweise in Kader, Profil und Büro =================
 let leihTab = 'holen', leihEndeWahl = 'saison', leihForm = null, leihOffen = null, leihKaufFrage = null; // leihForm: Angebot für den aufgeklappten Spieler
 const zehntel = x => x.toLocaleString('de-DE',{minimumFractionDigits:1, maximumFractionDigits:1});
-const leihBis = p => p.leihe.bis.t===SPIELTAGE ? `bis Saisonende ${saisonText(p.leihe.bis.saison)}` : `bis zur Winterpause ${saisonText(p.leihe.bis.saison)}`;
+const leihBis = p => p.leihe.bis.t===SPIELTAGE ? `bis Saisonende ${saisonText(p.leihe.bis.saison)}` : `bis ${zumWinter()} ${saisonText(p.leihe.bis.saison)}`;
 const leihKurz = p => !p.leihe ? '' : p.verein===S.eigen ? ` <span class="leise">(geliehen)</span>` : '';
 function leihStandText(p){
   const s = leihStand(p), d = s.plus/BALANCE.skalaSchritt;

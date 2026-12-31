@@ -1,12 +1,21 @@
-// ================= Winterpause zwischen dem 17. und 18. Spieltag: Urlaub, Hallenturnier, Trainingslager, Testspiele (ohne Oberfläche, in Node ladbar) =================
+// ================= Winterpause nach dem letzten Spieltag des Jahres (WINTER): Urlaub, Hallenturnier, Trainingslager, Testspiele (ohne Oberfläche, in Node ladbar) =================
 // S.winter = {saison, schritt, urlaub, lager, pensum, tests, einsatz, halle, feier, fans, lauf, fertig, log}: Stand der Planung, gehört dem Manager.
-// Offen ist die Pause, solange S.spieltag 18 ist und die Trainingswoche noch nicht läuft. Den Ablauf rechnet js/pause.js Tag für Tag aus winterSchritte und schreibt das Protokoll,
+// Offen ist die Pause, solange S.spieltag WINTER+1 ist und die Trainingswoche noch nicht läuft. Den Ablauf rechnet js/pause.js Tag für Tag aus winterSchritte und schreibt das Protokoll,
 // wer nicht plant, bekommt am Montag eine einfache Pause (winterNachholen). Die Computervereine erholen sich in winterLiga.
 // Die Nachwirkung des Lagers rechnet lagerStand in js/saison.js. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Stellschrauben: BALANCE.winter.
+// Je nach Länge der Pause passt anders viel hinein, winterMass liefert den passenden Plan: Tage vor dem ersten Spieltag des neuen Jahres.
+// halle, fans, feier, frei (Urlaubsbeginn): Abstand zum letzten Spiel in Tagen. heilt: zählt für Verletzte wie so viele Spiele. zurueck und n (Zahl der Testspiele) in der Reihenfolge kurz, normal, lang
+const WINTERMASS = [
+  {ab:35, zurueck:[17,13,10], tests:[13,10,7], n:[3,2,1], halle:6, fans:8, feier:11, frei:14, heilt:4, name:['Eine gute Woche','Zwei Wochen','Knapp drei Wochen']}, // auch die alten Termine, js/kalender.js
+  {ab:27, zurueck:[17,13,10], tests:[13,10,7], n:[3,2,1], halle:3, fans:2, feier:1, frei:4, heilt:3, name:['Eine Woche','Elf Tage','Zwei Wochen']},
+  {ab:0,  zurueck:[13,10,7],  tests:[10,6],    n:[2,1,0], halle:3, fans:2, feier:1, frei:4, heilt:2, name:['Nur die Feiertage','Eine Woche','Zehn Tage']}];
+const winterMass = () => WINTERMASS.find(m=>WINTERTAGE>=m.ab), URLAUBE = ['kurz','normal','lang'];
+const urlaubStart = () => WINTERTAGE-winterMass().frei;
 const URLAUB = {
-  kurz:  {name:'Eine gute Woche', text:'Zwischen Gans und Raketen, dann wird wieder gelaufen. Die Beine bleiben im Rhythmus, die Laune eher nicht.', wirkt:'kaum Verlust an Eingespieltheit, Trainingspunkte für die nächste Aufwertung, drei Termine für Testspiele. Dafür müde Beine und bei manchen schlechtere Moral', zurueck:17},
-  normal:{name:'Zwei Wochen', text:'Weihnachten und Silvester zu Hause, im neuen Jahr geht es los.', wirkt:'etwas Moral, etwas Rost, zwei Termine für Testspiele', zurueck:13},
-  lang:  {name:'Knapp drei Wochen', text:'Die Familien der Spieler schicken dir Blumen, der Fitnesstrainer eine Beschwerde.', wirkt:'frische Beine und gute Moral, dafür deutlich weniger eingespielt, nur ein Testspiel und mehr Weihnachtsspeck', zurueck:10}};
+  kurz:  {text:'Zwischen Gans und Raketen, dann wird wieder gelaufen. Die Beine bleiben im Rhythmus, die Laune eher nicht.', wirkt:'kaum Verlust an Eingespieltheit, Trainingspunkte für die nächste Aufwertung. Dafür müde Beine und bei manchen schlechtere Moral'},
+  normal:{text:'Weihnachten zu Hause, dann geht es los, bevor der Baum nadelt.', wirkt:'etwas Moral, etwas Rost'},
+  lang:  {text:'Die Familien der Spieler schicken dir Blumen, der Fitnesstrainer eine Beschwerde.', wirkt:'frische Beine und gute Moral, dafür deutlich weniger eingespielt und mehr Weihnachtsspeck'}};
+URLAUBE.forEach((k,i)=>Object.defineProperties(URLAUB[k], {zurueck:{get:()=>winterMass().zurueck[i]}, tests:{get:()=>winterMass().n[i]}, name:{get:()=>winterMass().name[i]}}));
 const WINTERLAGER = {
   heim:     {name:'Zu Hause bleiben', text:'Schneeregen, Kunstrasen, Tee aus der Thermoskanne.', wirkt:'keine besondere Wirkung, kostet nichts'},
   sonne:    {name:'Trainingslager in Andalusien', text:'Neunzehn Grad und ein Rasen wie ein Billardtisch. Zeugwart Pahl hat schon gepackt.', wirkt:'eingespielt, gute Moral und acht Spieltage lang etwas stärker'},
@@ -34,14 +43,13 @@ const WINTERGESCHICHTE = [
   ['advent', null, ()=>'Der Platzwart hat die Eckfahnen mit Lichterketten geschmückt. Abnehmen darf sie nur er.'],
   ['fest', null, ()=>'Ein Fan hat dir einen Schal gestrickt. Er ist vier Meter lang und in den Farben des Nachbarvereins.']];
 
-const winterOffen = S => S.spieltag===HINRUNDE+1 && !amSpieltag(S) && !wocheDa(S) && !(S.winter && S.winter.saison===S.saison && S.winter.fertig);
+const winterOffen = S => mitPause() && S.spieltag===WINTER+1 && !amSpieltag(S) && !wocheDa(S) && !(S.winter && S.winter.saison===S.saison && S.winter.fertig);
 function winterVon(S){
   if(!S.winter || S.winter.saison!==S.saison) S.winter = {saison:S.saison, schritt:0, urlaub:'normal', lager:'heim', tests:['dorf','zweite','dorf'], einsatz:'elf', halle:false, feier:'kegeln', fans:[], fertig:false};
   return S.winter;
 }
-// Termine der Testspiele in Tagen vor dem 18. Spieltag. Ein langer Urlaub kostet die früheren
-const WINTERTEST = [13,10,7];
-const winterTests = x => { const ab = WINTERTEST.length - BALANCE.winter.urlaub[x.urlaub].tests; return WINTERTEST.map((tag,i)=>({tag, i, art:x.tests[i]})).slice(ab); };
+// Termine der Testspiele in Tagen vor dem nächsten Spieltag. Ein langer Urlaub kostet die früheren
+const winterTests = x => { const T = winterMass().tests, ab = T.length - URLAUB[x.urlaub].tests; return T.map((tag,i)=>({tag, i, art:x.tests[i]})).slice(ab); };
 const lagerBeginn = x => Math.min(12, URLAUB[x.urlaub].zurueck-1);
 const golfErloes = v => tsdRund(BALANCE.winter.golfSockel + v.ansehen*BALANCE.winter.golfJeAnsehen);
 function winterKosten(S, v){
@@ -57,15 +65,15 @@ function winterLast(S){
   const x = winterVon(S), B = BALANCE.winter;
   return Math.max(0, B.urlaub[x.urlaub].last + B.lager[x.lager].last + vorbPensum(x).last + (x.halle ? B.halle.last : 0) + winterTests(x).reduce((a,t)=>a+BALANCE.saison.test[t.art].last,0)*(x.einsatz==='alle' ? BALANCE.saison.alleLast : 1));
 }
-// Fünf Wochen ohne Spiel: Verletzungen heilen, Topform und Formtief verblassen. Liefert, wer wieder fit ist
+// Wochen ohne Spiel: Verletzungen heilen, Topform und Formtief verblassen. Liefert, wer wieder fit ist
 function winterRuhe(ps){
   return ps.filter(p=>{ p.form = Math.trunc(p.form/2); delete p.rf; if(!(p.verl>0)) return false;
-    p.verl = Math.max(0, p.verl-BALANCE.winter.heilt); if(p.verl) return false;
+    p.verl = Math.max(0, p.verl-winterMass().heilt); if(p.verl) return false;
     delete p.vl; return true; });
 }
 // Pause der Computervereine, einmal je Saison nach dem 17. Spieltag
 function winterLiga(S){
-  if(S.spieltag!==HINRUNDE+1 || S.winterLiga===S.saison || amSpieltag(S) || !S.manager.some(m=>{ const w = feldVon(S, m.verein, 'woche'); return !(w && w.t===HINRUNDE+1); })) return;
+  if(!mitPause() || S.spieltag!==WINTER+1 || S.winterLiga===S.saison || amSpieltag(S) || !S.manager.some(m=>{ const w = feldVon(S, m.verein, 'woche'); return !(w && w.t===WINTER+1); })) return;
   S.winterLiga = S.saison;
   const ps = S.spieler.filter(p=>!istMensch(S, p.verein)); winterRuhe(ps);
   ps.forEach(p=>{ p.frische = Math.max(p.frische, BALANCE.winter.ligaFrische); });
@@ -99,18 +107,18 @@ function vierTurnier(S, v, B){
 // Was beim Start feststeht: Last und Einnahmen der Testspiele, die kleinen Geschichten
 function winterStart(S, v, x){
   const auftakt = URLAUB[x.urlaub].zurueck;
-  return {von:tageBis(datumVon(S,HINRUNDE+1), datumVon(S,HINRUNDE))-1, bis:6, auftakt, lager:lagerBeginn(x), last:winterLast(S), erloes:testErloes(S, v, winterTests(x).map(t=>t.art)), rund:[], tor:{}, g:geschichtenWahl(WINTERGESCHICHTE, spielerVon(S,v.id), BALANCE.winter.ereignisse)};
+  return {von:tageBis(datumVon(S,WINTER+1), datumVon(S,WINTER))-1, bis:6, auftakt, lager:lagerBeginn(x), last:winterLast(S), erloes:testErloes(S, v, winterTests(x).map(t=>t.art)), rund:[], tor:{}, g:geschichtenWahl(WINTERGESCHICHTE, spielerVon(S,v.id), BALANCE.winter.ereignisse)};
 }
 // Alle Schritte des Plans: {tag: Tage vor dem 18. Spieltag, f(K), kosten, name: steht als Termin im Zeitraffer}
 function winterSchritte(S, v, x){
-  const B = BALANCE.winter, U = B.urlaub[x.urlaub], L = B.lager[x.lager], z = x.lauf.z, start = datumVon(S,HINRUNDE+1), am = (monat, tag) => tageBis(start, Date.UTC(monat===11 ? S.saison : S.saison+1, monat, tag)), l = [];
-  if(x.halle) l.push({tag:35, name:'Hallenturnier', f:K=>{ const b = B.halle, r = vierTurnier(S, v, b), i = r.platz-1; K.buch('Hallenturnier, Antrittsgeld', b.antritt); K.buch(`Hallenturnier, Preisgeld für Platz ${r.platz}`, b.preis[i]);
+  const B = BALANCE.winter, U = B.urlaub[x.urlaub], L = B.lager[x.lager], z = x.lauf.z, start = datumVon(S,WINTER+1), am = (monat, tag) => tageBis(start, Date.UTC(monat===11 ? S.saison : S.saison+1, monat, tag)), l = [];
+  if(x.halle) l.push({tag:WINTERTAGE-winterMass().halle, name:'Hallenturnier', f:K=>{ const b = B.halle, r = vierTurnier(S, v, b), i = r.platz-1; K.buch('Hallenturnier, Antrittsgeld', b.antritt); K.buch(`Hallenturnier, Preisgeld für Platz ${r.platz}`, b.preis[i]);
     fanGefuehl(K.f, b.wirkung[i]); const n = r.platz===1 ? launeAendern(r.feld, b.moral) : 0; let pech = '';
-    if(Math.random()<b.verletzung && r.feld.length){ const p = wahl(r.feld), was = vorbVerletzung(S, p, B.heilt+ganz(1,3)); pech = `${K.nm(p)} verletzt sich an der Bande${was?` (${was})`:''}. Das zieht sich bis in die Rückrunde.`; }
+    if(Math.random()<b.verletzung && r.feld.length){ const p = wahl(r.feld), was = vorbVerletzung(S, p, winterMass().heilt+ganz(1,3)); pech = `${K.nm(p)} verletzt sich an der Bande${was?` (${was})`:''}. Das zieht sich bis ins neue Jahr hinein.`; }
     K.merken(r.platz===1?'plus':'bericht', `Hallenturnier: Platz ${r.platz}`, [`Halbfinale ${r.halb.text}, ${r.halb.sieg?'Finale':'Spiel um Platz drei'} ${r.ende.text}.`, r.best && r.best.n>1 && `${K.nm(r.best.p)} trifft ${r.best.n}-mal.`,
       ['Der Pokal ist hässlich und bekommt einen Ehrenplatz.','Im Finale fehlte ein Tor oder ein Schiedsrichter mit Brille, je nachdem, wen man fragt.','Immerhin durftet ihr am längsten duschen.','Der Hallenboden war zu hart, der Ball zu rund und das Catering ausgezeichnet.'][i], `${tsdT(b.antritt+b.preis[i])} für die Vereinskasse.`, launeText(n, true), pech]); }});
-  x.fans.forEach((k,i)=> l.push({tag:33-i, name:WINTERFANS[k].name, kosten:B.fans[k].kosten, f:K=>{ fanGefuehl(K.f, B.fans[k].wirkung); K.buch(WINTERFANS[k].name, -B.fans[k].kosten); K.merken('fans', WINTERFANS[k].name, [WINTERFANS[k].log]); }}));
-  l.push({tag:30, name:x.feier==='keine' ? '' : FEIER[x.feier].name, kosten:B.feier[x.feier].kosten, f:K=>{ const b = B.feier[x.feier], n = launeAendern(K.kader, b.moral), presse = b.presse && Math.random()<b.presse; K.buch(FEIER[x.feier].name, -b.kosten); if(presse) fanGefuehl(K.f, b.wirkung);
+  x.fans.forEach((k,i)=> l.push({tag:WINTERTAGE-winterMass().fans-(WINTERTAGE>=35 ? i : 0), name:WINTERFANS[k].name, kosten:B.fans[k].kosten, f:K=>{ fanGefuehl(K.f, B.fans[k].wirkung); K.buch(WINTERFANS[k].name, -B.fans[k].kosten); K.merken('fans', WINTERFANS[k].name, [WINTERFANS[k].log]); }}));
+  l.push({tag:WINTERTAGE-winterMass().feier, name:x.feier==='keine' ? '' : FEIER[x.feier].name, kosten:B.feier[x.feier].kosten, f:K=>{ const b = B.feier[x.feier], n = launeAendern(K.kader, b.moral), presse = b.presse && Math.random()<b.presse; K.buch(FEIER[x.feier].name, -b.kosten); if(presse) fanGefuehl(K.f, b.wirkung);
     K.merken(b.moral>0?'plus':'bericht', x.feier==='keine' ? 'Weihnachten naht' : FEIER[x.feier].name, [FEIER[x.feier].log, launeText(n, b.moral>0), presse && 'Am nächsten Morgen titelt der Boulevard „Trüffel statt Tore“. Die Kurve hat die Rechnung nachgerechnet.']); }});
   l.push({tag:URLAUB[x.urlaub].zurueck, name:'Trainingsauftakt', f:K=>{ const kader = K.kader, fit = winterRuhe(kader); if(S.betreut) S.betreut = S.betreut.filter(id=>!fit.some(p=>p.id===id));
     kader.forEach(p=>{ K.stamm(p, -U.stamm); if(U.tp) p.tp = (p.tp||0) + U.tp*(0.15+p.talent*0.05)/0.3; });
@@ -132,7 +140,7 @@ function winterSchritte(S, v, x){
     texte.push(launeText(gut, L.moral>0), ...vorbPensumWirken(K, x)); K.merken('training', WINTERLAGER[x.lager].name, texte); }});
   winterTests(x).forEach((t,i)=> l.push(testSchritt(S, v, x, t, i)));
   // Frische zum Rückrundenstart
-  l.push({tag:6, f:K=>{ frischeSetzen(K, B.pfundeFrische); K.merken('bericht', 'Fazit vor der Rückrunde', [`${frischeText(K)} Topform und Formtief aus der Hinrunde sind zur Hälfte verflogen.`]); }});
+  l.push({tag:6, f:K=>{ frischeSetzen(K, B.pfundeFrische); K.merken('bericht', 'Fazit vor dem ersten Spiel im neuen Jahr', [`${frischeText(K)} Topform und Formtief aus dem alten Jahr sind zur Hälfte verflogen.`]); }});
   return l;
 }
 function winterEnde(S, v, x){

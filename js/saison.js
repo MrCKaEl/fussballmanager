@@ -134,7 +134,7 @@ const planungOffen = S => S.spieltag===1 && !amSpieltag(S) && !wocheDa(S) && !(S
 // Termine in Tagen vor dem ersten Spieltag. Ein langer Urlaub kostet das erste Testspiel und schiebt das Trainingslager
 const VORBTEST = [28,21,14,7], BLITZTAG = 10;
 const vorbTests = S => { const x = planungVon(S), ab = VORBTEST.length - BALANCE.sommer.urlaub[sommerUrlaub(S)].tests; return VORBTEST.map((tag,i)=>({tag, i, art:x.tests[i]})).slice(ab); };
-const vorbTage = S => { const z = SOMMERURLAUB[sommerUrlaub(S)].zurueck; return {fans:Math.min(39, z-1), jeFan:z>35 ? 2 : 1, lager:Math.min(30, z-3)}; };
+const vorbTage = S => { const z = auftaktTag(S, sommerUrlaub(S)); return {fans:Math.min(39, z-1), jeFan:z>35 ? 2 : 1, lager:Math.min(30, z-3)}; };
 const reiseErloes = v => tsdRund(BALANCE.saison.reiseSockel + v.ansehen*BALANCE.saison.reiseJeAnsehen);
 // Je Testspiel in Reihenfolge der Wochenenden. Der zweite große Name zieht schon weniger Zuschauer als der erste
 const testErloes = (S, v, tests) => tests.map((art,i)=>{ const b = BALANCE.saison.test[art], n = tests.slice(0,i).filter(t=>t==='europa').length;
@@ -184,12 +184,12 @@ function testspielAustragen(S, v, art, {einsatz, geld, tor, verletzt}){
 }
 // ----- Ablauf der Vorbereitung im Zeitraffer, siehe js/pause.js. Gezählt wird bis zum ersten Spieltag -----
 function juliStart(S, v, x){
-  const auftakt = SOMMERURLAUB[sommerUrlaub(S)].zurueck;
+  const auftakt = auftaktTag(S, sommerUrlaub(S));
   return {von:tageBis(datumVon(S,1), Date.UTC(S.saison, 6, 1)), bis:2, auftakt, lager:vorbTage(S).lager, last:vorbLast(S), erloes:testErloes(S, v, vorbTests(S).map(t=>t.art)), rund:(sommerVorher(S)||{}).rund||[], tor:{}};
 }
 function juliSchritte(S, v, x){
   const B = BALANCE.saison, L = B.lager[x.lager], tage = vorbTage(S), l = [], reise = fansGeplant(x).includes('reise');
-  if(sommerVorher(S)) l.push({tag:SOMMERURLAUB[sommerUrlaub(S)].zurueck, name:'Trainingsauftakt', f:K=>{ const a = sommerAuftakt(S, v); K.merken(a.art, a.titel, a.texte); }});
+  if(sommerVorher(S)) l.push({tag:auftaktTag(S, sommerUrlaub(S)), name:'Trainingsauftakt', f:K=>{ const a = sommerAuftakt(S, v); K.merken(a.art, a.titel, a.texte); }});
   fansGeplant(x).filter(k=>k!=='reise').forEach((k,i)=>{ const b = B.fans[k]; l.push({tag:tage.fans-i*tage.jeFan, name:FANSAISON[k].name, kosten:b.kosten, f:K=>{ fanGefuehl(K.f, b.wirkung); K.buch(FANSAISON[k].name, -b.kosten);
     K.merken('fans', FANSAISON[k].name, [{fest:'Am Ende sind die Autogrammkarten alle und der Torwart hat an der Torwand verloren.', kurve:'Die Würstchen waren verkohlt, die Stimmung war es nicht.', trikot:'Der Marktplatz ist voll, die ersten Trikots sind verkauft.', benefiz:'9:9 gegen die Jugendfeuerwehr. Gelöscht wurde hinterher.'}[k]], 'plus'); }}); });
   l.push({tag:tage.lager, name:x.lager==='heim' ? '' : LAGER[x.lager].name, kosten:L.kosten + (reise ? B.fans.reise.kosten : 0), f:K=>{ const texte = [], kader = K.kader; K.buch(LAGER[x.lager].name, -L.kosten);
@@ -246,7 +246,7 @@ function planungSaisonwechsel(S){
 // Nachwirkung des Trainingslagers: im Sommer in den ersten Spieltagen, nach der Winterpause ab dem 18. (js/winter.js).
 // Liefert {k: Lager, L: Werte, n: Spieltage seit dem Lager, von: so viele wirkt es, rest: Anteil am letzten} oder null
 function lagerStand(S, vid){
-  const winter = S.spieltag>HINRUNDE, x = feldVon(S, vid, winter ? 'winter' : 'vorb'), B = winter ? BALANCE.winter : BALANCE.saison, n = S.spieltag-(winter ? HINRUNDE+1 : 1);
+  const winter = S.spieltag>WINTER, x = feldVon(S, vid, winter ? 'winter' : 'vorb'), B = winter ? BALANCE.winter : BALANCE.saison, n = S.spieltag-(winter ? WINTER+1 : 1);
   return x && x.fertig && x.saison===S.saison && n<B.lagerSpiele ? {k:x.lager, L:B.lager[x.lager], n, von:B.lagerSpiele, rest:B.lagerRest} : null;
 }
 const kondFaktor = (S, vid) => { const l = lagerStand(S,vid); return l && l.k==='kondition' ? 1-BALANCE.saison.kondWirkung : 1; };

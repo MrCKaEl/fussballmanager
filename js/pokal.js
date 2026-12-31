@@ -47,7 +47,7 @@ const pokalHalt = S => pokalDran(S) && (S.spieltag>SPIELTAGE || (wocheDa(S) && S
 // Spieltage der Runden: der freie Mittwoch, der dem Termin am nächsten liegt. Wochen, in denen die Liga mittwochs spielt, und die Winterpause scheiden aus. ab: erster möglicher Spieltag
 function pokalTermine(S, runden, ab, eng){ // eng: Es gibt zu wenige freie Wochen, dann auch solche mit Ligaspiel am Mittwoch
   const T = []; let von = Math.max(2, ab);
-  const frei = []; for(let t=2;t<=SPIELTAGE;t++) if(t!==HINRUNDE+1 && (eng || !englischeWoche(S, t) && !englischeWoche(S, t-1))) frei.push(t);
+  const frei = []; for(let t=2;t<=SPIELTAGE;t++) if((t!==WINTER+1 || !mitPause()) && (eng || !englischeWoche(S, t) && !englischeWoche(S, t-1))) frei.push(t);
   for(const [i,R] of runden.entries()){ if(!R.wann){ T.push(SPIELTAGE+1); continue; }
     const ziel = Date.UTC(S.saison+(R.wann[0]<7 ? 1 : 0), ...R.wann), danach = runden.slice(i+1).filter(x=>x.wann).length, geht = frei.filter(t=>t>=von), wahlbar = geht.slice(0, geht.length-danach); if(!wahlbar.length) return null;
     const t = wahlbar.map(t=>[Math.abs(datumVon(S,t)-3*864e5-ziel), t]).sort((a,b)=>a[0]-b[0])[0][1]; T.push(t); von = t+1; }
@@ -55,7 +55,7 @@ function pokalTermine(S, runden, ab, eng){ // eng: Es gibt zu wenige freie Woche
 }
 // Pokal und Europa teilen sich die Wochen
 function terminPlan(S, runden, ab){
-  const alle = [...runden.map((R,i)=>({...R, i, a:0})), ...EURO_WANN.map((wann,i)=>({wann, i, a:1}))].filter(R=>R.wann), tag = R => (R.wann[0]<7 ? 400 : 0)+R.wann[0]*31+R.wann[1]; alle.sort((x,y)=>tag(x)-tag(y));
+  const alle = [...runden.map((R,i)=>({...R, i, a:0})), ...EURO_WANN.map((wann,i)=>({wann, i, a:1}))].filter(R=>R.wann); alle.sort((x,y)=>saisonTag(x.wann)-saisonTag(y.wann));
   const T = ab===1 && (pokalTermine(S, alle, ab) || pokalTermine(S, alle, ab, true)); if(!T) return {pokal:pokalTermine(S, runden, ab), euro:null};
   const P = {pokal:runden.map(()=>SPIELTAGE+1), euro:[]}; alle.forEach((R,j)=>{ (R.a ? P.euro : P.pokal)[R.i] = T[j]; }); return P;
 }

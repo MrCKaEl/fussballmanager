@@ -237,13 +237,12 @@ const BALANCE = {
       normal:{rost:3,   last:0,  moral:0.08, tp:0,   tests:4, pfunde:0.03},
       lang:  {rost:4.5, last:-3, moral:0.3,  tp:0,   tests:3, pfunde:0.08}},
     pfundeFrische: 10, ereignisse: 3}, // so viel Frische fehlt dem, der zugelegt hat; so viele kleine Geschichten
-  winter: {               // Winterpause zwischen dem 17. und 18. Spieltag (js/winter.js). Testspiele rechnen mit saison.test
-    heilt: 4,             // die Pause zählt für Verletzte wie so viele Spiele
+  winter: {               // Winterpause (js/winter.js), Termine und Heilung je nach Länge in WINTERMASS. Testspiele rechnen mit saison.test
     ligaFrische: 93,      // Frische der Computervereine danach, so viel wie bei einer soliden Pause ohne Extras
-    urlaub: {             // last: fehlende Frische zum Rückrundenstart, stamm: Eingespieltheit geht verloren, tests: Termine für Testspiele, pfunde: Chance je Spieler auf Übergewicht
-      kurz:  {last:4,  stamm:0.5, moral:-0.2, tp:1.5, tests:3, pfunde:0.02},
-      normal:{last:0,  stamm:1.5, moral:0.15, tp:0,   tests:2, pfunde:0.04},
-      lang:  {last:-3, stamm:3,   moral:0.4,  tp:0,   tests:1, pfunde:0.09}},
+    urlaub: {             // last: fehlende Frische zum Rückrundenstart, stamm: Eingespieltheit geht verloren, pfunde: Chance je Spieler auf Übergewicht
+      kurz:  {last:4,  stamm:0.5, moral:-0.2, tp:1.5, pfunde:0.02},
+      normal:{last:0,  stamm:1.5, moral:0.15, tp:0,   pfunde:0.04},
+      lang:  {last:-3, stamm:3,   moral:0.4,  tp:0,   pfunde:0.09}},
     pfundeFrische: 12,    // so viel Frische fehlt dem, der zugelegt hat
     lager: {              // wie saison.lager
       heim:     {kosten:0,      last:2},
@@ -257,6 +256,11 @@ const BALANCE = {
     fans: {singen:{kosten:20000, wirkung:{kurve:2, stamm:3, familie:6}}, klinik:{kosten:0, wirkung:{stamm:2, familie:2}}, kalender:{kosten:8000, wirkung:{kurve:4}}},
     ereignisse: 3,        // so viele kleine Geschichten erzählt der Bericht
     schnellAb: 1500000},  // „Vorschläge übernehmen“: Trainingslager in der Sonne nur ab diesem Kontostand
+  laenderpause: {         // Wochenenden ohne Liga (js/kalender.js), Werte je Wochenende
+    ab: 74,               // ab dieser Stärke ist ein Spieler Nationalspieler
+    frisch: 8, reise: 2,  // zusätzliche Frische für alle, die dableiben, und für Nationalspieler
+    verletzt: 0.012, dauer: [1,4], // Chance, dass ein Nationalspieler verletzt zurückkommt, und für wie viele Spiele
+    moral: 0.12},         // Chance auf bessere Moral nach der Nationalmannschaft
   pause: {                // Zeitraffer der Sommer- und Winterpause (js/pause.js)
     leer: {ruhig:320, normal:170, schnell:80},          // Millisekunden je Tag, an dem nichts passiert
     ereignis: {ruhig:6000, normal:4000, schnell:2000},  // und je Ereignis, damit man es lesen kann
@@ -583,7 +587,7 @@ const BALANCE = {
 };
 // Länge der Saison: folgt der Größe der ausführlichen Liga (ligaMass in js/ligen.js), 18 Vereine spielen 34 Spieltage, 20 spielen 38
 let SPIELTAGE = 34, HINRUNDE = 17;
-const kalTag = t => t*34/SPIELTAGE;                 // Spieltag auf eine Saison mit 34 umgerechnet, für alles, was am Kalender hängt (Weihnachten, Winter)
+const kalTag = t => t<=WINTER ? t*17/WINTER : 17+(t-WINTER)*17/(SPIELTAGE-WINTER); // Spieltag auf eine Saison mit 34 und der Winterpause in der Mitte umgerechnet, für alles, was am Kalender hängt (Weihnachten, Winter)
 const SAISONSTART = 2027, KEY = 'fm_spielstand_v1', FORMAT = 11;
 // ----- Positionen: neun gelernte Positionen, dazu die Plätze LA und RA, auf denen LM und RM ohne Verlust spielen -----
 // Schlüssel für einen späteren Datensatz-Import: Libero und Manndecker werden IV, alle anderen Positionen passen eins zu eins
