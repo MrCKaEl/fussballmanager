@@ -27,6 +27,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-leihe.js` | Reiter „Leihen“ im Markt, dazu Hinweise in Kader und Profil |
 | `js/klausel.js` | Klauseln, Prämien und gestaffelte Ablösen ohne Oberfläche, Gegenangebot des alten Vereins |
 | `js/ui-klausel.js` | Verhandlungstische für Verein, Berater, ablösefreie Wechsel und eigene Verträge, Anzeige der Klauseln |
+| `js/mimik.js` | Gesichter und Szene am Verhandlungstisch, Laune, Reaktion auf den Zettel |
+| `js/mimik-daten.js` | Berater, Sportchefs und ihre Regieanweisungen |
 | `js/frei.js` | Ablösefreie Wechsel zum Vertragsende ohne Oberfläche |
 | `js/ui-frei.js` | Verhandlung über ablösefreie Wechsel im Spielerprofil, Karte im Markt |
 | `js/termine.js` | Gesprächstermine ohne Oberfläche: ein Gespräch am Tag, Vereinbaren, Führen, Verfallen |
@@ -352,6 +354,12 @@ Im Spielervertrag stehen Klauseln in `p.kl` (`KLAUSEL`). `klWerte` rechnet sie i
 Was nach einem Kauf noch fällig werden kann, steht in `p.nz`, eine Weiterverkaufsbeteiligung in `p.wv`. Jeder neue Weg, einen Spieler gegen Geld abzugeben, muss `weiterverkauf` aufrufen. Raten der Ablöse liegen neben den Handgeldern in `S.handraten` (mit `an`).
 `klauselSpiel` läuft nach jedem Pflichtspiel (Prämien, Verlängerung, Garantie, Nachzahlung), `klauselSaisonende` nach dem letzten Spieltag, `klauselJahr` und `rueckkaeufe` in `neueSaison`, `ausstiegPruefen` bei offenem Fenster.
 Einige Spieler von Computervereinen haben selbst eine Ausstiegsklausel (`fremdeKlausel`), fest aus der Spieler-ID, ohne Platz im Spielstand. Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in `BALANCE.klausel`. Eine neue Klausel braucht einen Eintrag in `KLAUSEL`, `klWerte`, `klListe` und `klFelder`.
+
+## Mimik am Verhandlungstisch
+
+`js/mimik.js` zeichnet, wer gegenübersitzt: einen von sechs Beratern (fest je Spieler), den Sportchef des Vereins (fest aus dem Vereinsnamen) oder den eigenen Spieler. Figuren und Texte stehen in `js/mimik-daten.js`, eine neue Regieanweisung ist eine Zeile.
+Die Laune (`mimikLaune`, 0 strahlt bis 5 geplatzt, 6 einig, 7 ein anderer war schneller) folgt aus Geduld und letztem Satz im Protokoll. Mit ihr wandert der Keksteller. Reine Anzeige ohne Einfluss auf die Verhandlung.
+Beim Einstellen reagiert das Gesicht auf den Wert des Zettels (`mimikBlick`, `mimikQ` setzen `balken` und die Vertragsbewertung), groß oben und klein neben dem Balken. Nach dem Gespräch liest `mimikAusgang` den Ergebnistext. Wer die Texte der Verhandlungen ändert, muss dort und bei `MIMIK_FRECH` nachsehen.
 
 ## Zeitpunkt des Wechsels
 
