@@ -30,7 +30,7 @@ function handratenKarte(){
 }
 // Die Verhandlung selbst, am Tag des Termins
 function freiTisch(p){
-  const g = freiGespraech(S, p.id), log = freiLog(g);
+  const g = freiGespraech(S, p.id), log = mimikGespraech('frei', p, p.verein, g.log, freiLog(g));
   return `<h4>Ablösefrei im Sommer</h4>${log}${freiAngebotTisch(p, g)}
     <p class="leise">Geduld des Beraters: ${'●'.repeat(Math.max(0,g.geduld))}. Das Gehalt zahlst du ab der neuen Saison.${g.konk?' Ein anderer Verein bietet mit und kann dir jederzeit zuvorkommen.':''}</p>`;
 }

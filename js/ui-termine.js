@@ -54,8 +54,9 @@ function gespraechSeite(f){
   const wer = `<div class="reihe" style="flex-wrap:nowrap;gap:14px;margin-bottom:10px">${portraet(p, 'mittel-p')}<span><b>${esc(p.vorname)} ${esc(p.name)}</b> (${p.pos}, ${sk(p.staerke)}), ${p.alter} Jahre<br><span class="leise">${esc(vereinVon(S,p.verein).name)}, Marktwert ${mio(marktwert(p))}, Wechselwille ${prozent(interesse(S,p))}</span></span></div>`;
   const e = (S.markt||[]).find(x=>x.id===p.id), l = (S.leihmarkt||[]).find(x=>x.id===p.id);
   if(art==='leihe' && (leihOffen!==p.id || !leihForm)) leihAufklappen(p.id);
+  if(['verein','leihe','gebot'].includes(art)) f.geg = art==='gebot' ? (S.angebote.find(a=>a.pid===p.id)||{}).vid : p.verein; // nach dem Wechsel stünde sonst der falsche Verein im Bild (js/mimik.js)
   const tisch = art==='einzel' ? gespraechKarte(p) : art==='vertrag' ? gespraechKarte(p, true)
-    : `<div class="karte">${wer}<div class="fremd">${art==='frei' ? nein ? `<p>${esc(nein)}</p>` : freiTisch(p) : art==='leihe' ? leihTisch(l, p) : art==='gebot' ? gebotKarte(S.angebote.findIndex(a=>a.pid===p.id), true) : `${wechselZeit(S,p) ? '' : zeitWahl(p)}${kaufTisch(e, p)}`}</div></div>`;
+    : `<div class="karte">${wer}<div class="fremd">${art==='frei' ? nein ? `<p>${esc(nein)}</p>` : freiTisch(p) : art==='leihe' ? mimikGespraech('leihe', p, f.geg)+leihTisch(l, p) : art==='gebot' ? mimikGespraech('gebot', p, f.geg)+gebotKarte(S.angebote.findIndex(a=>a.pid===p.id), true) : `${wechselZeit(S,p) ? '' : zeitWahl(p)}${kaufTisch(e, p)}`}</div></div>`;
   return `<h2>${TERMINART[art].name}</h2>${tisch}
     <button class="knopf" data-tweg="${p.id}|${art}" style="width:100%;margin-bottom:12px">${f.an ? 'Gespräch vertagen' : 'Gespräch absagen'}</button>`;
 }
@@ -64,7 +65,7 @@ function gespraechErgebnis(){
   const x = termineVon(S).filter(y=>y.ok && y.r && y.t===S.spieltag && y.tag===heuteTag(S) && !y.wp===!pauseVorSpieltag(S)).pop(), p = x && spielerMap(S)[x.pid]; if(!p) return '';
   const art = terminArt(x), weiter = art==='verein' && terminGilt(S, {...x, art:'berater'}, p) ? 'berater' : art==='vertrag' && laeuftAus(S, p) && terminGilt(S, x, p) ? 'vertrag'
     : x.vertagt && terminGilt(S, x, p) ? art : null;
-  return `<div class="karte"><h3 style="margin-top:0">${esc(terminName(S, x))}</h3><p>${esc(x.r)}</p>${weiter ? terminWahl(p, weiter) : ''}</div>`;
+  return `<div class="karte"><h3 style="margin-top:0">${esc(terminName(S, x))}</h3>${mimikErgebnis(x, p)}<p>${esc(x.r)}</p>${weiter ? terminWahl(p, weiter) : ''}</div>`;
 }
 function pausenGespraech(f){
   return `<div class="tafel"><p class="leise mitte">${pausenName(S)}</p><h2 class="mitte" style="margin:4px 0 0">${f ? 'Zeit für ein Gespräch' : 'Das Gespräch ist geführt'}</h2></div>${f ? gespraechSeite(f) : gespraechErgebnis()}

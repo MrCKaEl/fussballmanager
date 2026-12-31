@@ -681,7 +681,7 @@ function kaderSeite(){
 // Das Gespräch selbst, auf der Trainingsseite und am Tag des Termins
 function gespraechKarte(p, nurVertrag){
   return `<div class="karte"><div class="reihe" style="flex-wrap:nowrap;gap:14px;margin-bottom:10px">${portraet(p, 'mittel-p')}<span><b>${esc(p.vorname)} ${esc(p.name)}</b> (${p.pos}, ${sk(p.staerke)}, Moral ${MORAL[p.moral]}, Vertrag bis ${vertragJahr(p.vertragBis)}, ${euro(p.gehalt)} im Jahr)</span></div>
-  ${nurVertrag ? vertragTeil(p) : `<div class="reihe"><button class="knopf" data-gpid="${p.id}" data-gespr="loben">Loben</button><button class="knopf" data-gpid="${p.id}" data-gespr="kritik">Kritisieren</button>${S.spieltag>SPIELTAGE || fehltHeute(S,p)?'':`<button class="knopf" data-gpid="${p.id}" data-gespr="einsatz">Einsatz versprechen</button>`}${kabineKnoepfe(p)}</div>
+  ${nurVertrag ? mimikGespraech('vertrag', p)+vertragTeil(p) : `<div class="reihe"><button class="knopf" data-gpid="${p.id}" data-gespr="loben">Loben</button><button class="knopf" data-gpid="${p.id}" data-gespr="kritik">Kritisieren</button>${S.spieltag>SPIELTAGE || fehltHeute(S,p)?'':`<button class="knopf" data-gpid="${p.id}" data-gespr="einsatz">Einsatz versprechen</button>`}${kabineKnoepfe(p)}</div>
   <p class="leise">Lob hilft bei gedrückter Stimmung, Kritik weckt Ehrgeizige, kann andere aber kränken. Ein versprochener Einsatz hebt die Moral, am stärksten bei Spielern von der Bank. Bleibt er aus, folgt Ärger.</p>${kabineHilfe(p)}
   ${gespraechWirkung(S,p)<1 ? '<p class="gelb">Er hört heute nur mit halbem Ohr zu: Je mehr Einzelgespräche du in einer Woche führst und je öfter mit demselben Spieler, desto weniger wirken sie.</p>' : ''}`}</div>`;
 }
@@ -719,7 +719,7 @@ function vorvertragKarte(){
 const kaufLog = v => v ? `<div class="vlog">${v.log.map(([w,tx])=>`<p class="${w}"><b>${{v:'Verein', b:'Berater', i:'Du', x:''}[w]}</b>${esc(tx)}</p>`).join('')}</div>` : '';
 function kaufTisch(e, p){
   const zeit = wechselZeit(S,p), v = e.vh;
-  const log = kaufLog(v);
+  const art = v && v.phase==='spieler' ? 'berater' : 'verein', log = mimikGespraech(art, p, p.verein, v && v.log, kaufLog(v));
   const ctrl = !v || v.phase==='verein' ? vereinTisch(e, p) : v.phase==='spieler' ? beraterTisch(e, p) : '';
   return zeit ? log+ctrl : '';
 }

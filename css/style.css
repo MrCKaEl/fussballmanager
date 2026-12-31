@@ -621,3 +621,13 @@ button.rpresse{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12
 .l-me{--l:#e3b21f}.l-cl{--l:#2f74c9}.l-clq{--l:#86b6ec}.l-el{--l:#e8792b}.l-ecq{--l:#1fa7a0}.l-auf{--l:#1d9053}.l-po{--l:#8cc63f}.l-rel{--l:#f08a80}.l-ab{--l:#c9362a}
 .liga tr[class*="z-"] td:first-child{box-shadow:inset 5px 0 var(--z)}.liga tr.tgrenze td{border-bottom:2px solid var(--l)}
 .tzonen{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px;margin:0 0 10px}.tzonen i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--z)}
+
+/* Verhandlungstisch mit Mimik (js/mimik.js) */
+.mimik{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,10fr);gap:16px;align-items:center;margin:0 0 10px}.mszene{border-radius:14px;overflow:hidden}.mbild{display:block;width:100%;height:auto}
+.mtext>b,.mtext>span{display:block}.mtext>b{font-size:18px;line-height:1.2}.mtext .blase{margin-top:10px;font-size:16px;padding:10px 14px}.mregie{margin:10px 0 0;font-style:italic;color:var(--leise)}
+.mverlauf{margin-bottom:8px}.mverlauf summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--gtext);font-weight:600}.mverlauf summary::before{content:"▸";margin-right:8px}.mverlauf[open] summary::before{content:"▾"}
+.mzettel{margin-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:14px;align-items:center;border-top:1px solid var(--linie);margin-top:10px;padding-top:10px}.mzettel .tischwert{border:0;margin:0;padding:0}.mklein{width:84px;height:84px;border-radius:14px;overflow:hidden;align-self:start}
+@media(max-width:600px){.mimik{grid-template-columns:minmax(0,1fr);gap:10px}}
+.m-neu .m-figur{animation:m-ruck .45s ease-out}.m-neu.m-l5 .m-figur{animation:m-toben .16s linear 5 alternate}.m-neu .m-flug{transform-origin:160px 190px;animation:m-flug .5s cubic-bezier(.2,.8,.4,1)}.m-neu .m-dampf{animation:m-dampf .7s ease-out 2}
+@keyframes m-ruck{0%{transform:translateY(0)}35%{transform:translateY(-7px)}100%{transform:none}}@keyframes m-toben{from{transform:translateX(-4px)}to{transform:translateX(4px)}}@keyframes m-flug{from{transform:scale(.1);opacity:0}}@keyframes m-dampf{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.m-neu *{animation:none!important}}

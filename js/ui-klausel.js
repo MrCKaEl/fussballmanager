@@ -25,7 +25,7 @@ function klFelder(p, G, w){
     ${mit('aus', [[0,'keine'],...eindeutig([1.2,1.5,2].map(f=>{ const x = Math.max(50000, Math.round(mw*f/50000)*50000); return [x, mio(x)]; }))])}</div>
     <p class="leise">★ Darauf legt er besonderen Wert.</p>`;
 }
-const balken = (q, text) => { const x = Math.round(q*100); return `<div class="kbalken"><i class="${q>=1?'gut':q>=0.85?'':'schlecht'}" style="width:${begrenzt(x,3,100)}%"></i></div><p><b class="${q>=1?'plus':''}">${x} %</b> ${text}</p>`; };
+const balken = (q, text) => { const x = Math.round(q*100); mimikQ = q; return `<div class="kbalken"><i class="${q>=1?'gut':q>=0.85?'':'schlecht'}" style="width:${begrenzt(x,3,100)}%"></i></div><p><b class="${q>=1?'plus':''}">${x} %</b> ${text}</p>`; };
 // Was jede Zugabe bringt: [[Name, Wert]], einheit steht hinter der Zahl
 const teileText = (l, einheit, stellen) => { const t = l.filter(([,x])=>Math.abs(x)>=0.5/10**stellen).map(([t,x])=>`${t} <span class="${x<0?'minus':'plus'}">${x<0?'−':'+'}${komma(Math.abs(x), stellen)} ${einheit}</span>`); return t.length ? `<p class="leise">${t.join(' · ')}</p>` : ''; };
 const klTeile = (p, kl, G, jahre) => teileText(klWerte(S, p, kl, G, jahre).map(([k,x])=>[klName(p, k), x*100]), '%', 1);
@@ -47,14 +47,14 @@ const TISCHWERT = {
     return balken(wert, 'dessen, was er haben will.')+klTeile(p, kl, G, w.jahre)+klFolgen(p, kl, w.gehalt); },
   frei(p, w){ const g = freiGespraech(S, p.id), G = g.gehalt, kl = nurKl(w), wert = w.gehalt/G + (w.hand-g.hand)/G*BALANCE.frei.handgeldZaehlt - laufzeitAbzug(p, w.jahre, laufzeitWunsch(p)) + klSumme(S, p, kl, G, w.jahre);
     return `${balken(Math.max(0,wert), 'dessen, was er haben will.')}${klTeile(p, kl, G, w.jahre)}<p>${handPlan(w.hand, w.jahre)}</p>${klFolgen(p, kl, w.gehalt)}`; },
-  vertrag(p, w){ const kl = nurKl(w), q = vertragWille(S, p, w.jahre, w.gehalt, kl), G = vertragForderung(S,p);
+  vertrag(p, w){ const kl = nurKl(w), q = vertragWille(S, p, w.jahre, w.gehalt, kl), G = vertragForderung(S,p); mimikQ = q;
     return `<p>Zusage: <b class="${q>=0.6?'plus':q<0.35?'minus':''}">${q>=0.85?'sehr wahrscheinlich':q>=0.6?'wahrscheinlich':q>=0.35?'offen':'unwahrscheinlich'}</b></p>${klTeile(p, kl, G, w.jahre)}${klFolgen(p, kl, w.gehalt)}`; }};
 const tischWert = (art, p, w) => `<div class="tischwert" aria-live="polite">${TISCHWERT[art](p, w)}</div>`;
 // Ein Tisch: Felder, Bewertung, Knopf. Die Bewertung zeigt beim Öffnen schon die Vorauswahl, deshalb stehen dieselben Werte in w
-const tisch = (art, p, felder, w, knopf) => `<div class="tisch" data-tisch="${art}|${p.id}">${felder}${tischWert(art, p, w)}<button class="knopf voll" data-kbiete="1" style="width:100%">${knopf}</button></div>`;
+const tisch = (art, p, felder, w, knopf) => `<div class="tisch" data-tisch="${art}|${p.id}">${felder}<div class="mzettel">${tischWert(art, p, w)}<span class="mklein">${mimikKlein(art, p)}</span></div><button class="knopf voll" data-kbiete="1" style="width:100%">${knopf}</button></div>`;
 document.addEventListener('change', e=>{ const f = e.target.closest && e.target.closest('[data-kf]'), box = f && f.closest('.tisch'); if(!box) return;
   const [art, pid] = box.dataset.tisch.split('|'), p = spielerMap(S)[pid], w = tischWerte(box); tischStand[box.dataset.tisch] = w;
-  box.querySelector('.tischwert').innerHTML = TISCHWERT[art](p, w); });
+  box.querySelector('.tischwert').innerHTML = TISCHWERT[art](p, w); mimikSchielen(); });
 
 const jahreOpts = ende => [1,2,3,4,5].map(j=>[j, `${jahreText(j)} (${vertragJahr(ende(j))})`]);
 // ----- Verein: Ablöse und alles, was sich staffeln lässt -----
@@ -139,6 +139,6 @@ function klauselKlick(d, b){
   if(art==='verein') r = terminFuehren(S, pid, ['verein'], ()=>verhandelnVerein(S, pid, w));
   else if(art==='berater'){ r = terminFuehren(S, pid, ['berater'], ()=>verhandelnSpieler(S, pid, w.gehalt, w.jahre, w.hand, kl)); if(r.includes('unterschreibt') || r.startsWith('Einigung')) offen = null; }
   else if(art==='frei') r = terminFuehren(S, pid, ['frei'], ()=>freiBieten(S, pid, w.gehalt, w.jahre, w.hand, kl));
-  else { const x = terminFaellig(S); r = x && x.pid===pid && terminArt(x)==='vertrag' ? gespraech(S, pid, 'vertrag', w.jahre, w.gehalt, kl) : 'Dafür brauchst du erst einen Termin.'; }
+  else { const x = terminFaellig(S), frech = vertragWille(S, spielerMap(S)[pid], w.jahre, w.gehalt, kl)<0.15; if(x && frech) x.frech = 1; r = x && x.pid===pid && terminArt(x)==='vertrag' ? gespraech(S, pid, 'vertrag', w.jahre, w.gehalt, kl) : 'Dafür brauchst du erst einen Termin.'; }
   neu(r); return true;
 }
