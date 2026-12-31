@@ -72,7 +72,7 @@ function mimikKopf(P, laune, blick){
     <path d="${['M50 45Q47 53 47.5 54Q50 56 52.5 54','M51 45L47 54H52.5','M46 53.5Q50 57 54 53.5'][a.nase]}" fill="none" stroke="${schatten}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>${MIMIK_MUND[laune]}
     ${P.brille?`<g fill="#fff" fill-opacity=".14" stroke="#33251a" stroke-width="1.5" transform="translate(0 ${blick||laune===2?4:0}) ${wild?'rotate(-9 50 46)':''}"><rect x="${li-7}" y="41" width="14" height="10.5" rx="4"/><rect x="${re-7}" y="41" width="14" height="10.5" rx="4"/><path d="M${li+7} 45H${re-7}"/></g>`:''}
     ${P.sonnenbrille?`<g transform="translate(0 ${laune===4?20:wild?-10:0}) ${wild?'rotate(12 50 24)':''}"><path d="M32 22H68V25Q67 32 59 32Q52 32 51 26H49Q48 32 41 32Q33 32 32 25Z" fill="#14181b"/><path d="M36 24L41 29M55 24L60 29" stroke="#fff" stroke-opacity=".4" stroke-width="1.4"/></g>`:''}${P.kopfhoerer?'<path d="M69 50Q72 53 70.5 58" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>':''}
-    ${laune===4||wild?`<path d="M35 32L38 29L37 25L41 23" fill="none" stroke="#a3140a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`:''}${laune===4||laune===7?'<path d="M66 33Q70 39 66.6 40.6Q63 39.6 66 33Z" fill="#8fd0ee" stroke="#4d9cc2" stroke-width=".6"/>':''}`;
+    ${(laune===4&&!P.muetze||wild)&&a.frisur!=='bob'?`<path d="M35 32L38 29L37 25L41 23" fill="none" stroke="#a3140a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`:''}${laune===4||laune===7?'<path d="M66 33Q70 39 66.6 40.6Q63 39.6 66 33Z" fill="#8fd0ee" stroke="#4d9cc2" stroke-width=".6"/>':''}`;
 }
 // Ganze Szene: Raum, Oberkörper, Tisch mit Keksteller, Kaffee und Vertrag
 function mimikBild(P, laune, blick, klasse){
