@@ -62,7 +62,7 @@ function zielWaehlen(S, mut){
   return mut==='kampf' ? 'Abgemacht. Der Präsident hat es schon der Zeitung erzählt.' : mut==='vor' ? 'Abgemacht. Der Präsident hätte gern mehr gehört.' : 'Abgemacht, per Handschlag.';
 }
 // Einmal in der Winterpause: Ziel eine Stufe höher oder tiefer
-const zielAenderbar = S => { const x = vorstandVon(S); return S.spieltag===HINRUNDE+1 && !amSpieltag(S) && !!x.ziel && x.ab<=HINRUNDE && !x.neu; };
+const zielAenderbar = S => { const x = vorstandVon(S); return S.spieltag===WINTER+1 && !amSpieltag(S) && !!x.ziel && x.ab<=WINTER && !x.neu; };
 const zielStufe = (S, d) => { const Z = zielPlaetze(S), i = Z.indexOf(vorstandVon(S).ziel.platz); return i<0 ? undefined : Z[i+d]; };
 function zielAendern(S, d){
   const x = vorstandVon(S), platz = zielAenderbar(S) && zielStufe(S, d); if(!platz) return 'Das geht gerade nicht.';
@@ -158,7 +158,7 @@ function vorstandTag(S, sp, buch){
     `Das Konto ist im Minus. ${VORSTAND.kasse} hat den Heizungsregler in der Geschäftsstelle an sich genommen. Je Spieltag fallen Zinsen an.`,
     `Ausgabensperre: Der Vorstand genehmigt keine Verpflichtungen und keine Neubauten mehr, bis das Konto im Plus ist. Auch die Kekse sind gestrichen.`,
     `Die Schulden sind zu hoch. Sobald das Transferfenster offen ist, verlangt der Vorstand einen Verkauf.`][stufe]);
-  if(t===HINRUNDE && x.ziel) sagen(vor>=0 ? `Halbzeitgespräch mit dem Vorstand: Platz ${platz}, das Ziel ist auf Kurs. Es gab Schnittchen.` : `Halbzeitgespräch mit dem Vorstand: Platz ${platz} statt Platz ${z.platz}. Es gab Leitungswasser. Das Ziel lässt sich jetzt noch einmal verhandeln.`);
+  if(t===WINTER && x.ziel) sagen(vor>=0 ? `Halbzeitgespräch mit dem Vorstand: Platz ${platz}, das Ziel ist auf Kurs. Es gab Schnittchen.` : `Halbzeitgespräch mit dem Vorstand: Platz ${platz} statt Platz ${z.platz}. Es gab Leitungswasser. Das Ziel lässt sich jetzt noch einmal verhandeln.`);
   ultimatumPruefen(S, t, d, sagen);
 }
 function ultimatumPruefen(S, t, d, sagen){

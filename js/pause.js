@@ -5,11 +5,11 @@
 // Die Schritte leiten sich jedes Mal neu aus dem Plan ab (winterSchritte, juniSchritte, juliSchritte), der Kader wird je Schritt frisch gelesen. Transfers unterwegs wirken also mit.
 // Ohne Halt (pausenRest) entscheidet das Team die offenen Fälle, neue kommen nicht dazu. Stellschrauben: BALANCE.pause.
 const PAUSENART = {
-  winter:{plan:S=>winterVon(S), v:S=>datumVon(S,HINRUNDE), schritte:(S,v,x)=>winterSchritte(S,v,x), start:(S,v,x)=>winterStart(S,v,x), ende:(S,v,x)=>winterEnde(S,v,x), get t(){ return HINRUNDE+1; }, posten:'Winterpause', fehlt:'fehlt zum Rückrundenstart'},
+  winter:{plan:S=>winterVon(S), v:S=>datumVon(S,WINTER), schritte:(S,v,x)=>winterSchritte(S,v,x), start:(S,v,x)=>winterStart(S,v,x), ende:(S,v,x)=>winterEnde(S,v,x), get t(){ return WINTER+1; }, posten:'Winterpause', fehlt:'fehlt zum Start ins neue Jahr'},
   juni:  {plan:S=>sommerVon(S), schritte:(S,v,x)=>juniSchritte(S,v,x), start:(S,v,x)=>juniStart(S,v,x), ende:()=>{}, get t(){ return SPIELTAGE+1; }, posten:'Vorbereitung', fehlt:'fehlt zum Start'},
   juli:  {plan:S=>planungVon(S), schritte:(S,v,x)=>juliSchritte(S,v,x), start:(S,v,x)=>juliStart(S,v,x), ende:(S,v,x)=>juliEnde(S,v,x), t:0, posten:'Vorbereitung', fehlt:'fehlt zum Start'}};
 const tageBis = (start, tag) => Math.round((start-tag)/864e5);
-const pausenStart = (S, art) => art==='winter' ? datumVon(S,HINRUNDE+1) : art==='juni' ? datumVon({saison:S.saison+1},1) : datumVon(S,1); // der Tag, bis zu dem gezählt wird
+const pausenStart = (S, art) => art==='winter' ? datumVon(S,WINTER+1) : art==='juni' ? datumVon(naechsteSaison(S),1) : datumVon(S,1); // der Tag, bis zu dem gezählt wird
 
 // Der laufende Abschnitt des aktiven Managers: {art, x: Plan, L: Lauf} oder null
 function pausenStand(S){
@@ -143,7 +143,7 @@ const PAUSENFALL = {
       [`Soccerhalle mieten, ${tsdT(BALANCE.pause.halle)}`, 'Kostet Geld, das Training läuft', K=>{ K.buch('Miete der Soccerhalle', -BALANCE.pause.halle); K.kader.forEach(p=>K.stamm(p, 0.5)); return 'Auf dem Nachbarfeld feiert jemand Kindergeburtstag. Es steht 2:0 für die Achtjährigen.'; }],
       ['Waldlauf', 'Kostet etwas Kraft', K=>{ K.z.last += 1; K.kader.forEach(p=>K.stamm(p, 0.2)); return 'Zweiundzwanzig laufen los, zwanzig kommen an. Zwei sitzen beim Bäcker.'; }],
       ['Tee und Taktiktafel', 'Schont die Beine', K=>{ K.z.last -= 1; return 'Nach vierzig Minuten hebt jemand die Hand. Er wollte nur wissen, ob es noch Tee gibt.'; }]]},
-  heimweh:{wo:['winter','juni'], tage:F=>F.art==='juni' ? spanne(F.z.von-12, F.bis+2) : spanne(30, F.auftakt+2), egal:2, titel:'Anruf aus dem Urlaub', such:K=>einer(K, p=>p.moral<=-1 && !p.frei && !p.ende && !p.vk),
+  heimweh:{wo:['winter','juni'], tage:F=>F.art==='juni' ? spanne(F.z.von-12, F.bis+2) : spanne(Math.min(30, F.z.von), F.auftakt+2), egal:2, titel:'Anruf aus dem Urlaub', such:K=>einer(K, p=>p.moral<=-1 && !p.frei && !p.ende && !p.vk),
     text:(K,d)=>`${K.nm(K.p(d.pid))} ruft an, im Hintergrund rauscht das Meer. Er denke gerade viel nach. Vor allem über andere Vereine.`,
     wahl:(K,d)=>[
       ['Zuhören', 'Kann seine Moral heben', (K,d)=>{ const p = K.p(d.pid); if(Math.random()<0.65){ launeAendern([p], 1); return 'Zwei Stunden, dann ist sein Akku leer und seine Laune besser.'; } return 'Nach zehn Minuten hält er das Telefon ins Meer. Er nennt es ein Funkloch.'; }],

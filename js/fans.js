@@ -132,7 +132,7 @@ function dauerkartenVerkaufen(S, v, art){
   f.dk = {saison:S.saison, n:a.n, preis:a.preis, rest:a.summe-jetzt};
   v.konto += jetzt; S.buchungen.push({t:S.spieltag, text:`Dauerkarten, erste Rate (${a.n.toLocaleString('de-DE')} zu ${a.preis} €)`, betrag:jetzt, k:'Dauerkarten'});
   if(art==='guenstig') fanGefuehl(f, {kurve:5, stamm:7, familie:5}); else if(art==='teuer') fanGefuehl(f, {kurve:-4, stamm:-6, familie:-4});
-  return `${a.n.toLocaleString('de-DE')} Dauerkarten verkauft, ${mioT(jetzt)} sofort und ${mioT(f.dk.rest)} zur Winterpause.`;
+  return `${a.n.toLocaleString('de-DE')} Dauerkarten verkauft, ${mioT(jetzt)} sofort und ${mioT(f.dk.rest)} ${zumWinter()}.`;
 }
 
 // ----- Fanaktion der Woche: eine je Spieltag, Wiederholungen nutzen sich ab -----
@@ -314,7 +314,7 @@ function fansAbrechnung(S, v, sp, buch){ // nach dem Spieltag
   if(umsatz) buch('Verkauf Fanshop', umsatz, 'Fanartikel');
   const wert = sortiment(s).reduce((a,k)=>a+s.lager[k]*artWert(k).einkauf,0), miete = Math.round(wert*BALANCE.fans.lagerkosten);
   if(miete) buch('Lagerkosten Fanshop', -miete, 'Fanartikel');
-  if(sp.t===HINRUNDE && f.dk.saison===S.saison && f.dk.rest){ buch('Dauerkarten, zweite Rate', f.dk.rest, 'Dauerkarten'); f.dk.rest = 0; }
+  if(sp.t===WINTER && f.dk.saison===S.saison && f.dk.rest){ buch('Dauerkarten, zweite Rate', f.dk.rest, 'Dauerkarten'); f.dk.rest = 0; }
   if(sp.t===SPIELTAGE && s.lager.trikot){ buch(`Restposten ${s.lager.trikot.toLocaleString('de-DE')} alte Trikots`, Math.round(s.lager.trikot*A.trikot.einkauf*BALANCE.fans.restposten), 'Fanartikel'); s.lager.trikot = 0; }
   artikelSpieltag(S, v, sp.t);
 }

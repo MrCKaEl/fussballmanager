@@ -178,18 +178,19 @@ function neuesSpiel(wer, D){
   const m = spielerMap(S); // wer in der Startelf steht, kennt seine Nebenleute schon
   S.vereine.forEach(v=> v.elf.forEach(id=> m[id].stamm = ganz(4,8)));
   S.spiele = spielplan(S.vereine.map(v=>v.id));
-  ligaMass(S); trainerDazu(S); weltNeu(S); schirisErzeugen(S); pokalNeu(S, 1); freieVorab(S); marktAuffrischen(S); jederManager(S, ()=>{ sponsorAngebote(S); euroZeilen(S, S.eigen).forEach(text=>S.nachrichten.push({t:1, text, typ:'pokal'})); });
+  S.kal = 1; ligaMass(S); trainerDazu(S); weltNeu(S); schirisErzeugen(S); pokalNeu(S, 1); freieVorab(S); marktAuffrischen(S); jederManager(S, ()=>{ sponsorAngebote(S); euroZeilen(S, S.eigen).forEach(text=>S.nachrichten.push({t:1, text, typ:'pokal'})); });
   return S;
 }
 
 // Alte Spielstände um die neuen Felder ergänzen
 function migrieren(S){
   dsWelt(S.ds);
+  if(!S.kal){ S.kal = 1; S.kalAlt = S.saison; } // begonnen vor dem Kalender mit Länderspielpausen, js/kalender.js
   ligaMass(S);
   sfSchwelleRichten(S);
   if(S.format>=FORMAT) winterLiga(S); // Stände, die beim Update schon vor dem 18. Spieltag waren
   if(S.format>=10) freieWelle(S); // Spielstände, die beim Update schon im Winterfenster oder in der Rückrunde waren
-  if(S.format>=FORMAT){ bankRichten(S); preisRichten(S); gelbRotRichten(S); sperrenRichten(S); auslandDazu(S); trainerDazu(S); kaderNachholen(S); return S; }
+  if(S.format>=FORMAT){ bankRichten(S); preisRichten(S); gelbRotRichten(S); sperrenRichten(S); auslandDazu(S); trainerDazu(S); kaderNachholen(S); kalUmstellen(S); return S; }
   if(S.format<10){ S.manager = [{name:'', verein:S.eigen}]; S.aktiv = 0; S.schlange = []; } // Format 10: Einzelspieler ist ein Spiel mit einem Manager
   if(S.format<9) vorFormat9(S);
   if(S.format<11) weltNeu(S), pokalNeu(S, S.spieltag+1); // Format 11: Pokal, bei laufender Saison mit zusammengerückten Terminen
@@ -276,16 +277,14 @@ function nachFuss(ps, wunsch){
   wunsch.slice().sort((a,b)=>seite(a)-seite(b)).forEach(r=>{ nimm(r[0]==='L' ? ['links','beidfüßig'] : r[0]==='R' ? ['rechts','beidfüßig'] : []).pos = r; });
 }
 
-// Rundenturnier nach der Kreismethode, Rückrunde gespiegelt
-// Kalender: Samstage als Spieltage, Hinrunde ab Mitte August, Rückrunde ab Mitte Januar. Dazwischen liegt die Winterpause (js/winter.js)
-function samstagAb(y, m, d){ const x = new Date(Date.UTC(y, m, d)); while(x.getUTCDay()!==6) x.setUTCDate(x.getUTCDate()+1); return x; }
-// Jede Halbserie dauert 17 Wochen. Größere Ligen brauchen englische Wochen: Dann liegt vor manchem Samstag noch ein Spieltag am Mittwoch
+// Termine bis zum 31.12.2026, nur noch für Saisons, die damit begonnen haben (js/kalender.js): 17 Samstage am Stück ab Mitte August, Rückrunde ab Mitte Januar.
+// Größere Ligen brauchten englische Wochen: Dann liegt vor manchem Samstag noch ein Spieltag am Mittwoch
 const doppelt = (n, w) => Math.floor((w+1)*(n-17)/17)-Math.floor(w*(n-17)/17); // 1: In Woche w (ab 0) wird zweimal gespielt, n Spieltage je Halbserie
-function datumVon(S, t){
+function datumAlt(S, t){
   const n = HINRUNDE, rueck = t>n, s = rueck ? samstagAb(S.saison+1,0,15) : samstagAb(S.saison,7,10); let k = (rueck ? t-n : t)-1, w = 0, mitte = 0;
   if(n===17) w = k; else while(k>0){ if(doppelt(n, w) && !mitte) mitte = 1; else { w++; mitte = 0; } k--; }
   s.setUTCDate(s.getUTCDate() + w*7 - (n>17 && doppelt(n, w) && !mitte ? 3 : 0)); return s; }
-const englischeWoche = (S, t) => { const d = datumVon(S,t).getUTCDay(); return d!==6; }; // dieser Spieltag liegt an einem Mittwoch
+// Rundenturnier nach der Kreismethode, Rückrunde gespiegelt
 function spielplan(ids){
   ids = ids.slice().sort(()=>Math.random()-0.5);
   const n = ids.length, runden = [], t = ids.slice(1), fest = ids[0];
@@ -842,16 +841,17 @@ function nachSpiel(S, vid, diff, gespielt){
 const tpWirksam = tp => { const {satt, sattRest} = BALANCE.training; return Math.min(tp, satt) + Math.max(0, tp-satt)*sattRest; };
 const tpSatt = p => (p.tp||0)>=BALANCE.training.satt;
 // Auf- und Abwertungsrunde (Winterpause und Saisonende): alle eigenen Spieler in Kaderreihenfolge
-function aufAbwertung(S, titel){
+function aufAbwertung(S, titel, spieltage){
+  const teil = spieltage/17; // die Teile vor und nach der Winterpause sind verschieden lang, die Schwellen für Einsätze wachsen mit
   const listen = {}; S.manager.forEach(m=> listen[m.verein] = []);
   S.spieler.forEach(p=>{
     const a = p.alter;
     let d = a<=21 ? 2 : a<=24 ? 1 : a<=29 ? 0 : a<=32 ? -1 : -2.5;
     if(a<27) d += (p.talent-3)*0.8;
     if(p.charakter==='Ehrgeizig') d += 0.7;
-    if(a<29 && p.einsaetzeHalb>=10) d += 0.8;
-    if(a<29 && p.einsaetzeHalb<=2) d -= 0.5;
-    if(p.leihe && a<=BALANCE.leihe.entwicklungAlter && p.einsaetzeHalb>=BALANCE.leihe.entwicklungSpiele) d += BALANCE.leihe.entwicklung;
+    if(a<29 && p.einsaetzeHalb>=10*teil) d += 0.8;
+    if(a<29 && p.einsaetzeHalb<=2*teil) d -= 0.5;
+    if(p.leihe && a<=BALANCE.leihe.entwicklungAlter && p.einsaetzeHalb>=BALANCE.leihe.entwicklungSpiele*Math.min(1, teil)) d += BALANCE.leihe.entwicklung;
     // Computervereine haben keine Trainingswoche, ihre Spieler bekommen pauschal Trainingspunkte
     const tp = istMensch(S, p.verein) ? p.tp||0 : Math.max(p.tp||0, BALANCE.training.computer*(0.15+p.talent*0.05));
     d += tpWirksam(tp)*BALANCE.training.entwicklung*(a<=24 ? 1.3 : a>=30 ? 0.6 : 1); if(p.tp) p.tp = 0;
@@ -1232,7 +1232,7 @@ function tagAbschliessen(S){
   S.spieler.forEach(p=> p.frische = Math.min(100, Math.round(p.frische + BALANCE.frischeErholung + (100-p.frische)*BALANCE.erholungMuede)));
   jugendSpieltag(S, t);
   jederManager(S, ()=>{ kasseAbrechnen(S, t); klauselSaisonende(S, t); });
-  if(t===HINRUNDE) karriereEnden(S);
+  if(t===WINTER) karriereEnden(S);
   // KI-Vereine: grobe Kasse, damit sie Gebote bezahlen können
   const tab = tabelle(S);
   S.vereine.forEach(v=>{ if(!istMensch(S,v.id)) v.konto += Math.round(tvGeldFuer(S, platzVon(tab, v.id))*0.25 + Math.max(0, v.niveau-60)*8000); });
@@ -1241,13 +1241,14 @@ function tagAbschliessen(S){
   S.letzterSpieltag = t;
   S.spieltag++;
   jederManager(S, ()=>{ vorvertraegeVollziehen(S); gebote(S); ausstiegPruefen(S); notverkaufPruefen(S); });
-  if(t===HINRUNDE || t===SPIELTAGE) weiterMarkt(S);
+  if(t===WINTER || t===SPIELTAGE) weiterMarkt(S);
   freieWoche(S);
   marktAuffrischen(S);
-  if(t===HINRUNDE){ aufAbwertung(S,'Auf- und Abwertungen zur Winterpause'); winterLiga(S); weltEntwickeln(S); weltTausch(S, ganz(...BALANCE.ausland.tauschWinter)); }
-  if(t===SPIELTAGE){ aufAbwertung(S,'Auf- und Abwertungen zum Saisonende'); weltEntwickeln(S); }
+  if(t===WINTER){ aufAbwertung(S,`Auf- und Abwertungen ${zumWinter()}`, WINTER); winterLiga(S); weltEntwickeln(S); weltTausch(S, ganz(...BALANCE.ausland.tauschWinter)); }
+  if(t===SPIELTAGE){ aufAbwertung(S,'Auf- und Abwertungen zum Saisonende', SPIELTAGE-WINTER); weltEntwickeln(S); }
   bewerbe(S).forEach(C=>{ delete C.zuletzt; });
   if(t===SPIELTAGE) jederManager(S, ()=>ligaMeldung(S));
+  if(!kalUmstellen(S)) freieTage(S);
   pokalPruefen(S); trainerPruefen(S, t);
   if(t===SPIELTAGE) saisonFesthalten(S); // vor der Rückkehr der Leihspieler
   if(!(t===SPIELTAGE && pokalDran(S))) leihenBeenden(S, t); // Stehen Relegation oder Finale noch aus, spielen Leihspieler sie mit
