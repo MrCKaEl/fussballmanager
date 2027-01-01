@@ -71,16 +71,17 @@ function jugendtagLaufen(S, v){
 
 // ----- Talentsichter -----
 const reiseKosten = (r, d) => BALANCE.jugend.region[r].kosten*BALANCE.jugend.reise.dauer[d];
-const reisenRest = (S, v) => { const r = jugendVon(S,v).reisen; return BALANCE.jugend.reise.jeSaison - (r && r[0]===S.saison ? r[1] : 0); };
+const reisenJe = (S, v) => BALANCE.jugend.reise.jeSaison + (coachStufe(S, v.id, 'tal')>=2 ? 1 : 0);
+const reisenRest = (S, v) => { const r = jugendVon(S,v).reisen; return reisenJe(S, v) - (r && r[0]===S.saison ? r[1] : 0); };
 function sichterSchicken(S, v, r, d){
   const j = jugendVon(S,v);
   if(j.reise) return `${SICHTER} ist schon unterwegs.`;
   if(amSpieltag(S)) return 'Während des Spieltags geht das nicht.';
   if(vorstandSperre(S)) return vorstandSperre(S);
-  if(reisenRest(S,v)<=0) return `${SICHTER} war in dieser Saison schon ${BALANCE.jugend.reise.jeSaison}-mal unterwegs.`;
+  if(reisenRest(S,v)<=0) return `${SICHTER} war in dieser Saison schon ${reisenJe(S,v)}-mal unterwegs.`;
   if(reiseKosten(r,d)>freiesGeld(S)) return 'Dafür fehlt das Geld.';
   jugendBuchen(S, v, `Talentsichter ${REGION[r].wo}`, -reiseKosten(r,d));
-  j.reisen = [S.saison, BALANCE.jugend.reise.jeSaison-reisenRest(S,v)+1];
+  j.reisen = [S.saison, reisenJe(S,v)-reisenRest(S,v)+1];
   j.reise = {r, d, rest:BALANCE.jugend.reise.dauer[d]};
   return `${SICHTER} ist unterwegs und meldet sich nach ${BALANCE.jugend.reise.dauer[d]} Spieltagen.`;
 }
