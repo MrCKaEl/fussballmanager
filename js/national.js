@@ -24,13 +24,13 @@ function nmPool(S){
   S.welt.ligen.forEach(L=>L.sp.forEach(z=>zu({id:'p'+z[AZ.id], vor:z[AZ.vor], name:z[AZ.name], nat:z[AZ.nat], pos:z[AZ.pos], alt:z[AZ.alt], st:z[AZ.st], form:0, v:'a'+z[AZ.v]})));
   return P;
 }
-// Erfundene Profis: je Platz im Kader eine Laufbahn von zwölf Jahren, danach kommt der Nächste. Nummern ab 9 Milliarden, damit sie nie einem echten Spieler gehören
+// Erfundene Profis: je Platz im Kader und für zwei weitere je Position eine Laufbahn von zwölf Jahren, danach kommt der Nächste. Nummern ab 9 Milliarden, damit sie nie einem echten Spieler gehören
 function nmFremd(S, nat){
   const nr = NMLISTE.indexOf(nat), [, , pool, niv] = nmLand(nat), [vor, nach] = (NAMEN[nat]||NAMEN[pool]).split('|').map(x=>x.split(' ')), l = []; let slot = 0;
-  NMPLATZ.forEach(([pos, n])=>{ for(let i=0;i<n;i++){ const s = slot++, r0 = festerWurf(nr*100+s), von = Math.floor(r0()*12), zeit = S.saison+von, gen = Math.floor(zeit/12), jahr = zeit%12, nummer = 9e9+nr*1e6+s*1e4+gen, r = festerWurf(nummer%4e9);
+  [0,2].forEach(mehr=>NMPLATZ.forEach(([pos, n])=>{ for(let i=mehr ? n : 0;i<n+mehr;i++){ const s = slot++, r0 = festerWurf(nr*100+s), von = Math.floor(r0()*12), zeit = S.saison+von, gen = Math.floor(zeit/12), jahr = zeit%12, nummer = 9e9+nr*1e6+s*1e4+gen, r = festerWurf(nummer%4e9);
     for(let k=0;k<3;k++) r();
     const alt = 21+jahr, st = Math.round(begrenzt(nmBasis(S)+niv + 2-i*2.6 + (r()+r()-1)*3.5 - (jahr<3 ? (3-jahr)*1.3 : jahr>9 ? (jahr-9)*1.2 : 0), 25, 94));
-    l.push({id:'p'+nummer, vor:vor[Math.floor(r()*vor.length)], name:nach[Math.floor(r()*nach.length)], nat, pos:pos[s%pos.length], alt, st, form:0, v:'', fremd:jahr}); } });
+    l.push({id:'p'+nummer, vor:vor[Math.floor(r()*vor.length)], name:nach[Math.floor(r()*nach.length)], nat, pos:pos[s%pos.length], alt, st, form:0, v:'', fremd:jahr}); } })); // erst der Stamm, dann je Position zwei zur Auswahl
   return l;
 }
 const nmStand = (S, r) => r.fremd!==undefined ? [Math.round(r.fremd*5.5), Math.round(r.fremd*5.5*BALANCE.torGewicht[r.pos]*BALANCE.national.toreJe)] : (S.nm && S.nm.ls[r.id]) || [0,0];
@@ -38,10 +38,18 @@ const nmStand = (S, r) => r.fremd!==undefined ? [Math.round(r.fremd*5.5), Math.r
 function nmKader(S, nat, w = S.nm ? Math.floor(S.nm.z/10)*4+(S.nm.z%10<8 ? NMTAGE[S.nm.z%10][0] : 3) : 0){
   const M = nmMarke(S), k = nat+w; if(M.kader[k]) return M.kader[k];
   const B = BALANCE.national, alle = (nmPool(S)[nat]||[]).filter(r=>!r.weg).concat(nmFremd(S, nat)), wert = r => r.st + r.form*B.form + Math.min(B.treue, nmStand(S,r)[0]*0.05) + (festerWurf(+r.id.slice(1)%4e9 + w*7919)()-0.5)*B.laune;
-  return M.kader[k] = NMPLATZ.flatMap(([pos, n], g)=>alle.filter(r=>pos.includes(r.pos)).map(r=>[wert(r), r]).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>({...x[1], g})));
+  const rang = NMPLATZ.map(([pos], g)=>alle.filter(r=>pos.includes(r.pos)).map(r=>[wert(r), {...r, g}]).sort((a,b)=>b[0]-a[0]).map(x=>x[1])), nt = ntVon(S, nat);
+  if(!nt || !nt.kader) return M.kader[k] = rang.flatMap((l,g)=>l.slice(0,NMPLATZ[g][1]));
+  const flach = rang.flat(), K = nt.kader.map(id=>flach.find(r=>r.id===id)).filter(Boolean); // selbst nominiert. Wer ausfällt, wird auf seiner Position ersetzt
+  rang.forEach((l,g)=>{ for(const r of l){ if(K.length>=26 || K.filter(x=>x.g===g).length>=NMPLATZ[g][1]) break; if(!K.some(x=>x.id===r.id)) K.push(r); } });
+  for(const r of flach) if(K.length<26 && !K.some(x=>x.id===r.id)) K.push(r);
+  return M.kader[k] = K;
 }
 const nmKraft = (S, nat, K = nmKader(S, nat)) => besteVierzehn(K.map(r=>r.st));
-const nmElf = K => NMPLATZ.flatMap(([, , n], g)=>K.filter(r=>r.g===g).map(r=>[r.st+gauss()*BALANCE.national.rotation, r]).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1]));
+function nmElf(K){
+  const elf = NMPLATZ.flatMap(([, , n], g)=>K.filter(r=>r.g===g).map(r=>[r.st+gauss()*BALANCE.national.rotation, r]).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1]));
+  return elf.concat(K.filter(r=>!elf.includes(r) && r.pos!=='TW').sort((a,b)=>b.st-a.st).slice(0, 11-elf.length)); // eigenwillige Kader haben nicht auf jeder Position jemanden
+}
 
 // ----- Ein Länderspiel -----
 // art: 'f' Freundschaft, 'q' Qualifikation, 't' Turnier auf neutralem Platz, 'k' dasselbe mit Entscheidung. KA, KB: Kader. merk: sammelt Einsätze für die Meldungen
@@ -49,11 +57,17 @@ function nmSpiel(S, a, b, art, KA, KB, merk){
   const N = S.nm, B = BALANCE.national, A = BALANCE.ausland, frei = art==='t' || art==='k', f = Math.exp((nmKraft(S,a,KA)-nmKraft(S,b,KB))*B.kraft/2), heim = frei ? 1 : A.heim;
   const tore = n => [Math.min(9, poisson(A.tore*heim*f*n)), Math.min(9, poisson(A.tore/heim/f*n))], x = [a, b, ...tore(1)]; let zus;
   if(art==='k' && x[2]===x[3]){ const [c,d] = tore(1/3); x[2] += c; x[3] += d; zus = 1; if(c===d){ const e = wahl([[4,2],[4,3],[5,3],[5,4],[3,1],[6,5]]); zus = Math.random()<0.5 ? e : [e[1],e[0]]; } }
-  [[a,KA,x[2]],[b,KB,x[3]]].forEach(([nat,K,n])=>{ const elf = nmElf(K), bank = mischen(K.filter(r=>!elf.includes(r) && r.pos!=='TW')).slice(0,B.wechsel), da = elf.concat(bank);
+  const seiten = [[KA,x[2]],[KB,x[3]]].map(([K,n])=>{ const elf = nmElf(K), bank = mischen(K.filter(r=>!elf.includes(r) && r.pos!=='TW')).slice(0,B.wechsel), da = elf.concat(bank), tore = [];
+    const schuss = da.map(r=>[r, BALANCE.torGewicht[r.pos]*Math.pow(1.08, r.st-70)*(bank.includes(r) ? 0.35 : 1)]).filter(y=>y[1]>0); for(let i=0;i<n && schuss.length;i++) if(Math.random()>=B.eigentor) tore.push(gewichtet(schuss)); return [da, tore]; });
+  return nmBuchen(S, a, b, art, x, zus, seiten, merk);
+}
+// Ergebnis eintragen: Länderspiele, Tore, Weltrangliste. seiten: je Mannschaft [wer gespielt hat, wer die Tore schoss], Zeilen aus dem Kader
+function nmBuchen(S, a, b, art, x, zus, seiten, merk){
+  const N = S.nm, B = BALANCE.national, frei = art==='t' || art==='k';
+  [a,b].forEach((nat,s)=>{ const [da, tore] = seiten[s];
     da.forEach(r=>{ if(r.fremd===undefined){ const l = N.ls[r.id] = N.ls[r.id]||[0,0]; l[0]++; if(merk){ const m = merk[r.id] = merk[r.id]||{nat, sp:0, tore:0, neu:l[0]===1}; m.sp++; } } });
-    const schuss = da.map(r=>[r, BALANCE.torGewicht[r.pos]*Math.pow(1.08, r.st-70)*(bank.includes(r) ? 0.35 : 1)]).filter(y=>y[1]>0);
-    for(let i=0;i<n && schuss.length;i++){ if(Math.random()<B.eigentor) continue; const r = gewichtet(schuss); if(r.fremd===undefined){ N.ls[r.id][1]++; if(merk && merk[r.id]) merk[r.id].tore++; }
-      if(frei && N.T){ const t = N.T.tore[r.id] = N.T.tore[r.id]||[0, `${r.vor} ${r.name}`, nat]; t[0]++; } } });
+    tore.forEach(r=>{ if(r.fremd===undefined){ N.ls[r.id][1]++; if(merk && merk[r.id]) merk[r.id].tore++; }
+      if(frei && N.T){ const t = N.T.tore[r.id] = N.T.tore[r.id]||[0, `${r.vor} ${r.name}`, nat]; t[0]++; } }); });
   const d = Math.sign(x[2]-x[3] || (Array.isArray(zus) ? (zus[0]-zus[1])*0.5 : 0)), erw = 1/(1+Math.pow(10, -(N.pkt[a]-N.pkt[b]+(frei ? 0 : 60))/400)), dp = Math.round(B.punkte[art]*((Array.isArray(zus) ? 0.5+d*0.1 : (d+1)/2)-erw)*(1+Math.max(0, Math.abs(x[2]-x[3])-1)*0.25));
   N.pkt[a] += dp; N.pkt[b] -= dp; return [x, zus];
 }
@@ -90,19 +104,20 @@ function nmStart(S){
 // Legt an, was fehlt, und holt Vergangenes nach. Liefert die Einsätze der nachgeholten Spiele
 function nmVon(S){ if(!S.nm){ nmStart(S); nmBis(S); } return S.nm; }
 const nmFaellig = S => { const s = Math.floor(S.nm.z/10), i = S.nm.z%10; return s<S.saison || (s===S.saison && i<8 && (S.spieltag>SPIELTAGE || nmZeit(s,i)<+datumVon(S,S.spieltag))); };
-function nmBis(S, merk){
+function nmBis(S, merk, sofort){ // sofort: Spiele eines Managers übernimmt der Co-Trainer
   if(Math.floor(S.nm.z/10)<S.saison-3){ S.nm.z = (S.saison-S.saison%2)*10; S.nm.q = S.nm.dabei = S.nm.T = null; } // war jahrelang abgeschaltet
-  while(nmFaellig(S)) nmTermin(S, merk);
+  while(nmFaellig(S)){ if((S.nm.offen||[]).length){ if(!sofort) break; ntRechnen(S, merk); continue; } nmTermin(S, merk, sofort); } // ein Spiel mit Nationaltrainer hält den Ablauf an, bis es gespielt ist
+  if(sofort) ntRechnen(S, merk);
 }
-function nmTermin(S, merk){
+function nmTermin(S, merk, sofort){
   const N = S.nm, s = Math.floor(N.z/10), i = N.z%10, grad = s%2===0;
-  if(i===8){ if(nmTurnierArt(s)){ if(!N.T || N.T.saison!==s) nmTurnierStart(S, s); while(!N.T.sieger) nmTurnierRunde(S); } N.z = (s+1)*10; return; }
-  if(i===0){ N.sp = []; if(grad){ N.q = {saison:s, gr:nmGruppen(S, NMEUROPA, 9), sp:[]}; N.dabei = null; } }
+  if(i===8){ if(nmTurnierArt(s)){ if(!N.T || N.T.saison!==s) nmTurnierStart(S, s); while(!N.T.sieger) nmTurnierRunde(S, merk, true); } N.z = (s+1)*10; return; }
+  if(i===0){ N.sp = []; if(grad){ N.q = {saison:s, gr:nmGruppen(S, NMEUROPA, 9), sp:[]}; N.dabei = null; ntZiele(S); } }
   if(!N.q) N.q = {saison:s-1, gr:nmGruppen(S, NMEUROPA, 9), sp:[]};
   const r = grad ? i-2 : i+6, quali = r>=0 && r<10, frei = mischen(quali ? NMLISTE.filter(k=>!NMEUROPA.includes(k)) : NMLISTE);
-  if(quali) N.q.gr.forEach(gr=>nmPaarungen(gr, r).forEach(([a,b])=>{ const [x] = nmSpiel(S, a, b, 'q', nmKader(S,a), nmKader(S,b), merk); N.q.sp.push([...x, r]); }));
-  while(frei.length>1){ const a = frei.pop(), b = frei.pop(), [x] = nmSpiel(S, a, b, 'f', nmKader(S,a), nmKader(S,b), merk); N.sp.push([...x, i]); }
-  if(r===9) nmQualifiziert(S, s);
+  if(quali) N.q.gr.forEach(gr=>nmPaarungen(gr, r).forEach(([a,b])=>{ if(!sofort && ntOffen(S, a, b, 'q', r, i)) return; const [x] = nmSpiel(S, a, b, 'q', nmKader(S,a), nmKader(S,b), merk); N.q.sp.push([...x, r]); }));
+  while(frei.length>1){ const a = frei.pop(), b = frei.pop(); if(!sofort && ntOffen(S, a, b, 'f', i, i)) continue; const [x] = nmSpiel(S, a, b, 'f', nmKader(S,a), nmKader(S,b), merk); N.sp.push([...x, i]); }
+  if(r===9 && !(N.offen||[]).length) nmQualifiziert(S, s);
   N.z++;
 }
 function nmQualiTabellen(S){ return S.nm.q.gr.map(gr=>nmTabelle(S, gr, S.nm.q.sp)); }
@@ -110,14 +125,14 @@ function nmQualiTabellen(S){ return S.nm.q.gr.map(gr=>nmTabelle(S, gr, S.nm.q.sp
 function nmQualifiziert(S, s){
   const art = nmTurnierArt(s), T = nmQualiTabellen(S), besten = (i, n) => T.map(t=>t[i]).sort(nmBesser(S)).slice(0,n).map(r=>r.id), l = art==='em' ? [...besten(0,9), ...besten(1,9), ...besten(2,6)] : [...besten(0,9), ...besten(1,7)];
   if(art==='wm') Object.keys(NMWM).filter(k=>k!=='uefa').forEach(k=>l.push(...Object.keys(NMLAND[k]).map(x=>[S.nm.pkt[x]+gauss()*BALANCE.national.fern, x]).sort((a,b)=>b[0]-a[0]).slice(0,NMWM[k]).map(x=>x[1])));
-  S.nm.dabei = l;
+  S.nm.dabei = l; ntQuali(S, s, T); // Folgen für die Nationaltrainer, js/nationaltrainer.js
 }
 
 // ----- Turnier im Sommer -----
 function nmTurnierStart(S, s){
   const N = S.nm, art = nmTurnierArt(s); if(!N.dabei) nmQualifiziert(S, s);
   N.T = {art, saison:s, jahr:s+1, gr:nmGruppen(S, N.dabei, NMTURNIER[art].gruppen, art==='wm'), sp:[], ko:[], runde:0, kader:{}, tore:{}, sieger:null};
-  N.dabei.forEach(k=>{ N.T.kader[k] = nmKader(S, k, s*4+3).map(r=>r.id); }); return N.T;
+  N.dabei.forEach(k=>{ N.T.kader[k] = nmKader(S, k, s*4+3).map(r=>r.id); }); ntTurnierZiel(S, N.T); return N.T;
 }
 // Die nominierten Spieler mit ihren heutigen Werten. Wer inzwischen verschwunden ist, fehlt
 function nmTurnierKader(S, nat){
@@ -127,16 +142,22 @@ function nmTurnierKader(S, nat){
 const nmRundeName = (T, r) => r<3 ? `${r+1}. Gruppenspieltag` : NMTURNIER[T.art].runden[r-3];
 const nmGruppenTab = (S, T = S.nm.T) => T.gr.map(gr=>nmTabelle(S, gr, T.sp.filter(x=>x[4]<3)));
 const nmFolge = n => { let l = [1]; while(l.length<n){ const m = l.length*2+1; l = l.flatMap(x=>[x, m-x]); } return l; }; // Setzliste im Turnierbaum: Der Beste trifft zuletzt auf den Zweitbesten
-function nmTurnierRunde(S, merk){
-  const N = S.nm, T = N.T, X = NMTURNIER[T.art], r = T.runde, K = k => nmTurnierKader(S, k), spiel = (a, b, art) => { const [x, zus] = nmSpiel(S, a, b, art, K(a), K(b), merk); T.sp.push([...x, r, ...(zus ? [zus] : [])]); return T.sp.at(-1); };
+function nmTurnierRunde(S, merk, sofort){
+  if((S.nm.offen||[]).length){ ntRechnen(S, merk); return; } // die Runde läuft schon, es fehlen nur die Spiele der Nationaltrainer
+  const N = S.nm, T = N.T, X = NMTURNIER[T.art], r = T.runde, K = k => nmTurnierKader(S, k), spiel = (a, b, art) => { if(!sofort && ntOffen(S, a, b, art, r)) return; const [x, zus] = nmSpiel(S, a, b, art, K(a), K(b), merk); T.sp.push([...x, r, ...(zus ? [zus] : [])]); return T.sp.at(-1); };
   if(r<3) T.gr.forEach(gr=>nmPaarungen(gr, r).forEach(([a,b])=>spiel(a, b, 't')));
-  else { const l = T.ko[r-3], weiter = []; for(let i=0;i<l.length;i+=2){ const x = spiel(l[i], l[i+1], 'k'); weiter.push(nmSieger(x)>0 ? x[0] : x[1]); } T.ko.push(weiter); }
+  else { const l = T.ko[r-3]; for(let i=0;i<l.length;i+=2) spiel(l[i], l[i+1], 'k'); }
+  if(!(N.offen||[]).length) nmRundeSchluss(S);
+}
+function nmRundeSchluss(S){
+  const N = S.nm, T = N.T, X = NMTURNIER[T.art], r = T.runde;
+  if(r>2){ const l = T.ko[r-3], weiter = []; for(let i=0;i<l.length;i+=2){ const x = T.sp.find(y=>y[4]===r && y[0]===l[i] && y[1]===l[i+1]); weiter.push(nmSieger(x)>0 ? x[0] : x[1]); } T.ko.push(weiter); }
   T.runde++;
   if(T.runde===3){ // K.-o.-Runde auslosen: nach der Gruppenphase gesetzt, in der ersten Runde kein Wiedersehen aus der Gruppe
     const G = nmGruppenTab(S, T), b = nmBesser(S), l = [...G.map(t=>t[0]).sort(b), ...G.map(t=>t[1]).sort(b), ...G.map(t=>t[2]).sort(b).slice(0, X.dritte)].map(x=>x.id), n = l.length, gr = k => T.gr.findIndex(g=>g.includes(k));
     for(let i=0;i<n/2;i++) if(gr(l[i])===gr(l[n-1-i])){ const j = Array.from({length:n/2}, (_,y)=>n/2+y).find(y=>gr(l[y])!==gr(l[i]) && gr(l[n-1-i])!==gr(l[n-1-y])); if(j) [l[j], l[n-1-i]] = [l[n-1-i], l[j]]; }
     T.ko = [nmFolge(n).map(x=>l[x-1])]; }
-  const k = T.ko.at(-1); if(k && k.length===1){ T.sieger = k[0]; const f = T.sp.at(-1), tor = Object.values(T.tore).sort((a,b)=>b[0]-a[0])[0]; N.titel.push({j:T.jahr, art:T.art, s:T.sieger, f:f[0]===T.sieger ? f[1] : f[0], e:nmErg(f[0]===T.sieger ? f : [f[1],f[0],f[3],f[2],f[4],Array.isArray(f[5]) ? [f[5][1],f[5][0]] : f[5]]), ...(tor ? {tor} : {})}); }
+  const k = T.ko.at(-1); if(k && k.length===1){ T.sieger = k[0]; const f = T.sp.at(-1), tor = Object.values(T.tore).sort((a,b)=>b[0]-a[0])[0]; N.titel.push({j:T.jahr, art:T.art, s:T.sieger, f:f[0]===T.sieger ? f[1] : f[0], e:nmErg(f[0]===T.sieger ? f : [f[1],f[0],f[3],f[2],f[4],Array.isArray(f[5]) ? [f[5][1],f[5][0]] : f[5]]), ...(tor ? {tor} : {})}); ntTurnier(S, T); }
 }
 // Wie weit ein Land im Turnier gekommen ist. tief: 0 nicht dabei, 1 Gruppe, dann je Runde eins mehr, der Titel zählt noch eine
 function nmTief(T, nat){ if(!T || !T.kader[nat]) return 0; const n = T.ko.filter(l=>l.includes(nat)).length; return 1+n; }
@@ -149,7 +170,7 @@ function nmWeg(T, nat){
 // Nach jedem Spieltag aus freieTage: spielt die Länderspiele bis zum nächsten Spieltag. Liefert {Spieler: {nat, sp, tore, neu}} oder null, wenn abgeschaltet
 function nmTag(S){
   if(!nmAn(S) || !S.nm) return null; const merk = {};
-  const N = S.nm, vor = N.z, hatte = N.dabei, q = N.q, alt = q ? q.sp.length : 0; nmBis(S, merk); if(N.z===vor) return merk;
+  const N = S.nm, vor = N.z, hatte = N.dabei, q = N.q, alt = q ? q.sp.length : 0; nmBis(S, merk); if(N.z===vor) return merk; ntNeues(S); if((N.offen||[]).length){ ntReisende(S, merk); return merk; }
   const h = nmHeimat(S), meine = [...N.q.sp.slice(N.q===q ? alt : 0), ...N.sp.filter(x=>x[4]>=vor%10)].filter(x=>x[0]===h || x[1]===h), zeilen = meine.map(x=>x[0]===h ? `${x[2]}:${x[3]} gegen ${nmName(x[1])}` : `${x[3]}:${x[2]} ${nmIn(x[0])}`);
   let text = zeilen.length ? `${nmName(h)} spielt ${zeilen.length>1 ? zeilen.slice(0,-1).join(', ')+' und '+zeilen.at(-1) : zeilen[0]}.` : '';
   if(N.dabei && N.dabei!==hatte){ const art = nmTurnierArt(Math.floor(vor/10)), T = nmQualiTabellen(S).find(t=>t.some(r=>r.id===h)), p = T.findIndex(r=>r.id===h)+1; text += N.dabei.includes(h) ? ` Als ${['Gruppenerster','Gruppenzweiter','Gruppendritter'][p-1]} ist ${nmName(h)} bei der ${NMTURNIER[art].kurz} dabei.` : ` Als Gruppen${['erster','zweiter','dritter','vierter','fünfter','letzter'][p-1]} ist ${nmName(h)} bei der ${NMTURNIER[art].kurz} nur Zuschauer. Der Verband dankt für das Verständnis, das keiner hat.`; }
@@ -157,6 +178,7 @@ function nmTag(S){
   return merk;
 }
 const nmIn = k => ({FAR:'auf den Färöern', IRN:'im Iran', IRQ:'im Irak', OMA:'im Oman', CUW:'auf Curaçao', MLT:'auf Malta', CYP:'auf Zypern'})[k] || `in ${({SUI:'der Schweiz', TUR:'der Türkei', NED:'den Niederlanden', SVK:'der Slowakei', UKR:'der Ukraine', CIV:'der Elfenbeinküste', COD:'der DR Kongo', USA:'den USA', VAE:'den Emiraten'})[k] || nmName(k)}`;
+const nmVonwo = k => nmIn(k).replace(/^(in|im|auf den|auf) /, (x,a) => ({in:'aus ', im:'aus dem ', 'auf den':'von den ', auf:'aus '})[a]);
 // Satz über die eigenen Nationalspieler: [[Spieler, Einsätze]]
 function nmReiseText(l){
   if(!l.length) return 'Kein Nationaltrainer hat angerufen, alle haben sich erholt. Zeugwart Pahl hat zur Sicherheit neben dem Telefon gewartet.';
@@ -167,7 +189,7 @@ function nmReiseText(l){
 function nmSommerTurnier(S){ if(!nmAn(S) || !sommerOffen(S) || !nmTurnierArt(S.saison)) return null; const N = nmVon(S); nmBis(S); return N.T && N.T.saison===S.saison ? N.T : N.z===S.saison*10+8 ? nmTurnierStart(S, S.saison) : null; }
 // Zu Beginn von neueSaison, solange Alter und Stärke noch gelten: was vom Turnier fehlt, und was es für die Vereine bedeutet
 function nmSommer(S){
-  if(!nmAn(S)) return null; const N = nmVon(S); while(N.z<(S.saison+1)*10) nmTermin(S); const T = N.T, aus = {}; if(!T || T.saison!==S.saison) return aus;
+  if(!nmAn(S)) return null; const N = nmVon(S); ntRechnen(S); while(N.z<(S.saison+1)*10) nmTermin(S, null, true); const T = N.T, aus = {}; if(!T || T.saison!==S.saison) return aus;
   const B = BALANCE.national; S.manager.forEach(m=>{ const l = spielerVon(S, m.verein).filter(p=>(T.kader[p.nat]||[]).includes(p.id)).map(p=>({p, tief:nmTief(T, p.nat), t:(T.tore[p.id]||[0])[0], titel:T.sieger===p.nat}));
     aus[m.verein] = {l, geld:l.reduce((a,x)=>a+B.abstellung*(2+x.tief), 0), T}; });
   return aus;

@@ -203,10 +203,10 @@ function vereinUebernehmen(S, vid){
   const neu = vereinVon(S,vid), alt = vereinVon(S,S.eigen);
   spielerVon(S,alt.id).forEach(p=>{ p.vk = null; p.versprechen = null; });
   delete alt.jugend; alt.konto = Math.max(alt.konto, BALANCE.startkapitalMin); // der Computer beginnt mit geordneten Finanzen
-  const bleibt = {historie:S.historie, notizen:S.notizen, privat:S.privat, akte:S.akte}, daten = managerDaten(S, vid, S.stufe); delete daten.vhs;
+  const bleibt = {historie:S.historie, notizen:S.notizen, privat:S.privat, akte:S.akte, nt:S.nt}, daten = managerDaten(S, vid, S.stufe); delete daten.vhs;
   (S.markt||[]).forEach(e=>{ delete e.vh; });
   MANAGER_FELDER.forEach(k=>{ delete S[k]; }); Object.assign(S, daten);
-  S.historie = bleibt.historie; if(bleibt.notizen) S.notizen = bleibt.notizen; if(bleibt.privat) S.privat = bleibt.privat; if(bleibt.akte) S.akte = bleibt.akte; trainerWeg(S, neu);
+  S.historie = bleibt.historie; if(bleibt.notizen) S.notizen = bleibt.notizen; if(bleibt.privat) S.privat = bleibt.privat; if(bleibt.akte) S.akte = bleibt.akte; if(bleibt.nt) S.nt = bleibt.nt; trainerWeg(S, neu);
   S.manager[S.aktiv].verein = vid; neu.konto = Math.max(neu.konto, BALANCE.startkapitalMin); delete neu.jugend;
   aufstellen(S, neu, neu.stil.formation, true);
   S.manager.forEach((m,i)=>{ if(i!==S.aktiv && m.daten.angebote) m.daten.angebote = m.daten.angebote.filter(a=>a.vid!==vid); });

@@ -278,6 +278,11 @@ const BALANCE = {
     wechsel: 4, eigentor: 0.03, toreJe: 0.05, // Einwechslungen, Anteil der Eigentore, Tore je Länderspiel und Punkt torGewicht in der Vorgeschichte
     fern: 40,             // Zufall in Punkten bei der WM-Qualifikation auf den anderen Kontinenten
     abstellung: 20000,    // € je Spieler und erreichter Runde bei EM und WM, dazu zwei Runden Grundbetrag
+    amt: {                // Nationaltrainer (js/nationaltrainer.js)
+      oben: 80, spanne: 55, heimat: 5, knapp: 8, // nötiger Ruf beim stärksten Verband Europas, so viel weniger beim schwächsten, Bonus im eigenen Land, so weit darunter bleibt eine kleine Chance
+      besetzt: 0.4, anruf: 0.35, // je Länderspielpause: Chance, dass eine freie Stelle vergeben ist, und dass ein Verband von selbst anruft
+      frische: [82,97], muede: 6, // Frische der Gäste aus anderen Ligen, Kosten eines selbst gecoachten Länderspiels für Spieler der eigenen Liga
+      ruf: {ziel:2, fehl:-2, weg:-4, titel:8}}, // Ruf für ein erreichtes und ein verfehltes Ziel, Entlassung, zusätzlich für den Titel
     sommerMuede: 3, frust: 0.4}, // weniger Frische je Runde ab dem Viertelfinale, Chance auf schlechtere Moral nach dem Aus in der Gruppe
   pause: {                // Zeitraffer der Sommer- und Winterpause (js/pause.js)
     leer: {ruhig:320, normal:170, schnell:80},          // Millisekunden je Tag, an dem nichts passiert

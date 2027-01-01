@@ -56,7 +56,7 @@ function dsWelt(ds){
   dsAktiv = id; dsId = ds ? ds.id : null; dsFarben = {}; if(typeof dsBilderHolen==='function') dsBilderHolen();
   const ersetzen = (ziel, neu) => { for(const k in ziel) delete ziel[k]; Object.assign(ziel, neu); }, liste = (ziel, neu) => ziel.splice(0, ziel.length, ...neu);
   liste(VEREINE, kopie(DS_ALT.vereine)); DS_LIGEN.forEach(k=>Object.assign(LAND[k], kopie(DS_ALT.land[k]))); ersetzen(ZWEITE, kopie(DS_ALT.zweite)); ersetzen(EUROPA, kopie(DS_ALT.europa));
-  ersetzen(NATIONEN, kopie(DS_ALT.nationen)); ersetzen(SPRACHE, kopie(DS_ALT.sprachen)); liste(DERBYS, DS_ALT.derbys);
+  Object.getOwnPropertyNames(NATIONEN).forEach(k=>delete NATIONEN[k]); ersetzen(NATIONEN, kopie(DS_ALT.nationen)); // auch die verborgenen aus ntNation ersetzen(SPRACHE, kopie(DS_ALT.sprachen)); liste(DERBYS, DS_ALT.derbys);
   if(typeof document!=='undefined') document.querySelectorAll('symbol[id^="wappen-"]').forEach(x=>x.remove()); // gleiche Kürzel, andere Wappen
   if(!ds) return;
   Object.entries(ds.nationen).forEach(([k,[name,sprache,pool]])=>{ if(!NATIONEN[k]) NATIONEN[k] = [name, sprache, 0, pool]; }); Object.entries(ds.sprachen).forEach(([k,x])=>{ if(!SPRACHE[k]) SPRACHE[k] = x; });

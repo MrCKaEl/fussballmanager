@@ -3,7 +3,7 @@ let nmTeil = '', nmNat = '', nmGruppe = -1; // '' zeigt, was gerade wichtig ist
 const nmFlagge = k => { const c = nmLand(k)[1]; return !c ? '' : `<span class="flagge" aria-hidden="true">${c.length===3 ? '\u{1F3F4}'+[...({ENG:'gbeng', SCO:'gbsct', WAL:'gbwls'})[c]].map(x=>String.fromCodePoint(0xE0000+x.charCodeAt(0))).join('')+'\u{E007F}' : [...c].map(x=>String.fromCodePoint(0x1F1A5+x.charCodeAt(0))).join('')}</span>`; };
 const nmLandTeil = k => `${nmFlagge(k)}${esc(nmName(k))}`;
 const nmKnopf = k => `<button class="tknopf" data-nmland="${k}">${nmLandTeil(k)}</button>`;
-const nmHier = () => nmNat || nmHeimat(S);
+const nmHier = () => nmNat || (S.nt && S.nt.land) || nmHeimat(S);
 const nmTag_ = d => `${new Date(d).getUTCDate()}. ${MONATE[new Date(d).getUTCMonth()]}`;
 const nmMeine = nat => spielerVon(S, S.eigen).filter(p=>!nat || p.nat===nat);
 const nmZeile = (x, nat, datum) => `<tr class="${nat && (x[0]===nat || x[1]===nat) ? 'eigen' : ''}"><td>${esc(nmName(x[0]))} ${nmFlagge(x[0])}</td><td>${x[2]===undefined ? '–' : nmErg(x).replace(/ \((.*)\)/, '<small>$1</small>').replace(' n. V.', '<small>n. V.</small>')}</td><td>${nmFlagge(x[1])} ${esc(nmName(x[1]))}${datum ? ` <small class="leise">${datum}</small>` : ''}</td></tr>`;
@@ -45,7 +45,7 @@ function nmTurnierSeite(){
   const runden = T.ko.map((l,i)=>{ if(l.length<2) return ''; const z = []; for(let j=0;j<l.length;j+=2) z.push(T.sp.find(x=>x[4]===i+3 && x[0]===l[j] && x[1]===l[j+1]) || [l[j],l[j+1]]); return `<h3>${X.runden[i]}</h3>${nmErgTafel(z.map(x=>nmZeile(x,h)))}`; }).reverse().join('');
   const gruppen = `<h3>Gruppen</h3>${folge.map(i=>`<div class="karte" style="padding:6px 8px"><b>Gruppe ${'ABCDEFGHIJKL'[i]}</b>${nmTabTeil(G[i], p=>p<3 ? 'auf' : p===3 ? 'po' : 'ab', h)}${T.runde ? `<details><summary>Ergebnisse</summary><table class="erg">${T.sp.filter(x=>x[4]<3 && T.gr[i].includes(x[0])).map(x=>nmZeile(x,h)).join('')}</table></details>` : ''}</div>`).join('')}<p class="leise">Die ersten zwei und die ${X.dritte===4 ? 'vier' : 'acht'} besten Dritten kommen weiter.</p>`;
   const tore = Object.values(T.tore).sort((a,b)=>b[0]-a[0]).slice(0,8);
-  return `<div class="tafel"><p class="leise mitte">${X.name}</p><p class="zahl mitte">${T.sieger ? nmLandTeil(T.sieger) : nmTurnierName(T)}</p><p class="mitte">${T.sieger ? `${T.art==='em' ? 'Europameister' : 'Weltmeister'} ${T.jahr}. Im Finale gegen ${esc(nmName(S.nm.titel.at(-1).f))} ${esc(S.nm.titel.at(-1).e)}.` : `Als Nächstes: ${nmRundeName(T, T.runde)}.`}${T.kader[h] ? ` ${esc(nmName(h))}: ${esc(nmWeg(T,h))}.` : ''}</p>${offen ? `<button class="gross" data-nmakt="runde">${T.runde<3 ? `${T.runde+1}. Gruppenspieltag spielen` : `${X.runden[T.runde-3]} spielen`}</button><button class="knopf" data-nmakt="ende" style="width:100%">Bis zum Finale durchspielen</button>` : ''}</div>
+  return `${ntSpielKarte()}<div class="tafel"><p class="leise mitte">${X.name}</p><p class="zahl mitte">${T.sieger ? nmLandTeil(T.sieger) : nmTurnierName(T)}</p><p class="mitte">${T.sieger ? `${T.art==='em' ? 'Europameister' : 'Weltmeister'} ${T.jahr}. Im Finale gegen ${esc(nmName(S.nm.titel.at(-1).f))} ${esc(S.nm.titel.at(-1).e)}.` : `Als Nächstes: ${nmRundeName(T, T.runde)}.`}${T.kader[h] ? ` ${esc(nmName(h))}: ${esc(nmWeg(T,h))}.` : ''}</p>${offen && !(S.nm.offen||[]).length ? `<button class="gross" data-nmakt="runde">${T.runde<3 ? `${T.runde+1}. Gruppenspieltag spielen` : `${X.runden[T.runde-3]} spielen`}</button><button class="knopf" data-nmakt="ende" style="width:100%">Bis zum Finale durchspielen</button>` : ''}</div>
   ${meine.length ? `<div class="karte"><h3>Aus deinem Kader dabei</h3>${meine.map(p=>`<p>${pname(p)}, ${nmLandTeil(p.nat)}: ${esc(nmWeg(T,p.nat))}${T.tore[p.id] ? `, ${T.tore[p.id][0]===1 ? 'ein Tor' : T.tore[p.id][0]+' Tore'}` : ''}</p>`).join('')}</div>` : ''}
   ${runden}${gruppen}
   ${tore.length ? `<div class="karte"><h3>Torjäger</h3>${tore.map(([n,name,k])=>`<p><b>${n}</b> ${esc(name)} <span class="leise">${nmLandTeil(k)}</span></p>`).join('')}</div>` : ''}${frueher(titel.filter(x=>x.j!==T.jahr))}`;
@@ -54,21 +54,22 @@ function nmRangSeite(){
   const l = nmRangliste(S), h = nmHier();
   return `<div class="karte" style="padding:6px 8px"><table class="liga"><thead><tr><th class="r">Pl.</th><th>Land</th><th class="weg">Kontinent</th><th class="r">Punkte</th></tr></thead><tbody>${l.map((k,i)=>`<tr class="${k===h?'eigen':''}"><td class="r platz">${i+1}</td><td>${nmKnopf(k)}</td><td class="weg">${NMKONF[Object.keys(NMLAND).find(x=>NMLAND[x][k])]}</td><td class="r"><b>${S.nm.pkt[k].toLocaleString('de-DE')}</b></td></tr>`).join('')}</tbody></table></div><p class="leise">Siege gegen Stärkere bringen mehr Punkte, Pflichtspiele mehr als Testspiele.</p>`;
 }
-const NMTEILE = {land:['Team', ()=>nmLandSeite()], quali:['Quali', ()=>nmQualiSeite()], turnier:['EM und WM', ()=>nmTurnierSeite()], rang:['Rangliste', ()=>nmRangSeite()]};
+const NMTEILE = {land:['Team', ()=>nmLandSeite()], quali:['Quali', ()=>nmQualiSeite()], turnier:['EM, WM', ()=>nmTurnierSeite()], amt:['Trainer', ()=>ntAmtSeite()], rang:['Rangliste', ()=>nmRangSeite()]};
 function nationalSeite(){
   if(!nmAn(S)) return '<h2>Länderspiele</h2><div class="karte"><p>Die Nationalmannschaften sind abgeschaltet. Einschalten kannst du sie in den Optionen.</p></div>';
   nmVon(S); nmBis(S); const T = nmSommerTurnier(S), teil = nmTeil || (T ? 'turnier' : 'land');
-  return `<h2>Länderspiele</h2><div class="reihe suchpos landwahl">${Object.entries(NMTEILE).map(([k,[n]])=>`<button class="knopf ${k===teil?'voll':''}" data-nmteil="${k}">${n}</button>`).join('')}</div>${NMTEILE[teil][1]()}`;
+  return `<h2>Länderspiele</h2><div class="reihe suchpos landwahl">${Object.entries(NMTEILE).map(([k,[n]])=>`<button class="knopf ${k===(teil==='wahl' ? 'amt' : teil)?'voll':''}" data-nmteil="${k}">${n}</button>`).join('')}</div>${teil==='wahl' ? ntWahlSeite() : NMTEILE[teil][1]()}`;
 }
 const nmWahlKnopf = () => nmAn(S) ? `<button class="knopf" data-nav="national">${symbol('pokal')}Länderspiele, EM und WM</button>` : '';
 const nmProfil = p => { const l = nmAn(S) && S.nm && S.nm.ls[p.id]; return l && l[0] ? `<div><b>Nationalmannschaft</b>${esc(nmName(p.nat))}: ${l[0]===1 ? 'ein Länderspiel' : l[0]+' Länderspiele'}, ${l[1]===1 ? 'ein Tor' : l[1]+' Tore'}</div>` : ''; };
-const nmAufgaben = () => { const T = nmSommerTurnier(S); return T && !T.sieger ? [[true, 'pokal', T.runde ? `${nmTurnierName(T)}: weiter mit ${T.runde<3 ? `dem ${nmRundeName(T, T.runde)}` : `dem ${nmRundeName(T, T.runde)}`}` : `Die ${nmTurnierName(T)} beginnt. Mitfiebern?`, 'data-nav="national"']] : []; };
+const nmAufgaben = () => { if(!nmAn(S)) return []; const T = nmSommerTurnier(S); return ntMein(S) || S.ntRuft && !S.nt ? ntAufgaben() : T && !T.sieger ? [[true, 'pokal', T.runde ? `${nmTurnierName(T)}: weiter mit ${T.runde<3 ? `dem ${nmRundeName(T, T.runde)}` : `dem ${nmRundeName(T, T.runde)}`}` : `Die ${nmTurnierName(T)} beginnt. Mitfiebern?`, 'data-nav="national"']] : []; };
 const nmOption = () => `<div class="karte"><h3>Nationalmannschaften</h3><button class="knopf ${nmAn(S)?'voll':''}" data-nmakt="schalter">${nmAn(S)?'✓ Länderspiele, EM und WM':'Länderspiele, EM und WM einschalten'}</button><p class="leise">Ausgeschaltet verschwindet die Seite, und in den Länderspielpausen reisen wieder einfach die Besten. Titel und Länderspiele bleiben gespeichert. Gilt für alle Mitspieler.</p></div>`;
 function nationalKlick(d){
-  if(d.nmteil){ nmTeil = d.nmteil; render(); window.scrollTo(0,0); return true; }
+  if(ntKlick(d)) return true;
+  if(d.nmteil){ nmTeil = d.nmteil; ansicht = 'national'; render(); window.scrollTo(0,0); return true; }
   if(d.nmland){ nmNat = d.nmland; nmTeil = 'land'; render(); window.scrollTo(0,0); return true; }
   if(d.nmakt==='schalter'){ if(S.nmAus) delete S.nmAus; else S.nmAus = 1; speichern(); renderHalten(); return true; }
-  if(d.nmakt==='runde' || d.nmakt==='ende'){ const T = nmSommerTurnier(S); if(T && !T.sieger){ nmTeil = 'turnier'; do nmTurnierRunde(S); while(d.nmakt==='ende' && !T.sieger); speichern(); render(); window.scrollTo(0,0); } return true; }
+  if(d.nmakt==='runde' || d.nmakt==='ende'){ const T = nmSommerTurnier(S); if(T && !T.sieger){ nmTeil = 'turnier'; do nmTurnierRunde(S, null, d.nmakt==='ende'); while(d.nmakt==='ende' && !T.sieger); speichern(); render(); window.scrollTo(0,0); } return true; }
   return false;
 }
 document.addEventListener('change', e=>{ if(e.target.id==='nmLandWahl'){ nmNat = e.target.value; renderHalten(); } });

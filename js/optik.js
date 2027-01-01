@@ -29,6 +29,7 @@ const WAPPENZEICHEN = {
  anker:'M22 15A4.5 4.5 0 1 1 26 15V18H32V22H26V35Q32 34 34 28L31 29L36 22L40 30L37 29Q35 40 24 41Q13 40 11 29L8 30L12 22L17 29L14 28Q16 34 22 35V22H16V18H22Z'};
 // Vereine aus einem Datensatz bringen ihre Farben mit (dsFarben), alle ohne Eintrag bekommen feste Farben aus ihrem Kürzel
 function vereinsfarben(v){
+  if(v.nat){ const [a,b] = (NMFARBE[v.nat]||'1c5aa6 ffffff').split(' ').map(x=>'#'+x); return {f:[a,b], form:'schild', m:'quer', t:[a,b,parseInt(a.slice(1,3),16)>200 && parseInt(a.slice(3,5),16)>170 ? '#17181a' : '#fff']}; } // Nationalmannschaft
   if(VEREINSFARBEN[v.kurz] && !dsAktiv) return VEREINSFARBEN[v.kurz];
   const h = [...String(v.kurz||v.name)].reduce((a,c)=>(a*31+c.codePointAt(0))%9973, 7);
   const e = dsFarben[v.kurz]; if(e){ const [a,b] = ['#'+e[0], '#'+e[1]], hell = [1,3,5].reduce((x,i)=>x+parseInt(a.slice(i,i+2),16)*[.3,.59,.11][(i-1)/2],0)>150;
@@ -53,7 +54,7 @@ function lagerAnlegen(){
 }
 function wappen(v, klasse){
   lagerAnlegen();
-  const id = 'wappen-'+[...String(v.kurz||v.name)].map(c=>c.codePointAt(0)).join('-');
+  const id = (v.nat ? 'wappen-nat-' : 'wappen-')+[...String(v.kurz||v.name)].map(c=>c.codePointAt(0)).join('-');
   if(!document.getElementById(id)){ const s = document.createElementNS('http://www.w3.org/2000/svg','symbol');
     s.setAttribute('id', id); s.setAttribute('viewBox','0 0 48 48');
     s.dataset.kurz = v.kurz||v.name; s.innerHTML = wappenInhalt(v); wappenLager.appendChild(s); }

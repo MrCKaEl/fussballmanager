@@ -46,6 +46,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-ausland.js` | Ligaauswahl über der Tabelle, Vereine im Ausland, Suche im Ausland |
 | `js/saison.js` | Saisonplanung ohne Oberfläche: Preise je Gegnerart, Sponsoren, Stadionname, Haushaltsplan, Trainingslager, Testspiele |
 | `js/ui-saison.js` | Geführte Saisonplanung, Preise und Sponsor in den Finanzen |
+| `js/nationaltrainer.js`, `js/ui-nationaltrainer.js` | Amt des Nationaltrainers: freie Stellen, Ziele, Nominierung, Länderspiele selbst coachen |
 | `js/national-daten.js`, `js/national.js`, `js/ui-national.js` | Nationalmannschaften: Länder und Stärke, Nominierungen, Länderspiele, EM und WM, Seite „Länderspiele“ |
 | `js/kalender.js` | Termine der Spieltage, Länderspielpausen, Winterpause, englische Wochen, Umstellung laufender Saisons |
 | `js/winter.js` | Winterpause ohne Oberfläche: Urlaub, Hallenturnier, Trainingslager, Testspiele, kleine Geschichten |
@@ -444,6 +445,13 @@ Saisons, die vor diesem Kalender begonnen haben, tragen `S.kalAlt` und rechnen m
 Termine sind die Länderspielpausen des Kalenders (`NMTAGE`), acht Spiele je Saison. `nmTag` spielt sie aus `freieTage` heraus und sagt, wer gereist ist. `nmTermin` rechnet einen Termin, neue Wettbewerbe gehören dorthin. Länder anderer Kontinente bestreiten nur Testspiele, ihre WM-Plätze vergibt `nmQualifiziert` nach Stärke.
 Die EM (gerade Jahre, durch vier teilbar) hat 24, die WM 48 Mannschaften. Solange `sommerOffen` gilt, lässt sie sich Runde für Runde verfolgen, sonst spielt `nmSommer` sie beim Saisonwechsel zu Ende. Gastgeber, Spiel um Platz drei, Nations League und Playoffs der Qualifikation fehlen.
 `S.nmAus` schaltet alles ab, dann reisen wieder alle ab `BALANCE.laenderpause.ab`. Beim Einschalten wird nachgespielt, was fehlt. Werte in `BALANCE.national`.
+
+## Nationaltrainer
+
+Das Amt läuft neben dem Vereinsjob, je Manager in `S.nt` (js/nationaltrainer.js). Freie Stellen stehen in `S.nm.frei`, den nötigen Ruf liefert `ntRufFuer` aus der Rangliste. Den eigenen Ruf holt `NTRUF` aus dem Trainerprofil (`coachRuf`), ohne dieses aus dem Ansehen des Vereins. Ziele setzen `ntZiele` und `ntTurnierZiel`, `ntUrteil` wertet sie: einmal verfehlt ist eine Warnung, zweimal oder deutlich die Entlassung.
+Ein Spiel der eigenen Nationalmannschaft wird in `nmTermin` nicht gerechnet, sondern kommt in `S.nm.offen` und hält die folgenden Termine an. Wer es nicht spielt, überlässt es vor dem nächsten Vereinsspiel dem Co-Trainer (`ntVorAnpfiff`). Duelle zweier Manager werden immer gerechnet.
+`ntSpiel` baut für ein Länderspiel einen kleinen Spielstand mit den Mannschaften v1 und v2, der `S` ersetzt und das Vereinsleben in `S.eltern` mitführt. `S.mini` markiert ihn. Aufstellung, Taktik und Live-Spiel laufen darin unverändert, `ntAbpfiff` ersetzt `spielEnde`, `ntZurueck` überträgt Ergebnis, Verletzungen und Sperren. Was nur zum Verein gehört, muss `S.mini` abfragen. Gespeichert wird beides zusammen, `migrieren` kennt den Fall.
+Werte in `BALANCE.national.amt`.
 
 ## Winterpause
 
