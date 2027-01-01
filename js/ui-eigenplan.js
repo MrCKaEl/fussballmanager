@@ -25,7 +25,7 @@ function epGegnerText(r){
   const T = taktikVon(vereinVon(S,S.eigen)), g = epPasst(mp.a, epSeite(r.G.elf, r.G.rolle, r.tk, r.ausG), epSeite(r.W.elf, feldRollen(S, vereinVon(S,S.eigen)), tkVon(T), T.ausrichtung), mp.wen).geg, da = !wer || r.W.elf.includes(wer);
   return `<p><b>Der Scout hat ihren Matchplan gesehen:</b> Sie wollen ${EPGEGEN[mp.a][0]}${wer ? ` (${esc(wer.name)})` : ''}.</p><p>${!da ? `<b class="plus">✓ ${esc(wer.name)} spielt nicht, der Plan hat keine Wirkung.</b>` : g>=0.6 ? '<b class="minus">✗ Dafür seid ihr gerade anfällig.</b>' : g>=0.42 ? '<b class="gelb">~ Das könnte ihnen gelingen.</b>' : '<b class="plus">✓ Darauf seid ihr gut eingestellt.</b>'} ${da ? EPGEGEN[mp.a][1] : ''}</p>`;
 }
-const epGegnerKarte = r => r.mensch ? '' : `<div class="karte"><h3>Matchplan des Gegners</h3>${epGegnerText(r)}</div>`;
+const epGegnerKarte = r => r.mensch || S.mini ? '' : `<div class="karte"><h3>Matchplan des Gegners</h3>${epGegnerText(r)}</div>`;
 
 function matchplanSeite(){
   const r = gegnerBericht(S), zurueck = '<div class="reihe" style="margin-bottom:8px"><button class="knopf" data-nav="taktik">‹ Zur Taktik</button></div><h2>Matchplan</h2>';

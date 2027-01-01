@@ -3,7 +3,7 @@
 // Art der Meldung → Symbol und Seite beim Antippen
 const MELDUNG = {verletzt:['verletzt','medizin'], medizin:['verletzt','medizin'], krank:['verletzt','elf'], gesperrt:['wechsel','elf'], elf:['elf','elf'], markt:['markt','markt'], ausland:['markt','ausland'], gebot:['markt','verkaufen'],
   fans:['fans','fans'], shop:['fans','shop'], post:['post','fans'], gespraech:['leute','gespraeche'], kabine:['leute','kabine'], plus:['bericht','kader'], minus:['training','kader'], stab:['stab','training'],
-  jugend:['jugend','jugend'], jugendgebot:['jugend','jugend'], abschied:['vertrag','kader'], pokal:['pokal','pokal'], stadion:['stadion','stadion'], planung:['plan','planung'], winter:['plan','winter'], vorstand:['vorstand','vorstand'], presse:['zeitung','presse'], vorfall:['blitz','presse'], notiz:['tasse'], titel:['schale','tabelle'], liga:['plan','tabelle'], job:['vorstand','vorstand'], trainer:['leute','statistik'], privat:['sofa','privat'], coach:['leute','trainerprofil']};
+  jugend:['jugend','jugend'], jugendgebot:['jugend','jugend'], abschied:['vertrag','kader'], pokal:['pokal','pokal'], stadion:['stadion','stadion'], planung:['plan','planung'], winter:['plan','winter'], vorstand:['vorstand','vorstand'], presse:['zeitung','presse'], vorfall:['blitz','presse'], notiz:['tasse'], titel:['schale','tabelle'], liga:['plan','tabelle'], job:['vorstand','vorstand'], trainer:['leute','statistik'], privat:['sofa','privat'], coach:['leute','trainerprofil'], national:['pokal','national']};
 const MELDUNG_AUFGABE = ['post','gebot','jugendgebot','presseruf']; // stehen im Büro schon als Aufgabe
 
 function meldungZeile(n, alt){
@@ -30,7 +30,7 @@ function aufgaben(){
   const vertr = spielerVon(S,S.eigen).filter(p=>laeuftAus(S,p)).length, gebote = (S.angebote||[]).length;
   const fehlen = v.elf.map(id=>m[id]).filter(p=>p && fehltHeute(S,p));
   const termin = terminFaellig(S), jug = jugendHier(), lockt = jug.angebot && jug.spieler.find(p=>p.id===jug.angebot.pid), alt18 = jugendAbschluss(S,v).filter(p=>jugendUrteil(S,v,p)[0]>0).length;
-  return [...vorstandAufgaben(), ...presseAufgaben(),
+  return [...vorstandAufgaben(), ...presseAufgaben(), ...nmAufgaben(),
     [saison && !pr.ok, 'elf', `Aufstellung unvollständig (${pr.anzahl} von 11${pr.torwart?'':', kein Torwart'}). Sonst spielt die beste Elf.`, 'data-nav="elf"'],
     [saison && fehlen.length, 'verletzt', `In deiner Elf ${fehlen.length===1?'fehlt':'fehlen'} ${fehlen.map(p=>`${pname(p)} (${sperreHeute(S,p) ? 'gesperrt':'verletzt'})`).join(', ')}. Sonst rückt der beste Ersatz nach.`, 'data-nav="elf"'],
     [saison && !amSpieltag(S) && medOffen(S).length, 'verletzt', `Reha festlegen: ${medOffen(S).map(pname).join(', ')}`, 'data-nav="medizin"'],

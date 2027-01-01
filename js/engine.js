@@ -78,7 +78,7 @@ function tkWuerfeln(v){
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
 const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand','presse','vorfall','privat','beob','jobs','akte','kabine','praemien','mplan','mplaene',
-  'coach'];
+  'coach','nt','ntRuft','ntNein'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -185,6 +185,7 @@ function neuesSpiel(wer, D){
 
 // Alte Spielstände um die neuen Felder ergänzen
 function migrieren(S){
+  if(S.mini){ migrieren(S.eltern); S.vereine.forEach(v=>ntNation(v.nat)); return S; } // mitten in einem Länderspiel gespeichert, js/nationaltrainer.js
   dsWelt(S.ds);
   if(!S.kal){ S.kal = 1; S.kalAlt = S.saison; } // begonnen vor dem Kalender mit Länderspielpausen, js/kalender.js
   ligaMass(S);
@@ -623,7 +624,7 @@ function schwachstelle(S, L, s){
   return {p, r, gewonnen:m[1][0], von:m[1][1], grund};
 }
 
-const heimFaktor = (S, sp) => sp.neutral ? 1 : BALANCE.heimvorteil*fanHeimFaktor(S, sp);
+const heimFaktor = (S, sp) => sp.neutral ? 1 : BALANCE.heimvorteil*(S.mini ? 1 : fanHeimFaktor(S, sp));
 // xG eines Abschlusses. Die Verteilung hat den Mittelwert 1/(1+chancenFaktor), das ist der Anteil der Tore an allen Schüssen. Behalten wird ein Wert w mit der
 // Wahrscheinlichkeit w (Tor) oder 1-w (vergeben): Tore entstehen meist aus guten Chancen, und die Summe trifft im Mittel bis auf wenige Prozent die erwarteten Tore
 function schussXg(tor){ for(;;){ const w = Math.pow(Math.random(), BALANCE.chancenFaktor); if(Math.random() < (tor ? w : 1-w)) return begrenzt(w, 0.02, 0.96); } }
@@ -754,12 +755,14 @@ function ligaAuslastung(S, sp, r){
   return titelAndrang(S, sp, tab)*(grundAndrang(vH, vG.ansehen) + (platz<=4?0.08:platz>S.vereine.length-4?-0.08:0) + r)*preisAndrang(S, vH, vG, preisGegen(S,vH,vG))*fanAndrang(S,sp);
 }
 function auslastungHeute(S, sp){
+  if(S.mini) return sp.neutral ? 1 : zufall(0.75,1);
   const r = sp.vv ? sp.vv.r : zufall(-0.05,0.05); // mit Vorverkauf steht der Andrang schon fest
   return istPokal(sp) ? pokalAuslastung(S, sp, r) : ligaAuslastung(S, sp, r);
 }
 // Zuschauer aus der Auslastung. nurSchau: für die Anzeige im laufenden Spiel, verändert nichts
 function besucherZahl(S, sp, ausl, nurSchau){
   const vH = vereinVon(S,sp.h);
+  if(S.mini) return Math.round(spielort(S, sp).plaetze*begrenzt(ausl,0.3,1)/10)*10;
   if(sp.neutral) return Math.round(POKALSTADION.plaetze*begrenzt(ausl,0.3,1)/10)*10;
   return Math.max(istPokal(sp) ? 0 : dauerkartenVon(S,vH), nurSchau ? besuchBerechnen(S, vH, ausl, sp.vv ? {...sp, vv:{...sp.vv}} : sp).z : stadionBesuch(S, vH, ausl, sp));
 }
@@ -1151,7 +1154,7 @@ function antreten(S, runde){
 // Startet den Spieltag oder, wenn gerade der Pokal dran ist, die Pokalrunde
 function spieltagStarten(S){
   const C = dranIn(S), pk = !!C;
-  if((S.spieltag>SPIELTAGE && !pk) || amSpieltag(S)) return null;
+  if((S.spieltag>SPIELTAGE && !pk) || amSpieltag(S)) return null; ntVorAnpfiff(S);
   const t = S.spieltag, runde = pk ? C.spiele.filter(sp=>sp.pk===C.runde) : S.spiele.filter(sp=>sp.t===t), liste = pk ? C.spiele : S.spiele; let aufgefuellt = false;
   jederManager(S, (m,i)=>{ if(imEinsatz(S,i) && elfFertigstellen(S) && i===S.aktiv) aufgefuellt = true; });
   const vermutet = {}; jederManager(S, m=>{ vermutet[m.verein] = vermutung(S); }); // vor dem Anpfiff festhalten, wovon jeder ausging
@@ -1228,6 +1231,7 @@ function liveWechsel(S, raus, rein){ const L = S.live.L; return wechseln(S, live
 function liveFormation(S, f){ const L = S.live.L; umstellen(S, liveSpiel(S), L, liveSeite_(S), f, L.min); }
 // Ein Live-Spiel ist aus. War es das letzte, ist der Spieltag für alle zu Ende
 function spieltagAbschliessen(S){
+  if(S.mini){ ntAbpfiff(S); return; }
   const meins = liveSpiel(S), L = S.live.L;
   spielEnde(S, meins, L);
   if(!istPokal(meins)) managerImSpiel(S, meins).forEach(i=> mitManager(S, i, ()=>{ const g = L.gespielt[meins.h===S.eigen?0:1]; versprechenPruefen(S, g); kabineSpiel(S, g); }));
@@ -1236,7 +1240,7 @@ function spieltagAbschliessen(S){
   if(!(S.schlange||[]).length) istPokal(meins) ? pokaltagAbschliessen(S) : tagAbschliessen(S);
 }
 function tagAbschliessen(S){
-  const t = S.spieltag;
+  const t = S.spieltag; if(nmAn(S)){ nmVon(S); nmBis(S, null, true); } // legt die Nationalmannschaften an und holt Versäumtes nach, bevor die nächste Pause kommt
   rueckBauen(S, S.spiele.filter(sp=>sp.t===t), false);
   S.spieler.forEach(p=> p.frische = Math.min(100, Math.round(p.frische + BALANCE.frischeErholung + (100-p.frische)*BALANCE.erholungMuede)));
   jugendSpieltag(S, t); coachSpieltag(S, t);
@@ -1375,6 +1379,7 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
 
 function neueSaison(S){
   jederManager(S, ()=>juniNachholen(S)); // Abschlussfahrt und Juni, soweit sie noch nicht gelaufen sind
+  const turnier = nmSommer(S); // EM oder WM zu Ende spielen, js/national.js
   const tab = tabelle(S);
   saisonFesthalten(S); // nur für Spielstände, die beim Update schon in der Sommerpause waren
   jederManager(S, ()=> S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt, pokal:pokalWeg(S, S.eigen), ...(euroVon(S, S.eigen) ? {euro:euroWeg(S, S.eigen)} : {}), ...(S.liga ? {liga:S.liga} : {}), ...saisonBilanz(S)}));
@@ -1418,8 +1423,8 @@ function neueSaison(S){
   jederManager(S, m=>{ const a = abgang[m.verein], j = jugend[m.verein];
     S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; planungSaisonwechsel(S); vorfallSaison(S); presseSaison(S); handratenZahlen(S); const rat = vorstandSaisonstart(S);
     S.bericht = {titel:'Saisonwechsel: Abgänge und Jugend', liste:[], neu:true, gezeigt:0, jugend:1,
-      teile:[['Auf- und Abstieg',ligenBericht(S, m.verein, wandel)], ['Der Vorstand',rat], ['Europa',euroZeilen(S, m.verein)], ['Ansehen',rufText[m.verein]], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
-  freieVorab(S); trainerSaison(S);
+      teile:[['Auf- und Abstieg',ligenBericht(S, m.verein, wandel)], ['Der Vorstand',rat], ['Europa',euroZeilen(S, m.verein)], [turnier && turnier[m.verein] ? nmTurnierName(turnier[m.verein].T) : '',nmSommerBericht(S, m.verein, turnier)], ['Ansehen',rufText[m.verein]], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
+  freieVorab(S); trainerSaison(S); nmAufraeumen(S);
   weltTausch(S, ganz(...BALANCE.ausland.tausch)); marktAuffrischen(S); gaesteHeim(S);
   jederManager(S, ()=>{ beobMelden(S); jobAngebote(S, wandel); euroZeilen(S, S.eigen).forEach(text=>S.nachrichten.push({t:1, text, typ:'pokal'})); });
 }

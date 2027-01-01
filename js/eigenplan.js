@@ -159,6 +159,7 @@ function epChance(S, r, a, wen){
 // ----- Matchpläne der Computertrainer -----
 // Mit welcher Idee kommt der Trainer von v gegen den Manager, sonst null. Er kennt dessen letztes Spiel und die übliche Elf, nicht die heutige Aufstellung. Nur fester Zufall (planZufall)
 function epKi(S, v, plan){
+  if(S.mini) return null; // im Länderspiel hat auch der Manager keinen Matchplan
   const b = BALANCE.eigenplan.ki, mid = gegnerMensch(S, v), typ = typVon(S, v), z = k => planZufall(S, v.id, 30+k); if(!mid || z(0)>=typ.plan) return null;
   const m = spielerMap(S), werte = (vid, f, ohne) => { const x = besteAufstellung(S, vid, f, true, ohne); return {...x, W:werteVonIds(S, x.elf, m, x.rolle)}; }, er = werte(mid, vereinVon(S, mid).formation), ich = werte(v.id, plan.formation, plan.ohne);
   const l = (feldVon(S, mid, 'akte')||[]).at(-1), T = tkVon(plan.tk), aus = kiAusrichtung(ich.W, er.W, 0, 0, plan), A = epSeite(ich.W.elf, ich.rolle, T, aus), B = epSeite(er.W.elf, er.rolle, tkVon(l ? {sw:l[3], pr:l[4]} : {}), l ? l[5] : 0);

@@ -15,15 +15,15 @@ const bewerbVon = (S, sp) => S[sp.w||'pokal'];
 const dranIn = S => bewerbe(S).find(C=>C.dran);
 const pokalDran = S => !!dranIn(S);
 const zuletztIn = S => bewerbe(S).find(C=>C.zuletzt!==undefined); // Wettbewerb, dessen Spielbericht noch der letzte ist
-const planVon = C => !C.f ? POKAL_ALT : C.w==='rel' ? RELEGATION[C.f].runden : C.w ? EURO[C.w].runden : POKALE[C.f].runden;
+const planVon = C => C.plan ? C.plan : !C.f ? POKAL_ALT : C.w==='rel' ? RELEGATION[C.f].runden : C.w ? EURO[C.w].runden : POKALE[C.f].runden;
 const rundeVon = (S, sp) => planVon(bewerbVon(S, sp))[sp.pk];
 const rundeKurz = R => R.n.replace(/, (Hin|Rück)spiel$/, '');
-const rundeText = (S, sp) => `${sp.w==='rel' ? '' : sp.w ? `${EURO[sp.w].name}, ` : 'Pokal, '}${rundeVon(S, sp).n}`;
+const rundeText = (S, sp) => S.mini ? rundeVon(S, sp).n : `${sp.w==='rel' ? '' : sp.w ? `${EURO[sp.w].name}, ` : 'Pokal, '}${rundeVon(S, sp).n}`;
 const inRunde = R => `${/(unde|tion)$/.test(rundeKurz(R)) ? 'in der' : 'im'} ${rundeKurz(R)}`;
 const pokalKlub = (S, vid) => { if(typeof vid!=='string' || vid[0]!=='k') return undefined; for(const C of bewerbe(S)){ const v = C.klubs.find(x=>x.id===vid); if(v) return v; } return undefined; };
 const pokalSpieler = S => bewerbe(S).flatMap(C=>C.spieler);
 const alleVereine = S => S.vereine.concat(bewerbe(S).flatMap(C=>C.klubs.filter(v=>v.elf)));
-const spielort = (S, sp) => sp.neutral ? POKALSTADION : vereinVon(S, sp.h);
+const spielort = (S, sp) => S.mini && S.mini.ort ? S.mini.ort : sp.neutral ? POKALSTADION : vereinVon(S, sp.h);
 const pokalSpiele = (S, runde, w) => S[w||'pokal'] ? S[w||'pokal'].spiele.filter(sp=>sp.pk===runde) : [];
 const spieltMit = (sp, vid) => sp.h===vid || sp.g===vid;
 // Pokalspiel eines Vereins in der Woche vor dem Spieltag t (gespielt oder nicht)

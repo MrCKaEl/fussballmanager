@@ -3,6 +3,7 @@
 // Hat eine Seite eigene Unterseiten, bekommt sie hier einen Eintrag: [lesen, wieder einstellen].
 const ORT_TEIL = {
   statistik:[()=>[statTab,statVerein,statBest], w=>{ [statTab,statVerein,statBest] = w; }],
+  national:[()=>[nmTeil,nmNat], w=>{ [nmTeil,nmNat] = w; }],
   stadion:[()=>[stadionTab], w=>{ [stadionTab] = w; bauWahl = platzWahl = bauForm = null; abrissFrage = bauUmbau = false; }],
   fans:[()=>[fanTab], w=>{ [fanTab] = w; }],
   leihen:[()=>[leihTab], w=>{ [leihTab] = w; }],
@@ -13,7 +14,7 @@ const ORT_TEIL = {
   winter:[()=>[(S.winter||{}).schritt||0], w=>{ if(S.winter) S.winter.schritt = w[0]; }],
   tabelle:[()=>[tabLand,tabVerein], w=>{ [tabLand,tabVerein] = w; }],
   live:[()=>[deckModus,anwModus], w=>{ [deckModus,anwModus] = w; }]};
-const ORT_NAME = {optionen:'Optionen', privat:'Zuhause', bericht:'Bericht', planung:'Saisonplanung', winter:'Winterpause', sommer:'Sommerpause', anweisung:'Anweisungen', matchplan:'Matchplan', spieltag:'Spielbericht', pokalspiel:'Pokalspiel', woche:'Trainingswoche', live:'Spiel', heimspiele:'Heimspiele', trainerprofil:'Trainerprofil'};
+const ORT_NAME = {optionen:'Optionen', privat:'Zuhause', bericht:'Bericht', planung:'Saisonplanung', winter:'Winterpause', sommer:'Sommerpause', anweisung:'Anweisungen', matchplan:'Matchplan', spieltag:'Spielbericht', pokalspiel:'Pokalspiel', woche:'Trainingswoche', live:'Spiel', heimspiele:'Heimspiele', trainerprofil:'Trainerprofil', national:'Länderspiele'};
 const ortName = a => ORT_NAME[a] || bereichVon(a).reiter.find(([k])=>k===a)[1];
 const WEG_MAX = 40;
 let weg = [], hier = null, wegFuer = null, rueckwaerts = false, ausProfil = null;

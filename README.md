@@ -48,6 +48,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-ausland.js` | Ligaauswahl über der Tabelle, Vereine im Ausland, Suche im Ausland |
 | `js/saison.js` | Saisonplanung ohne Oberfläche: Preise je Gegnerart, Sponsoren, Stadionname, Haushaltsplan, Trainingslager, Testspiele |
 | `js/ui-saison.js` | Geführte Saisonplanung, Preise und Sponsor in den Finanzen |
+| `js/nationaltrainer.js`, `js/ui-nationaltrainer.js` | Amt des Nationaltrainers: freie Stellen, Ziele, Nominierung, Länderspiele selbst coachen |
+| `js/national-daten.js`, `js/national.js`, `js/ui-national.js` | Nationalmannschaften: Länder und Stärke, Nominierungen, Länderspiele, EM und WM, Seite „Länderspiele“ |
 | `js/kalender.js` | Termine der Spieltage, Länderspielpausen, Winterpause, englische Wochen, Umstellung laufender Saisons |
 | `js/winter.js` | Winterpause ohne Oberfläche: Urlaub, Hallenturnier, Trainingslager, Testspiele, kleine Geschichten |
 | `js/ui-winter.js` | Geführte Planung der Winterpause und Bericht danach |
@@ -437,6 +439,21 @@ Besondere Fälle stehen in `PAUSENFALL` und halten den Zeitraffer an, bis entsch
 `WINTER` ist der letzte Spieltag des Kalenderjahres, je nach Liga und Jahr ein anderer. Daran hängen Winterpause, Winterfenster, Aufwertung und Leihen bis zum Winter. `HINRUNDE` bleibt die Zahl der Gegner. `ligaMass` setzt beides. England spielt durch, Spanien und Italien pausieren meist nur ein Wochenende, dort entfällt die Planung.
 An Wochenenden ohne Liga rechnet `freieTage` Erholung, Heilung und die Reisen der Nationalspieler (`BALANCE.laenderpause`).
 Saisons, die vor diesem Kalender begonnen haben, tragen `S.kalAlt` und rechnen mit `datumAlt`. `kalUmstellen` stellt sie um, solange der letzte Spieltag des Jahres noch bevorsteht, und legt Pokal und Europa auf neue Mittwoche. Sonst gilt der neue Kalender ab der nächsten Saison.
+
+## Länderspiele, EM und WM
+
+`js/national-daten.js` kennt 102 Länder mit Flagge, Namenspool und Niveau, `js/national.js` rechnet, die Seite „national“ hängt ohne eigenen Reiter unter „Pokale“. Der Stand liegt in `S.nm` und gehört allen Managern gemeinsam, angelegt wird er bei Bedarf, ohne neue Formatnummer. In laufenden Spielen wird die aktuelle Qualifikation dabei nachgespielt.
+`nmKader` nominiert 26 Spieler aus allen Ligen des Spiels. Lücken füllen erfundene Profis (`nmFremd`), die nur aus festem Zufall bestehen und nie im Spielstand oder auf dem Markt auftauchen. Gespeichert werden Kader nur während eines Turniers.
+Termine sind die Länderspielpausen des Kalenders (`NMTAGE`), acht Spiele je Saison. `nmTag` spielt sie aus `freieTage` heraus und sagt, wer gereist ist. `nmTermin` rechnet einen Termin, neue Wettbewerbe gehören dorthin. Länder anderer Kontinente bestreiten nur Testspiele, ihre WM-Plätze vergibt `nmQualifiziert` nach Stärke.
+Die EM (gerade Jahre, durch vier teilbar) hat 24, die WM 48 Mannschaften. Solange `sommerOffen` gilt, lässt sie sich Runde für Runde verfolgen, sonst spielt `nmSommer` sie beim Saisonwechsel zu Ende. Gastgeber, Spiel um Platz drei, Nations League und Playoffs der Qualifikation fehlen.
+`S.nmAus` schaltet alles ab, dann reisen wieder alle ab `BALANCE.laenderpause.ab`. Beim Einschalten wird nachgespielt, was fehlt. Werte in `BALANCE.national`.
+
+## Nationaltrainer
+
+Das Amt läuft neben dem Vereinsjob, je Manager in `S.nt` (js/nationaltrainer.js). Freie Stellen stehen in `S.nm.frei`, den nötigen Ruf liefert `ntRufFuer` aus der Rangliste. Den eigenen Ruf holt `NTRUF` aus dem Trainerprofil (`coachRuf`), ohne dieses aus dem Ansehen des Vereins. Ziele setzen `ntZiele` und `ntTurnierZiel`, `ntUrteil` wertet sie: einmal verfehlt ist eine Warnung, zweimal oder deutlich die Entlassung.
+Ein Spiel der eigenen Nationalmannschaft wird in `nmTermin` nicht gerechnet, sondern kommt in `S.nm.offen` und hält die folgenden Termine an. Wer es nicht spielt, überlässt es vor dem nächsten Vereinsspiel dem Co-Trainer (`ntVorAnpfiff`). Duelle zweier Manager werden immer gerechnet.
+`ntSpiel` baut für ein Länderspiel einen kleinen Spielstand mit den Mannschaften v1 und v2, der `S` ersetzt und das Vereinsleben in `S.eltern` mitführt. `S.mini` markiert ihn. Aufstellung, Taktik und Live-Spiel laufen darin unverändert, `ntAbpfiff` ersetzt `spielEnde`, `ntZurueck` überträgt Ergebnis, Verletzungen und Sperren. Was nur zum Verein gehört, muss `S.mini` abfragen. Gespeichert wird beides zusammen, `migrieren` kennt den Fall.
+Werte in `BALANCE.national.amt`.
 
 ## Winterpause
 

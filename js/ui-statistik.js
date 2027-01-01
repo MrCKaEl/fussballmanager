@@ -39,11 +39,11 @@ function vergleichTeil(p){
     ${zeile('Stärke', x=>sk1(x.staerke)+(x===q && eignung(q,p.pos)<1 ? ` (${q.pos})` : ''), x=>x.staerke)}${zeile('Heute', x=>sk1(heute(x)), heute)}${zeile('Talent bis', x=>sk1(Math.max(x.staerke,x.potenzial)), x=>Math.max(x.staerke,x.potenzial))}
     ${zeile('Alter', x=>x.alter)}${zeile('Note', x=>x.sn&&x.sn[0]?noteText(notenSchnitt(x)):'–', x=>-notenSchnitt(x))}${zeile('Tore', x=>(x.sn||[0,0])[1])}${zeile('Gehalt', x=>tsdT(x.gehalt))}</tbody></table></div>`;
 }
-const statDetail = p => `<div class="detail">${naechsterKnopf}${(x=>x?`<div style="grid-column:1/-1">${x}</div>`:'')(fremdTeil(p))}${vergleichTeil(p)}
+const statDetail = p => S.mini ? ntProfil(p) : `<div class="detail">${naechsterKnopf}${(x=>x?`<div style="grid-column:1/-1">${x}</div>`:'')(fremdTeil(p))}${vergleichTeil(p)}
   <div><b>Profil</b>${posText(p)}. ${esc(NATIONEN[p.nat][0])}, ${esc(p.charakter)}, Fuß ${p.fuss}${sfText(p)?`, ${sfText(p)}`:''}</div>
   <div><b>Form, Moral, Frische</b>${vz(p.form)}, ${MORAL[p.moral]}, ${Math.round(p.frische)}</div>
   <div><b>Vertrag</b>bis ${vertragJahr(p.vertragBis)}, ${euro(p.gehalt)} im Jahr. Marktwert ${mio(marktwert(p))}</div>
-  <div><b>Saison</b>${statText(p)}${p.gelb?` · ${p.gelb} Gelbe`:''}${statusText(p)}</div>${laufbahnTeil(p)}</div>`;
+  <div><b>Saison</b>${statText(p)}${p.gelb?` · ${p.gelb} Gelbe`:''}${statusText(p)}</div>${nmProfil(p)}${laufbahnTeil(p)}</div>`;
 // Zeile einer Spielerliste, Antippen klappt sie auf. klein: kleine Zeile unter der Stärke, mein: als eigener Spieler hervorheben
 const istMeiner = p => p.verein===S.eigen;
 const vereinMarke = p => `<span class="${istMeiner(p)?'vmarke':''}">${esc(kurzname(vereinVon(S,p.verein), S.vereine))}${landText(p.verein)}</span>`;
