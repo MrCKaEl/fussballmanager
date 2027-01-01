@@ -202,6 +202,19 @@ const BALANCE = {
     wann: [30,45,60], umstellungen: 2, lohnt: 0.03, fuehrung: 0.4, // Zeitpunkte im Spiel (vor der Pause nur bei Rückstand), Höchstzahl, Mindestnutzen, seltener in Führung
     akte: 80, wartend: 12, bekannt: 0.45, rente: 67, heimisch: 0.75, // Länge des Gedächtnisses in Spielen, Trainer ohne Verein, Chance auf einen von ihnen, Ruhestand, Anteil aus dem eigenen Land
     raus: {ab:8, schluss:3, schonzeit:8, spiele:6, punkte:3, chance:0.4}, spruch:0.6}, // Entlassung: frühestens, nicht kurz vor Schluss, Schonzeit, höchstens so viele Punkte aus so vielen Spielen, Chance je Spieltag. spruch: Chance auf einen Satz nach dem Spiel
+  coach: {                // Trainerprofil: Ruf und Schwerpunkte (js/coach.js)
+    start: 8, startTitel: 8, spStart: 10, log: 12, verlauf: 12, // neuer Manager: so viel unter dem Ansehen des Vereins, je früherem Meistertitel in laufenden Spielständen dazu, Startwert der Schwerpunkte, gemerkte Einträge
+    spiel: 0.9, jeStaerke: 0.04, heim: 0.06,     // Ruf je Ligaspiel: Ergebnis gegen die Erwartung aus der Kaderstärke
+    tempo: 0.15, jePlatz: 0.35, sprung: 8,       // Saisonende: Anteil der Lücke zum Wert des Tabellenplatzes, je Platz über oder unter dem Ansehen des Vereins, höchstens
+    titel: 3, pokal: 3, europa: [5,3,2], raus: 5, // Meister, Pokal, Sternenliga, Europatrophäe, Brückencup, Entlassung
+    stufen: [25,50,75], fade: 0.94, kurs: 6,     // Schwellen der Stufen, so viel bleibt über den Sommer, Gewinn durch eine Fortbildung
+    tun: {auf:1.2, halb:0.4, planB:0.3, sensation:0.6, aussen:0.4, jung:0.2, jungMax:4, versprechen:1, laune:0.3, gespraech:0.4, athletik:0.3, pensum:0.1, profi:1.5, kauf:2, verkauf:1.5, leihe:1, vertrag:0.8}, // was ein Schwerpunkt wächst
+    rede: 1.03, redePause: [3,1,1],              // Ansprache: Angriff und Abwehr in der zweiten Hälfte, Spiele Pause danach je Stufe
+    geuebt: 0.1, plaetze: 2, ermuedung: 0.96, verletzung: 0.92, ruhe: 0.85, abwerben: 0.5, nachlegen: 0.7, // Wirkung der höheren Stufen
+    typ: {fuchs:['takt'], daten:['takt','verh'], stur:['schl'], zocker:['mot'], maurer:['schl','takt'], motivator:['mot']}, ueblich: [30,60], // Schwerpunkte der Computertrainer, üblicher Wert ohne und mit Begabung
+    ki: {takt:0.12, tal:0.15, mot:0.15, schl:0.04, verh:0.04}, // so viel macht ein sehr guter oder schlechter Computertrainer höchstens aus
+    ruf: 0.5, passt: 8, zuWeit: 20, mehrAb: 10, weltWechsel: 0.5, // Angebote: Anteil des Rufs gegenüber dem Ansehen des Vereins, Vorzug für passende Trainer, größter Abstand, ein Angebot mehr bei so viel Ruf über dem Verein
+    sucht: {takt:0.45, jung:0.25, jungJe:6, alter:26, alterJe:0.6, geld:2, absturz:5}}, // Bedarf der Vereine
   gehaltBasis: 400000,    // Jahresgehalt (€) bei Stärke 60
   gehaltExponent: 3,
   ticketpreis: 18,        // € je Zuschauer, nur noch für sehr alte Spielstände. Üblich ist sonst der faire Preis, siehe fans.fairBasis

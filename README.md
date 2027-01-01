@@ -21,6 +21,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-standard.js` | Karte „Standardschützen“ in der Taktik und in der Spielpause |
 | `js/trainer.js` | Gegnerische Trainer ohne Oberfläche: Charakter, Gedächtnis, Gegenpläne, Umstellen im Spiel, Entlassungen |
 | `js/ui-trainer.js` | Steckbrief des gegnerischen Trainers, Karte „Was die Gegner über dich wissen“ |
+| `js/coach.js` | Trainerprofil ohne Oberfläche: Ruf und Schwerpunkte aller Trainer, Fortbildung, Rangliste, wen ein Verein sucht |
+| `js/ui-coach.js` | Seite „Trainerprofil“, Rangliste in der Statistik, Ansprache zur Halbzeit, Schalter |
 | `js/eigenplan.js` | Eigener Matchplan ohne Oberfläche: Plan A je Gegner, Plan B, Einstudieren, Wirkung, Auswertung |
 | `js/ui-eigenplan.js` | Seite „Matchplan“, Knöpfe für Plan B im laufenden Spiel, Auswertung im Spielbericht |
 | `js/anweisung.js` | Anweisungen je Spieler ohne Oberfläche: Laufwege, Einsatz, Spiel am Ball |
@@ -507,6 +509,14 @@ Die Wirkung hängt daran, ob die Idee zum Gegner passt, ob die eigenen Spieler d
 Wer eine Idee oft spielt, wird ausgerechnet (`epDurchschaut`, aus `S.akte`, achte Stelle). Plan B löst nur der Manager aus (`epAusloesen`), nie das Spiel selbst. Werte in `BALANCE.eigenplan`.
 Computertrainer kommen gegen einen Manager ebenfalls mit Matchplan, mit derselben Rechnung und derselben Stärke (`epKi`, steht als `mp` im Ergebnis von `matchplan`). Wie oft und wie klug, hängt am Trainertyp (`plan` und `blick` in `BALANCE.gegentrainer.typ`). Sie wählen nur Ideen, die zu ihrer Taktik passen, kennen nur das letzte Spiel und die übliche Elf des Managers und lassen es, wenn nichts Erfolg verspricht. Greift der Plan nicht, geben manche ihn im Spiel auf (`epKiAufgeben`). `epKi` darf nur `planZufall` nutzen. Was der Scout davon erfährt, steht in `gegnerBericht(S).plan.mp`. Ohne Plan auf beiden Seiten bleibt die Rechnung unverändert.
 Eine neue Idee braucht Einträge in `EPIDEE`, `EPGEGEN`, `epPasst`, `epGruende`, `epGilt` und `BALANCE.eigenplan.wirkt`.
+
+## Trainerprofil
+
+Jeder Trainer hat einen Ruf (0 bis 100) und fünf Schwerpunkte (`SCHWERPUNKT` in `js/coach.js`). Beim Manager stehen sie in `S.coach` und überleben jeden Vereinswechsel, bei Computertrainern an `v.trainer` (auch in den schlanken Ligen). Ohne neue Formatnummer, `coachWerte` und `coachVon` legen Fehlendes an.
+Der Ruf folgt den Ergebnissen gegen die Erwartung aus der Kaderstärke (`coachSpieltag`) und am Saisonende dem Platz gegen das Ansehen des Vereins (`coachSaison`). Andere Teile des Spiels nutzen nur `coachRuf`, `coachPlus` und `coachListe`. Europapokalgegner ohne Verein haben keinen Trainer (`coachDa`).
+Schwerpunkte des Managers wachsen durch sein Handeln (`coachTun`), ab 25, 50 und 75 öffnen sie etwas. Jede Wirkung fragt `coachStufe`, bei Computertrainern `coachMehr`. Eine neue Wirkung braucht einen dieser beiden Aufrufe, denn beide liefern 0, wenn das Profil abgeschaltet ist.
+`S.coachAus` schaltet alles ab. Dann rechnet das Spiel wie ohne diese Dateien, das bitte erhalten. Ruf und Schwerpunkte laufen unsichtbar weiter.
+`vereinSucht` bestimmt aus Kader, Kasse und letzter Saison, welchen Schwerpunkt ein Verein sucht. Das lenkt Stellenangebote und die Trainerwechsel der Computervereine. Werte in `BALANCE.coach`.
 
 ## Talentsterne
 

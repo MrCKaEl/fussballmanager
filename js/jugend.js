@@ -52,12 +52,12 @@ function profivertrag(S, v, pid){
   if(amSpieltag(S)) return 'Während des Spieltags geht das nicht.';
   if(p.alter<BALANCE.jugend.profiAb) return `Einen Profivertrag gibt es ab ${BALANCE.jugend.profiAb} Jahren.`;
   if(spielerVon(S,v.id).length+(feldVon(S,v.id,'vorvertraege')||[]).length>=BALANCE.kaderMax) return `Der Kader ist voll (${BALANCE.kaderMax} Spieler, vereinbarte Zugänge mitgezählt).`;
-  profiWerden(S, v, p);
+  profiWerden(S, v, p); coachTun(S, 'tal', BALANCE.coach.tun.profi);
   if(j.fanSaison!==S.saison){ j.fanSaison = S.saison; fanGefuehl(fansVon(S,v), {kurve:2, stamm:2, familie:2}); } // einmal je Saison
   return `${jname(p)} unterschreibt bis ${vertragJahr(p.vertragBis)} und gehört jetzt zum Kader.`;
 }
 function mittrainieren(S, v, pid){
-  const j = jugendVon(S,v), p = j.spieler.find(x=>x.id===pid), n = BALANCE.jugend.mitPlaetze; if(!p) return '';
+  const j = jugendVon(S,v), p = j.spieler.find(x=>x.id===pid), n = BALANCE.jugend.mitPlaetze + (coachStufe(S, v.id, 'tal')>=1 ? 1 : 0); if(!p) return '';
   if(p.mit){ delete p.mit; return `${jname(p)} trainiert wieder nur mit der U19.`; }
   if(p.alter<16) return 'Bei den Profis darf man ab 16 Jahren mittrainieren.';
   if(j.spieler.filter(q=>q.mit).length>=n) return `Es gibt nur ${n} Plätze im Profitraining. Nimm zuerst jemanden heraus.`;
@@ -96,7 +96,7 @@ function jugendAngebot(S, v){
     if(p && --a.frist>0) return;
     j.angebot = null; if(p) nachrichtAn(S, v.id, `${jname(p)} hat vergeblich auf eine Antwort gewartet. ${jugendWechsel(S, v, p, a.vid, Math.round(a.betrag/2))}`, 'jugend');
     return; }
-  if(S.spieltag>=SPIELTAGE || Math.random()>=b.angebotChance) return;
+  if(S.spieltag>=SPIELTAGE || Math.random()>=b.angebotChance*(coachStufe(S, v.id, 'tal')>=3 ? BALANCE.coach.abwerben : 1)) return;
   const kand = j.spieler.filter(p=>p.alter>=16 && p.fest!==S.saison && p.potenzial>=b.angebotAb); if(!kand.length) return;
   const p = wahl(kand), ziel = wahl(S.vereine.filter(x=>!istMensch(S,x.id)));
   if(!ziel) return;

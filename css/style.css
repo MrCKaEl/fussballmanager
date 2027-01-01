@@ -644,3 +644,11 @@ button.rpresse{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12
 .epb{border-top:1px solid var(--linie)}.epb summary{min-height:48px;padding:12px 0}.epwahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin-bottom:8px}.epb .reihe{margin-bottom:12px}
 .epplan{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--linie)}
 .epb summary span{font-weight:400}
+/* Trainerprofil (js/ui-coach.js) */
+.wgsp{border-top:1px solid var(--linie);padding:0}.wgsp>summary{display:block;padding:12px 0;min-height:48px;cursor:pointer;font-weight:400}
+.wgsp>summary::before{display:none}.wgname::before{content:'▸';margin-right:8px;font-weight:400}.wgsp[open] .wgname::before{content:'▾'}.wgkopf{display:grid;grid-template-columns:minmax(0,1fr) auto 34px;gap:10px;align-items:baseline}.wgwert{text-align:right;font-size:20px}
+.wgbalken{display:block;position:relative;height:10px;margin:6px 0;border-radius:5px;background:var(--linie)}.wgbalken i{display:block;height:100%;border-radius:5px;background:var(--gruen)}
+.wgbalken em{position:absolute;top:-2px;width:3px;height:14px;margin-left:-1px;background:var(--leise)}.wgbalken em.da{background:var(--ink)}
+.wgzeile{display:grid;grid-template-columns:34px 30px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 6px;border-top:1px solid var(--linie)}.wgzeile:first-of-type{border-top:0}.wgzeile.ich{background:var(--linie);border-radius:8px}
+.wgzeile .st{font-size:20px;font-weight:700}.zeile.wgkurs{grid-template-columns:minmax(0,1fr) auto}
+.wgknopf{order:5;display:flex;width:100%;align-items:center;gap:8px;margin:0 0 12px;text-align:left}.wgknopf span{flex:1}

@@ -82,7 +82,7 @@ function freiBieten(S, pid, gehalt, jahre, hand, kl){
     if(hand){ const name = `${p.vorname} ${p.name}`; ich.konto -= rate; S.buchungen.push({t:S.spieltag, text:`Handgeld ${name}${hand>rate?', erste Rate':''}`, betrag:-rate, k:'Transfers'});
       if(hand>rate) (S.handraten = S.handraten||[]).push({name, rate, rest:hand-rate, ab:S.saison+2}); } // S.saison+1 ist das erste Vertragsjahr, das deckt die erste Rate
     delete S.freigespraeche[pid];
-    freiUnterschreiben(S, p, ich.id, gehalt, jahre, hand, kl);
+    freiUnterschreiben(S, p, ich.id, gehalt, jahre, hand, kl); coachTun(S, 'verh', BALANCE.coach.tun.kauf);
     S.nachrichten.push({t:S.spieltag-1, text:`Ablösefrei: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt zur neuen Saison von ${vereinVon(S,p.verein).name}.`, typ:'markt'});
     return `Einigung! ${p.vorname} ${p.name} kommt zur neuen Saison ablösefrei und unterschreibt bis ${vertragJahr(p.frei.bis)}.${g.alt?` ${vereinVon(S,p.verein).name} hat vergeblich um ihn gekämpft.`:''}`;
   }

@@ -28,9 +28,9 @@ function trainerNeu(S, v){
   const st = v.stil, tief = st.ausrichtung<0 || (st.tk && st.tk.pr==-1), typen = Object.entries(BALANCE.gegentrainer.typ).map(([k,t])=>[k, t.oft*(k==='maurer' ? (tief ? 3 : 0) : k==='zocker' && tief ? 0.3 : 1)]);
   return {i:kennung, vorname:vor[Math.floor(r()*vor.length)], name:l[Math.floor(r()*l.length)], nat, alter:36+Math.floor(r()*27), c:aus(typen), seit:[S.saison, 0]};
 }
-const trainerVon = (S, v) => v.trainer || (v.trainer = trainerNeu(S, v));
+const trainerVon = (S, v) => v.trainer || (v.trainer = v.src && (vereinVon(S, v.src)||{}).trainer || trainerNeu(S, v)); // src: Pokalteilnehmer aus einer anderen Liga
 const typVon = (S, v) => BALANCE.gegentrainer.typ[trainerVon(S,v).c] || BALANCE.gegentrainer.typ.motivator;
-function trainerDazu(S){ S.vereine.forEach(v=>{ if(istMensch(S,v.id)) delete v.trainer; else trainerVon(S,v); }); } // neues Spiel, ältere Spielstände, Saisonwechsel
+function trainerDazu(S){ S.vereine.forEach(v=>{ if(istMensch(S,v.id)) delete v.trainer; else trainerVon(S,v); }); coachDazu(S); } // neues Spiel, ältere Spielstände, Saisonwechsel
 
 // ----- Gedächtnis -----
 // Womit rechnet der Trainer? sicher: 0 bis 1, null ohne erkennbares Muster. grund: 'serie' oder 'treffen' (er hat gegen diese Spielweise verloren)
@@ -49,7 +49,7 @@ function musterFuer(akte, t){
 function gegnerMensch(S, v){ const sp = spielVon(S, v.id), id = sp && (sp.h===v.id ? sp.g : sp.h); return id && istMensch(S, id) && !istMensch(S, v.id) ? id : null; }
 const erwartungVon = (S, v) => { const id = gegnerMensch(S, v); return id ? musterFuer(feldVon(S, id, 'akte'), trainerVon(S, v)) : null; };
 // Chance, dass er sich eigens vorbereitet
-const gegenChance = (S, v) => { const e = erwartungVon(S, v); return e ? e.sicher*typVon(S,v).merkt : 0; };
+const gegenChance = (S, v) => { const e = erwartungVon(S, v); return e ? e.sicher*Math.min(1, typVon(S,v).merkt*(1+BALANCE.coach.ki.takt*coachMehr(S,v,'takt'))) : 0; };
 
 // Wie gut passt die Taktik g gegen die Taktik m? Seiten: {T, aus, ab: Zahl der Verteidiger, sf: Stärken der Mannschaftsteile oder null}
 function taktikNutzen(g, m){
@@ -77,12 +77,12 @@ function vorbWirkung(vorb, T){
 // s: Seite des Computervereins, W: Werte beider Seiten, vor: sein Vorsprung
 function trainerReagiert(S, L, s, W, von, vor, vid){
   const b = BALANCE.gegentrainer, v = vereinVon(S, vid), t = trainerVon(S, v), typ = typVon(S, v), T = L.tk[s], M = L.tk[1-s], tick = text => { if(L.ticker) L.ticker.push([von,'tk',s,text]); };
-  if(von===45 && typ.predigt && vor<=0){ L.f[s] *= typ.predigt; tick(`kommt verändert aus der Kabine. Die Ansprache von ${trainerName(t)} war bis zum Getränkestand zu hören`); }
+  if(von===45 && typ.predigt && vor<=0){ L.f[s] *= 1+(typ.predigt-1)*(1+BALANCE.coach.ki.mot*coachMehr(S,v,'mot')); tick(`kommt verändert aus der Kabine. Die Ansprache von ${trainerName(t)} war bis zum Getränkestand zu hören`); }
   const e = L.vorb && L.vorb[s];
   if(e && von===15 && e.sw!=='normal') tick(M.sw===e.sw ? `wirkt auf ${WEISE[e.sw]} bestens vorbereitet. ${trainerName(t)} nickt zufrieden` : `hatte mit ${WEISE[e.sw]} gerechnet. ${trainerName(t)} blättert in seinen Unterlagen`);
   if(e && von===45 && M.sw!==e.sw) L.vorb[s] = null; // zur Halbzeit ist die Überraschung vorbei
   if(!b.wann.includes(von) || (L.gt||0)>=b.umstellungen || (von<45 && vor>=0)) return;
-  if(epKiHaelt(L, s) || Math.random() >= typ.live*(vor>0 ? b.fuehrung : 1)) return; // ein Matchplan, der greift, bleibt
+  if(epKiHaelt(L, s) || Math.random() >= typ.live*(1+BALANCE.coach.ki.takt*coachMehr(S,v,'takt'))*(vor>0 ? b.fuehrung : 1)) return; // ein Matchplan, der greift, bleibt
   epKiAufgeben(L, s, von, t);
   const seite = (i, tk) => ({T:tk, aus:L.aus[i], ab:abwehrZahl(W[i].elf, L.rolle[i]), sf:W[i].sf}), m = seite(1-s, M), jetzt = taktikNutzen(seite(s,T), m); let best = null;
   for(const sw of Object.keys(TAKTIK.sw)) for(const pr of [-1,0,1]){ const w = taktikNutzen(seite(s,{...T, sw, pr}), m); if(!best || w>best.w) best = {w, sw, pr}; }
@@ -106,14 +106,14 @@ function akteSchreiben(S, sp, L){
 function trainerWeg(S, v){ if(v.trainer) S.trainerfrei = [...(S.trainerfrei||[]), v.trainer].slice(-BALANCE.gegentrainer.wartend); delete v.trainer; }
 // Neuer Trainer mit eigener Lieblingstaktik. Manchmal kommt ein alter Bekannter
 function trainerHolen(S, v, weg){
-  const b = BALANCE.gegentrainer, alt = weg ? weg.i : '', da = (S.trainerfrei||[]).filter(t=>t.i!==alt && t.alter<b.rente); let t = da.length && Math.random()<b.bekannt ? wahl(da) : null;
+  const b = BALANCE.gegentrainer, alt = weg ? weg.i : '', da = (S.trainerfrei||[]).filter(t=>t.i!==alt && t.alter<b.rente); let t = da.length && Math.random()<b.bekannt ? (coachAn(S) ? coachSuche(S, v, alt) : wahl(da)) : null;
   stilWuerfeln(v);
   if(t){ S.trainerfrei = S.trainerfrei.filter(x=>x!==t); if(t.stil) v.stil = t.stil; delete t.stil; t.seit = [S.saison, S.spieltag]; }
   else { t = trainerNeu(S, v); t.seit[1] = S.spieltag; if(t.c==='maurer') v.stil.ausrichtung = -1; if(t.c==='zocker') v.stil.ausrichtung = Math.max(0, v.stil.ausrichtung); }
   v.trainer = t; return t;
 }
 function trainerTausch(S, v, ruhestand){
-  const weg = trainerVon(S,v); if(ruhestand) delete v.trainer; else { weg.stil = v.stil; trainerWeg(S, v); }
+  const weg = trainerVon(S,v); if(!ruhestand) coachPlus(S, v.id, -BALANCE.coach.raus); if(ruhestand) delete v.trainer; else { weg.stil = v.stil; trainerWeg(S, v); }
   const neu = trainerHolen(S, v, weg), kennt = vid => (feldVon(S, vid, 'akte')||[]).some(e=>e[2]===neu.i);
   S.manager.forEach(m=>nachrichtAn(S, m.verein, `${ruhestand ? `${trainerName(weg)} geht in den Ruhestand` : `${v.name} trennt sich von ${trainerName(weg)}`}. Neuer Trainer${ruhestand ? ` bei ${v.name}` : ''}: ${trainerName(neu)}, ${TRAINERTYP[neu.c].name}.${kennt(m.verein) ? ' Ihr kennt euch, und er vergisst nichts.' : ''}`, 'trainer'));
 }
@@ -128,4 +128,5 @@ function trainerPruefen(S, t){
 function trainerSaison(S){
   trainerDazu(S); (S.trainerfrei||[]).forEach(t=>{ t.alter++; }); S.trainerfrei = (S.trainerfrei||[]).filter(t=>t.alter<BALANCE.gegentrainer.rente);
   S.vereine.forEach(v=>{ if(istMensch(S,v.id)) return; if(++v.trainer.alter>=BALANCE.gegentrainer.rente) trainerTausch(S, v, true); });
+  coachWelt(S); // js/coach.js
 }

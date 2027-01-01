@@ -117,7 +117,7 @@ function gespraech(S, pid, art, jahre, gehalt, kl){
     if(p.frei) return `${nm} hat schon bei ${vereinVon(S,p.frei.nach).name} unterschrieben.`;
     if(p.leihe) return `${nm} ist nur geliehen, über seinen Vertrag entscheidet ${vereinVon(S,p.leihe.von).name}.`; }
   const r = gespraechFuehren(S, p, art, jahre, gehalt, kl);
-  if(art!=='vertrag'){ p.gz = zeitNr(S); if(da) da.moral = 1; }
+  if(art!=='vertrag'){ coachTun(S, 'mot', BALANCE.coach.tun.gespraech); p.gz = zeitNr(S); if(da) da.moral = 1; }
   if(da){ S.nachrichten.push({t:S.spieltag, text:r, typ:'gespraech', ...(da.tag>=0 ? {tag:da.tag} : {})}); terminAbschliessen(S, da, r); }
   return r;
 }

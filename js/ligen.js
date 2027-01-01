@@ -50,7 +50,7 @@ function schlankerVerein(v, land){
 }
 function vollerVerein(x){
   const v = {id:vollId(x.id), name:x.name, kurz:x.kurz, niveau:x.niveau, plaetze:x.plaetze, taktik:{ausrichtung:0}, ansehen:x.ansehen, konto:x.konto, elf:[]};
-  if(x.trainer){ v.trainer = x.trainer; v.stil = x.stil; } else stilWuerfeln(v);
+  if(x.trainer){ v.trainer = x.trainer; v.stil = x.stil; if(!v.stil.tk) stilWuerfeln(v); } else stilWuerfeln(v);
   return v;
 }
 // Wer aus der ausführlichen Liga in eine schlanke zieht, wird zur Zeile, außer ein Manager hat noch mit ihm zu tun. Den Rest räumt gaesteHeim auf
@@ -147,8 +147,9 @@ function folgeMelden(S, was, grund, pk){
 // Zwischen zwei Saisons kann ein einzelner Manager in jede Liga wechseln, sonst und zu mehreren nur innerhalb der eigenen
 const jobWeit = S => S.spieltag===1 && !amSpieltag(S) && S.manager.length===1 && !!S.welt;
 function jobKandidaten(S, ziel, n){
+  if(coachAn(S)) ziel += (coachRuf(S, S.eigen)-vereinVon(S,S.eigen).ansehen)*BALANCE.coach.ruf; // wer einen besseren Ruf hat als sein Verein, den wollen größere
   const b = BALANCE.jobs, alle = [...S.vereine.map(v=>[v, ligaKey(S)]), ...(jobWeit(S) ? S.welt.ligen.flatMap(L=>L.klubs.map(v=>[v, L.land])) : [])].filter(([v])=>!istMensch(S, v.id));
-  const l = alle.map(([v,k])=>[Math.abs(v.ansehen-ziel)+zufall(0,b.streuung), v.id, k]).sort((x,y)=>x[0]-y[0]), je = {}, raus = [];
+  const l = alle.map(([v,k])=>[Math.abs(v.ansehen-ziel)+zufall(0,b.streuung) - (coachAn(S) && coachPasst(S, vereinSucht(S, v.id)) ? BALANCE.coach.passt : 0), v.id, k]).sort((x,y)=>x[0]-y[0]), je = {}, raus = [];
   l.forEach(([,id,k])=>{ if(raus.length<n && (je[k]||0)<b.jeLiga){ je[k] = (je[k]||0)+1; raus.push(id); } });
   for(const [,id] of l) if(raus.length<n && !raus.includes(id)) raus.push(id); // zu mehreren kommen alle aus einer Liga
   return raus;
@@ -156,7 +157,7 @@ function jobKandidaten(S, ziel, n){
 // Zu Beginn der Saison, S.vorstand.urteil ist die Wertung der letzten
 function jobAngebote(S, wandel){
   delete S.jobs; const x = S.vorstand||{}, u = x.urteil; if(x.entlassen || !u || u.saison!==S.saison-1) return;
-  const b = BALANCE.jobs, auf = !!(wandel && wandel.ich[S.eigen] && wandel.ich[S.eigen].was==='auf'), glanz = u.platz===1 || auf, n = glanz ? b.zahl[2] : u.erfuellt ? b.zahl[1] : Math.random()<b.trotzdem ? b.zahl[0] : 0; if(!n) return;
+  const b = BALANCE.jobs, auf = !!(wandel && wandel.ich[S.eigen] && wandel.ich[S.eigen].was==='auf'), glanz = u.platz===1 || auf, gefragt = coachAn(S) && coachRuf(S, S.eigen)-vereinVon(S,S.eigen).ansehen>=BALANCE.coach.mehrAb, n = glanz ? b.zahl[2] : u.erfuellt ? b.zahl[gefragt ? 2 : 1] : gefragt || Math.random()<b.trotzdem ? b.zahl[0] : 0; if(!n) return;
   const vids = jobKandidaten(S, vereinVon(S,S.eigen).ansehen + (u.platz===1 ? b.meister : auf ? b.aufstieg : u.erfuellt ? b.erfuellt : b.verfehlt), n);
   S.jobs = {saison:S.saison, vids};
   S.nachrichten.push({t:1, typ:'job', text:`${n===1 ? 'Ein Verein hat' : `${n===2 ? 'Zwei' : 'Drei'} Vereine haben`} nach dir gefragt: ${vids.map(id=>vereinVon(S,id).name).join(', ')}. Bis zum ersten Spieltag kannst du zusagen. Frau Behrens tut so, als hätte sie nichts gehört.`});

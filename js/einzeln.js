@@ -2,7 +2,7 @@
 // p.it = {v: Verein, a: Programm, n: Einheiten bisher, auto: automatisch gezogen}. Programme: 'staerke', 'sf:<Fähigkeit>', 'pos:<Position>'. Nur bei Spielern mit Programm vorhanden.
 // p.npp = {Position: Punkte bis zur neuen Nebenposition}, p.itn: Extraschichten in Stärke seit der letzten Auf- und Abwertung (für den Bericht).
 // Alles wird bei Bedarf angelegt, ohne neue Formatnummer. Werte in BALANCE.einzeln.
-const itPlaetze = S => BALANCE.einzeln.plaetze[stabVon(S).training||0];
+const itPlaetze = S => BALANCE.einzeln.plaetze[stabVon(S).training||0] + (coachStufe(S, S.eigen, 'schl')>=1 ? 1 : 0);
 // S.training.it = {auto: freie Plätze automatisch besetzen, min: Mindestfrische}. p.it.auto: automatisch gezogen, sonst dauerhaft gesetzt
 const itRegel = S => ({auto:false, min:BALANCE.einzeln.pauseUnter, ...trainingVon(S).it});
 const itListe = S => spielerVon(S, S.eigen).filter(p=>p.it && p.it.v===S.eigen);

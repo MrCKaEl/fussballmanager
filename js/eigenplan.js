@@ -21,8 +21,11 @@ const EPGEGEN = { // dieselben Ideen, wenn der Gegner sie gegen dich spielt, und
   pressing: ['euch früh unter Druck setzen', 'Dagegen helfen lange Bälle und Konter statt Kurzpassspiel.'],
   standards:['auf Ecken und Freistöße setzen', 'Dagegen helfen Kopfballspieler in der Innenverteidigung und normaler Einsatz.'],
   star:     ['euren besten Mann abmelden', 'Ohne ihn auf dem Feld läuft der Plan ins Leere.']};
-const EPLAGE = {rueckstand:'Rückstand', fuehrung:'Führung', unterzahl:'Platzverweis'};
-const EPB_VORSCHLAG = {rueckstand:{f:'4-3-3', aus:'2', pr:'1', ei:'1'}, fuehrung:{aus:'-1', sw:'konter', pr:'-1'}, unterzahl:{aus:'-1', sw:'konter', pr:'-1'}};
+const EPLAGE = {rueckstand:'Rückstand', fuehrung:'Führung', unterzahl:'Platzverweis', remis:'Gleichstand'};
+const EPREMISAB = 60; // Gleichstand gilt erst ab dieser Minute
+const epArten = (S, vid) => Object.keys(EPLAGE).filter(k=>k!=='remis' || coachStufe(S, vid, 'takt')>=1); // der Gleichstand gehört erfahrenen Taktikern, js/coach.js
+const epMax = S => BALANCE.eigenplan.plaetze + (coachStufe(S, S.eigen, 'takt')>=2 ? BALANCE.coach.plaetze : 0);
+const EPB_VORSCHLAG = {rueckstand:{f:'4-3-3', aus:'2', pr:'1', ei:'1'}, fuehrung:{aus:'-1', sw:'konter', pr:'-1'}, unterzahl:{aus:'-1', sw:'konter', pr:'-1'}, remis:{aus:'1', pr:'1'}};
 const EPSPRUCH = { // ein Satz zur Auswertung
   auf:['Die Taktiktafel bekommt einen Ehrenplatz.','Der Co-Trainer behauptet, es sei seine Idee gewesen.','So stand es auf dem Zettel, und so kam es auch.'],
   halb:['Auf dem Papier sah es besser aus, aber auf Papier ist auch kein Gegner.','Manches stand so auf dem Zettel, manches eher auf dem Bierdeckel.','Die Idee war zu erkennen, man musste nur wissen, wonach man sucht.'],
@@ -32,7 +35,7 @@ const epSpiel = (S, sp) => sp ? [S.saison, sp.h, sp.g, istPokal(sp) ? (sp.w||'p'
 // Plan A für dieses Spiel, sonst null
 function epPlan(S, vid, sp){ const P = feldVon(S, vid, 'mplan'); return P && EPIDEE[P.a] && P.fuer===epSpiel(S, sp) ? P : null; }
 const epHatB = B => !!B && Object.values(B).some(x=>x!=='' && x!==undefined);
-const epB = (S, vid) => { const P = feldVon(S, vid, 'mplan'), b = (P && P.b)||{}; return Object.fromEntries(Object.keys(EPLAGE).filter(k=>epHatB(b[k])).map(k=>[k, {...b[k]}])); };
+const epB = (S, vid) => { const P = feldVon(S, vid, 'mplan'), b = (P && P.b)||{}; return Object.fromEntries(epArten(S, vid).filter(k=>epHatB(b[k])).map(k=>[k, {...b[k]}])); };
 
 // ----- Üben und Gewöhnung -----
 const epWoche = (S, vid) => { const w = feldVon(S, vid, 'woche'); return (w && w.t===S.spieltag && feldVon(S, vid, 'tw')) || {}; }; // die alte Woche zählt nicht mehr
@@ -52,13 +55,13 @@ function epGeplant(S){
 // Wie gut sitzt die Idee, 0 bis 1. dazu: noch geplante Einheiten
 function epGeuebt(S, vid, a, dazu = 0){
   const b = BALANCE.eigenplan.ueben, tw = epWoche(S, vid), n = Math.min(b.stufen.length-1, ((tw.mp||{})[a]||0) + dazu), g = Math.floor(n), oben = b.stufen[Math.min(g+1, b.stufen.length-1)];
-  return Math.min(1, b.stufen[g] + (n-g)*(oben-b.stufen[g]) + b.video*Math.min(2, tw.vi||0) + b.erfahrung*Math.min(b.erfahrungMax, (feldVon(S, vid, 'akte')||[]).filter(e=>e[7]===a).length));
+  return Math.min(1, b.stufen[g] + (n-g)*(oben-b.stufen[g]) + b.video*Math.min(2, tw.vi||0) + (coachStufe(S, vid, 'takt')>=2 ? BALANCE.coach.geuebt : 0) + b.erfahrung*Math.min(b.erfahrungMax, (feldVon(S, vid, 'akte')||[]).filter(e=>e[7]===a).length));
 }
 // Rechnet der gegnerische Trainer mit der Idee? 0 bis 1
 function epDurchschaut(S, vid, gid, a){
   if(istMensch(S, gid)) return 0;
   const b = BALANCE.eigenplan, v = vereinVon(S, gid), t = trainerVon(S, v), akte = feldVon(S, vid, 'akte')||[], n = akte.slice(-BALANCE.gegentrainer.fenster).filter(e=>e[7]===a).length, zuletzt = akte.filter(e=>e[2]===t.i).at(-1);
-  return Math.min(1, b.durch[Math.min(n, b.durch.length-1)] + (zuletzt && zuletzt[7]===a && zuletzt[6]>0 ? b.rache : 0))*typVon(S, v).merkt;
+  return Math.min(1, b.durch[Math.min(n, b.durch.length-1)] + (zuletzt && zuletzt[7]===a && zuletzt[6]>0 ? b.rache : 0))*Math.min(1, typVon(S, v).merkt*(1+BALANCE.coach.ki.takt*coachMehr(S, v, 'takt')));
 }
 
 // ----- Passt die Idee? -----
@@ -124,7 +127,7 @@ function epWaehlen(S, a, r, wen){
 function epBSetzen(S, lage, feld, wert){ const P = S.mplan = S.mplan||{}, b = P.b = P.b||{}, x = b[lage] = {...b[lage]}; if(wert==='') delete x[feld]; else x[feld] = wert; if(!epHatB(x)) delete b[lage]; }
 // Gespeicherte Pläne
 function epSpeichern(S){
-  const P = S.mplan, v = vereinVon(S, S.eigen), T = tkVon(taktikVon(v)), L = S.mplaene = S.mplaene||[]; if(L.length>=BALANCE.eigenplan.plaetze) return null;
+  const P = S.mplan, v = vereinVon(S, S.eigen), T = tkVon(taktikVon(v)), L = S.mplaene = S.mplaene||[]; if(L.length>=epMax(S)) return null;
   const x = {id:1+Math.max(0, ...L.map(y=>y.id)), a:P.a, f:v.formation, tk:{sw:T.sw, pr:+T.pr, af:+T.af, ei:+T.ei, ausrichtung:taktikVon(v).ausrichtung}, b:epB(S, S.eigen), bil:[0,0,0]};
   L.push(x); P.nr = x.id; return x;
 }
@@ -184,7 +187,7 @@ function epStart(S, sp, L, plan){
     return {...(P ? {a:P.a, wen:P.wen, nr:P.nr, g:epGeuebt(S, vid, P.a), x:epDurchschaut(S, vid, s ? sp.h : sp.g, P.a)} : {}), b, bg:(epWoche(S, vid).mpB||0)>0, z:[0,0,0,0], weg:[]}; });
   if(e.some(Boolean)) L.ep = e;
 }
-const epLagen = (sp, L, s) => { const d = (s ? -1 : 1)*(sp.th-sp.tg); return [d<0 && 'rueckstand', d>0 && 'fuehrung', L.elf[s].length<11 && L.elf[s].length<L.elf[1-s].length && 'unterzahl'].filter(Boolean); };
+const epLagen = (sp, L, s) => { const d = (s ? -1 : 1)*(sp.th-sp.tg); return [d<0 && 'rueckstand', d>0 && 'fuehrung', L.elf[s].length<11 && L.elf[s].length<L.elf[1-s].length && 'unterzahl', d===0 && L.min>=EPREMISAB && 'remis'].filter(Boolean); };
 // Läuft Plan A gerade? Steht der Mann nicht auf dem Feld, den er abmelden soll, ruht der Plan ohne Wirkung
 const epLaeuft = (L, s) => { const e = L.ep && L.ep[s]; return !!e && !!e.a && !e.vorbei && epGilt(e.a, L.tk[s], L.aus[s], e.wen) && (e.a!=='star' || L.elf[1-s].includes(e.wen)); };
 // Je Phase: Faktoren für Seite s, null ohne Plan. W: Werte beider Seiten
@@ -197,7 +200,7 @@ function epPhase(S, sp, L, s, W, len){
     f = epFaktoren(e.a, w); z[0] += len; z[1] += p.geg*len; z[2] += p.wir*len; z[3] += w*len; e.jetzt = w;
     if(L.ticker && (L.min===b.meldet[0] || L.min===b.meldet[1])){ const u = epUrteil(w); if(u!==e.u){ e.u = u; L.ticker.push([L.min, 'tk', s, `${{auf:'kommt mit dem Matchplan durch', halb:'setzt den Matchplan nur teilweise um', nicht:'kommt mit dem Matchplan nicht durch'}[u]}: ${e.ki ? EPGEGEN[e.a][0] : EPIDEE[e.a].name}`]); } }
   }
-  if(e.schub && L.min<e.schub.bis){ const x = 1 + b.schub*(e.bg ? 1 : b.ungeuebt); f = [f[0]*(e.schub.k==='rueckstand' ? x : 1), f[1]*(e.schub.k==='rueckstand' ? 1 : x), f[2]]; }
+  if(e.schub && L.min<e.schub.bis){ const x = 1 + b.schub*(e.bg ? 1 : b.ungeuebt), vorn = e.schub.k==='rueckstand' || e.schub.k==='remis'; f = [f[0]*(vorn ? x : 1), f[1]*(vorn ? 1 : x), f[2]]; }
   return f;
 }
 // Plan B auslösen oder mit k='a' zu Plan A zurück
@@ -211,7 +214,7 @@ function epAusloesen(S, k){
     if(epLagen(sp, L, s).includes(k) && !e.weg.some(x=>x[1]===k)) e.schub = {k, bis:L.min+BALANCE.eigenplan.schubMinuten}; // nur einmal je Lage und nur, wenn die Lage auch da ist
   }
   e.weg.push([L.min, k, sp.th, sp.tg]);
-  L.ticker.push([L.min, 'tk', s, k==='a' ? `kehrt zum Plan A zurück: ${EPIDEE[e.a].name}` : `zieht den Plan B für ${k==='unterzahl' ? 'den Platzverweis' : k==='fuehrung' ? 'die Führung' : 'den Rückstand'} aus der Tasche`]);
+  L.ticker.push([L.min, 'tk', s, k==='a' ? `kehrt zum Plan A zurück: ${EPIDEE[e.a].name}` : `zieht den Plan B für ${k==='unterzahl' ? 'den Platzverweis' : k==='fuehrung' ? 'die Führung' : k==='remis' ? 'den Gleichstand' : 'den Rückstand'} aus der Tasche`]);
   return true;
 }
 // Nach dem Abpfiff: Auswertung am Spiel, Bilanz am gespeicherten Plan
