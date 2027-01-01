@@ -92,7 +92,7 @@ function leiheHolen(S, pid, w){ // w: {ende, gebuehr, anteil, kauf}
     return {ok:false, gebuehr, text:`${alt.name} lehnt ab. Bei ${Math.round(w.anteil*100)} % Gehalt müssten es ${tsdT(gebuehr)} Gebühr sein.`};
   }
   leiheStarten(S, p, ich, {bis:ende.bis, anteil:w.anteil, gebuehr:w.gebuehr, kauf:w.kauf ? leihKaufpreis(p) : 0});
-  p.moral = Math.min(3, p.moral+1);
+  p.moral = Math.min(3, p.moral+1); coachTun(S, 'verh', BALANCE.coach.tun.leihe);
   S.buchungen.push({t:S.spieltag, text:`Leihgebühr ${p.vorname} ${p.name} an ${alt.kurz}`, betrag:-w.gebuehr, k:'Transfers'});
   S.nachrichten.push({t:S.spieltag-1, text:`Leihe: ${p.vorname} ${p.name} (${p.pos}, Stärke ${sk(p.staerke)}) kommt ${ende.text} von ${alt.name}.`, typ:'markt'});
   return {ok:true, text:`${p.vorname} ${p.name} kommt ${ende.text} von ${alt.name}.`};

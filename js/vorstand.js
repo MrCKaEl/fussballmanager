@@ -188,6 +188,7 @@ function entlassen(S, grund, sagen){
   const x = S.vorstand, B = BALANCE.vorstand;
   if(x.sicher){ x.vertrauen = B.ultDanach; x.pause = B.ultPause; x.sperre = S.spieltag+B.sperreSpiele;
     sagen(`${grund} Der Vorstand findet niemanden, der den Job will, und behält dich. Verpflichtungen sind bis auf Weiteres gesperrt.`); return; }
+  coachPlus(S, S.eigen, -BALANCE.coach.raus, 'Entlassung');
   const ich = vereinVon(S,S.eigen), frei = S.vereine.filter(v=>!istMensch(S,v.id)).sort((a,b)=>Math.abs(a.ansehen-ich.ansehen+B.abstieg)-Math.abs(b.ansehen-ich.ansehen+B.abstieg));
   x.entlassen = {grund, vids:jobWeit(S) ? jobKandidaten(S, ich.ansehen-B.abstieg, 3) : mischen(frei.slice(0,5)).slice(0,3).map(v=>v.id)};
   sagen(`${grund} Der Verein trennt sich von dir. Drei andere Klubs haben schon angerufen.`);
@@ -203,10 +204,10 @@ function vereinUebernehmen(S, vid){
   const neu = vereinVon(S,vid), alt = vereinVon(S,S.eigen);
   spielerVon(S,alt.id).forEach(p=>{ p.vk = null; p.versprechen = null; });
   delete alt.jugend; alt.konto = Math.max(alt.konto, BALANCE.startkapitalMin); // der Computer beginnt mit geordneten Finanzen
-  const bleibt = {historie:S.historie, notizen:S.notizen, privat:S.privat, akte:S.akte}, daten = managerDaten(S, vid, S.stufe); delete daten.vhs;
+  const bleibt = {historie:S.historie, notizen:S.notizen, privat:S.privat, akte:S.akte, coach:coachVon(S)}, daten = managerDaten(S, vid, S.stufe); delete daten.vhs;
   (S.markt||[]).forEach(e=>{ delete e.vh; });
   MANAGER_FELDER.forEach(k=>{ delete S[k]; }); Object.assign(S, daten);
-  S.historie = bleibt.historie; if(bleibt.notizen) S.notizen = bleibt.notizen; if(bleibt.privat) S.privat = bleibt.privat; if(bleibt.akte) S.akte = bleibt.akte; trainerWeg(S, neu);
+  S.historie = bleibt.historie; if(bleibt.notizen) S.notizen = bleibt.notizen; if(bleibt.privat) S.privat = bleibt.privat; if(bleibt.akte) S.akte = bleibt.akte; S.coach = bleibt.coach; trainerWeg(S, neu);
   S.manager[S.aktiv].verein = vid; neu.konto = Math.max(neu.konto, BALANCE.startkapitalMin); delete neu.jugend;
   aufstellen(S, neu, neu.stil.formation, true);
   S.manager.forEach((m,i)=>{ if(i!==S.aktiv && m.daten.angebote) m.daten.angebote = m.daten.angebote.filter(a=>a.vid!==vid); });

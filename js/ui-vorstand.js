@@ -37,7 +37,7 @@ function schuldenTeil(){
 // Ein Verein, der dich haben will: aus der eigenen oder einer anderen Liga
 function stelleZeile(id, attr){
   const v = vereinVon(S,id), L = istAusland(id) && ligaVon(S,id), rang = L ? L.klubs.slice().sort((a,b)=>b.k-a.k).findIndex(x=>x.id===id)+1 : kaderRang(S,id), land = L ? L.land : ligaKey(S);
-  return `<button class="zeile" data-${attr}="${id}" style="grid-template-columns:auto minmax(0,1fr) auto">${wp(id,'mittel')}<span><b>${esc(v.name)}</b><br><span class="info">${LAENDER.includes(land) ? `${LAND[land].name}, 1. Liga` : ligaLang(land)} · ${!L && S.spieltag>1?`Platz ${platzVon(tabelle(S),id)} · `:''}Kader Rang ${rang} · Ansehen ${v.ansehen} · ${v.plaetze.toLocaleString('de-DE')} Plätze</span></span><span class="st" style="font-size:18px">${vorstandFrage===id?'Wirklich?':''}</span></button>`;
+  return `<button class="zeile" data-${attr}="${id}" style="grid-template-columns:auto minmax(0,1fr) auto">${wp(id,'mittel')}<span><b>${esc(v.name)}</b><br><span class="info">${LAENDER.includes(land) ? `${LAND[land].name}, 1. Liga` : ligaLang(land)} · ${!L && S.spieltag>1?`Platz ${platzVon(tabelle(S),id)} · `:''}Kader Rang ${rang} · Ansehen ${v.ansehen} · ${v.plaetze.toLocaleString('de-DE')} Plätze</span>${wgSucht(id)}</span><span class="st" style="font-size:18px">${vorstandFrage===id?'Wirklich?':''}</span></button>`;
 }
 // Angebote zu Saisonbeginn, danach leer
 function stellenTeil(){
@@ -59,7 +59,7 @@ function vorstandSeite(){
   return `<div class="tafel"><div class="reihe" style="justify-content:space-between;align-items:flex-end"><div><p class="leise" style="margin:0">Vertrauen des Vorstands</p><p class="zahl" style="margin:0">${w}<small style="font-size:20px"> von 100</small></p></div><b>${text}</b></div>
       <div class="balken" style="height:12px;margin-top:10px"><i style="width:${w}%;background:${{S:'#3fc47e',U:'#f0c048',N:'#e5604f'}[ton]}"></i></div></div>
   ${u?`<div class="karte warn"><h3 style="margin-top:0">Ultimatum bis zum ${u.bis}. Spieltag</h3><p>${u.art==='geld'?`Das Konto muss ins Plus, zurzeit steht es bei <b class="minus">${mio(vereinVon(S,S.eigen).konto)}</b>.`:`<b>${u.hat} von ${u.punkte} Punkten</b> sind geholt.`} ${x.sicher?'Scheiterst du, sperrt der Vorstand Verpflichtungen.':'Scheiterst du, bist du den Posten los.'}</p></div>`:''}
-  ${schuldenTeil()}${vorstandUrteilTeil()}${vorstandZielTeil()}${stellenTeil()}
+  ${schuldenTeil()}${vorstandUrteilTeil()}${vorstandZielTeil()}${stellenTeil()}${wgKnopf()}
   ${x.ziel && S.spieltag<=SPIELTAGE?`<div class="karte"><h3 style="margin-top:0">Deine Ziele ${saisonText(S.saison)}</h3>${zielStand(S,x.ziel).map(zielZeile).join('')}
     ${zielAenderbar(S)?`<p class="leise">${mitPause() ? 'In der Winterpause' : 'Zum Jahreswechsel'} lässt sich das Tabellenziel einmal ändern. Senken kostet ${BALANCE.vorstand.zielRunter} Vertrauen, erhöhen bringt ${BALANCE.vorstand.zielRauf}.</p><div class="reihe">${[[1,'Senken'],[-1,'Erhöhen']].map(([d,t])=>zielStufe(S,d)?`<button class="knopf" data-vaendern="${d}">${t}: ${zielName(S, zielStufe(S,d))}</button>`:'').join('')}</div>`:''}</div>`:''}
   <div class="karte"><h3 style="margin-top:0">Was zuletzt zählte</h3>${x.log.length?x.log.slice(-5).reverse().map(([t,d,g])=>`<div class="reihe zlog"><span><span class="leise">${t>SPIELTAGE?'Ende':t+'.'}</span> ${esc(g)}</span><b class="${d<0?'minus':d>0?'plus':''}">${(d>0?'+':d<0?'−':'')+Math.abs(d).toLocaleString('de-DE')}</b></div>`).join(''):'<p class="leise">Noch nichts. Der Vorstand beobachtet.</p>'}
