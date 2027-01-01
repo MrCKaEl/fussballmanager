@@ -484,6 +484,7 @@ function matchplan(S, v){
   const g = BALANCE.gegnerPlan, z = k => planZufall(S, v.id, k), gegen = z(15)<gegenChance(S, v), plan = gegen ? gegenPlan(S, v, erwartungVon(S, v), formationKraft(S, v)) : z(0)<typVon(S,v).anders ? andererPlan(S, v, 0) : ueblicherPlan(v);
   plan.anders = gegen || z(0)<typVon(S,v).anders;
   if(z(10)<g.schont){ const feld = besteAufstellung(S, v.id, plan.formation, true), id = feld.elf.filter(x=>feld.rolle[x]!=='TW'); plan.ohne = id[Math.floor(z(11)*id.length)] || null; }
+  plan.mp = epKi(S, v, plan); if(plan.mp && plan.mp.wen) plan.tk = {...tkVon(plan.tk), md:plan.mp.wen}; // eigener Matchplan des Trainers, js/eigenplan.js
   return plan;
 }
 const scoutGeheim = S => coachStufe(S, S.eigen, 'takt')>=3 ? 1 : BALANCE.gegentrainer.geheim; // geübte Gegenpläne sind schwer zu erkennen, außer für erfahrene Taktiker (js/coach.js)
@@ -491,7 +492,8 @@ const scoutGeheim = S => coachStufe(S, S.eigen, 'takt')>=3 ? 1 : BALANCE.gegentr
 function vermuteterPlan(S, v){
   const st = stabVon(S).scout, b = BALANCE.stab, z = k => planZufall(S, v.id, k);
   const echt = matchplan(S, v), plan = echt.anders ? (z(12)<b.erkennt[st]*(echt.vorb ? scoutGeheim(S) : 1) ? echt : ueblicherPlan(v)) : z(13)<b.fehlalarm[st] ? andererPlan(S, v, 20) : ueblicherPlan(v);
-  return {...plan, ohne: echt.ohne && z(14)<b.erkennt[st] ? echt.ohne : null};
+  const mp = echt.mp && z(16)<BALANCE.eigenplan.ki.erkennt[st] && epGilt(echt.mp.a, {...tkVon(plan.tk), md:echt.mp.wen}, 0, echt.mp.wen) ? echt.mp : null;
+  return {...plan, mp, tk:{...tkVon(plan.tk), md:mp && mp.wen || null}, ohne: echt.ohne && z(14)<b.erkennt[st] ? echt.ohne : null};
 }
 // Trefferquote des Scouts für den Matchplan, in Prozent. v: gegen diesen Verein, sonst gegen einen durchschnittlichen Trainer ohne Gegenplan
 const scoutQuote = (S, st, v) => { const g = v ? gegenChance(S, v) : 0, a = (1-g)*(v ? typVon(S,v).anders : BALANCE.gegnerPlan.anders); return Math.round(((g*scoutGeheim(S) + a)*BALANCE.stab.erkennt[st] + (1-g-a)*(1-BALANCE.stab.fehlalarm[st]))*100); };
@@ -523,7 +525,7 @@ function spielStart(S, sp, mitTicker){
     for(const id in t.mann) if(!L.elf[s].includes(id) || !L.elf[1-s].includes(t.mann[id])) delete t.mann[id];
     for(const id in t.zone) if(!L.elf[s].includes(id)) delete t.zone[id];
     return t; });
-  epStart(S, sp, L); // eigener Matchplan
+  epStart(S, sp, L, plan); // Matchpläne beider Seiten
   return L;
 }
 
@@ -1355,11 +1357,12 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
   if(!sp.neutral){ const r = rasenKurzpass(heim ? ich : g); if(tI.sw==='kurzpass') wI.a *= r; if(tGg.sw==='kurzpass') wG.a *= r; }
   { const [a,d] = vorbWirkung(plan.vorb, tI); wI.a *= a; wI.d *= d; }
   const ep = epPrognose(S, sp, gid, tI, taktikVon(ich).ausrichtung, W, meine, G, auf.rolle, tGg, ga); wI.a *= ep[0]; wI.d *= ep[1];
+  const epG = epPrognoseKi(plan.mp, W, meine, tI, taktikVon(ich).ausrichtung, G, auf.rolle, tGg, ga); wG.a *= epG[0]; wG.d *= epG[1];
   const k = (b.schwierigkeit[S.stufe||'mittel']||1)*lagerSchub(S, S.eigen)*praemienSchub(S, sp, S.eigen), kG = (mensch ? (b.schwierigkeit[feldVon(S,gid,'stufe')||'mittel']||1)*lagerSchub(S, gid)*praemienSchub(S, sp, gid) : 1)*pokalFaktor(S, sp, heim ? 1 : 0);
   iA *= wI.a*k; iD *= wI.d*k; const gA2 = gA*wG.a*kG, gD2 = gD*wG.d*kG;
   const hv0 = heimFaktor(S,sp), hv = heim ? hv0 : 1/hv0, aus = sp.neutral ? 1 : 0.98;
   const xIch = b.torBasis*Math.pow((W.A*iA)/(G.D*gD2), b.staerkeExponent)*hv*(heim?1:aus)*stdTeile(1, stI, ep[2]).summe;
-  const xGeg = b.torBasis*Math.pow((G.A*gA2)/(W.D*iD), b.staerkeExponent)/hv*(heim?aus:1)*stdTeile(1, stG).summe;
+  const xGeg = b.torBasis*Math.pow((G.A*gA2)/(W.D*iD), b.staerkeExponent)/hv*(heim?aus:1)*stdTeile(1, stG, epG[2]).summe;
   const pois = (l,k) => { let p = Math.exp(-l); for(let i=1;i<=k;i++) p*=l/i; return p; };
   let s=0,u=0,nn=0;
   for(let i=0;i<=10;i++) for(let j=0;j<=10;j++){ const p = pois(xIch,i)*pois(xGeg,j); if(i>j) s+=p; else if(i===j) u+=p; else nn+=p; }
