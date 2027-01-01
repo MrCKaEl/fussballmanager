@@ -171,7 +171,7 @@ function seiteBauen(){
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = leisteTeil();
   const seiten = {buero, gespraeche:gespraecheSeite, medizin:medizinSeite, kabine:kabineSeite, vertraege:vertraegeSeite, verkaufen:marktSeite, leihen:marktSeite, suche:sucheTeil, spiele:spieleSeite, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, anweisung:anweisungSeite, matchplan:matchplanSeite, kader:kaderSeite, tabelle:tabellenSeite, geld:geldSeite, spieltag:spieltagSeite,
-    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, einzeln:einzelnSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, winter:winterSeite, sommer:sommerSeite, heimspiele:heimspieleSeite, pokalspiel:pokalspielSeite, vorstand:vorstandSeite, presse:presseSeite, privat:privatSeite};
+    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, einzeln:einzelnSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, winter:winterSeite, sommer:sommerSeite, heimspiele:heimspieleSeite, pokalspiel:pokalspielSeite, vorstand:vorstandSeite, presse:presseSeite, privat:privatSeite, national:nationalSeite};
   main.innerHTML = reiterTeil() + planungsRueckweg() + winterRueckweg() + sommerRueckweg() + wochenRueckweg() + zurueckTipp() + (seiten[ansicht]||buero)();
 }
 
@@ -657,7 +657,7 @@ function profilDetail(p, eigen){ const entw = entwText;
         <div><b>Marktwert</b>${mio(marktwert(p))}${p.vk?`, auf der Transferliste für ${mio(p.vk)}`:''}</div>
         ${leihProfil(p)}
         ${eigen&&!p.leihe?`<div><b>Verkaufen</b><span class="reihe" style="margin-top:4px">${p.vk?`<button class="knopf" data-liste="${p.id}|0">Von der Liste nehmen</button>`:`<button class="knopf" data-liste="${p.id}|1">Anbieten zum Marktwert</button><button class="knopf" data-liste="${p.id}|1.3">Für 130 %</button>`}</span></div>`:''}
-        <div><b>Einsätze</b>${p.einsaetze} gesamt, ${p.einsaetzeHalb} in dieser Halbserie${p.bank?`, zuletzt ${p.bank} Spiele auf der Bank`:''}</div><div><b>Vertrag</b>bis ${vertragJahr(p.vertragBis)}, ${euro(p.gehalt)} pro Jahr${p.ende?'. <span class="minus">Hört nach dieser Saison auf</span>':p.frei?`. <span class="minus">Wechselt im Sommer ablösefrei zu ${esc(vereinVon(S,p.frei.nach).name)}</span>`:''}</div>${klProfil(p)}${p.eigen?'<div><b>Herkunft</b>aus der eigenen Jugend</div>':''}${p.verein===S.eigen && anwText(anwVon(taktikVon(vereinVon(S,S.eigen)), p.id)) ? `<div><b>Anweisung</b>${anwText(anwVon(taktikVon(vereinVon(S,S.eigen)), p.id))}</div>` : ''}${laufbahnTeil(p)}
+        ${nmProfil(p)}<div><b>Einsätze</b>${p.einsaetze} gesamt, ${p.einsaetzeHalb} in dieser Halbserie${p.bank?`, zuletzt ${p.bank} Spiele auf der Bank`:''}</div><div><b>Vertrag</b>bis ${vertragJahr(p.vertragBis)}, ${euro(p.gehalt)} pro Jahr${p.ende?'. <span class="minus">Hört nach dieser Saison auf</span>':p.frei?`. <span class="minus">Wechselt im Sommer ablösefrei zu ${esc(vereinVon(S,p.frei.nach).name)}</span>`:''}</div>${klProfil(p)}${p.eigen?'<div><b>Herkunft</b>aus der eigenen Jugend</div>':''}${p.verein===S.eigen && anwText(anwVon(taktikVon(vereinVon(S,S.eigen)), p.id)) ? `<div><b>Anweisung</b>${anwText(anwVon(taktikVon(vereinVon(S,S.eigen)), p.id))}</div>` : ''}${laufbahnTeil(p)}
       </div>`;
 }
 function kaderSeite(){
@@ -918,7 +918,7 @@ function optionenSeite(){
   <div class="karte"><h3>Bedienung</h3><p><b>Zurück:</b> eine freie Stelle der Seite kurz gedrückt halten. Die Zurück-Geste des Geräts macht dasselbe.</p><p><b>Spielerprofil:</b> einen Spieler gedrückt halten.</p></div>
   <div class="karte"><h3>Schwierigkeit</h3><select id="stufeWahl" aria-label="Schwierigkeit">${Object.keys(STUFE).map(k=>`<option value="${k}" ${k===(S.stufe||'mittel')?'selected':''}>${STUFE[k]}</option>`).join('')}</select>
   <p class="leise">${mehrere(S)?`Gilt nur für ${esc(managerName(S,S.aktiv))}. `:''}Leicht: eigene Mannschaft 7 % stärker. Mittel: alle gleich. Schwer: 7 % schwächer.</p></div>
-  ${mitspielerOptionen()}
+  ${nmOption()}${mitspielerOptionen()}
   <div class="karte"><h3>Importieren</h3>${importTeil()}</div>
   ${standKarte()}`;
 }
@@ -935,7 +935,7 @@ document.addEventListener('click', async e=>{
   if(d.nav==='ausland'){ auslandZeigen('alle', 'beob'); return; }
   if(d.nav){ zeige(d.nav); return; }
   if(feierKlick(d) || losKlick(d) || rueckKlick(d) || pausenKlick(d) || saisonKlick(d) || winterKlick(d) || sommerKlick(d) || vorstandKlick(d) || presseKlick(d) || privatKlick(d)) return;
-  if(epKlick(d) || praemieKlick(d) || klauselKlick(d, b) || raumKlick(d) || anwKlick(d) || gelbKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || auslandKlick(d) || aufbauKlick(d) || kabineKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || belKlick(d) || einzelnKlick(d)) return;
+  if(epKlick(d) || praemieKlick(d) || klauselKlick(d, b) || nationalKlick(d) || raumKlick(d) || anwKlick(d) || gelbKlick(d) || bankKlick(d) || freiKlick(d, b) || statKlick(d) || auslandKlick(d) || aufbauKlick(d) || kabineKlick(d) || bilanzKlick(d) || heimKlick(d) || medizinKlick(d) || belKlick(d) || einzelnKlick(d)) return;
   if(d.fanpostauf){ fanTab = 'fans'; zeige('fans'); return; }
   if(d.neu!==undefined && mehrModus){ neuListe.push({name:neuName.trim() || `Manager ${neuListe.length+1}`, idx:+d.neu, stufe:neuStufe}); neuName = ''; render(); window.scrollTo(0,0); return; }
   if(d.mraus!==undefined){ neuListe.splice(+d.mraus,1); renderHalten(); return; }

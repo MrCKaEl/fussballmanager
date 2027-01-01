@@ -644,3 +644,5 @@ button.rpresse{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12
 .epb{border-top:1px solid var(--linie)}.epb summary{min-height:48px;padding:12px 0}.epwahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin-bottom:8px}.epb .reihe{margin-bottom:12px}
 .epplan{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--linie)}
 .epb summary span{font-weight:400}
+/* Länderspiele */
+.flagge{display:inline-block;margin-right:5px;font-family:'Noto Color Emoji','Samsung Color Emoji',sans-serif}.erg .flagge{margin:0 2px}.zeile.nmz{grid-template-columns:44px minmax(0,1fr) auto;cursor:default}#nmLandWahl{width:100%;margin-bottom:10px}

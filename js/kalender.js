@@ -88,20 +88,20 @@ const saisonTag = ([m, d]) => (m<6 ? 400 : 0)+m*31+d;
 // ----- Wochenenden ohne Liga: Wer dableibt, erholt sich, Verletzte haben mehr Zeit. Nationalspieler sind unterwegs -----
 const nationalspieler = p => p.staerke>=BALANCE.laenderpause.ab && !(p.verl>0);
 function freieTage(S){
-  const n = freieSamstage(S, S.spieltag), l = laenderpauseVor(S, S.spieltag), B = BALANCE.laenderpause; if(!n) return;
-  const weg = {}, fit = {}, pech = {}, zu = (o, p, x) => (o[p.verein] = o[p.verein]||[]).push(x||`${p.vorname} ${p.name}`);
+  const n = freieSamstage(S, S.spieltag), l = laenderpauseVor(S, S.spieltag), B = BALANCE.laenderpause, reise = nmTag(S); if(!n) return; // reise: Einsätze aus js/national.js, null ohne Nationalmannschaften
+  const weg = {}, dabei = {}, fit = {}, pech = {}, zu = (o, p, x) => (o[p.verein] = o[p.verein]||[]).push(x||`${p.vorname} ${p.name}`);
   S.spieler.forEach(p=>{
     if(p.verl>0){ p.verl = Math.max(0, p.verl-n); if(!p.verl){ genesen(S, p); zu(fit, p); } }
-    const reist = l>0 && nationalspieler(p);
+    const reist = l>0 && (reise ? !!reise[p.id] : nationalspieler(p));
     p.frische = Math.min(100, Math.round(p.frische + (reist ? B.reise : B.frisch)*n));
-    if(!reist) return; zu(weg, p);
+    if(!reist) return; zu(weg, p); if(reise) zu(dabei, p, [p, reise[p.id]]);
     if(Math.random()<B.verletzt*l){ const k = ganz(...B.dauer), was = vorbVerletzung(S, p, k); zu(pech, p, `${p.vorname} ${p.name} kommt verletzt zurück${was ? ` (${was})` : ''} und fehlt ${k===1 ? 'ein Spiel' : k+' Spiele'}.`); }
     else if(Math.random()<B.moral && p.moral<3) p.moral++;
   });
   const wer = a => a.length>6 ? `${a.slice(0,5).join(', ')} und ${a.length-5} weitere` : a.length>1 ? `${a.slice(0,-1).join(', ')} und ${a.at(-1)}` : a[0];
   S.manager.forEach(m=>{ const a = weg[m.verein]||[], v = pech[m.verein]||[], f = fit[m.verein]||[]; if(!l && !f.length) return;
     const text = [l ? `Länderspielpause, ${n===1 ? 'ein Wochenende' : n+' Wochenenden'} ohne Liga.` : `${n===1 ? 'Ein Wochenende' : n+' Wochenenden'} ohne Liga.`,
-      l && (a.length ? `${wer(a)} ${a.length===1 ? 'war' : 'waren'} bei der Nationalmannschaft und ${a.length===1 ? 'kommt' : 'kommen'} mit müden Beinen zurück. Der Rest hat sich erholt.` : 'Kein Nationaltrainer hat angerufen, alle haben sich erholt. Zeugwart Pahl hat zur Sicherheit neben dem Telefon gewartet.'),
+      l && (reise ? nmReiseText(dabei[m.verein]||[]) : a.length ? `${wer(a)} ${a.length===1 ? 'war' : 'waren'} bei der Nationalmannschaft und ${a.length===1 ? 'kommt' : 'kommen'} mit müden Beinen zurück. Der Rest hat sich erholt.` : 'Kein Nationaltrainer hat angerufen, alle haben sich erholt. Zeugwart Pahl hat zur Sicherheit neben dem Telefon gewartet.'),
       ...v, f.length && `Wieder fit: ${wer(f)}.`].filter(Boolean).join(' ');
     nachrichtAn(S, m.verein, text, v.length ? 'medizin' : 'elf'); });
 }

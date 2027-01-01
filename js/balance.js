@@ -271,6 +271,14 @@ const BALANCE = {
     frisch: 8, reise: 2,  // zusätzliche Frische für alle, die dableiben, und für Nationalspieler
     verletzt: 0.012, dauer: [1,4], // Chance, dass ein Nationalspieler verletzt zurückkommt, und für wie viele Spiele
     moral: 0.12},         // Chance auf bessere Moral nach der Nationalmannschaft
+  national: {             // Nationalmannschaften (js/national.js)
+    kraft: 0.085, startPunkte: 15, // Wirkung des Stärkeunterschieds wie in den schlanken Ligen, Punkte der Weltrangliste je Stärkepunkt zu Beginn
+    punkte: {f:12, q:30, t:45, k:45}, // so viele Punkte stehen höchstens auf dem Spiel: Freundschaft, Qualifikation, Turnier
+    form: 0.5, treue: 1.5, laune: 3, rotation: 2, // Nominierung: Wirkung der Form, Bonus für viele Länderspiele, Eigensinn des Nationaltrainers, Wechsel in der Elf von Spiel zu Spiel
+    wechsel: 4, eigentor: 0.03, toreJe: 0.05, // Einwechslungen, Anteil der Eigentore, Tore je Länderspiel und Punkt torGewicht in der Vorgeschichte
+    fern: 40,             // Zufall in Punkten bei der WM-Qualifikation auf den anderen Kontinenten
+    abstellung: 20000,    // € je Spieler und erreichter Runde bei EM und WM, dazu zwei Runden Grundbetrag
+    sommerMuede: 3, frust: 0.4}, // weniger Frische je Runde ab dem Viertelfinale, Chance auf schlechtere Moral nach dem Aus in der Gruppe
   pause: {                // Zeitraffer der Sommer- und Winterpause (js/pause.js)
     leer: {ruhig:320, normal:170, schnell:80},          // Millisekunden je Tag, an dem nichts passiert
     ereignis: {ruhig:6000, normal:4000, schnell:2000},  // und je Ereignis, damit man es lesen kann

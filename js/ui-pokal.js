@@ -19,7 +19,7 @@ const POKALTEXT = {
   ITA:'44 Klubs, gesetzt nach der Vorsaison, der Stärkere hat Heimrecht. Die ersten acht steigen im Achtelfinale ein, nur das Halbfinale hat Hin- und Rückspiel.',
   FRA:'Die 2. Liga beginnt in der 7. Runde, die 1. Liga im Zweiunddreißigstelfinale. Bis zum Halbfinale folgt nach 90 Minuten sofort das Elfmeterschießen. Wer zwei Klassen tiefer spielt, hat Heimrecht.'};
 
-function pokalSeite(){ return pokalWahl()+(S[pokalSicht] ? europaSeite(pokalSicht) : pokalTeil()); }
+function pokalSeite(){ return pokalWahl()+nmWahlKnopf()+(S[pokalSicht] ? europaSeite(pokalSicht) : pokalTeil()); }
 function pokalTeil(){
   const P = S.pokal, sieger = (S.pokalsieger||[]).slice().reverse();
   const tafel = sieger.length ? `<div class="karte"><h3>Pokalsieger</h3>${sieger.map(x=>`<p>${saisonText(x.saison)}${x.land ? `, ${LAND[x.land].name}` : ''}: <b>${esc(x.name)}</b></p>`).join('')}</div>` : '';

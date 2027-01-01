@@ -7,7 +7,7 @@ const BEREICHE = [
   {name:'Training', bild:'training', reiter:[['training','Wochenplan'],['einzeln','Individuell'],['gespraeche','Gespräche'],['medizin','Medizin']]},
   {name:'Kader', bild:'kader', reiter:[['kader','Spieler'],['vertraege','Verträge'],['kabine','Kabine'],['jugend','Jugend']]},
   {name:'Markt', bild:'markt', reiter:[['markt','Kaufen'],['verkaufen','Verkaufen'],['leihen','Leihen'],['suche','Suche']]},
-  {name:'Liga', bild:'tabelle', reiter:[['tabelle','Tabelle'],['spiele','Spieltag'],['pokal','Pokale'],['statistik','Statistik']], ohne:{spieltag:'spiele', pokalspiel:'pokal'}},
+  {name:'Liga', bild:'tabelle', reiter:[['tabelle','Tabelle'],['spiele','Spieltag'],['pokal','Pokale'],['statistik','Statistik']], ohne:{spieltag:'spiele', pokalspiel:'pokal', national:'pokal'}},
   {name:'Verein', bild:'stadion', reiter:[['geld','Finanzen'],['fans','Fans'],['stadion','Stadion'],['stab','Personal']], ohne:{heimspiele:'stadion'}}];
 const bereichVon = a => BEREICHE.find(b=>b.reiter.some(([k])=>k===a) || (b.ohne && a in b.ohne)) || BEREICHE[0];
 // Zahl am Reiter: dort wartet eine Entscheidung

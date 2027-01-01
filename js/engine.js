@@ -1231,7 +1231,7 @@ function spieltagAbschliessen(S){
   if(!(S.schlange||[]).length) istPokal(meins) ? pokaltagAbschliessen(S) : tagAbschliessen(S);
 }
 function tagAbschliessen(S){
-  const t = S.spieltag;
+  const t = S.spieltag; if(nmAn(S)){ nmVon(S); nmBis(S); } // legt die Nationalmannschaften an und holt Versäumtes nach, bevor die nächste Pause kommt
   rueckBauen(S, S.spiele.filter(sp=>sp.t===t), false);
   S.spieler.forEach(p=> p.frische = Math.min(100, Math.round(p.frische + BALANCE.frischeErholung + (100-p.frische)*BALANCE.erholungMuede)));
   jugendSpieltag(S, t);
@@ -1369,6 +1369,7 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
 
 function neueSaison(S){
   jederManager(S, ()=>juniNachholen(S)); // Abschlussfahrt und Juni, soweit sie noch nicht gelaufen sind
+  const turnier = nmSommer(S); // EM oder WM zu Ende spielen, js/national.js
   const tab = tabelle(S);
   saisonFesthalten(S); // nur für Spielstände, die beim Update schon in der Sommerpause waren
   jederManager(S, ()=> S.historie.push({saison:S.saison, meister:tab[0].id, platz:tab.findIndex(r=>r.id===S.eigen)+1, punkte:tab.find(r=>r.id===S.eigen).pkt, pokal:pokalWeg(S, S.eigen), ...(euroVon(S, S.eigen) ? {euro:euroWeg(S, S.eigen)} : {}), ...(S.liga ? {liga:S.liga} : {}), ...saisonBilanz(S)}));
@@ -1411,8 +1412,8 @@ function neueSaison(S){
   jederManager(S, m=>{ const a = abgang[m.verein], j = jugend[m.verein];
     S.buchungen = []; S.nachrichten = []; S.termine = []; S.angebote = []; planungSaisonwechsel(S); vorfallSaison(S); presseSaison(S); handratenZahlen(S); const rat = vorstandSaisonstart(S);
     S.bericht = {titel:'Saisonwechsel: Abgänge und Jugend', liste:[], neu:true, gezeigt:0, jugend:1,
-      teile:[['Auf- und Abstieg',ligenBericht(S, m.verein, wandel)], ['Der Vorstand',rat], ['Europa',euroZeilen(S, m.verein)], ['Ansehen',rufText[m.verein]], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
-  freieVorab(S); trainerSaison(S);
+      teile:[['Auf- und Abstieg',ligenBericht(S, m.verein, wandel)], ['Der Vorstand',rat], ['Europa',euroZeilen(S, m.verein)], [turnier && turnier[m.verein] ? nmTurnierName(turnier[m.verein].T) : '',nmSommerBericht(S, m.verein, turnier)], ['Ansehen',rufText[m.verein]], ['Ablösefreie Zugänge',frei[m.verein]], ['Karriereende',a.ende], ['Abgänge',a.weg], ['In den Kader aufgerückt',j.nach], ['Rückblick auf die Jugend',j.ab], ['Der neue Jahrgang',j.neu]].filter(x=>x[1].length)}; });
+  freieVorab(S); trainerSaison(S); nmAufraeumen(S);
   weltTausch(S, ganz(...BALANCE.ausland.tausch)); marktAuffrischen(S); gaesteHeim(S);
   jederManager(S, ()=>{ beobMelden(S); jobAngebote(S, wandel); euroZeilen(S, S.eigen).forEach(text=>S.nachrichten.push({t:1, text, typ:'pokal'})); });
 }

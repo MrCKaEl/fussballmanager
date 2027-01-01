@@ -436,6 +436,14 @@ Besondere Fälle stehen in `PAUSENFALL` und halten den Zeitraffer an, bis entsch
 An Wochenenden ohne Liga rechnet `freieTage` Erholung, Heilung und die Reisen der Nationalspieler (`BALANCE.laenderpause`).
 Saisons, die vor diesem Kalender begonnen haben, tragen `S.kalAlt` und rechnen mit `datumAlt`. `kalUmstellen` stellt sie um, solange der letzte Spieltag des Jahres noch bevorsteht, und legt Pokal und Europa auf neue Mittwoche. Sonst gilt der neue Kalender ab der nächsten Saison.
 
+## Länderspiele, EM und WM
+
+`js/national-daten.js` kennt 102 Länder mit Flagge, Namenspool und Niveau, `js/national.js` rechnet, die Seite „national“ hängt ohne eigenen Reiter unter „Pokale“. Der Stand liegt in `S.nm` und gehört allen Managern gemeinsam, angelegt wird er bei Bedarf, ohne neue Formatnummer. In laufenden Spielen wird die aktuelle Qualifikation dabei nachgespielt.
+`nmKader` nominiert 26 Spieler aus allen Ligen des Spiels. Lücken füllen erfundene Profis (`nmFremd`), die nur aus festem Zufall bestehen und nie im Spielstand oder auf dem Markt auftauchen. Gespeichert werden Kader nur während eines Turniers.
+Termine sind die Länderspielpausen des Kalenders (`NMTAGE`), acht Spiele je Saison. `nmTag` spielt sie aus `freieTage` heraus und sagt, wer gereist ist. `nmTermin` rechnet einen Termin, neue Wettbewerbe gehören dorthin. Länder anderer Kontinente bestreiten nur Testspiele, ihre WM-Plätze vergibt `nmQualifiziert` nach Stärke.
+Die EM (gerade Jahre, durch vier teilbar) hat 24, die WM 48 Mannschaften. Solange `sommerOffen` gilt, lässt sie sich Runde für Runde verfolgen, sonst spielt `nmSommer` sie beim Saisonwechsel zu Ende. Gastgeber, Spiel um Platz drei, Nations League und Playoffs der Qualifikation fehlen.
+`S.nmAus` schaltet alles ab, dann reisen wieder alle ab `BALANCE.laenderpause.ab`. Beim Einschalten wird nachgespielt, was fehlt. Werte in `BALANCE.national`.
+
 ## Winterpause
 
 Nach dem letzten Spieltag des Jahres (`WINTER`) führt die Seite „winter“ durch die Pause, sofern sie mindestens `PAUSEAB` Tage dauert (`mitPause`). Offen ist sie (`winterOffen`), solange `S.spieltag` gleich `WINTER+1` ist und die Trainingswoche noch nicht läuft. Der Stand liegt in `S.winter` und gehört dem Manager, ohne neue Formatnummer.
