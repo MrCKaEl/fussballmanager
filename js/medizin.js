@@ -35,7 +35,7 @@ function verlRisiko(p){
   const b = BALANCE.medizin;
   return (p.frische<b.muedeAb[1] ? b.muede[1] : p.frische<b.muedeAb[0] ? b.muede[0] : 1)*(p.alter>=31 ? b.alt : 1);
 }
-const vorbeugung = (S, vid) => (1 - BALANCE.medizin.schutz*medStufe(S, vid))*(1 - hausWirkung(vereinVon(S,vid),'reha'));
+const vorbeugung = (S, vid) => (1 - BALANCE.medizin.schutz*medStufe(S, vid))*(1 - hausWirkung(vereinVon(S,vid),'reha'))*(coachStufe(S, vid, 'schl')>=3 ? BALANCE.coach.verletzung : 1);
 
 // ----- Reha: wie viele Spiele der Plan gegenüber dem normalen spart (−) oder kostet (+) -----
 function rehaDauer(n, plan){

@@ -7,8 +7,8 @@ const wahlFeld = (k, opts, wert, titel) => `<select data-ssel="${k}" aria-label=
 
 function statistikSeite(){
   const r = (k,t) => `<button class="knopf ${statTab===k?'voll':''}" data-stab2="${k}">${t}</button>`;
-  return `<div class="reiter">${r('vereine','Vereine')}${r('besten','Bestenlisten')}</div>
-  ${statTab==='vereine' ? (statVerein && S.vereine.some(v=>v.id===statVerein) ? vereinTeil(statVerein) : vereineTeil()) : bestenTeil()}`;
+  return `<div class="reiter">${r('vereine','Vereine')}${r('besten','Bestenlisten')}${coachAn(S) ? r('trainer','Trainer') : ''}</div>
+  ${statTab==='vereine' ? (statVerein && S.vereine.some(v=>v.id===statVerein) ? vereinTeil(statVerein) : vereineTeil()) : statTab==='trainer' && coachAn(S) ? wgListe() : bestenTeil()}`;
 }
 
 // ----- Kaufen, merken: Knöpfe für fremde Spieler, in der Suche und im Profil -----

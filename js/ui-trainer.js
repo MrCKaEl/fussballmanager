@@ -1,5 +1,5 @@
 // ================= Gegnerische Trainer: Steckbrief beim Gegner, Vereinsprofil, die Akte über den Manager =================
-const trainerKopf = (v, t) => `<div class="reihe" style="flex-wrap:nowrap;gap:14px;align-items:center">${portraet({id:t.i, vorname:t.vorname, name:t.name, nat:t.nat, alter:t.alter, verein:v.id, moral:0, frische:90}, 'mittel-p')}<span><b>${esc(trainerName(t))}</b>, ${t.alter} Jahre<br><span class="leise">${TRAINERTYP[t.c].name}${t.seit[0]===S.saison && t.seit[1]>1 ? `, seit dem ${t.seit[1]}. Spieltag im Amt` : ''}</span></span></div>`;
+const trainerKopf = (v, t) => `<div class="reihe" style="flex-wrap:nowrap;gap:14px;align-items:center">${portraet({id:t.i, vorname:t.vorname, name:t.name, nat:t.nat, alter:t.alter, verein:v.id, moral:0, frische:90}, 'mittel-p')}<span><b>${esc(trainerName(t))}</b>, ${t.alter} Jahre<br><span class="leise">${TRAINERTYP[t.c].name}${t.seit[0]===S.saison && t.seit[1]>1 ? `, seit dem ${t.seit[1]}. Spieltag im Amt` : ''}${wgKurz(t) ? `<br>${wgKurz(t)}` : ''}</span></span></div>`;
 const weiseText = (sw, pr) => `${WEISE[sw]}${+pr===1 ? ' und hohem Pressing' : +pr===-1 ? ', tief stehend' : ''}`;
 // Bisherige Spiele des Managers gegen diesen Trainer, auch bei früheren Vereinen
 function trainerBilanz(t){
