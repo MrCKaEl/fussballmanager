@@ -77,7 +77,7 @@ function tkWuerfeln(v){
 // ================= Manager: mehrere Menschen an einem Gerät =================
 // Alles, was einem Manager gehört, liegt für den gerade aktiven direkt in S (S.eigen, S.sponsor, S.nachrichten …).
 // Bei allen anderen liegt es in S.manager[i].daten. So rechnet jede Funktion einfach mit S, egal wie viele mitspielen.
-const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand','presse','vorfall','privat','beob','jobs','akte','kabine','praemien'];
+const MANAGER_FELDER = ['eigen','stufe','training','tw','stab','woche','gespraeche','nachrichten','buchungen','bericht','ticketpreis','angebote','sponsor','sponsorWahl','kredite','vorvertraege','historie','hinweis','termine','leihversuche','leihangebote','merkliste','anfragen','freigespraeche','wechselwahl','handraten','vorb','zuschlag','plan','betreut','winter','sommer','notizen','vorstand','presse','vorfall','privat','beob','jobs','akte','kabine','praemien','mplan','mplaene'];
 const mehrere = S => S.manager.length>1;
 const managerIdx = (S, vid) => S.manager.findIndex(m=>m.verein===vid);
 const istMensch = (S, vid) => managerIdx(S, vid)>=0;
@@ -521,6 +521,7 @@ function spielStart(S, sp, mitTicker){
     for(const id in t.mann) if(!L.elf[s].includes(id) || !L.elf[1-s].includes(t.mann[id])) delete t.mann[id];
     for(const id in t.zone) if(!L.elf[s].includes(id)) delete t.zone[id];
     return t; });
+  epStart(S, sp, L); // eigener Matchplan
   return L;
 }
 
@@ -651,6 +652,7 @@ function phase(S, sp, L, bis){
   const mensch = ids.map(id=>istMensch(S,id));
   [tH,tG].forEach((t,s)=>{ if(!mensch[s]) return; akteZaehlen(L, s, len); const [a,d] = vorbWirkung(L.vorb && L.vorb[1-s], L.tk[s]); t.a *= a; t.d *= d; });
   const tw = ids.map((id,s)=>wochenWirkung(mensch[s] && feldVon(S,id,'tw')));
+  [tH,tG].forEach((t,s)=>{ const f = epPhase(S, sp, L, s, [H,G], len); if(f){ t.a *= f[0]; t.d *= f[1]; tw[s].st *= f[2]; } });
   const [kH, kG] = ids.map((id,s)=> mensch[s] ? (b.schwierigkeit[feldVon(S,id,'stufe')||'mittel']||1)*lagerSchub(S, id, von)*praemienSchub(S, sp, id) : 1);
   const heim = heimFaktor(S, sp), kP = [pokalFaktor(S,sp,0), pokalFaktor(S,sp,1)], kAlleH = kH*kP[0], kAlleG = kG*kP[1];
   const xH = b.torBasis*anteil*Math.pow((H.A*L.f[0]*hA*tH.a*kAlleH*tw[0].an)/(G.D*L.f[1]*gD*tG.d*kAlleG*tw[1].ab), b.staerkeExponent)*heim;
@@ -790,6 +792,7 @@ function spielEnde(S, sp, L){
   klauselSpiel(S, sp, sp.h, L.gespielt[0]);
   klauselSpiel(S, sp, sp.g, L.gespielt[1]);
   fansNachSpiel(S, sp, L);
+  epEnde(S, sp, L);
   akteSchreiben(S, sp, L);
 }
 
@@ -913,6 +916,7 @@ function trainingstag(S, e, mehr, melden){
 function einheitRechnen(S, e, zusatz, {tf, schutz, kader, elf, melden, einzel, last, mit, nr, n}){
   const T = S.training, b = BALANCE.training, nm = p => `${p.vorname} ${p.name}`, hart = itHarterTag(e), fr = einheitFrische(e, nr, zusatz), extra = n ? pensumKosten(n) : 0;
   const teil = p => hart ? belAnteil(last.get(p.id), zusatz) : 1, feld = {spielform:'sp', athletik:'at', angriff:'an', abwehr:'ab', standards:'st', video:'vi', stabil:'pr'}[e]; let froh = 0, sauer = 0;
+  if(e==='mplan' && !epUeben(S, hart ? mit : 1)) melden('stab', 'Auf dem Zettel stand „Matchplan einstudieren“, nur gibt es keinen. Die Mannschaft spielt Fußballtennis.');
   if(feld) S.tw[feld] = (S.tw[feld]||0) + (hart ? mit : 1);
   kader.forEach(p=>{
     if(p.verl>0) return;
@@ -1347,10 +1351,11 @@ function gegnerBericht(S, vorab){ // vorab: schon ermittelte Gegnerelf, spart be
   if(stI) wI.a *= 1 + b.spezial.freistoss*stI.freiStufe; if(stG) wG.a *= 1 + b.spezial.freistoss*stG.freiStufe;
   if(!sp.neutral){ const r = rasenKurzpass(heim ? ich : g); if(tI.sw==='kurzpass') wI.a *= r; if(tGg.sw==='kurzpass') wG.a *= r; }
   { const [a,d] = vorbWirkung(plan.vorb, tI); wI.a *= a; wI.d *= d; }
+  const ep = epPrognose(S, sp, gid, tI, taktikVon(ich).ausrichtung, W, meine, G, auf.rolle, tGg, ga); wI.a *= ep[0]; wI.d *= ep[1];
   const k = (b.schwierigkeit[S.stufe||'mittel']||1)*lagerSchub(S, S.eigen)*praemienSchub(S, sp, S.eigen), kG = (mensch ? (b.schwierigkeit[feldVon(S,gid,'stufe')||'mittel']||1)*lagerSchub(S, gid)*praemienSchub(S, sp, gid) : 1)*pokalFaktor(S, sp, heim ? 1 : 0);
   iA *= wI.a*k; iD *= wI.d*k; const gA2 = gA*wG.a*kG, gD2 = gD*wG.d*kG;
   const hv0 = heimFaktor(S,sp), hv = heim ? hv0 : 1/hv0, aus = sp.neutral ? 1 : 0.98;
-  const xIch = b.torBasis*Math.pow((W.A*iA)/(G.D*gD2), b.staerkeExponent)*hv*(heim?1:aus)*stdTeile(1, stI).summe;
+  const xIch = b.torBasis*Math.pow((W.A*iA)/(G.D*gD2), b.staerkeExponent)*hv*(heim?1:aus)*stdTeile(1, stI, ep[2]).summe;
   const xGeg = b.torBasis*Math.pow((G.A*gA2)/(W.D*iD), b.staerkeExponent)/hv*(heim?aus:1)*stdTeile(1, stG).summe;
   const pois = (l,k) => { let p = Math.exp(-l); for(let i=1;i<=k;i++) p*=l/i; return p; };
   let s=0,u=0,nn=0;

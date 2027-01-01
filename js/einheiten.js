@@ -9,6 +9,7 @@ const EINHEIT_TEXT = {
   angriff:'Abschlüsse und Laufwege in die Spitze. Im nächsten Spiel deutlich mehr Angriff, hinten ändert sich nichts.',
   abwehr:'Verschieben, Zweikämpfe, Abstände. Im nächsten Spiel deutlich mehr Abwehr, vorn ändert sich nichts.',
   standards:'Ecken und Freistöße. Im nächsten Spiel fallen daraus mehr eigene Tore. Kostet keine Frische.',
+  mplan:'Den eigenen Matchplan einüben, Plan A und Plan B. Nach zwei Einheiten sitzt er. Ohne Plan bringt das nichts. Kostet keine Frische.',
   athletik:'Laufen und Kraft. Weniger müde Beine im nächsten Spiel und bessere Aussichten bei der Aufwertung, dafür anstrengend.',
   spezial:'Eine Fähigkeit für alle, die sie lernen können. Nur als Haupteinheit am Vormittag.',
   video:'Den Gegner auf der Leinwand zerlegen. Hilft im nächsten Spiel ein wenig, hinten wie vorn. Kostet keine Frische.',
@@ -16,7 +17,7 @@ const EINHEIT_TEXT = {
   team:'Kegeln, Grillen, Kartenspielen. Hebt die Laune derer, die gerade keine haben. Nur nachmittags oder abends.',
   frei:'Kein Training, auch keine Zusatzeinheit. Hebt die Moral und bringt etwas Frische.'};
 const HAUPTEINHEIT = Object.keys(EINHEIT_TEXT).filter(e=>e!=='team'), ZUSATZEINHEIT = Object.keys(EINHEIT_TEXT).filter(e=>e!=='frei' && e!=='spezial');
-const itHarterTag = e => ['spielform','angriff','abwehr','standards','athletik','spezial'].includes(e); // Belastungstag: hier gelten Belastung je Spieler und Extraschichten
+const itHarterTag = e => ['spielform','angriff','abwehr','standards','mplan','athletik','spezial'].includes(e); // Belastungstag: hier gelten Belastung je Spieler und Extraschichten
 const ruhigerTag = e => e==='frei' || e==='pokal' || e==='jugendtag'; // An diesen Tagen trainiert die Mannschaft nicht
 
 // Zusatzeinheiten je Tag, passend zu planJetzt: gelaufene Tage so, wie sie waren, an ruhigen Tagen keine
@@ -65,6 +66,9 @@ function wochenWirkung(tw){
 function zusatzVorschlag(S, tage, fest, lage){
   const b = BALANCE.trainer.zusatz, mehr = tage.map((e,i)=> i<fest.length ? (S.woche.tage[i].mehr||[]) : []), {st, fehlt, art, sauer, pokal} = lage;
   let platz = Math.min(b.jeStufe[st] - mehr.flat().length, BALANCE.training.pensum.frei - tage.reduce((a,e,i)=>a+pensumTag(e, mehr[i]),0));
+  // Der eigene Matchplan geht vor: eine Einheit, oder so viele, wie der Manager selbst eingeplant hatte
+  if(!wocheFertig(S) && epPlan(S, S.eigen, spielVon(S, S.eigen))){ let n = begrenzt(epGeplant(S), 1, 2) - mehr.flat().filter(z=>z==='mplan').length, frei = BALANCE.training.pensum.frei - tage.reduce((a,e,i)=>a+pensumTag(e, mehr[i]),0);
+    for(const i of pokalDran(S) ? [1,0] : [2,3,1,0,4]) if(n>0 && frei>0 && i>=fest.length && !ruhigerTag(tage[i]) && !mehr[i].length){ mehr[i] = ['mplan']; n--; frei--; platz--; } }
   const wert = {video:b.grund.video + (art==='stark' ? b.passt : 0), standards:b.grund.standards + (art==='eng' ? b.passt : 0), erholung:b.grund.erholung + fehlt*b.muede,
     stabil:b.grund.stabil + Math.max(0,fehlt)*b.muede/2, team:st>=3 ? b.grund.team + sauer*b.sauer : -1, angriff:art==='leicht' && fehlt<=0 && !pokal ? b.grund.spiel : -1, abwehr:art==='stark' && fehlt<=0 && !pokal ? b.grund.spiel : -1};
   const wahl_ = Object.keys(wert).filter(e=>wert[e]>0 && !mehr.some(m=>m.includes(e)) && !tage.includes(e)).sort((x,y)=>wert[y]-wert[x]);

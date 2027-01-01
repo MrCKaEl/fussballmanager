@@ -17,7 +17,7 @@ const BALANCE = {
     elfer: 0.05, reflexe: 0.06, // Elfmeter: +5 % Trefferquote je Schützenstufe, −6 % je Torwartstufe
     schwelle: 18},        // Trainingspunkte für Stufe 1; Stufe 2 braucht doppelt, Stufe 3 dreimal so viele. Geänderte Werte rechnet sfSchwelleRichten in Spielstände ein
   training: {              // Listen: Wirkung der ersten, zweiten, dritten … gleichen Einheit der Woche, danach gilt der letzte Wert
-    frische: {erholung:[3,2,0], spielform:[-1], athletik:[-2], spezial:[-1], frei:[1,0], jugendtag:[1], angriff:[-1], abwehr:[-1], standards:[0], video:[0], stabil:[0], team:[0]}, // Frischeänderung je Einheit
+    frische: {erholung:[3,2,0], spielform:[-1], athletik:[-2], spezial:[-1], frei:[1,0], jugendtag:[1], angriff:[-1], abwehr:[-1], standards:[0], mplan:[0], video:[0], stabil:[0], team:[0]}, // Frischeänderung je Einheit
     zusatz: {erholung:[1,0], athletik:0.5}, // Nachmittag und Abend (js/einheiten.js): Frische durch Erholung, Anteil der Athletik an der Entwicklung
     pensum: {frei:7, frische:[1,1,2], verletzung:0.003, murrenAb:11, murren:0.04}, // so viele Einheiten je Woche ohne Aufschlag; Frischeverlust der ersten, zweiten, dritten … darüber, dabei Verletzungsrisiko je Spieler, ab der elften Chance auf sinkende Moral
     vorbereitung: [{last:0}, {last:4, tp:3, stamm:1, verletzung:0.1}, {last:12, tp:5, stamm:1.5, verletzung:0.25, moral:-0.12}], // eine, zwei, drei Einheiten am Tag in Sommer und Winter; last: fehlende Frische zum Start, tp: wie so viele Athletik-Einheiten
@@ -34,7 +34,7 @@ const BALANCE = {
     verletzung: 0.004},   // Verletzungsrisiko je Spieler und Athletik-Einheit
   belastung: {            // Belastung je Spieler an Belastungstagen (js/belastung.js, itHarterTag). Belastende Zusatzeinheiten lässt aus, wer nicht voll trainiert
     anteil: {voll:1, dosiert:0.5, schonen:0}, // so viel vom Training kommt an (Eingespieltheit, Fähigkeiten, Entwicklung, Verletzungsrisiko)
-    frische: {dosiert:{spielform:0, spezial:0, athletik:-1, angriff:0, abwehr:0, standards:0}, schonen:{spielform:1, spezial:1, athletik:1, angriff:1, abwehr:1, standards:1}}, // Frischeänderung statt der Werte in training.frische
+    frische: {dosiert:{spielform:0, spezial:0, athletik:-1, angriff:0, abwehr:0, standards:0, mplan:0}, schonen:{spielform:1, spezial:1, athletik:1, angriff:1, abwehr:1, standards:1, mplan:1}}, // Frischeänderung statt der Werte in training.frische
     min: 70, schonen: 10, grenzen: [55,60,65,70,75,80,85]}, // Automatik: unter dieser Frische dosiert, noch einmal so viel darunter geschont
   einzeln: {              // Individualtraining (js/einzeln.js), je Extraschicht an Belastungstagen
     plaetze: [2,3,4,6],   // so viele Spieler zugleich, je Stufe des Trainingsassistenten
@@ -174,6 +174,16 @@ const BALANCE = {
     formation: 0.6, spielweise: 0.5, pressing: 0.35, haltung: 0.35, // was sich dann ändert (mindestens eins davon)
     schont: 0.12,         // Chance je Spiel, dass ein Stammspieler überraschend draußen bleibt
     formationMin: 0.96},  // andere Formation nur, wenn die Elf darin mindestens 96 % ihrer Stärke behält
+  eigenplan: {            // eigener Matchplan (js/eigenplan.js)
+    anteil: {geg:0.5, wir:0.25, ueben:0.25}, // was zählt: passt er zum Gegner, zu den eigenen Spielern, ist er eingeübt
+    mitte: 0.48, wucht: 0.28, min: -0.07, max: 0.1, // Wirkung = (Summe − mitte) · wucht, in den Grenzen min und max
+    wirkt: {links:[1,0,0], rechts:[1,0,0], zentrum:[1,0,0], konter:[0.7,0.5,0], pressing:[0.5,0.6,0], standards:[0,0,8], star:[0,1,0]}, // Anteil auf Angriff, Abwehr, Tore nach Standards
+    auf: 0.03, halb: -0.005, // ab dieser Wirkung geht der Plan auf oder halb auf
+    ueben: {stufen:[0.2,0.65,1], video:0.05, erfahrung:0.05, erfahrungMax:4}, // wie gut er nach 0, 1, 2 Einheiten sitzt, dazu je Videoanalyse und je früherem Spiel mit dieser Idee
+    durch: [0,0.1,0.3,0.55,0.8,1], rache: 0.3, durchWirkung: 0.8, // wie sicher der Gegner nach so vielen gleichen Plänen aus fünf Spielen ist, Zuschlag nach einer Niederlage dagegen, so viel vom Überraschungsmoment geht verloren
+    passt: {q:5, sf:0.08, fuenfer:0.15, dreier:0.15, niemand:0.1, gestoert:0.25, konter:0.45, konterAus:0.17, konterHoch:0.2, pressing:0.45, pressKurz:0.25, frisch:78, ecke:0.9, star:1.08}, // q: so stark schlägt ein Unterschied zum Mannschaftsschnitt durch
+    schub: 0.04, ungeuebt: 0.5, schubMinuten: 20, // Plan B: kurzer Vorteil einer vorbereiteten Umstellung, ohne Üben die Hälfte
+    meldet: [20,60], plaetze: 6}, // Minuten der Meldung im Ticker, so viele Pläne lassen sich speichern
   gegentrainer: {         // Trainer der Computervereine (js/trainer.js)
     typ: {                // oft: Häufigkeit, anders: Chance je Spiel auf einen anderen Matchplan, merkt: wie gut er Wiederholungen nutzt, live: Chance je Gelegenheit, im Spiel umzustellen
       fuchs:    {oft:20, anders:0.35, merkt:0.9, live:0.85},
@@ -619,7 +629,7 @@ const STUFE = {leicht:'Leicht', mittel:'Mittel', schwer:'Schwer'};
 const skW = x => begrenzt((x-BALANCE.skalaNull)/BALANCE.skalaSchritt, 1, 15);
 const sk = x => Math.round(skW(x)), sk1 = x => skW(x).toLocaleString('de-DE',{minimumFractionDigits:1, maximumFractionDigits:1});
 const SF = {freistoss:['Freistoß',['AB','MF','ST']], kopfball:['Kopfball',['AB','ST']], tempo:['Tempo',['MF','ST']], zweikampf:['Zweikampf',['AB','MF']], passspiel:['Passspiel',['MF']], reflexe:['Reflexe',['TW']]};
-const EINHEIT = {erholung:'Erholung', spielform:'Spielform', angriff:'Angriffsspiel', abwehr:'Abwehrarbeit', standards:'Standards', athletik:'Athletik', spezial:'Spezialtraining', video:'Videoanalyse', stabil:'Stabilisation', team:'Teamabend', frei:'Frei'};
+const EINHEIT = {erholung:'Erholung', spielform:'Spielform', angriff:'Angriffsspiel', abwehr:'Abwehrarbeit', standards:'Standards', mplan:'Matchplan', athletik:'Athletik', spezial:'Spezialtraining', video:'Videoanalyse', stabil:'Stabilisation', team:'Teamabend', frei:'Frei'};
 Object.defineProperty(EINHEIT, 'jugendtag', {value:'Jugendtag'});
 Object.defineProperty(EINHEIT, 'pokal', {value:'Pokalspiel'}); // hat einen Namen, taucht aber in keiner Auswahl auf
 const sfStufe = (p, k) => (p.sf && p.sf[k]) || 0;

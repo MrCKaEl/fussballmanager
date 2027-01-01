@@ -62,6 +62,7 @@ const TRAININGSTEXT = { // Ein Satz je Trainingstag
  angriff:['Flanke, Kopfball, Flanke, Kopfball. Der Zaun hinter dem Tor hat die meisten Bälle gehalten.','Abschlüsse aus allen Lagen. Aus einigen Lagen besser nicht.','Zwei Stürmer gegen einen Verteidiger. Der Verteidiger bittet um Nachbesserung der Regeln.'],
  abwehr:['Die Viererkette verschiebt nach links, nach rechts und einmal versehentlich in die Werbebande.','Zweikämpfe eins gegen eins. Das Gras hat verloren.','Abstände halten, Räume schließen. Am Ende kommt nicht einmal der Trainer durch.'],
  standards:['Ecken von links, Ecken von rechts. Der Rasen an der Eckfahne gibt auf.','Freistoßvarianten. Bei der vierten laufen drei Mann los und keiner schießt.','Die Mauer übt Hochspringen, die Schützen üben Drüberschießen.'],
+ mplan:['Laufwege zu Fuß, dann im Trab, dann mit Ball. Beim dritten Mal weiß auch der Linksverteidiger, wohin.','Die B-Elf spielt den Gegner. Sie nimmt die Rolle sehr ernst.','Der Matchplan hängt in der Kabine. Jemand hat einen Schnurrbart darauf gemalt.'],
  video:['Zwei Stunden Gegner in Zeitlupe. Danach reden alle etwas langsamer.','Der Beamer streikt, dann läuft das Band rückwärts. Der Gegner sieht so harmloser aus.','Pfeile, Kreise, rote Zonen. In der letzten Reihe schläft nur einer.'],
  stabil:['Balancieren auf einem Bein. Gestandene Profis fallen um wie Kegel.','Unterarmstütz, bis der Physiotherapeut mit dem Zeitunglesen fertig ist.','Gummibänder und Gleichgewicht. Es sieht albern aus und hilft trotzdem.'],
  frei:['Der Platz bleibt leer, die Mannschaft hat frei.','Freier Tag. Einige sind beim Angeln gesehen worden.','Kein Training heute, die Köpfe werden frei.','Frei. In der Kabine tropft ein Wasserhahn, sonst passiert nichts.'],
@@ -74,6 +75,7 @@ const ZUSATZTEXT = { // Ein Satz je Zusatzeinheit am Nachmittag oder Abend
  abwehr:['Nachmittags übt die Kette das Verschieben.','Danach bleiben alle da, bis hinten nichts mehr offen ist.'],
  standards:['Zum Ausklang noch dreißig Ecken.','Danach Freistöße, wer trifft, darf duschen.'],
  athletik:['Und dann ruft noch der Kraftraum.','Nach der Mittagsruhe warten die Hügel.'],
+ mplan:['Nachmittags wird der Matchplan noch einmal durchgegangen.','Danach stehen alle um die Taktiktafel, und der Magnet für den Torwart fehlt.'],
  video:['Hinterher läuft der Gegner auf der Leinwand.','Danach Videoraum, das Licht geht aus, die Augen bleiben offen.'],
  stabil:['Zum Schluss Gymnastik auf wackligen Matten.','Danach noch Gummibänder und Gleichgewicht.'],
  team:['Abends wird gekegelt. Der Zeugwart gewinnt.','Abends gibt es Kartoffelsalat und eine lange Partie Karten.','Abends singt die Mannschaft. Die Nachbarn haben Verständnis, noch.']};

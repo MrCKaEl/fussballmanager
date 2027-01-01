@@ -635,3 +635,12 @@ button.rpresse{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12
 /* Spielplan: Pausen und Datum */
 .planpause td{text-align:center;opacity:.75;font-size:15px;padding:6px 4px}
 .plandatum{white-space:nowrap;opacity:.85}
+
+/* Eigener Matchplan */
+.epliste{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin-bottom:12px}
+.epidee{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;padding:12px 14px;border:2px solid var(--linie);border-radius:12px;background:var(--karte);color:var(--ink);line-height:1.35}
+.epidee.an{border-color:var(--gruen)}.epidee>b{font-size:18px}.epidee small{font-size:14px;color:var(--leise)}.epidee em,.epidee small em{font-style:normal;font-weight:600;font-size:14px;margin-right:12px}.epidee .epsieg{margin-top:auto;font-weight:600}
+.eptipp{font-style:normal;font-weight:600;font-size:13px;margin-left:8px;padding:2px 8px;border-radius:6px;background:var(--warnbg);border:1px solid var(--warnrand);white-space:nowrap}
+.epb{border-top:1px solid var(--linie)}.epb summary{min-height:48px;padding:12px 0}.epwahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin-bottom:8px}.epb .reihe{margin-bottom:12px}
+.epplan{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--linie)}
+.epb summary span{font-weight:400}
