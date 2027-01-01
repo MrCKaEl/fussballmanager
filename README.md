@@ -46,6 +46,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-ausland.js` | Ligaauswahl über der Tabelle, Vereine im Ausland, Suche im Ausland |
 | `js/saison.js` | Saisonplanung ohne Oberfläche: Preise je Gegnerart, Sponsoren, Stadionname, Haushaltsplan, Trainingslager, Testspiele |
 | `js/ui-saison.js` | Geführte Saisonplanung, Preise und Sponsor in den Finanzen |
+| `js/national-daten.js`, `js/national.js`, `js/ui-national.js` | Nationalmannschaften: Länder und Stärke, Nominierungen, Länderspiele, EM und WM, Seite „Länderspiele“ |
 | `js/kalender.js` | Termine der Spieltage, Länderspielpausen, Winterpause, englische Wochen, Umstellung laufender Saisons |
 | `js/winter.js` | Winterpause ohne Oberfläche: Urlaub, Hallenturnier, Trainingslager, Testspiele, kleine Geschichten |
 | `js/ui-winter.js` | Geführte Planung der Winterpause und Bericht danach |
