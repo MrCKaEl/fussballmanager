@@ -505,7 +505,8 @@ Wer `matchplan` ändert: Bericht und Spiel müssen für denselben Spieltag dense
 `S.mplan` hält Plan A (Idee aus `EPIDEE`, gilt nur für das Spiel in `fuer`) und Plan B (`EPLAGE`, bleibt stehen), `S.mplaene` die gespeicherten Pläne. Beides gehört dem Manager, ohne neue Formatnummer. Ohne Plan rechnet das Spiel genau wie zuvor, das bitte erhalten.
 Die Wirkung hängt daran, ob die Idee zum Gegner passt, ob die eigenen Spieler dafür taugen (`epPasst`, immer verglichen mit dem Schnitt der jeweiligen Elf) und wie gut sie sitzt (`epGeuebt`, Einheit `mplan`). Im Spiel rechnet `epPhase` mit dem, was der Gegner wirklich tut, davor `epVorschau` und `epPrognose` mit der Vermutung des Scouts. Eine Idee wirkt nur, solange die Taktik dazu passt (`epGilt`).
 Wer eine Idee oft spielt, wird ausgerechnet (`epDurchschaut`, aus `S.akte`, achte Stelle). Plan B löst nur der Manager aus (`epAusloesen`), nie das Spiel selbst. Werte in `BALANCE.eigenplan`.
-Eine neue Idee braucht Einträge in `EPIDEE`, `epPasst`, `epGruende`, `epGilt` und `BALANCE.eigenplan.wirkt`.
+Computertrainer kommen gegen einen Manager ebenfalls mit Matchplan, mit derselben Rechnung und derselben Stärke (`epKi`, steht als `mp` im Ergebnis von `matchplan`). Wie oft und wie klug, hängt am Trainertyp (`plan` und `blick` in `BALANCE.gegentrainer.typ`). Sie wählen nur Ideen, die zu ihrer Taktik passen, kennen nur das letzte Spiel und die übliche Elf des Managers und lassen es, wenn nichts Erfolg verspricht. Greift der Plan nicht, geben manche ihn im Spiel auf (`epKiAufgeben`). `epKi` darf nur `planZufall` nutzen. Was der Scout davon erfährt, steht in `gegnerBericht(S).plan.mp`. Ohne Plan auf beiden Seiten bleibt die Rechnung unverändert.
+Eine neue Idee braucht Einträge in `EPIDEE`, `EPGEGEN`, `epPasst`, `epGruende`, `epGilt` und `BALANCE.eigenplan.wirkt`.
 
 ## Talentsterne
 

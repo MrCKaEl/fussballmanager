@@ -3,6 +3,7 @@
 // S.mplan  = {a: Idee, wen: Gegenspieler bei „star“, fuer: Kennung des Spiels, nr: gespeicherter Plan, b:{Lage:{f, aus, sw, pr, ei}}}. Plan A gilt nur für das Spiel in fuer, Plan B bleibt stehen.
 // S.mplaene = [{id, a, f, tk, b, bil:[S,U,N]}]: gespeicherte Pläne. Beides gehört dem Manager und entsteht bei Bedarf, ohne neue Formatnummer.
 // S.tw.mp = {Idee: geübte Einheiten}, S.tw.mpB: geübte Einheiten für Plan B. In S.akte steht die Idee an achter Stelle.
+// Computertrainer kommen gegen einen Manager auch mit Matchplan (epKi, in plan.mp von matchplan), mit derselben Wirkung im Guten wie im Schlechten. Sie wählen nur, was zu ihrer Taktik passt.
 // L.ep[Seite] läuft im Spiel mit, die Auswertung landet in sp.mp[Vereins-ID]. Ohne Plan rechnet das Spiel genau wie ohne diese Datei. Werte in BALANCE.eigenplan.
 const EPIDEE = { // soll: was die Idee in der Taktik einstellt
   links:    {name:'Über ihre linke Seite', text:'Dein rechter Flügel gegen ihren Linksverteidiger.', soll:{sw:'fluegel'}},
@@ -12,6 +13,14 @@ const EPIDEE = { // soll: was die Idee in der Taktik einstellt
   pressing: {name:'Früh draufgehen', text:'Ihren Spielaufbau schon am Strafraum stören.', soll:{pr:1}},
   standards:{name:'Auf Standards setzen', text:'Ecken und Freistöße holen und nutzen.', soll:{}},
   star:     {name:'Ihren besten Mann abmelden', text:'Manndeckung, bis er schlechte Laune bekommt.', soll:{}}};
+const EPGEGEN = { // dieselben Ideen, wenn der Gegner sie gegen dich spielt, und was nach epPasst dagegen hilft
+  links:    ['über eure linke Seite kommen', 'Dagegen hilft eine Fünferkette oder ein stärkerer Mann links hinten.'],
+  rechts:   ['über eure rechte Seite kommen', 'Dagegen hilft eine Fünferkette oder ein stärkerer Mann rechts hinten.'],
+  zentrum:  ['durch eure Mitte kommen', 'Dagegen hilft hohes Pressing oder ein stärkeres Zentrum.'],
+  konter:   ['tief stehen und auf Konter warten', 'Dagegen hilft, nicht zu weit aufzurücken und auf hohes Pressing zu verzichten.'],
+  pressing: ['euch früh unter Druck setzen', 'Dagegen helfen lange Bälle und Konter statt Kurzpassspiel.'],
+  standards:['auf Ecken und Freistöße setzen', 'Dagegen helfen Kopfballspieler in der Innenverteidigung und normaler Einsatz.'],
+  star:     ['euren besten Mann abmelden', 'Ohne ihn auf dem Feld läuft der Plan ins Leere.']};
 const EPLAGE = {rueckstand:'Rückstand', fuehrung:'Führung', unterzahl:'Platzverweis'};
 const EPB_VORSCHLAG = {rueckstand:{f:'4-3-3', aus:'2', pr:'1', ei:'1'}, fuehrung:{aus:'-1', sw:'konter', pr:'-1'}, unterzahl:{aus:'-1', sw:'konter', pr:'-1'}};
 const EPSPRUCH = { // ein Satz zur Auswertung
@@ -144,21 +153,49 @@ function epChance(S, r, a, wen){
   return x;
 }
 
+// ----- Matchpläne der Computertrainer -----
+// Mit welcher Idee kommt der Trainer von v gegen den Manager, sonst null. Er kennt dessen letztes Spiel und die übliche Elf, nicht die heutige Aufstellung. Nur fester Zufall (planZufall)
+function epKi(S, v, plan){
+  const b = BALANCE.eigenplan.ki, mid = gegnerMensch(S, v), typ = typVon(S, v), z = k => planZufall(S, v.id, 30+k); if(!mid || z(0)>=typ.plan) return null;
+  const m = spielerMap(S), werte = (vid, f, ohne) => { const x = besteAufstellung(S, vid, f, true, ohne); return {...x, W:werteVonIds(S, x.elf, m, x.rolle)}; }, er = werte(mid, vereinVon(S, mid).formation), ich = werte(v.id, plan.formation, plan.ohne);
+  const l = (feldVon(S, mid, 'akte')||[]).at(-1), T = tkVon(plan.tk), aus = kiAusrichtung(ich.W, er.W, 0, 0, plan), A = epSeite(ich.W.elf, ich.rolle, T, aus), B = epSeite(er.W.elf, er.rolle, tkVon(l ? {sw:l[3], pr:l[4]} : {}), l ? l[5] : 0);
+  const star = B.feld.slice().sort((x,y)=>B.st(y)-B.st(x))[0]; let best = null;
+  Object.keys(EPIDEE).forEach((a,i)=>{ const wen = a==='star' && star ? star.id : undefined; if(a==='star' ? !star : !epGilt(a, T, aus)) return;
+    const p = epPasst(a, A, B, wen), w = (2*p.geg+p.wir)/3 + (z(i+1)-0.5)*b.irrtum*(1-typ.blick); if(!best || w>best.w) best = {w, a, wen}; });
+  return best && best.w>=b.ab ? {a:best.a, ...(best.wen!==undefined ? {wen:best.wen} : {}), g:b.geuebt[0]+z(9)*(b.geuebt[1]-b.geuebt[0])} : null;
+}
+// Faktoren [Angriff, Abwehr, Standards] des Gegners für die Prognose, soweit der Scout den Plan kennt. W: wir, G: sie
+function epPrognoseKi(mp, W, rolle, T, aus, G, gRolle, gT, gAus){
+  if(!mp || !epGilt(mp.a, gT, gAus, mp.wen) || (mp.wen!==undefined && !W.elf.some(p=>p.id===mp.wen))) return [1,1,1];
+  return epFaktoren(mp.a, epWert(epPasst(mp.a, epSeite(G.elf, gRolle, gT, gAus), epSeite(W.elf, rolle, T, aus), mp.wen), mp.g, 0));
+}
+// Im Spiel: Greift der Plan, lässt der Trainer die Finger von der Taktik. Greift er nicht, gibt er ihn auf
+const epKiPlan = (L, s) => { const e = L.ep && L.ep[s]; return e && e.ki && !e.vorbei && e.jetzt!==undefined ? e : null; };
+const epKiHaelt = (L, s) => { const e = epKiPlan(L, s); return !!e && e.jetzt>=BALANCE.eigenplan.halb; };
+function epKiAufgeben(L, s, min, t){
+  const e = epKiPlan(L, s); if(!e) return; e.vorbei = min; if(e.a==='star') L.tk[s].md = null;
+  if(L.ticker) L.ticker.push([min, 'tk', s, `wirft den Matchplan über den Haufen. ${trainerName(t)} sucht den Papierkorb`]);
+}
+
 // ----- Im Spiel -----
-function epStart(S, sp, L){
-  const e = [sp.h, sp.g].map((vid,s)=>{ if(!istMensch(S, vid)) return null; const P = epPlan(S, vid, sp), b = epB(S, vid); if(!P && !Object.keys(b).length) return null;
+// plan: wahre Pläne der Computergegner aus matchplan, null bei Managern
+function epStart(S, sp, L, plan){
+  const e = [sp.h, sp.g].map((vid,s)=>{ if(!istMensch(S, vid)){ const mp = plan && plan[s] && plan[s].mp; return mp ? {ki:1, a:mp.a, wen:mp.wen, g:mp.g, x:0, b:{}, z:[0,0,0,0], weg:[]} : null; } const P = epPlan(S, vid, sp), b = epB(S, vid); if(!P && !Object.keys(b).length) return null;
     return {...(P ? {a:P.a, wen:P.wen, nr:P.nr, g:epGeuebt(S, vid, P.a), x:epDurchschaut(S, vid, s ? sp.h : sp.g, P.a)} : {}), b, bg:(epWoche(S, vid).mpB||0)>0, z:[0,0,0,0], weg:[]}; });
   if(e.some(Boolean)) L.ep = e;
 }
 const epLagen = (sp, L, s) => { const d = (s ? -1 : 1)*(sp.th-sp.tg); return [d<0 && 'rueckstand', d>0 && 'fuehrung', L.elf[s].length<11 && L.elf[s].length<L.elf[1-s].length && 'unterzahl'].filter(Boolean); };
+// Läuft Plan A gerade? Steht der Mann nicht auf dem Feld, den er abmelden soll, ruht der Plan ohne Wirkung
+const epLaeuft = (L, s) => { const e = L.ep && L.ep[s]; return !!e && !!e.a && !e.vorbei && epGilt(e.a, L.tk[s], L.aus[s], e.wen) && (e.a!=='star' || L.elf[1-s].includes(e.wen)); };
 // Je Phase: Faktoren für Seite s, null ohne Plan. W: Werte beider Seiten
 function epPhase(S, sp, L, s, W, len){
   const e = L.ep && L.ep[s], b = BALANCE.eigenplan; if(!e) return null;
   let f = [1,1,1]; const T = L.tk[s];
-  if(e.a && epGilt(e.a, T, L.aus[s], e.wen)){
+  delete e.jetzt;
+  if(epLaeuft(L, s)){
     const p = epPasst(e.a, epSeite(W[s].elf, L.rolle[s], T, L.aus[s]), epSeite(W[1-s].elf, L.rolle[1-s], L.tk[1-s], L.aus[1-s]), e.wen), w = epWert(p, e.g, e.x), z = e.z;
-    f = epFaktoren(e.a, w); z[0] += len; z[1] += p.geg*len; z[2] += p.wir*len; z[3] += w*len;
-    if(L.ticker && (L.min===b.meldet[0] || L.min===b.meldet[1])){ const u = epUrteil(w); if(u!==e.u){ e.u = u; L.ticker.push([L.min, 'tk', s, `${{auf:'kommt mit dem Matchplan durch', halb:'setzt den Matchplan nur teilweise um', nicht:'kommt mit dem Matchplan nicht durch'}[u]}: ${EPIDEE[e.a].name}`]); } }
+    f = epFaktoren(e.a, w); z[0] += len; z[1] += p.geg*len; z[2] += p.wir*len; z[3] += w*len; e.jetzt = w;
+    if(L.ticker && (L.min===b.meldet[0] || L.min===b.meldet[1])){ const u = epUrteil(w); if(u!==e.u){ e.u = u; L.ticker.push([L.min, 'tk', s, `${{auf:'kommt mit dem Matchplan durch', halb:'setzt den Matchplan nur teilweise um', nicht:'kommt mit dem Matchplan nicht durch'}[u]}: ${e.ki ? EPGEGEN[e.a][0] : EPIDEE[e.a].name}`]); } }
   }
   if(e.schub && L.min<e.schub.bis){ const x = 1 + b.schub*(e.bg ? 1 : b.ungeuebt); f = [f[0]*(e.schub.k==='rueckstand' ? x : 1), f[1]*(e.schub.k==='rueckstand' ? 1 : x), f[2]]; }
   return f;
@@ -180,6 +217,6 @@ function epAusloesen(S, k){
 // Nach dem Abpfiff: Auswertung am Spiel, Bilanz am gespeicherten Plan
 function epEnde(S, sp, L){
   (L.ep||[]).forEach((e,s)=>{ if(!e) return; const vid = s ? sp.g : sp.h, [n, geg, wir, w] = e.z, r = x => Math.round(x*1000)/1000;
-    if(e.a || e.weg.length) (sp.mp = sp.mp||{})[vid] = {...(e.a ? {a:e.a, wen:e.wen, n, g:r(e.g), x:r(e.x), ...(n ? {geg:r(geg/n), wir:r(wir/n), w:r(w/n)} : {})} : {}), weg:e.weg};
+    if(e.a || e.weg.length) (sp.mp = sp.mp||{})[vid] = {...(e.a ? {a:e.a, wen:e.wen, ...(e.vorbei ? {vorbei:e.vorbei} : {}), n, g:r(e.g), x:r(e.x), ...(n ? {geg:r(geg/n), wir:r(wir/n), w:r(w/n)} : {})} : {}), weg:e.weg};
     const x = e.nr && (feldVon(S, vid, 'mplaene')||[]).find(y=>y.id===e.nr), d = (s ? -1 : 1)*heimDiff(sp); if(x) x.bil[d>0 ? 0 : d===0 ? 1 : 2]++; });
 }

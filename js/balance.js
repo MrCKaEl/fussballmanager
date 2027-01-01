@@ -176,22 +176,23 @@ const BALANCE = {
     formationMin: 0.96},  // andere Formation nur, wenn die Elf darin mindestens 96 % ihrer Stärke behält
   eigenplan: {            // eigener Matchplan (js/eigenplan.js)
     anteil: {geg:0.5, wir:0.25, ueben:0.25}, // was zählt: passt er zum Gegner, zu den eigenen Spielern, ist er eingeübt
-    mitte: 0.48, wucht: 0.28, min: -0.07, max: 0.1, // Wirkung = (Summe − mitte) · wucht, in den Grenzen min und max
+    mitte: 0.49, wucht: 0.95, min: -0.22, max: 0.28, // Wirkung = (Summe − mitte) · wucht, in den Grenzen min und max
     wirkt: {links:[1,0,0], rechts:[1,0,0], zentrum:[1,0,0], konter:[0.7,0.5,0], pressing:[0.5,0.6,0], standards:[0,0,8], star:[0,1,0]}, // Anteil auf Angriff, Abwehr, Tore nach Standards
-    auf: 0.03, halb: -0.005, // ab dieser Wirkung geht der Plan auf oder halb auf
+    auf: 0.06, halb: -0.01, // ab dieser Wirkung geht der Plan auf oder halb auf
     ueben: {stufen:[0.2,0.65,1], video:0.05, erfahrung:0.05, erfahrungMax:4}, // wie gut er nach 0, 1, 2 Einheiten sitzt, dazu je Videoanalyse und je früherem Spiel mit dieser Idee
     durch: [0,0.1,0.3,0.55,0.8,1], rache: 0.3, durchWirkung: 0.8, // wie sicher der Gegner nach so vielen gleichen Plänen aus fünf Spielen ist, Zuschlag nach einer Niederlage dagegen, so viel vom Überraschungsmoment geht verloren
     passt: {q:5, sf:0.08, fuenfer:0.15, dreier:0.15, niemand:0.1, gestoert:0.25, konter:0.45, konterAus:0.17, konterHoch:0.2, pressing:0.45, pressKurz:0.25, frisch:78, ecke:0.9, star:1.08}, // q: so stark schlägt ein Unterschied zum Mannschaftsschnitt durch
-    schub: 0.04, ungeuebt: 0.5, schubMinuten: 20, // Plan B: kurzer Vorteil einer vorbereiteten Umstellung, ohne Üben die Hälfte
+    ki: {ab:0.42, irrtum:0.5, geuebt:[0.3,1], erkennt:[0,0.35,0.6,0.8]}, // Matchpläne der Computertrainer: unter dieser Aussicht (Gegner und eigene Leute, 0 bis 1) lassen sie es, so weit verschätzen sie sich höchstens, wie gut er sitzt (von, bis), Chance je Scoutstufe, dass dein Scout den Plan herausbekommt
+    schub: 0.07, ungeuebt: 0.5, schubMinuten: 20, // Plan B: kurzer Vorteil einer vorbereiteten Umstellung, ohne Üben die Hälfte
     meldet: [20,60], plaetze: 6}, // Minuten der Meldung im Ticker, so viele Pläne lassen sich speichern
   gegentrainer: {         // Trainer der Computervereine (js/trainer.js)
-    typ: {                // oft: Häufigkeit, anders: Chance je Spiel auf einen anderen Matchplan, merkt: wie gut er Wiederholungen nutzt, live: Chance je Gelegenheit, im Spiel umzustellen
-      fuchs:    {oft:20, anders:0.35, merkt:0.9, live:0.85},
-      daten:    {oft:18, anders:0.25, merkt:1, live:0.35, mehr:0.2}, // mehr: ist sich bei einem Muster früher sicher
-      stur:     {oft:16, anders:0.1, merkt:0.1, live:0.1},
-      zocker:   {oft:14, anders:0.65, merkt:0.4, live:0.6},
-      maurer:   {oft:14, anders:0.25, merkt:0.55, live:0.4},
-      motivator:{oft:18, anders:0.3, merkt:0.3, live:0.3, predigt:1.04}}, // predigt: Angriff und Abwehr nach der Halbzeit, wenn er nicht führt
+    typ: {                // plan: Chance, dass er mit eigenem Matchplan kommt, blick: wie gut er ihn auswählt. oft: Häufigkeit, anders: Chance je Spiel auf einen anderen Matchplan, merkt: wie gut er Wiederholungen nutzt, live: Chance je Gelegenheit, im Spiel umzustellen
+      fuchs:    {plan:0.75, blick:0.8, oft:20, anders:0.35, merkt:0.9, live:0.85},
+      daten:    {plan:0.8, blick:0.9, oft:18, anders:0.25, merkt:1, live:0.35, mehr:0.2}, // mehr: ist sich bei einem Muster früher sicher
+      stur:     {plan:0.15, blick:0.3, oft:16, anders:0.1, merkt:0.1, live:0.1},
+      zocker:   {plan:0.7, blick:0, oft:14, anders:0.65, merkt:0.4, live:0.6},
+      maurer:   {plan:0.5, blick:0.5, oft:14, anders:0.25, merkt:0.55, live:0.4},
+      motivator:{plan:0.3, blick:0.3, oft:18, anders:0.3, merkt:0.3, live:0.3, predigt:1.04}}, // predigt: Angriff und Abwehr nach der Halbzeit, wenn er nicht führt
     fenster: 5, ab: 3, abPressing: 4, // so viele Spiele schaut er zurück, ab so vielen gleichen erkennt er ein Muster, beim Pressing allein später
     sicher: [0,0,0,0.5,0.75,1], // wie sicher er dann ist, nach Zahl der gleichen Spiele
     rache: 0.4, racheDazu: 0.25, // er hat gegen diese Spielweise zuletzt verloren: Sicherheit allein deshalb, zusätzlich zum Muster
