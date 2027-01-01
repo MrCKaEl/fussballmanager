@@ -1,7 +1,7 @@
 // ================= Gegnerische Trainer: Name, Charakter, Lieblingstaktik und Gedächtnis, ohne Oberfläche =================
 // v.trainer = {i: Kennung, vorname, name, nat, alter, c: Charakter, seit:[Saison, Spieltag]} bei allen Computervereinen, seine Lieblingstaktik ist v.stil.
 // S.trainerfrei: entlassene Trainer, die woanders wieder auftauchen und dabei nichts vergessen.
-// S.akte gehört dem Manager: je Spiel [Saison, Spieltag, Kennung des Trainers, Spielweise, Pressing, Ausrichtung, Tordifferenz]. Es zählt, was am längsten gespielt wurde.
+// S.akte gehört dem Manager: je Spiel [Saison, Spieltag, Kennung des Trainers, Spielweise, Pressing, Ausrichtung, Tordifferenz, Idee des eigenen Matchplans]. Es zählt, was am längsten gespielt wurde.
 // Der Weg: musterFuer liest aus der Akte, womit ein Trainer rechnet, matchplan (js/engine.js) macht daraus manchmal einen Gegenplan, trainerReagiert stellt im Spiel um. Werte in BALANCE.gegentrainer.
 const TRAINERTYP = {
  fuchs:    {name:'Taktikfuchs', text:'Merkt sich viel und stellt auch während des Spiels gern um. Wer sich wiederholt, hilft ihm.'},
@@ -95,7 +95,7 @@ function akteSchreiben(S, sp, L){
   if(!L.nutz) return;
   [sp.h, sp.g].forEach((vid,s)=>{ const z = Object.entries(L.nutz[s]).sort((a,b)=>b[1]-a[1])[0]; if(!z || !istMensch(S,vid)) return;
     const [sw, pr, aus] = z[0].split(','), gid = s ? sp.h : sp.g, g = vereinVon(S,gid), t = istMensch(S,gid) ? null : trainerVon(S,g), d = s ? -heimDiff(sp) : heimDiff(sp);
-    mitManager(S, managerIdx(S,vid), ()=>{ S.akte = [...(S.akte||[]), [S.saison, S.spieltag, t ? t.i : '', sw, +pr, +aus, d]].slice(-BALANCE.gegentrainer.akte); });
+    mitManager(S, managerIdx(S,vid), ()=>{ S.akte = [...(S.akte||[]), [S.saison, S.spieltag, t ? t.i : '', sw, +pr, +aus, d, ...(L.ep && L.ep[s] && L.ep[s].z[0]>0 ? [L.ep[s].a] : [])]].slice(-BALANCE.gegentrainer.akte); });
     const e = L.vorb && L.vorb[1-s]; if(!t || !e || e.sw==='normal') return;
     const art = sw===e.sw ? (d<=0 ? 'passt' : '') : d>0 ? 'falsch' : '';
     if(art && Math.random()<BALANCE.gegentrainer.spruch) nachrichtAn(S, vid, wahl(TRAINERSPRUCH[art]).replace('{T}', trainerName(t)).replace('{W}', WEISE[e.sw]), 'notiz'); });

@@ -10,6 +10,7 @@ function planWirkung(plan, mehr){
   if(w.st>1) aus.push(['Ecken und Freistöße', `${pz(w.st-1)} mehr Tore daraus`]);
   if(w.kon<1) aus.push(['Kondition', `${pz(1-w.kon)} weniger Frischeverlust im Spiel`]);
   if(w.verl<1) aus.push(['Verletzungen', `${pz(1-w.verl)} weniger im Spiel`]);
+  if(hat('mplan')){ const P = epPlan(S, S.eigen, spielVon(S, S.eigen)), B = Object.keys(epB(S, S.eigen)).length; aus.push(['Matchplan', wocheFertig(S) ? 'zählt für das übernächste Spiel, den Plan dafür legst du nach dem Abpfiff fest' : P ? `„${esc(epName(P))}“ ${epSitzt(epGeuebt(S, S.eigen, P.a, epGeplant(S)))} zum Anpfiff` : B ? 'nur Plan B wird geübt, ein Plan A fehlt' : '<span class="minus">es gibt noch keinen, die Einheit bringt so nichts</span>']); }
   if(hat('spielform')) aus.push(['Zusammenspiel', 'die Elf spielt sich ein']);
   if(hat('athletik')) aus.push(['Entwicklung', 'bessere Aussichten bei der nächsten Aufwertung, kleines Verletzungsrisiko']);
   if(plan.includes('spezial')) aus.push(['Fähigkeit', `${SF[T.sf][0]} für ${gruppenText(SF[T.sf][1])}`]);

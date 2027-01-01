@@ -21,6 +21,8 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ui-standard.js` | Karte „Standardschützen“ in der Taktik und in der Spielpause |
 | `js/trainer.js` | Gegnerische Trainer ohne Oberfläche: Charakter, Gedächtnis, Gegenpläne, Umstellen im Spiel, Entlassungen |
 | `js/ui-trainer.js` | Steckbrief des gegnerischen Trainers, Karte „Was die Gegner über dich wissen“ |
+| `js/eigenplan.js` | Eigener Matchplan ohne Oberfläche: Plan A je Gegner, Plan B, Einstudieren, Wirkung, Auswertung |
+| `js/ui-eigenplan.js` | Seite „Matchplan“, Knöpfe für Plan B im laufenden Spiel, Auswertung im Spielbericht |
 | `js/anweisung.js` | Anweisungen je Spieler ohne Oberfläche: Laufwege, Einsatz, Spiel am Ball |
 | `js/ui-anweisung.js` | Seite „Anweisungen“ und der gleichnamige Reiter im laufenden Spiel |
 | `js/leihe.js` | Leihen ohne Oberfläche: Leihliste, Holen, Verleihen, Kaufoption, Rückkehr |
@@ -496,6 +498,14 @@ Jeder Computerverein hat einen Trainer (`v.trainer`), seine Lieblingstaktik ist 
 `S.akte` gehört dem Manager und hält je Spiel fest, was er am längsten gespielt hat. `musterFuer` liest daraus, womit ein Trainer rechnet: eine Wiederholung oder eine Niederlage gegen dieselbe Spielweise. Daraus macht `matchplan` je nach Charakter einen `gegenPlan` mit `plan.vorb`, der im Spiel wirkt (`vorbWirkung`). Der Scout erkennt solche Pläne seltener (`geheim`).
 Im Spiel stellt `trainerReagiert` um, nur gegen Manager. Entlassene Trainer warten in `S.trainerfrei` und behalten ihre Kennung, deshalb erinnern sie sich auch beim nächsten Verein. Beim Wechsel der Liga ziehen Trainer und Lieblingstaktik mit dem Verein um.
 Wer `matchplan` ändert: Bericht und Spiel müssen für denselben Spieltag denselben Plan bekommen, also nur `planZufall`, nie `Math.random`.
+
+## Eigener Matchplan
+
+`matchplan` in `js/engine.js` ist der wahre Plan des Gegners. Der Plan des Managers heißt im Code `ep…` und steht in `js/eigenplan.js`.
+`S.mplan` hält Plan A (Idee aus `EPIDEE`, gilt nur für das Spiel in `fuer`) und Plan B (`EPLAGE`, bleibt stehen), `S.mplaene` die gespeicherten Pläne. Beides gehört dem Manager, ohne neue Formatnummer. Ohne Plan rechnet das Spiel genau wie zuvor, das bitte erhalten.
+Die Wirkung hängt daran, ob die Idee zum Gegner passt, ob die eigenen Spieler dafür taugen (`epPasst`, immer verglichen mit dem Schnitt der jeweiligen Elf) und wie gut sie sitzt (`epGeuebt`, Einheit `mplan`). Im Spiel rechnet `epPhase` mit dem, was der Gegner wirklich tut, davor `epVorschau` und `epPrognose` mit der Vermutung des Scouts. Eine Idee wirkt nur, solange die Taktik dazu passt (`epGilt`).
+Wer eine Idee oft spielt, wird ausgerechnet (`epDurchschaut`, aus `S.akte`, achte Stelle). Plan B löst nur der Manager aus (`epAusloesen`), nie das Spiel selbst. Werte in `BALANCE.eigenplan`.
+Eine neue Idee braucht Einträge in `EPIDEE`, `epPasst`, `epGruende`, `epGilt` und `BALANCE.eigenplan.wirkt`.
 
 ## Talentsterne
 
