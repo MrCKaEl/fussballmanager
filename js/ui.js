@@ -322,7 +322,7 @@ function gegnerSeite(){
       <div class="reihe" style="justify-content:space-between;margin-top:6px"><span><b class="zahl" style="font-size:30px">${prozent(r.prognose[0])}</b><br>Sieg</span><span><b class="zahl" style="font-size:30px">${prozent(r.prognose[1])}</b><br>${istPokal(r.sp) && !r.sp.liga && r.sp.bein!==1?'Verlängerung':'Remis'}</span><span><b class="zahl" style="font-size:30px">${prozent(r.prognose[2])}</b><br>Niederlage</span></div>
       <p class="leise">Erwartete Tore ${r.xIch.toFixed(1)} zu ${r.xGeg.toFixed(1)}</p></div>
   </div>
-  ${trainerKarte(r)}${scoutKarte(r)}${epKarte(r)}
+  ${trainerKarte(r)}${scoutKarte(r)}${epGegnerKarte(r)}${epKarte(r)}
   <div class="karte"><div class="reihe" style="justify-content:space-between"><b>${wp(S.eigen)} Wir</b><b>${esc(kurzname(r.g, S.vereine))} ${wappen(r.g)}</b></div>
     ${vglZeile('Teamstärke (Summe der Elf)', teamSumme(r.W.elf), teamSumme(r.G.elf), 150)}${vglZeile('Angriff', skW(r.W.A), skW(r.G.A), 15)}${vglZeile('Abwehr', skW(r.W.D), skW(r.G.D), 15)}
     ${vglZeile('Unsere Außen gegen ihre Außenverteidiger', skW(r.W.sf.aussen), skW(r.G.sf.hinten), 15)}${vglZeile('Unsere Außenverteidiger gegen ihre Außen', skW(r.W.sf.hinten), skW(r.G.sf.aussen), 15)}${vglZeile('Zentrum (DM und OM)', skW(r.W.sf.zentrum), skW(r.G.sf.zentrum), 15)}

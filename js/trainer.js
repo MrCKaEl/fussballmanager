@@ -82,7 +82,8 @@ function trainerReagiert(S, L, s, W, von, vor, vid){
   if(e && von===15 && e.sw!=='normal') tick(M.sw===e.sw ? `wirkt auf ${WEISE[e.sw]} bestens vorbereitet. ${trainerName(t)} nickt zufrieden` : `hatte mit ${WEISE[e.sw]} gerechnet. ${trainerName(t)} blättert in seinen Unterlagen`);
   if(e && von===45 && M.sw!==e.sw) L.vorb[s] = null; // zur Halbzeit ist die Überraschung vorbei
   if(!b.wann.includes(von) || (L.gt||0)>=b.umstellungen || (von<45 && vor>=0)) return;
-  if(Math.random() >= typ.live*(1+BALANCE.coach.ki.takt*coachMehr(S,v,'takt'))*(vor>0 ? b.fuehrung : 1)) return;
+  if(epKiHaelt(L, s) || Math.random() >= typ.live*(1+BALANCE.coach.ki.takt*coachMehr(S,v,'takt'))*(vor>0 ? b.fuehrung : 1)) return; // ein Matchplan, der greift, bleibt
+  epKiAufgeben(L, s, von, t);
   const seite = (i, tk) => ({T:tk, aus:L.aus[i], ab:abwehrZahl(W[i].elf, L.rolle[i]), sf:W[i].sf}), m = seite(1-s, M), jetzt = taktikNutzen(seite(s,T), m); let best = null;
   for(const sw of Object.keys(TAKTIK.sw)) for(const pr of [-1,0,1]){ const w = taktikNutzen(seite(s,{...T, sw, pr}), m); if(!best || w>best.w) best = {w, sw, pr}; }
   if(best.w-jetzt<b.lohnt) return;

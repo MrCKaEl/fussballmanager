@@ -18,6 +18,15 @@ function epKarte(r){ // auf der Taktikseite und beim Gegner
     ${P && !epGilt(P.a, tkVon(T), T.ausrichtung, P.wen) ? '<p class="minus">Deine Taktik passt nicht mehr zum Plan, so wirkt er nicht.</p>' : ''}<button class="knopf ${P?'':'voll'}" data-nav="matchplan">${P ? 'Matchplan ansehen' : 'Matchplan festlegen'}</button></div>`;
 }
 
+// Was der Scout über den Matchplan des Gegners weiß. Ob es stimmt oder ob es überhaupt einen gibt, zeigt erst das Spiel
+function epGegnerText(r){
+  const mp = r.plan.mp, st = stabVon(S).scout, wer = mp && mp.wen!==undefined && spielerMap(S)[mp.wen];
+  if(!mp) return `<p class="leise">${st ? 'Dein Scout hat nichts über einen Matchplan des Gegners herausgefunden. Das heißt nicht, dass es keinen gibt.' : 'Ob der Gegner einen Matchplan hat, könnte nur ein Scout herausfinden.'}</p>`;
+  const T = taktikVon(vereinVon(S,S.eigen)), g = epPasst(mp.a, epSeite(r.G.elf, r.G.rolle, r.tk, r.ausG), epSeite(r.W.elf, feldRollen(S, vereinVon(S,S.eigen)), tkVon(T), T.ausrichtung), mp.wen).geg, da = !wer || r.W.elf.includes(wer);
+  return `<p><b>Der Scout hat ihren Matchplan gesehen:</b> Sie wollen ${EPGEGEN[mp.a][0]}${wer ? ` (${esc(wer.name)})` : ''}.</p><p>${!da ? `<b class="plus">✓ ${esc(wer.name)} spielt nicht, der Plan hat keine Wirkung.</b>` : g>=0.6 ? '<b class="minus">✗ Dafür seid ihr gerade anfällig.</b>' : g>=0.42 ? '<b class="gelb">~ Das könnte ihnen gelingen.</b>' : '<b class="plus">✓ Darauf seid ihr gut eingestellt.</b>'} ${da ? EPGEGEN[mp.a][1] : ''}</p>`;
+}
+const epGegnerKarte = r => r.mensch || S.mini ? '' : `<div class="karte"><h3>Matchplan des Gegners</h3>${epGegnerText(r)}</div>`;
+
 function matchplanSeite(){
   const r = gegnerBericht(S), zurueck = '<div class="reihe" style="margin-bottom:8px"><button class="knopf" data-nav="taktik">‹ Zur Taktik</button></div><h2>Matchplan</h2>';
   if(!r || amSpieltag(S)) return `${zurueck}<p class="leise">Gerade ist kein Spiel angesetzt.</p>${epBKarte()}`;
@@ -31,13 +40,14 @@ function matchplanSeite(){
   return `${zurueck}<div class="karte"><p><b>Plan A gegen ${epGegner(r)}.</b> Eine Idee für dieses Spiel. ${r.mensch ? 'Was dein Mitspieler vorhat, weiß hier niemand.' : `Die Einschätzung beruht auf ${st ? `dem Bericht von ${STAB.scout.namen[st-1]}` : 'der üblichen Spielweise des Gegners'} und kann danebenliegen.`}</p>
     <p class="leise">Mit deiner jetzigen Taktik${P ? ' und diesem Plan' : ', ohne Plan'}: Sieg ${prozent(jetzt[0])}, Remis ${prozent(jetzt[1])}, Niederlage ${prozent(jetzt[2])}.</p></div>
   <div class="epliste">${ideen.map(kachel).join('')}</div>
-  ${P ? `<div class="karte"><h3>${esc(epName(P))}</h3>
+  ${epGegnerKarte(r)}${P ? `<div class="karte"><h3>${esc(epName(P))}</h3>
     ${P.a==='star' ? `<select data-epwen="1" aria-label="Wer wird abgemeldet?" style="width:100%">${[...new Set([P.wen, ...epStars(r).map(p=>p.id)])].filter(id=>m[id]).map(id=>`<option value="${id}" ${id===P.wen?'selected':''}>${esc(m[id].vorname)} ${esc(m[id].name)} (${m[id].pos})</option>`).join('')}</select>` : ''}
     ${gilt ? `<p class="plus">Deine Taktik passt zum Plan.</p>` : `<p class="minus">Deine Taktik passt nicht mehr zum Plan, so wirkt er nicht.</p><button class="knopf voll" data-ep="stellen">Taktik wieder anpassen</button>`}
     <p><b>Einstudieren:</b> ${epUebenText(P, dazu)}</p>${epUebenKnopf(dazu)}
     <div class="reihe" style="margin-top:10px"><button class="knopf" data-ep="speichern" ${P.nr || (S.mplaene||[]).length>=epMax(S)?'disabled':''}>${P.nr ? '✓ Gespeichert' : 'Plan speichern'}</button><button class="knopf" data-ep="">Ohne Plan spielen</button></div></div>` : ''}
   ${epBKarte()}${epGespeichert()}
-  <details class="karte"><summary>Wie ein Matchplan wirkt</summary><p>Am meisten zählt, ob die Idee zu dem passt, was der Gegner am Spieltag wirklich tut. Dazu kommt, ob deine Leute dafür gemacht sind und wie gut ihr geübt habt. Passt alles, hilft der Plan spürbar. Passt wenig, bremst er euch, dann wäre kein Plan besser gewesen.</p>
+  <details class="karte"><summary>Wie ein Matchplan wirkt</summary><p>Am meisten zählt, ob die Idee zu dem passt, was der Gegner am Spieltag wirklich tut. Dazu kommt, ob deine Leute dafür gemacht sind und wie gut ihr geübt habt. Passt alles, hilft der Plan kräftig. Passt wenig, schadet er fast ebenso stark. Ohne Plan passiert weder das eine noch das andere.</p>
+    <p>Für die Gegner gilt dasselbe. Manche Trainer kommen oft mit einem Plan, andere fast nie, und nicht jeder wählt klug. Greift ihr Plan nicht, werfen einige ihn im Spiel über den Haufen.</p>
     <p>Zwei Einheiten „Matchplan“ in der Woche reichen, eine bringt schon das meiste. Wer dieselbe Idee oft spielt, beherrscht sie besser, wird aber auch leichter ausgerechnet, vor allem von Taktikfüchsen und Datenmenschen.</p>
     <p>Plan B löst du im Spiel selbst aus. Kommt er in der passenden Lage, gibt das einmal für ${BALANCE.eigenplan.schubMinuten} Minuten einen kleinen Vorteil, ungeübt die Hälfte.</p></details>`;
 }
@@ -105,21 +115,30 @@ function epLiveKlick(k){
 }
 // Karte in der Spielpause: wie es um Plan A steht
 function epLiveKarte(W){
-  const L = S.live.L, s = liveSeite_(S), e = L.ep && L.ep[s]; if(!e) return '';
+  const L = S.live.L, s = liveSeite_(S), e = L.ep && L.ep[s], geg = epLiveGegner(L, 1-s); if(!e) return geg;
   const B = Object.keys(e.b), bText = B.length ? `<p class="leise">Plan B in der Tasche: ${B.map(k=>`${EPLAGE[k]} (${epLageText(e.b[k])})`).join(' · ')}.${L.min===0 ? ' Die Knöpfe dafür stehen nach dem Anpfiff unter der Uhr.' : ''}</p>` : '';
-  if(!e.a) return `<div class="karte"><h3 style="margin-top:0">Dein Matchplan</h3>${bText}</div>`;
-  const m = spielerMap(S), g = 1-s, seite = i => epSeite(L.elf[i].map(id=>m[id]).filter(Boolean), L.rolle[i], L.tk[i], L.aus[i]), ich = seite(s), er = seite(g), gilt = epGilt(e.a, L.tk[s], L.aus[s], e.wen), v = epPasst(e.a, ich, er, e.wen), u = epUrteil(epWert(v, e.g, e.x)), gr = epGruende(e.a, ich, er, e.wen);
+  if(!e.a) return `<div class="karte"><h3 style="margin-top:0">Dein Matchplan</h3>${bText}</div>${geg}`;
+  const m = spielerMap(S), g = 1-s, seite = i => epSeite(L.elf[i].map(id=>m[id]).filter(Boolean), L.rolle[i], L.tk[i], L.aus[i]), ich = seite(s), er = seite(g), gilt = epLaeuft(L, s), v = epPasst(e.a, ich, er, e.wen), u = epUrteil(epWert(v, e.g, e.x)), gr = epGruende(e.a, ich, er, e.wen);
   return `<div class="karte"><h3 style="margin-top:0">Dein Matchplan: ${esc(epName(e))}</h3>
     ${gilt ? `<p class="${{auf:'plus', halb:'gelb', nicht:'minus'}[u]}" style="font-weight:600">${{auf:L.min ? 'Der Plan greift.' : 'Der Plan passt zu dem, was der Gegner vorhat.', halb:L.min ? 'Der Plan greift nur zum Teil.' : 'Der Plan passt nur zum Teil.', nicht:L.min ? 'Der Plan greift nicht. Zeit für etwas anderes?' : 'Der Plan passt nicht zu dem, was der Gegner vorhat. Noch kannst du umstellen.'}[u]}</p>` : '<p class="minus" style="font-weight:600">Ihr spielt gerade nicht nach Plan A.</p>'}
-    <p>${esc(gr[0])} ${esc(gr[1])}</p>${e.x>=0.25 ? '<p class="minus">Ihr Trainer hat damit gerechnet.</p>' : ''}${bText}</div>`;
+    <p>${esc(gr[0])} ${esc(gr[1])}</p>${e.x>=0.25 ? '<p class="minus">Ihr Trainer hat damit gerechnet.</p>' : ''}${bText}</div>${geg}`;
+}
+// Der Matchplan des Gegners wird sichtbar, sobald er im Ticker aufgefallen ist
+function epLiveGegner(L, g){
+  const e = L.ep && L.ep[g]; if(!e || !e.ki || !e.u) return ''; const an = epLaeuft(L, g) && e.jetzt!==undefined, u = an && epUrteil(e.jetzt);
+  return `<div class="karte"><h3 style="margin-top:0">Ihr Matchplan</h3><p>Sie wollen ${EPGEGEN[e.a][0]}. ${!an ? '<b>Davon ist gerade nichts zu sehen.</b>' : {auf:`<b class="minus">Das gelingt ihnen.</b> ${EPGEGEN[e.a][1]}`, halb:'<b class="gelb">Das gelingt ihnen nur teilweise.</b>', nicht:'<b class="plus">Das gelingt ihnen nicht.</b>'}[u]}</p></div>`;
 }
 
 // ----- Auswertung im Spielbericht -----
 function epBericht(sp){
-  const e = (sp.mp||{})[S.eigen]; if(!e) return ''; const s = sp.h===S.eigen ? 0 : 1, zeile = (t, x, text) => `<tr><td>${t}</td><td>${x>=0.6 ? '<b class="plus">✓</b>' : x>=0.42 ? '<b class="U">~</b>' : '<b class="minus">✗</b>'} ${text}</td></tr>`;
+  const geg = epBerichtGegner(sp), e = (sp.mp||{})[S.eigen]; if(!e) return geg ? `<div class="karte"><h3>Matchplan des Gegners</h3>${geg}</div>` : ''; const s = sp.h===S.eigen ? 0 : 1, zeile = (t, x, text) => `<tr><td>${t}</td><td>${x>=0.6 ? '<b class="plus">✓</b>' : x>=0.42 ? '<b class="U">~</b>' : '<b class="minus">✗</b>'} ${text}</td></tr>`;
   const aus = e.a && e.n ? epUrteil(e.w) : '', lief = !aus ? '' : `<p class="${{auf:'plus', halb:'gelb', nicht:'minus'}[aus]}" style="font-weight:600">${{auf:'Der Plan ist aufgegangen.', halb:'Der Plan ist nur zum Teil aufgegangen.', nicht:'Der Plan ist nicht aufgegangen.'}[aus]} ${aus==='auf' && ausgang(sp)==='N' ? 'Am Plan lag es nicht, am Ergebnis ändert das leider wenig.' : aus==='nicht' && ausgang(sp)==='S' ? 'Gewonnen habt ihr trotzdem. Der Zettel verschwindet unauffällig.' : EPSPRUCH[aus][(sp.t||sp.pk||0)%EPSPRUCH[aus].length]}</p>
     <table>${zeile('Gegner', e.geg, e.geg>=0.6 ? 'gab genau das her' : e.geg>=0.42 ? 'war weder anfällig noch gewappnet' : 'war dafür der falsche')}${zeile('Unsere Leute', e.wir, e.wir>=0.6 ? 'sind dafür gemacht' : e.wir>=0.42 ? 'kamen damit zurecht' : 'taten sich schwer damit')}${zeile('Einstudiert', e.g>=0.9 ? 1 : e.g>=0.55 ? 0.5 : 0, e.g>=0.9 ? 'saß' : e.g>=0.55 ? 'saß halbwegs' : 'kaum geübt')}${e.x>=0.1 ? zeile('Überraschung', 1-e.x*1.5, e.x>=0.4 ? 'keine, der Gegner kannte den Plan' : 'etwas weniger, der Gegner ahnte es') : ''}</table>${e.n<85 ? `<p class="leise">Gespielt habt ihr ihn ${Math.round(e.n)} Minuten.</p>` : ''}`;
   const weg = e.weg.map(([min, k, h, g], i)=>{ const bis = e.weg[i+1], th = bis ? bis[2] : sp.th, tg = bis ? bis[3] : sp.tg, t = s ? [tg-g, th-h] : [th-h, tg-g]; return `<p>${min}. Minute, ${k==='a' ? 'zurück zu Plan A' : `Plan B (${EPLAGE[k]})`}: danach ${t[0]}:${t[1]} Tore${bis ? ` bis zur ${bis[0]}. Minute` : ''}.</p>`; }).join('');
-  return `<div class="karte"><h3>Matchplan${e.a ? `: ${esc(epName(e))}` : ''}</h3>${lief || (e.a ? '<p>Plan A kam nicht zum Einsatz, die Taktik passte nicht dazu.</p>' : '')}${weg}</div>`;
+  return `<div class="karte"><h3>Matchplan${e.a ? `: ${esc(epName(e))}` : ''}</h3>${lief || (e.a ? '<p>Plan A kam nicht zum Einsatz, die Taktik passte nicht dazu.</p>' : '')}${weg}${geg}</div>`;
+}
+function epBerichtGegner(sp){
+  const gid = sp.h===S.eigen ? sp.g : sp.h, e = (sp.mp||{})[gid]; if(!e || istMensch(S, gid) || !e.n) return ''; const u = epUrteil(e.w);
+  return `<p><b>${esc(vereinVon(S, gid).kurz)}</b> wollte ${EPGEGEN[e.a][0]}. ${e.vorbei ? `Ab der ${e.vorbei}. Minute war davon keine Rede mehr.` : {auf:'<span class="minus">Das ist gelungen.</span>', halb:'Das gelang nur zum Teil.', nicht:'<span class="plus">Das ging schief.</span>'}[u]}</p>`;
 }
 document.addEventListener('toggle', e=>{ const k = e.target.dataset && e.target.dataset.epoffen; if(k && e.target.open) epBOffen = k; else if(k && epBOffen===k) epBOffen = ''; }, true);
