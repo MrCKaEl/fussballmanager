@@ -45,7 +45,7 @@ function coachDazu(S){
 // Profil des aktiven Managers. In laufenden Spielständen zählen Ansehen des Vereins und frühere Titel
 function coachVon(S){
   if(S.coach) return S.coach;
-  const b = BALANCE.coach, h = S.historie||[], ruf = coachRund(vereinVon(S,S.eigen).ansehen - b.start + h.reduce((a,x)=>a+(x.platz===1 ? b.titel : 0), 0));
+  const b = BALANCE.coach, h = S.historie||[], ruf = coachRund(vereinVon(S,S.eigen).ansehen - b.start + h.reduce((a,x)=>a+(x.platz===1 ? b.startTitel : 0), 0));
   return S.coach = {ruf, sp:Object.fromEntries(SPKEYS.map(k=>[k, b.spStart])), log:[], auf:ruf, verlauf:[], kurse:{}, rede:0};
 }
 const coachFuer = (S, vid, f) => mitManager(S, managerIdx(S, vid), ()=>f(coachVon(S)));

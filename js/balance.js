@@ -202,7 +202,7 @@ const BALANCE = {
     akte: 80, wartend: 12, bekannt: 0.45, rente: 67, heimisch: 0.75, // Länge des Gedächtnisses in Spielen, Trainer ohne Verein, Chance auf einen von ihnen, Ruhestand, Anteil aus dem eigenen Land
     raus: {ab:8, schluss:3, schonzeit:8, spiele:6, punkte:3, chance:0.4}, spruch:0.6}, // Entlassung: frühestens, nicht kurz vor Schluss, Schonzeit, höchstens so viele Punkte aus so vielen Spielen, Chance je Spieltag. spruch: Chance auf einen Satz nach dem Spiel
   coach: {                // Trainerprofil: Ruf und Schwerpunkte (js/coach.js)
-    start: 8, spStart: 10, log: 12, verlauf: 12, // neuer Manager: so viel unter dem Ansehen des Vereins, Startwert der Schwerpunkte, gemerkte Einträge
+    start: 8, startTitel: 8, spStart: 10, log: 12, verlauf: 12, // neuer Manager: so viel unter dem Ansehen des Vereins, je früherem Meistertitel in laufenden Spielständen dazu, Startwert der Schwerpunkte, gemerkte Einträge
     spiel: 0.9, jeStaerke: 0.04, heim: 0.06,     // Ruf je Ligaspiel: Ergebnis gegen die Erwartung aus der Kaderstärke
     tempo: 0.15, jePlatz: 0.35, sprung: 8,       // Saisonende: Anteil der Lücke zum Wert des Tabellenplatzes, je Platz über oder unter dem Ansehen des Vereins, höchstens
     titel: 3, pokal: 3, europa: [5,3,2], raus: 5, // Meister, Pokal, Sternenliga, Europatrophäe, Brückencup, Entlassung

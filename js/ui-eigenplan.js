@@ -88,7 +88,8 @@ function epWahl(t){
 
 // ----- Im laufenden Spiel -----
 // Knöpfe unter der Uhr: während sie läuft nur, was zur Lage passt, in der Pause alles Vorbereitete
-function epKnoepfe(){
+function epKnoepfe(){ return wgRede() + epPlanKnoepfe(); }
+function epPlanKnoepfe(){
   const L = S.live.L, s = liveSeite_(S), e = L.ep && L.ep[s]; if(!e || L.es || L.min===0) return '';
   const lage = epLagen(liveSpiel(S), L, s), aktiv = e.weg.length ? e.weg.at(-1)[1] : '', k = Object.keys(e.b).filter(x=>(!uhr || lage.includes(x)) && x!==aktiv);
   const a = e.a && !epGilt(e.a, L.tk[s], L.aus[s], e.wen) && (!uhr || aktiv);
