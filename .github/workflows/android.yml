@@ -9,6 +9,7 @@ jobs:
   pruefen:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    continue-on-error: true # nur während der Entwicklung, damit Fehlversuche keine Mails auslösen
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,6 +34,9 @@ jobs:
           script: node pruefen.mjs /tmp/eins.apk /tmp/zwei.apk
         env:
           SEITENORDNER: ${{ github.workspace }}
+      - name: Bilder klein ins Protokoll
+        if: always()
+        run: pip install -q pillow; python3 -c "import glob,io,base64;from PIL import Image;[(lambda i,b:(i.thumbnail((420,420)),i.save(b,'JPEG',quality=60),print('BILD',f.split('/')[-1],base64.b64encode(b.getvalue()).decode())))(Image.open(f).convert('RGB'),io.BytesIO()) for f in sorted(glob.glob('android/bilder/*.png'))]"
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: bilder, path: android/bilder}

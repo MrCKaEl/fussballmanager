@@ -14,7 +14,7 @@ async function js(code, geste=false){
   const pid = sh(`pidof ${PAKET}`).trim(); adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
   const seiten = await (await fetch('http://localhost:9333/json')).json(), s = seiten.find(x => x.type==='page');
   const ws = new WebSocket(s.webSocketDebuggerUrl); await new Promise((j,n) => { ws.onopen = j; ws.onerror = n; });
-  const antwort = new Promise((j,n) => { ws.onmessage = e => j(JSON.parse(e.data)); setTimeout(() => n(new Error('keine Antwort')), 30000); });
+  const antwort = new Promise((j,n) => { ws.onmessage = e => j(JSON.parse(e.data)); setTimeout(() => n(new Error('keine Antwort: '+code.slice(0,80))), 12000); }); antwort.catch(() => {});
   ws.send(JSON.stringify({id:1, method:'Runtime.evaluate', params:{expression:code, awaitPromise:true, returnByValue:true, userGesture:geste}}));
   const a = await antwort; ws.close();
   if(a.result.exceptionDetails) throw new Error(JSON.stringify(a.result.exceptionDetails).slice(0,400));
@@ -50,10 +50,9 @@ ok('Start und neues Spiel');
 const berechtigungen = sh(`dumpsys package ${PAKET}`).match(/requested permissions:([\s\S]*?)install permissions/)[1].trim();
 assert.equal(berechtigungen, 'android.permission.INTERNET'); ok(`Berechtigungen: ${berechtigungen}`);
 assert.equal(await js(`fetch('https://www.google.com/',{mode:'no-cors'}).then(r=>r.status||'leer',()=>'zu')`)!==200, true);
-await schritt('Text kopieren geht', async () => assert.equal(await js(`navigator.clipboard.writeText('x').then(()=>'ja',e=>String(e))`, true), 'ja'));
 
 await schritt('Sichern als Datei', async () => {
-await js(`ansichtSetzen('optionen'); render()`); await warte(800); bild('3-optionen');
+await js(`ansichtSetzen('optionen'); render()`); assert.equal(await js(`!document.querySelector('[data-akt=kopieren]')`), true); await warte(800); bild('3-optionen');
 await js(`document.querySelector('[data-akt=export]').click()`, true);
 await tippe(/text="(SAVE|Save|SPEICHERN|Speichern)"/);
 const datei = await bis('Sicherungsdatei', () => sh('find /sdcard/Download /sdcard/Documents /sdcard -maxdepth 1 -name "fussballmanager-*" 2>/dev/null || true').trim().split('\n')[0]);
@@ -84,11 +83,17 @@ await js('window.nichtneu = 1'); sh('settings put system accelerometer_rotation 
 });
 
 // Leere App ohne Netz zeigt den Hinweis, danach Spielstand aus der Datei laden
-sh(`pm clear ${PAKET}`); sh(`am start -n ${PAKET}/.Spiel`); await bis('Hinweis ohne Netz', () => js(`document.body.innerText.includes('Gerade nicht erreichbar')`)); bild('6-ohne-netz');
-const server2 = spawn('python3', ['-m','http.server','8080','-d','..'], {stdio:'ignore', cwd:process.env.SEITENORDNER}); process.on('exit', () => server2.kill());
+let server2; process.on('exit', () => server2 && server2.kill());
+await schritt('Erster Start ohne Netz zeigt den Hinweis, danach lädt das Spiel', async () => {
+ende(); sh(`pm clear ${PAKET}`); await warte(1000); sh(`am start -n ${PAKET}/.Spiel`); await warte(4000);
+await bis('Hinweis ohne Netz', () => js(`document.body.innerText.includes('Gerade nicht erreichbar')`), 40000); bild('6-ohne-netz');
+server2 = spawn('python3', ['-m','http.server','8080','-d','..'], {stdio:'ignore', cwd:process.env.SEITENORDNER});
 adb('reverse','tcp:8080','tcp:8080'); await warte(1500);
-await js('FmApp.neuVersuchen()').catch(()=>{}); await bis('Spiel nach neuem Versuch', () => js('!!window.fmBereit'));
-await js(`document.querySelector('#importDatei').scrollIntoView({block:'center'})`); await warte(2500); await tippeSeite('#importDatei');
-await warte(3000); bild('7-auswahl'); await tippe(/text="fussballmanager-[^"]*"/);
-await bis('Spielstand geladen', () => js(`S && S.probe==='bleibt'`)); await warte(800); bild('8-geladen'); ok('Spielstand aus Datei geladen');
+await js('setTimeout(() => FmApp.neuVersuchen(), 300); 1'); await warte(3000); await bis('Spiel nach neuem Versuch', () => js('!!window.fmBereit'), 40000);
+});
+await schritt('Spielstand aus Datei geladen', async () => {
+await warte(6000); await tippeSeite('#importDatei'); await warte(3000); bild('7-auswahl');
+await tippe(/text="fussballmanager-[^"]*"/);
+await bis('Spielstand geladen', () => js(`!!S && S.probe==='bleibt'`), 20000); await warte(800); bild('8-geladen');
+});
 process.exit(fehler ? 1 : 0);

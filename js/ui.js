@@ -910,7 +910,7 @@ function optionenSeite(){
   return `<h2>Optionen</h2>
   ${namenKarte()}${dsFehltKarte()}
   <div class="karte"><h3>Sichern</h3><p class="leise">Das Spiel speichert automatisch auf diesem Gerät${cloudRef?' und in deinem Claude-Konto':''}. Für eine Sicherung oder den Umzug auf ein anderes Gerät den Spielstand exportieren.</p>
-  <div class="reihe"><button class="knopf voll" data-akt="export">Als Datei speichern</button><button class="knopf" data-akt="kopieren">Text kopieren</button></div></div>
+  <div class="reihe"><button class="knopf voll" data-akt="export">Als Datei speichern</button>${inHuelle ? '' : '<button class="knopf" data-akt="kopieren">Text kopieren</button>'}</div></div>
   ${appKarte()}
   <div class="karte"><h3>Darstellung</h3><select id="themaWahl" aria-label="Darstellung">${Object.keys(THEMEN).map(k=>`<option value="${k}" ${k===thema?'selected':''}>Farben: ${THEMEN[k]}</option>`).join('')}</select>
   <p class="leise">Dunkel schont den Akku und die Augen am Abend. Diese Wahl gilt für dieses Gerät.</p>

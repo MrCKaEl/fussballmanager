@@ -7,7 +7,7 @@ const inHuelle = !!window.FmApp; // die Android-App aus dem Ordner android/, mit
 const alsApp = () => inHuelle || matchMedia('(display-mode: standalone)').matches;
 const APK = 'app/fussballmanager.apk';
 // Die Android-App sichert über die Dateiauswahl von Android und meldet sich danach hier
-window.fmGesichert = gut => melde(gut ? 'Datei gespeichert.' : 'Speichern nicht möglich. Nimm „Text kopieren“.');
+window.fmGesichert = gut => melde(gut ? 'Datei gespeichert.' : 'Die Datei ließ sich nicht speichern. Wähle bitte einen anderen Ordner.');
 const eigenerStand = () => [...document.querySelectorAll('link[rel=stylesheet],script[src]')].map(e => ((e.getAttribute('href')||e.getAttribute('src')).match(/\?v=\w+/)||[''])[0]).join('');
 const APP_WARTEN = {pruefung:10*60e3, lange:30*60e3}; // so oft beim Zurückkehren fragen, ab wann eine Rückkehr wie ein Neustart gilt
 let installFrage = null, neuerStand = null, appOffline = false, appGeprueft = 0, appWegSeit = 0, beruehrt = false;

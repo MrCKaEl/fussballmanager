@@ -66,7 +66,7 @@ public class Spiel extends Activity {
       }
     });
     setContentView(web);
-    web.requestFocus(); // ohne Fokus verweigert die WebView „Text kopieren“
+    web.requestFocus();
     if (b == null || web.restoreState(b) == null) web.loadUrl(Bau.SEITE);
   }
 

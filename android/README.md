@@ -6,7 +6,7 @@ Eine kleine Hülle um das Spiel, für alle, deren Browser Websitedaten sperrt od
 - **Neue Spielversionen** kommen wie in der Web-App über `sw.js` von GitHub Pages. Die App muss dafür nicht neu gebaut werden. Neu bauen nur, wenn sich in `android/` oder am Symbol etwas ändert.
 - **Die Adresse des Spiels darf sich nicht ändern**, der Spielstand hängt auch in der App daran.
 - **Berechtigung:** nur `INTERNET`. Andere Adressen als die des Spiels sperrt `pruefen`, auch für das Hintergrundprogramm.
-- **Brücke:** Die Seite erkennt die App an `window.FmApp` (`inHuelle` in `js/ui-app.js`). `FmApp.sichern(name, daten)` öffnet die Dateiauswahl von Android, das Ergebnis meldet `fmGesichert`. Herunterladen per Link kann die WebView nicht, neue Exporte müssen über die Brücke.
+- **Brücke:** Die Seite erkennt die App an `window.FmApp` (`inHuelle` in `js/ui-app.js`). `FmApp.sichern(name, daten)` öffnet die Dateiauswahl von Android, das Ergebnis meldet `fmGesichert`. Herunterladen per Link kann die WebView nicht, neue Exporte müssen über die Brücke. „Text kopieren“ fehlt in der App, die WebView verweigert es.
 
 ## Bauen
 
