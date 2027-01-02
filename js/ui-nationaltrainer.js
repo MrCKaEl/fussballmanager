@@ -1,6 +1,7 @@
 // ================= Oberfläche des Nationaltrainers: Amt, freie Stellen, Nominierung und die Seiten rund um ein Länderspiel =================
 const NTSEITEN = {elf:['Aufstellung', ()=>elfSeite()], taktik:['Taktik', ()=>taktikSeite()], deckung:['Deckung', ()=>deckungSeite()], anweisung:['Anweisungen', ()=>anweisungSeite()]};
-let ntFrage = '';
+let ntFrage = '', ntTeil = ''; // ntTeil 'wahl' zeigt die Nominierung
+const nationaltrainerSeite = () => { if(!nmAn(S)) return nationalSeite(); nmVon(S); nmBis(S); return ntTeil==='wahl' ? ntWahlSeite() : ntAmtSeite(); };
 const ntGegner = o => o.a===S.nt.land ? `gegen ${nmName(o.b)}` : nmIn(o.a);
 const ntPaar = (o, sp) => `<div class="paar"><div>${nmFlagge(o.a)}<b>${esc(nmName(o.a))}</b></div><div class="zahl vs">${sp && sp.th!==null ? `${sp.th}:${sp.tg}` : 'gegen'}</div><div>${nmFlagge(o.b)}<b>${esc(nmName(o.b))}</b></div></div>`;
 const ntAnlass = o => o.art==='q' ? `Qualifikation ${NMTURNIER[ntArt(S)].kurz}, ${o.r+1}. Spieltag` : o.art==='f' ? 'Testspiel' : `${nmTurnierName(S.nm.T)}, ${nmRundeName(S.nm.T, o.r)}`;
@@ -14,7 +15,7 @@ function ntAmtSeite(){
   if(nt){ const [s,u,n] = nt.bil, art = ntArt(S), gr = N.q && N.q.gr.find(g=>g.includes(nt.land)), t = gr && nmTabelle(S, gr, N.q.sp), p = t && t.findIndex(r=>r.id===nt.land)+1, next = nmNaechstes(nt.land);
     return `${ntSpielKarte()}<div class="karte"><h3>${nmLandTeil(nt.land)}</h3><p><b>Auftrag:</b> ${esc(ntZielText(S, nt, art))}.${nt.warn ? ' <span class="minus">Noch ein Fehlschlag, und du bist den Posten los.</span>' : ''}</p>
       <p>Im Amt seit ${saisonText(nt.seit)}, ${s===1 ? 'ein Sieg' : s+' Siege'}, ${u} Remis, ${n===1 ? 'eine Niederlage' : n+' Niederlagen'}. Weltrangliste Platz ${nmRang(S, nt.land)}.${!N.dabei && t ? ` In der Qualifikation Platz ${p} nach ${t[p-1].sp} Spielen.` : ''}${next && !ntMein(S) ? ` Nächstes Spiel: ${esc(next)}.` : ''}</p>
-      <div class="reihe"><button class="knopf voll" data-nmteil="wahl">Kader nominieren</button><button class="knopf" data-nmland="${nt.land}">Team und Ergebnisse</button></div></div>
+      <div class="reihe"><button class="knopf voll" data-ntteil="wahl">Kader nominieren</button><button class="knopf" data-nmland="${nt.land}">Team und Ergebnisse</button></div></div>
     <div class="karte"><p class="leise">Länderspiele liegen in den Pausen der Liga, EM und WM im Sommer. Spielst du sie nicht selbst, übernimmt vor dem nächsten Vereinsspiel der Co-Trainer. Treffen zwei Manager aufeinander, rechnet das Spiel von allein.</p>
       ${ntFrage==='weg' ? '<p><b>Wirklich zurücktreten?</b></p><div class="reihe"><button class="knopf voll" data-ntakt="wegJa">Ja, ich höre auf</button><button class="knopf" data-ntakt="nein">Nein</button></div>' : '<button class="knopf" data-ntakt="weg">Zurücktreten</button>'}</div>`; }
   const l = ntFrei(S).slice().sort((a,b)=>(b===S.ntRuft)-(a===S.ntRuft) || ntRufFuer(S,b)-ntRufFuer(S,a)), zu = S.ntNein===N.z;
@@ -29,7 +30,7 @@ const ntTurnierJetzt = () => { const T = S.nm.T; return T && T.saison===S.saison
 const ntFest = () => ntTurnierJetzt() && (S.nm.T.runde>0 || (S.nm.offen||[]).length>0);
 function ntWahlSeite(){
   if(!S.nt) return ntAmtSeite(); const {K, l} = ntWahlListe(), fest = ntFest();
-  return `<div class="leiste"><div class="karte"><div class="reihe" style="justify-content:space-between"><b class="zahl" style="font-size:26px">${K.size}/26</b><span class="leise">${nmLandTeil(S.nt.land)}</span></div>${fest ? '<p class="leise">Der Kader ist für das Turnier gemeldet und steht fest.</p>' : '<div class="reihe" style="margin-top:6px"><button class="knopf" data-ntakt="auto">Vorschlag des Co-Trainers</button><button class="knopf voll" data-nmteil="amt">Fertig</button></div>'}</div></div>
+  return `<div class="leiste"><div class="karte"><div class="reihe" style="justify-content:space-between"><b class="zahl" style="font-size:26px">${K.size}/26</b><span class="leise">${nmLandTeil(S.nt.land)}</span></div>${fest ? '<p class="leise">Der Kader ist für das Turnier gemeldet und steht fest.</p>' : '<div class="reihe" style="margin-top:6px"><button class="knopf" data-ntakt="auto">Vorschlag des Co-Trainers</button><button class="knopf voll" data-nav="nationaltrainer">Fertig</button></div>'}</div></div>
   <p class="leise">Antippen nimmt jemanden auf oder streicht ihn. Plätze, die du frei lässt, und Verletzte füllt der Co-Trainer auf.</p>
   ${NMPLATZ.map(([pos,n])=>{ const r = l.filter(x=>pos.includes(x.pos)), zeigen = r.filter((x,i)=>i<n*2+2 || K.has(x.id)); return `<h3>${POSITION[pos[0]]} <span class="leise">${r.filter(x=>K.has(x.id)).length} nominiert</span></h3><div class="karte liste">${zeigen.map(x=>{ const [s,t] = nmStand(S,x);
     return `<button class="zeile nmz ${K.has(x.id)?'an':''}" data-ntwahl="${x.id}" ${fest?'disabled':''} aria-pressed="${K.has(x.id)}">${posTafel(x.pos)}<span><span class="name">${esc(x.vor)} ${esc(x.name)}</span><br><span class="info">${x.alt} J · ${x.v ? esc(vereinVon(S,x.v).name)+(x.form ? ` · Form ${vz(x.form)}` : '') : 'anderswo im Ausland'} · ${s} Sp${t?`, ${t} T`:''}</span></span><span class="st">${sk(x.st)}<small>${K.has(x.id)?'dabei':''}</small></span></button>`; }).join('')}</div>`; }).join('')}`;
@@ -55,9 +56,11 @@ function ntProfil(p){ return `<div class="detail"><div><b>Position</b>${posText(
   <div><b>Stärke</b>${sk1(p.staerke)}, heute ${sk1(heute(p))}</div><div><b>Form, Moral, Frische</b>${vz(p.form)}, ${MORAL[p.moral]}, ${Math.round(p.frische)}</div><div><b>Fähigkeiten</b>${sfText(p)||'keine'}</div></div>`; }
 function ntKlick(d){
   const neu = a => { ansicht = a; speichern(); render(); window.scrollTo(0,0); };
+  if(d.nav==='nationaltrainer') ntTeil = ''; // weiter mit dem gewöhnlichen Seitenwechsel
+  if(d.ntteil){ ntTeil = d.ntteil; render(); window.scrollTo(0,0); return true; }
   if(d.ntwahl){ ntWaehlen(d.ntwahl); return true; }
   if(d.ntjob){ if(ntFrage!==d.ntjob){ ntFrage = d.ntjob; renderHalten(); } else { ntFrage = ''; const r = ntBewerben(S, d.ntjob); speichern(); render(); window.scrollTo(0,0); melde(r); } return true; }
-  if(d.akt==='weitergeben' && S.mini){ S = ntZurueck(S); nmTeil = S.nm.T && S.nm.T.saison===S.saison && !S.nm.T.sieger ? 'turnier' : 'amt'; neu('national'); return true; }
+  if(d.akt==='weitergeben' && S.mini){ S = ntZurueck(S); if(S.nm.T && S.nm.T.saison===S.saison && !S.nm.T.sieger){ nmTeil = 'turnier'; neu('national'); } else { ntTeil = ''; neu('nationaltrainer'); } return true; }
   switch(d.ntakt){
     case 'weg': ntFrage = 'weg'; renderHalten(); return true;
     case 'nein': ntFrage = ''; renderHalten(); return true;
@@ -65,9 +68,9 @@ function ntKlick(d){
     case 'auto': ntKaderSetzen(null); return true;
     case 'co': { const o = ntMein(S); if(o){ const [x, zus] = nmSpiel(S, o.a, o.b, o.art, ntKader(S,o.a,o.art), ntKader(S,o.b,o.art)); ntEintragen(S, o, x, zus); nmBis(S); speichern(); render(); melde(`${nmName(x[0])} gegen ${nmName(x[1])} ${nmErg([...x, 0, zus])}`); } return true; }
     case 'spiel': { const o = ntMein(S); if(o){ S = ntSpiel(S, o); neu('elf'); } return true; }
-    case 'spaeter': ntMerken(S, S.eltern); S.eltern.gespeichert = S.gespeichert; S = S.eltern; nmTeil = 'amt'; neu('national'); return true;
+    case 'spaeter': ntMerken(S, S.eltern); S.eltern.gespeichert = S.gespeichert; S = S.eltern; ntTeil = ''; neu('nationaltrainer'); return true;
     case 'anpfiff': if(ntAnpfiff(S)) melde('Die Aufstellung war unvollständig, die beste Elf in deiner Formation spielt.'); neu('live'); return true;
   }
   return false;
 }
-const ntAufgaben = () => { const o = ntMein(S); return [...(o ? [[true, 'pokal', `Länderspiel: ${esc(nmName(o.a))} gegen ${esc(nmName(o.b))}`, 'data-nmteil="amt"']] : []), ...(S.ntRuft && !S.nt ? [[true, 'vorstand', `${esc(nmName(S.ntRuft))} sucht dich als Nationaltrainer`, 'data-nmteil="amt"']] : [])]; };
+const ntAufgaben = () => { const o = ntMein(S); return [...(o ? [[true, 'pokal', `Länderspiel: ${esc(nmName(o.a))} gegen ${esc(nmName(o.b))}`, 'data-nav="nationaltrainer"']] : []), ...(S.ntRuft && !S.nt ? [[true, 'vorstand', `${esc(nmName(S.ntRuft))} sucht dich als Nationaltrainer`, 'data-nav="nationaltrainer"']] : [])]; };

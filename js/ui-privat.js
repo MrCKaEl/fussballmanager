@@ -1,4 +1,4 @@
-// ================= Zuhause, das Sofa neben dem Zahnrad: das Wohnzimmer des Trainers, seine Abende und Entscheidungen =================
+// ================= Zuhause, im Büro hinter dem Kopf neben dem Zahnrad: das Wohnzimmer des Trainers, seine Abende und Entscheidungen =================
 // Das Zimmer (zimmerBild) füllt sich mit dem, was in js/privat.js passiert. Jedes Ding trägt data-ding, Antippen erzählt seine Geschichte.
 let zimmerDing = null;
 const heimFall = () => S && S.privat && S.privat.fall && HEIMFALL[S.privat.fall.k] || null;
