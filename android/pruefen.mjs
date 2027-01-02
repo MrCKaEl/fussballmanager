@@ -33,6 +33,8 @@ async function tippeSeite(wahl){ // echter Fingertipp, damit Verlauf und Dateiau
 }
 const vorn = () => sh('dumpsys activity activities').split('\n').find(z => /(top|m)ResumedActivity/.test(z)).includes(PAKET);
 const ok = t => console.log(`::notice::${t}`);
+let fehler = 0; // ein Schritt darf scheitern, ohne die folgenden zu verdecken
+async function schritt(name, f){ try{ await f(); ok(name); }catch(e){ fehler++; bild('fehler-'+fehler); console.log(`::error::${name}: ${String(e && e.message || e).replace(/\n/g,' ').slice(0,400)}`); } }
 
 const server = spawn('python3', ['-m','http.server','8080','-d','..'], {stdio:'ignore', cwd:process.env.SEITENORDNER});
 process.on('exit', () => server.kill());
@@ -48,20 +50,25 @@ ok('Start und neues Spiel');
 const berechtigungen = sh(`dumpsys package ${PAKET}`).match(/requested permissions:([\s\S]*?)install permissions/)[1].trim();
 assert.equal(berechtigungen, 'android.permission.INTERNET'); ok(`Berechtigungen: ${berechtigungen}`);
 assert.equal(await js(`fetch('https://www.google.com/',{mode:'no-cors'}).then(r=>r.status||'leer',()=>'zu')`)!==200, true);
-assert.equal(await js(`navigator.clipboard.writeText('x').then(()=>'ja',e=>String(e))`, true), 'ja'); ok('Text kopieren geht');
+await schritt('Text kopieren geht', async () => assert.equal(await js(`navigator.clipboard.writeText('x').then(()=>'ja',e=>String(e))`, true), 'ja'));
 
+await schritt('Sichern als Datei', async () => {
 await js(`ansichtSetzen('optionen'); render()`); await warte(800); bild('3-optionen');
 await js(`document.querySelector('[data-akt=export]').click()`, true);
 await tippe(/text="(SAVE|Save|SPEICHERN|Speichern)"/);
 const datei = await bis('Sicherungsdatei', () => sh('find /sdcard/Download /sdcard/Documents /sdcard -maxdepth 1 -name "fussballmanager-*" 2>/dev/null || true').trim().split('\n')[0]);
-await warte(1500); const gesichert = JSON.parse(sh(`cat '${datei}'`)); assert.equal(gesichert.probe, 'bleibt'); assert.equal(await js('JSON.stringify(S).length'), JSON.stringify(gesichert).length); ok(`Sichern als Datei: ${datei}`);
+await warte(1500); const gesichert = JSON.parse(sh(`cat '${datei}'`)); assert.equal(gesichert.probe, 'bleibt'); assert.equal(await js('JSON.stringify(S).length'), JSON.stringify(gesichert).length);
+});
 
-// Zurück-Taste
+await schritt('Zurück-Taste führt eine Seite zurück', async () => {
 await js(`ansichtSetzen('buero'); render()`); await warte(500);
 await js(`ansichtSetzen('tabelle'); render()`, true); await warte(1200); sh('input keyevent 4');
-await bis('zurück im Büro', () => js(`ansicht==='buero'`), 10000); ok('Zurück-Taste führt eine Seite zurück');
+await bis('zurück im Büro', () => js(`ansicht==='buero'`), 10000);
+});
+await schritt('Zurück am Anfang legt die App weg, beendet sie nicht', async () => {
 for(let i=0;i<12 && vorn();i++){ sh('input keyevent 4'); await warte(900); }
-assert.equal(vorn(), false); assert.ok(sh(`pidof ${PAKET}`).trim()); ok('Zurück am Anfang legt die App weg, beendet sie nicht');
+assert.equal(vorn(), false); assert.ok(sh(`pidof ${PAKET}`).trim());
+});
 
 // Offline nach komplettem Beenden
 await start(); await bis('offline bereit', () => js(`appPruefen().then(x=>x==='aktuell')`)); await warte(6000);
@@ -72,8 +79,9 @@ await start(); assert.equal(await js('S.probe'), 'bleibt'); bild('4-offline'); o
 ende(); adb('install','-r',neuere); await start();
 assert.equal(await js('S.probe'), 'bleibt'); assert.match(await js('navigator.userAgent'), /FussballmanagerApp\/2/); ok('Spielstand übersteht das Aktualisieren der App');
 
-// Drehen lädt nicht neu
-await js('window.nichtneu = 1'); sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 1'); await warte(3000); bild('5-quer'); assert.equal(await js('window.nichtneu'), 1); sh('settings put system user_rotation 0'); ok('Drehen lädt nicht neu');
+await schritt('Drehen lädt nicht neu', async () => {
+await js('window.nichtneu = 1'); sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 1'); await warte(3000); bild('5-quer'); assert.equal(await js('window.nichtneu'), 1); sh('settings put system user_rotation 0');
+});
 
 // Leere App ohne Netz zeigt den Hinweis, danach Spielstand aus der Datei laden
 sh(`pm clear ${PAKET}`); sh(`am start -n ${PAKET}/.Spiel`); await bis('Hinweis ohne Netz', () => js(`document.body.innerText.includes('Gerade nicht erreichbar')`)); bild('6-ohne-netz');
@@ -83,4 +91,4 @@ await js('FmApp.neuVersuchen()').catch(()=>{}); await bis('Spiel nach neuem Vers
 await js(`document.querySelector('#importDatei').scrollIntoView({block:'center'})`); await warte(2500); await tippeSeite('#importDatei');
 await warte(3000); bild('7-auswahl'); await tippe(/text="fussballmanager-[^"]*"/);
 await bis('Spielstand geladen', () => js(`S && S.probe==='bleibt'`)); await warte(800); bild('8-geladen'); ok('Spielstand aus Datei geladen');
-process.exit(0);
+process.exit(fehler ? 1 : 0);
