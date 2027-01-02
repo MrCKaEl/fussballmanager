@@ -143,6 +143,8 @@ Vor der ersten Berührung lädt die Seite still neu, danach fragt ein Band (`#ne
 `speichern` schreibt nur, wenn kein anderes Fenster dazwischen gespeichert hat (`fm_spielstand_v1_fenster`). Wer den Spielstand an `speichern` vorbei schreibt, muss `fensterZeichnen` aufrufen.
 Das Manifest bitte selten ändern, Android baut die installierte App dann jedes Mal neu.
 
+Daneben gibt es eine Android-App mit eigenem Speicher (`app/fussballmanager.apk`), Aufbau und Bauen in `android/README.md`.
+
 ## Spielstände
 
 Der Spielstand liegt im Browser (`localStorage`, Schlüssel `fm_spielstand_v1`) und ist an die Adresse der Seite gebunden.

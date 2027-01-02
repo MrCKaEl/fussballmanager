@@ -879,7 +879,7 @@ function optionenSeite(){
   return `<h2>Optionen</h2>
   ${namenKarte()}${dsFehltKarte()}
   <div class="karte"><h3>Sichern</h3><p class="leise">Das Spiel speichert automatisch auf diesem Gerät${cloudRef?' und in deinem Claude-Konto':''}. Für eine Sicherung oder den Umzug auf ein anderes Gerät den Spielstand exportieren.</p>
-  <div class="reihe"><button class="knopf voll" data-akt="export">Als Datei speichern</button><button class="knopf" data-akt="kopieren">Text kopieren</button></div></div>
+  <div class="reihe"><button class="knopf voll" data-akt="export">Als Datei speichern</button>${inHuelle ? '' : '<button class="knopf" data-akt="kopieren">Text kopieren</button>'}</div></div>
   ${appKarte()}
   <div class="karte"><h3>Darstellung</h3><select id="themaWahl" aria-label="Darstellung">${Object.keys(THEMEN).map(k=>`<option value="${k}" ${k===thema?'selected':''}>Farben: ${THEMEN[k]}</option>`).join('')}</select>
   <p class="leise">Dunkel schont den Akku und die Augen am Abend. Diese Wahl gilt für dieses Gerät.</p>
@@ -997,6 +997,7 @@ document.addEventListener('click', async e=>{
     try{
       const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
       if(dl){ await dl.save({filename:name, data}); melde('Datei gespeichert.'); return; }
+      if(inHuelle){ window.FmApp.sichern(name, data); return; }
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data],{type:'application/json'})); a.download = name; a.click();
       melde('Download gestartet.');
     }catch(err){ melde('Speichern nicht möglich. Nimm „Text kopieren“.'); }
