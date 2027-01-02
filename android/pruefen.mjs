@@ -78,7 +78,7 @@ await start(); assert.equal(await js('S.probe'), 'bleibt'); bild('4-offline'); o
 
 await schritt('Spielstand übersteht das Aktualisieren der App', async () => {
 ende(); adb('install','-r',neuere); await start();
-assert.equal(await js('S.probe'), 'bleibt'); assert.match(await js('navigator.userAgent'), /FussballmanagerApp\/2/); await warte(6000); assert.ok(await js('!!S'));
+assert.equal(await js('S.probe'), 'bleibt'); assert.match(await js('navigator.userAgent'), /FussballmanagerApp\/100/); await warte(6000); assert.ok(await js('!!S'));
 });
 
 await schritt('Drehen lädt nicht neu', async () => {
@@ -101,6 +101,40 @@ await warte(6000); await tippeSeite('#importDatei'); await warte(3000); bild('7-
 await tippe(/text="fussballmanager-[^"]*"/);
 await bis('Spielstand geladen', () => js(`!!S && S.probe==='bleibt'`), 20000); await warte(800); bild('8-geladen');
 });
+// Erfundener Datensatz in der Größe des echten (rund 4 MB)
+const kader = n => Array.from({length:14}, (_,i) => ['Test', `Spieler${n}x${i}`, 'GER', i ? 'ST' : 'TW', 25, 7, 7]);
+let nr = 0; const vereine = n => Array.from({length:n}, () => { const k = (1295+nr++).toString(36).toUpperCase(); return [`Testverein ${k}`, k, 20000, '', kader(k)]; });
+const testSatz = {art:'fm-datensatz', format:1, id:'test-1', name:'Testsatz', saison:2026, nationen:{}, ligen:Object.fromEntries(Object.entries({GER:18,GE2:18,GE3:20,ENG:20,ESP:20,ITA:20,FRA:18}).map(([k,n]) => [k, vereine(n)])), europa:{}, derbys:[], sprachen:{}, wappen:{}};
+for(let i=0;i<125;i++) testSatz.wappen['W'+i] = 'iVBOR' + 'A'.repeat(29995);
+writeFileSync('/tmp/testsatz.json', JSON.stringify(testSatz));
+adb('push', '/tmp/testsatz.json', '/sdcard/Download/testsatz.json'); sh('content call --uri content://media --method scan_volume --arg external_primary || true');
+const geladen = () => bis('Datensatz geladen', () => js(`(dsLesen()||{}).id==='test-1'`), 30000);
+const datensatzWeg = () => js(`dsKlick('dsWeg'); 1`);
+const ordner = async () => { sh('input keyevent 3'); await warte(800); sh('am force-stop com.android.documentsui'); sh('am start -a android.intent.action.VIEW_DOWNLOADS'); await warte(3000); };
+const neuLeer = async () => { ende(); sh(`pm clear ${PAKET}`); await start(); await warte(5000); };
+
+await schritt('Datensatz aus „Downloads“ über die Dateiauswahl', async () => {
+await neuLeer(); await tippeSeite('#dsDatei'); await warte(3000); bild('a1-auswahl'); await tippe(/text="testsatz\.json"/); await geladen(); bild('a2-geladen'); await datensatzWeg();
+});
+await schritt('Datensatz mit „Öffnen mit“, App läuft schon', async () => {
+await ordner(); bild('b1-dateien'); await tippe(/text="testsatz\.json"/); await warte(2500); bild('b2-wahl');
+if(!vorn()) await tippe(/text="Fußballmanager"/); await geladen(); bild('b3-geladen'); await datensatzWeg();
+});
+await schritt('Datensatz mit „Öffnen mit“, App war beendet', async () => {
+ende(); await ordner(); await tippe(/text="testsatz\.json"/); await warte(2500); if(!vorn()) await tippe(/text="Fußballmanager"/); await geladen(); assert.equal(vorn(), true); await datensatzWeg();
+});
+await schritt('Datensatz mit „Teilen“', async () => {
+await ordner(); const k = await bis('Datei', () => [...oberflaeche().matchAll(/<node [^>]*>/g)].map(m => m[0]).find(n => /text="testsatz\.json"/.test(n)));
+const [,x,y] = k.match(/bounds="\[(\d+),(\d+)\]/).map(Number); sh(`input swipe ${x+20} ${y+20} ${x+20} ${y+20} 1200`); await warte(1200);
+await tippe(/(content-desc|text)="Share"/); await warte(2500); bild('c1-teilen'); await tippe(/text="Fußballmanager"/); await geladen(); bild('c2-geladen');
+});
+await schritt('Spielstand mit „Öffnen mit“ fragt vor dem Überschreiben', async () => {
+await js(`document.querySelector('[data-neu]').click()`); await bis('gespeichert', () => js('!!localStorage.getItem(KEY)'));
+await ordner(); await tippe(/text="fussballmanager-[^"]*"/); await warte(2500); if(!vorn()) await tippe(/text="Fußballmanager"/);
+await bis('Frage', () => js(`!!document.querySelector('#dateiFrage')`), 20000); assert.notEqual(await js('S.probe'), 'bleibt'); bild('d1-frage');
+await js(`document.querySelector('#dateiJa').click()`); await bis('geladen', () => js(`S.probe==='bleibt'`), 10000);
+});
+
 // Die ausgelieferte, signierte Datei mit dem Spiel aus dem Netz. Sie lässt sich nicht fernsteuern, deshalb nur der Blick auf den Bildschirm
 await schritt('Ausgelieferte App startet mit dem Spiel aus dem Netz', async () => {
 adb('uninstall', PAKET); adb('install', '../app/fussballmanager.apk');
