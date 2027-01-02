@@ -2,7 +2,7 @@
 name: Android-App
 on:
   pull_request:
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'app/**', '.github/workflows/android.yml']
 permissions:
   contents: read
 jobs:
@@ -26,7 +26,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          target: default # ohne Google-Dienste: Stürzen die im Emulator ab, beendet Android alle Apps, die Schriften von dort nutzen
           arch: x86_64
           profile: pixel_6
           disable-animations: true

@@ -101,4 +101,10 @@ await warte(6000); await tippeSeite('#importDatei'); await warte(3000); bild('7-
 await tippe(/text="fussballmanager-[^"]*"/);
 await bis('Spielstand geladen', () => js(`!!S && S.probe==='bleibt'`), 20000); await warte(800); bild('8-geladen');
 });
+// Die ausgelieferte, signierte Datei mit dem Spiel aus dem Netz. Sie lässt sich nicht fernsteuern, deshalb nur der Blick auf den Bildschirm
+await schritt('Ausgelieferte App startet mit dem Spiel aus dem Netz', async () => {
+adb('uninstall', PAKET); adb('install', '../app/fussballmanager.apk');
+assert.match(sh(`dumpsys package ${PAKET}`), new RegExp(`versionCode=${readFileSync('VERSION','utf8').trim()} `));
+sh(`am start -n ${PAKET}/.Spiel`); await bis('Startseite', () => /Neues Spiel/.test(oberflaeche()), 60000); bild('9-ausgeliefert');
+});
 process.exit(fehler ? 1 : 0);
