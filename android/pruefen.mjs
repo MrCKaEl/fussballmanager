@@ -34,7 +34,7 @@ async function tippeSeite(wahl){ // echter Fingertipp, damit Verlauf und Dateiau
 const vorn = () => sh('dumpsys activity activities').split('\n').find(z => /(top|m)ResumedActivity/.test(z)).includes(PAKET);
 const ok = t => console.log(`::notice::${t}`);
 let fehler = 0; // ein Schritt darf scheitern, ohne die folgenden zu verdecken
-async function schritt(name, f){ try{ await f(); ok(name); }catch(e){ fehler++; bild('fehler-'+fehler); console.log(`::error::${name}: ${String(e && e.message || e).replace(/\n/g,' ').slice(0,400)}`); } }
+async function schritt(name, f){ try{ await f(); ok(name); }catch(e){ fehler++; bild('fehler-'+fehler); console.log(sh('logcat -d -b crash -t 60; logcat -d -t 4000 | grep -E "fussballmanager|lowmemory|lmkd|DEBUG  |FATAL" | tail -40 || true')); console.log(`::error::${name}: ${String(e && e.message || e).replace(/\n/g,' ').slice(0,400)}`); } }
 
 const server = spawn('python3', ['-m','http.server','8080','-d','..'], {stdio:'ignore', cwd:process.env.SEITENORDNER});
 process.on('exit', () => server.kill());
@@ -79,7 +79,9 @@ ende(); adb('install','-r',neuere); await start();
 assert.equal(await js('S.probe'), 'bleibt'); assert.match(await js('navigator.userAgent'), /FussballmanagerApp\/2/); ok('Spielstand übersteht das Aktualisieren der App');
 
 await schritt('Drehen lädt nicht neu', async () => {
-await js('window.nichtneu = 1'); sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 1'); await warte(3000); bild('5-quer'); assert.equal(await js('window.nichtneu'), 1); sh('settings put system user_rotation 0');
+await js('window.nichtneu = 1'); sh('settings put system accelerometer_rotation 0'); const pid = sh(`pidof ${PAKET}`);
+for(const lage of [1,0,1,0,3,0]){ sh(`settings put system user_rotation ${lage}`); await warte(2500); if(lage===1) bild('5-quer'); }
+assert.equal(sh(`pidof ${PAKET} || true`), pid); assert.equal(await js('window.nichtneu'), 1);
 });
 
 // Leere App ohne Netz zeigt den Hinweis, danach Spielstand aus der Datei laden
