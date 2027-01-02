@@ -54,6 +54,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/winter.js` | Winterpause ohne Oberfläche: Urlaub, Hallenturnier, Trainingslager, Testspiele, kleine Geschichten |
 | `js/ui-winter.js` | Geführte Planung der Winterpause und Bericht danach |
 | `js/sommer.js` | Sommerpause bis zum 30. Juni ohne Oberfläche: Abschlussfahrt, Urlaub, kleine Geschichten |
+| `js/ui-kalender.js` | Seite „Kalender“: heutiger Tag, nächstes Spiel, Woche, Monat |
 | `js/ui-sommer.js` | Geführter erster Teil der Sommerpause, Kalendereinträge |
 | `js/pause.js` | Zeitraffer beider Pausen ohne Oberfläche: rechnet Tag für Tag, besondere Fälle mit Entscheidung |
 | `js/ui-pause.js` | Anzeige des Zeitraffers: Kalender, Protokoll, Anhalten, Entscheidungen |
@@ -437,6 +438,7 @@ Besondere Fälle stehen in `PAUSENFALL` und halten den Zeitraffer an, bis entsch
 
 `kalenderBauen` in `js/kalender.js` verteilt die Spieltage je Saison und Liga auf Samstage, Vorbild sind die Rahmenterminkalender 2026/27 (`KALENDER`, `LAENDERPAUSEN`). Fehlen Samstage, kommen englische Wochen dazu. Gespeichert wird nichts, die Termine folgen aus Saison, Liga und Zahl der Spieltage. Das Datum liefert immer `datumVon`.
 `WINTER` ist der letzte Spieltag des Kalenderjahres, je nach Liga und Jahr ein anderer. Daran hängen Winterpause, Winterfenster, Aufwertung und Leihen bis zum Winter. `HINRUNDE` bleibt die Zahl der Gegner. `ligaMass` setzt beides. England spielt durch, Spanien und Italien pausieren meist nur ein Wochenende, dort entfällt die Planung.
+`tagDatum` liefert das Datum eines Trainingstags. In englischen Wochen verteilt es die fünf Trainingstage auf die zwei oder drei Tage zwischen den Spielen, deshalb nie selbst vom Spieltag zurückrechnen. Den heutigen Tag liefert `heuteDatum` in `js/ui-kalender.js`, auch am Pokalabend und in den Pausen. Der Kalender öffnet immer bei heute.
 An Wochenenden ohne Liga rechnet `freieTage` Erholung, Heilung und die Reisen der Nationalspieler (`BALANCE.laenderpause`).
 Saisons, die vor diesem Kalender begonnen haben, tragen `S.kalAlt` und rechnen mit `datumAlt`. `kalUmstellen` stellt sie um, solange der letzte Spieltag des Jahres noch bevorsteht, und legt Pokal und Europa auf neue Mittwoche. Sonst gilt der neue Kalender ab der nächsten Saison.
 

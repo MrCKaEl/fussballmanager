@@ -48,6 +48,12 @@ const altKalender = S => !!S.kalAlt && S.kalAlt===S.saison;
 const kalenderVon = S => { const k = ligaKey(S); return kalenderBauen(S.saison, k, S.vereine ? SPIELTAGE : 2*(GROESSE[k]-1)); };
 function datumVon(S, t){ if(altKalender(S)) return datumAlt(S, t); const T = kalenderVon(S).tage; return new Date(T[begrenzt(t, 1, T.length)-1]); }
 const englischeWoche = (S, t) => datumVon(S,t).getUTCDay()!==6; // dieser Spieltag liegt an einem Mittwoch
+// Datum eines Trainingstags vor Spieltag t. tag wie in js/termine.js: −1 Sonntag, 0 Montag bis 4 Freitag, 5 Spieltag.
+// Eine Trainingswoche hat immer fünf Trainingstage. In englischen Wochen liegen weniger Tage zwischen den Spielen, dann fallen mehrere davon auf denselben Tag
+function tagDatum(S, t, tag){
+  const d = datumVon(S,t), n = t>1 ? Math.round((d-datumVon(S,t-1))/TAG) : 7;
+  return new Date(+d - (tag>=5 ? 0 : n>=7 ? 5-tag : n-1-Math.floor(Math.max(0,tag)*(n-1)/5))*TAG);
+}
 // Samstage ohne Liga vor diesem Spieltag, die Winterpause zählt nicht mit
 const freieSamstage = (S, t) => altKalender(S) || t===WINTER+1 && mitPause() ? 0 : kalenderVon(S).frei[t]||0;
 const laenderpauseVor = (S, t) => altKalender(S) ? 0 : kalenderVon(S).laender[t]||0;

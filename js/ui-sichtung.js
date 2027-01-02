@@ -1,6 +1,6 @@
 // ================= Oberfläche für Jugendtag und Talentsichter, Bausteine der Seite „Jugend“ =================
 let jtGroesse = null, jrRegion = null, jrDauer = 1, jWegFrage = null; // Auswahl, solange noch nichts gebucht ist
-const jtTagText = x => `${WOCHENTAG[x.tag]}, ${terminDatum(x.t, x.tag)}`;
+const jtTagText = x => `${wtagName(x.t, x.tag)}, ${terminDatum(x.t, x.tag)}`;
 const fristText = n => S.spieltag>SPIELTAGE ? 'bis zur neuen Saison' : n===1 ? 'noch bis zum Ende dieses Spieltags' : `noch ${n} Spieltage`;
 
 // Bewerber, über die zu entscheiden ist. Stehen ganz oben auf der Seite
@@ -23,7 +23,7 @@ function jugendtagKarte(){
   if(x) return `<div class="karte">${kopf}<p><b>${jtTagText(x)}</b> ${JUGENDTAG[x.g].wo}. Das Training fällt an diesem Tag aus.</p><button class="knopf" data-jtweg="1">Absagen, Geld zurück</button></div>`;
   const tage = jugendtagTage(S,v), war = S.spieltag<=SPIELTAGE && jugendtagWar(S,v,S.spieltag);
   if(!tage.length) return `<div class="karte">${kopf}<p class="leise">${S.spieltag>SPIELTAGE ? 'Der nächste Jugendtag ist in der neuen Saison möglich.' : amSpieltag(S) ? 'Am Spieltag lässt sich nichts planen.' : war ? S.spieltag>SPIELTAGE/2 ? 'In dieser Saison ist kein weiterer möglich.' : 'Der nächste ist in der Rückrunde möglich.' : 'Gerade ist kein Tag frei.'}</p></div>`;
-  const woche = t => { const l = tage.filter(d=>d.t===t); return l.length ? `<p class="leise">Vor dem ${t}. Spieltag</p><div class="tagwahl">${l.map(d=>`<button class="tagknopf" data-jttag="${d.t}|${d.tag}"><b>${WTAGE[d.tag]}</b><span>${terminDatum(d.t, d.tag)}</span></button>`).join('')}</div>` : ''; };
+  const woche = t => { const l = tage.filter(d=>d.t===t); return l.length ? `<p class="leise">Vor dem ${t}. Spieltag</p><div class="tagwahl">${l.map(d=>`<button class="tagknopf" data-jttag="${d.t}|${d.tag}"><b>${wtagKurz(d.t, d.tag)}</b><span>${terminDatum(d.t, d.tag)}</span></button>`).join('')}</div>` : ''; };
   return `<div class="karte">${kopf}<p class="leise">Einmal je Halbserie. Kostet Geld und einen Trainingstag, höchstens ${BALANCE.jugend.jugendtagMax} Jungs kannst du aufnehmen.</p>
     <div class="liste">${Object.keys(JUGENDTAG).map(k=>`<button class="zeile jpreis ${jtGroesse===k?'an':''}" data-jtg="${k}" aria-pressed="${jtGroesse===k}"><span><b>${JUGENDTAG[k].name}</b><br><span class="info">${JUGENDTAG[k].text} ${b[k].jungs} Jungs zur Auswahl.</span></span><span class="st">${tsdT(b[k].kosten)}</span></button>`).join('')}</div>
     ${jtGroesse ? `<p style="margin-bottom:4px"><b>An welchem Tag?</b></p>${woche(S.spieltag)}${woche(S.spieltag+1)}` : ''}</div>`;
