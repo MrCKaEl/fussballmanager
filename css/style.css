@@ -235,13 +235,16 @@ p.gelb{color:var(--gelb);font-weight:600}
 .kmonat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:8px}
 .kkopf{text-align:center;font-size:12px;color:var(--leise);font-weight:600}
 .ktag{min-height:62px;border-radius:8px;background:var(--karte);border:1px solid var(--linie);display:flex;flex-direction:column;align-items:center;padding:3px 0;gap:2px;font-size:13px}
-.ktag.leer{background:none;border:0}.ktag.fen{background:var(--hell)}.ktag.heute{border:2px solid var(--gruen)}.ktag.an{outline:3px solid var(--gelb)}
+.ktag.leer{background:none;border:0}.ktag.fen{background:var(--hell)}.ktag.naechst{border:2px solid var(--gelb)}.ktag.alt{opacity:.7}.ktag.heute{background:var(--knopf);border:2px solid var(--knopf);color:#fff;font-weight:700}.ktag.an{outline:3px solid var(--gelb)}
+.ktag.heute .kpunkt{background:#fff}.ktag.heute .kstern{color:#ffe08a}.ktag.heute .kball{box-shadow:0 0 0 1px #fff}.kmarke{font-size:11px;line-height:1.1}
 .kball{font-style:normal;font-size:11px;font-weight:600;width:24px;height:22px;border-radius:6px;display:grid;place-items:center;background:var(--ball);color:#fff}
 .kball.S{background:#17804a;color:#fff}.kball.N{background:#c0392b;color:#fff}.kball.U{background:#8f6200;color:#fff}
 .kpunkt{width:6px;height:6px;border-radius:50%;background:var(--leise)}.kstern{font-style:normal;font-size:11px;color:var(--gelb)}
 .kwoche{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:10px 12px;border-bottom:1px solid var(--linie)}
 .kwoche:last-child{border-bottom:0}
-.kwoche.fen{background:var(--hell)}.kwoche.heute .kdat b{color:var(--gtext)}
+.kwoche.fen{background:var(--hell)}.kwoche.alt{opacity:.7}.kwoche.naechst{box-shadow:inset 6px 0 var(--gelb)}.kwoche.heute{box-shadow:inset 0 0 0 3px var(--knopf)}
+.kmerk{display:inline-block;border-radius:6px;padding:1px 8px;margin-bottom:3px;font-size:13px;font-weight:700}.kmerk.jetzt{background:var(--knopf);color:#fff}.kmerk.spiel{background:var(--warnbg);color:var(--gelb);border:1px solid var(--warnrand)}
+.kstand p{margin:2px 0}.kstand .knopf{margin-top:8px}
 .kdat{display:flex;flex-direction:column}.kdat span{font-size:13px;color:var(--leise)}
 .ktermin{padding:2px 0;font-size:15px}.ktermin.spiel{font-weight:600}.ktermin.training{color:var(--leise);font-size:14px}.ktermin.termin,.ktermin.fenster{color:var(--gelb);font-weight:600}
 .ktermin.S{color:var(--gtext)}.ktermin.N{color:var(--rot)}

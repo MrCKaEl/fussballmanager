@@ -1,7 +1,7 @@
 // ================= Internationale Wettbewerbe auf der Seite „Pokale“ =================
 let pokalSicht = ''; // '' nationaler Pokal, sonst 'cl', 'el' oder 'ec'
 const pokalWahl = () => !S.cl ? '' : `<div class="reihe suchpos landwahl">${[['','Pokal'], ...EUROS.map(w=>[w, EURO[w].name])].map(([w,n])=>`<button class="knopf ${pokalSicht===w?'voll':''}" data-pokalsicht="${w||'pokal'}">${n}${w && euroVon(S, S.eigen)===w ? ' ★' : ''}</button>`).join('')}</div>`;
-const euroDatum = C => r => { const t = C.termine[r]; return t<=SPIELTAGE ? plusTage(datumVon(S,t), -3) : plusTage(pokalDatum(planVon(S.pokal).length-1), 7+7*EUROS.indexOf(C.w)); };
+const euroDatum = C => r => { const t = C.termine[r]; return t<=SPIELTAGE ? tagDatum(S,t,2) : plusTage(pokalDatum(planVon(S.pokal).length-1), 7+7*EUROS.indexOf(C.w)); };
 // Zusatz unter der Tabelle einer ersten Liga
 const euroHinweis = liga => EUROPLATZ[liga] ? `Auch der Pokalsieger spielt in der ${EURO.el.name}. Steht er in der Liga schon so weit oben, rückt ein Platz nach. ` : '';
 // Bereiche der Ligaphase
