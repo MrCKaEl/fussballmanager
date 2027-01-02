@@ -8,7 +8,7 @@ const adb = (...a) => execFileSync('adb', a, {maxBuffer:1e8}).toString(), sh = b
 const warte = ms => new Promise(r => setTimeout(r, ms));
 mkdirSync('bilder', {recursive:true});
 const bild = n => writeFileSync(`bilder/${n}.png`, execFileSync('adb', ['exec-out','screencap','-p'], {maxBuffer:1e8}));
-async function bis(was, f, ms=90000){ const ende = Date.now()+ms; let letzter; while(Date.now()<ende){ try{ const x = await f(); if(x) return x; }catch(e){ letzter = e; } await warte(700); } bild('fehler'); throw new Error(`Zeit abgelaufen: ${was} ${letzter||''}`); }
+async function bis(was, f, ms=90000){ const ende = Date.now()+ms; let letzter; while(Date.now()<ende){ try{ const x = await f(); if(x) return x; }catch(e){ letzter = e; } await warte(700); } throw new Error(`Zeit abgelaufen: ${was} ${letzter||''}`); }
 
 async function js(code, geste=false){
   const pid = sh(`pidof ${PAKET}`).trim(); adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
