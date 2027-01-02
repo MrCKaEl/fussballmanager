@@ -3,7 +3,11 @@
 // eigenerStand erst beim Aufruf lesen: Beim Laden dieser Datei stehen die folgenden Skripte noch nicht in der Seite.
 // Im Claude-Artefakt und beim Öffnen als Datei fehlt das Manifest oder der Server, dort bleibt alles davon aus.
 const appGeht = !!('serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol) && document.querySelector('link[rel=manifest]'));
-const alsApp = () => matchMedia('(display-mode: standalone)').matches;
+const inHuelle = !!window.FmApp; // die Android-App aus dem Ordner android/, mit eigenem Speicher unabhängig vom Browser
+const alsApp = () => inHuelle || matchMedia('(display-mode: standalone)').matches;
+const APK = 'app/fussballmanager.apk';
+// Die Android-App sichert über die Dateiauswahl von Android und meldet sich danach hier
+window.fmGesichert = gut => melde(gut ? 'Datei gespeichert.' : 'Speichern nicht möglich. Nimm „Text kopieren“.');
 const eigenerStand = () => [...document.querySelectorAll('link[rel=stylesheet],script[src]')].map(e => ((e.getAttribute('href')||e.getAttribute('src')).match(/\?v=\w+/)||[''])[0]).join('');
 const APP_WARTEN = {pruefung:10*60e3, lange:30*60e3}; // so oft beim Zurückkehren fragen, ab wann eine Rückkehr wie ein Neustart gilt
 let installFrage = null, neuerStand = null, appOffline = false, appGeprueft = 0, appWegSeit = 0, beruehrt = false;
@@ -69,15 +73,17 @@ function appStart(){
 const istSamsung = /SamsungBrowser/.test(navigator.userAgent);
 const browserName = istSamsung ? 'Samsung-Browser' : 'Browser';
 function versionText(){ const d = new Date(document.lastModified); return isNaN(d) ? '' : `Deine Version ist vom ${d.toLocaleDateString('de-DE',{day:'numeric',month:'long'})}, ${d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr.`; }
+// Auch ohne Hintergrundprogramm anbieten: Gerade private Fenster und strenge Browser haben keines
+const apkTeil = () => alsApp() || !/Android/.test(navigator.userAgent) || !/^https?:$/.test(location.protocol) || !document.querySelector('link[rel=manifest]') ? '' : `<h3>Als Android-App mit eigenem Speicher</h3><p>Für alle, deren Browser Websitedaten sperrt oder beim Schließen löscht. Die App braucht nur die Berechtigung für das Internet. Android fragt beim Installieren, ob du dieser Quelle vertraust. Einen vorhandenen Spielstand nimmst du als Datei mit.</p><div class="reihe"><a class="knopf" href="${APK}" download>App herunterladen</a></div>`;
 function appKarte(){
-  if(!appGeht) return '';
+  if(!appGeht) return apkTeil() && `<div class="karte">${apkTeil()}</div>`;
   const weg = istSamsung ? 'Im Menü des Samsung-Browsers „Seite hinzufügen zu“ und dann „Startbildschirm“ wählen. Heißt es dort anders, steht der Punkt nahe bei „Lesezeichen“.' : 'Im Menü des Browsers (drei Punkte) „Zum Startbildschirm hinzufügen“ und dann „Installieren“ wählen.';
-  return `<div class="karte" id="appKarte"><h3>Als App</h3>${alsApp() ? '<p>Das Spiel läuft als App.</p>'
+  return `<div class="karte" id="appKarte"><h3>Als App</h3>${alsApp() ? `<p>Das Spiel läuft als App.${inHuelle ? ' Der Spielstand liegt im eigenen Speicher der App, kein Browser kann ihn löschen. Mit der App verschwindet auch er, also vorher als Datei sichern.' : ''}</p>`
     : `<p>Mit eigenem Symbol auf dem Startbildschirm und ohne Adressleiste. Der Spielstand kommt mit, solange du in dem Browser installierst, in dem du jetzt spielst.</p>${installFrage ? '' : `<p>${weg}</p>`}`}
   <p class="leise">${versionText()} Neue Versionen holt sich das Spiel beim Start selbst.${appOffline ? ' Es läuft auch ohne Internet.' : ''}</p>
-  <div class="reihe">${installFrage && !alsApp() ? '<button class="knopf voll" data-akt="appInstall">Als App installieren</button>' : ''}<button class="knopf" data-akt="appSuchen">Nach neuer Version suchen</button></div></div>`;
+  <div class="reihe">${installFrage && !alsApp() ? '<button class="knopf voll" data-akt="appInstall">Als App installieren</button>' : ''}<button class="knopf" data-akt="appSuchen">Nach neuer Version suchen</button></div>${apkTeil()}</div>`;
 }
-const appStartHinweis = () => !appGeht || !alsApp() ? '' : `<div class="karte"><h3 style="margin-top:0">Du hast schon einen Spielstand?</h3><p>Jeder Browser hat seinen eigenen Speicher, und die App nutzt den, aus dem sie installiert wurde. Hast du bisher in einem anderen gespielt, sichere den Stand dort unter „Optionen“ als Datei und wähle sie hier ganz unten bei „Spielstand importieren“ aus.</p></div>`;
+const appStartHinweis = () => !alsApp() ? (apkTeil() && `<div class="karte">${apkTeil()}</div>`) : !appGeht ? '' : inHuelle ? `<div class="karte"><h3 style="margin-top:0">Du hast schon einen Spielstand?</h3><p>Die App hat ihren eigenen Speicher. Sichere den Stand im Browser unter „Optionen“ als Datei und wähle sie hier ganz unten bei „Spielstand importieren“ aus.</p></div>` : `<div class="karte"><h3 style="margin-top:0">Du hast schon einen Spielstand?</h3><p>Jeder Browser hat seinen eigenen Speicher, und die App nutzt den, aus dem sie installiert wurde. Hast du bisher in einem anderen gespielt, sichere den Stand dort unter „Optionen“ als Datei und wähle sie hier ganz unten bei „Spielstand importieren“ aus.</p></div>`;
 async function appKlick(akt){
   if(akt==='appNeu'){ neuLaden(); return; }
   if(akt==='appInstall'){ const f = installFrage; installFrage = null; if(!f) return; try{ await f.prompt(); await f.userChoice; }catch(e){} if(ansicht==='optionen') renderHalten(); return; }

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Einzige Berechtigung: INTERNET, zum Laden des Spiels. Gesichert und geladen wird über die Dateiauswahl von Android, dafür braucht es keine. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.mrckael.fussballmanager">
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+  <!-- allowBackup aus: der Spielstand geht nicht ins Google-Konto. hasFragileUserData: Android fragt beim Deinstallieren, ob die Daten bleiben sollen. -->
+  <application android:label="Fußballmanager" android:icon="@mipmap/symbol" android:theme="@style/App"
+      android:allowBackup="false" android:hasFragileUserData="true" android:usesCleartextTraffic="false">
+    <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true"/>
+    <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false"/>
+    <activity android:name=".Spiel" android:exported="true" android:launchMode="singleTask"
+        android:windowSoftInputMode="adjustResize"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

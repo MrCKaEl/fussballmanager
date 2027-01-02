@@ -1026,6 +1026,7 @@ document.addEventListener('click', async e=>{
     try{
       const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
       if(dl){ await dl.save({filename:name, data}); melde('Datei gespeichert.'); return; }
+      if(inHuelle){ window.FmApp.sichern(name, data); return; }
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data],{type:'application/json'})); a.download = name; a.click();
       melde('Download gestartet.');
     }catch(err){ melde('Speichern nicht möglich. Nimm „Text kopieren“.'); }

@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/symbol-180.png">
 <!-- /APP -->
-<link rel="stylesheet" href="css/style.css?v=fb16645d09">
+<link rel="stylesheet" href="css/style.css?v=0ed903287f">
 </head>
 <body>
 <div id="neuband" role="status" hidden></div>
@@ -32,6 +32,7 @@
     document.getElementById('startFehler').textContent = fehler;
     document.getElementById('startNeu').onclick = function(){ frisch(); };
     document.getElementById('startSichern').onclick = function(){ var t = localStorage.getItem('fm_spielstand_v1'); if(!t){ this.textContent = 'Kein Spielstand gefunden'; return; }
+      if(window.FmApp){ window.FmApp.sichern('fussballmanager-sicherung.json', t); return; }
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], {type:'application/json'})); a.download = 'fussballmanager-sicherung.json'; a.click(); };
   }
   // Auch das Lager der installierten App (sw.js) leeren, aber erst, wenn alles Neue da ist. Ohne Internet bleibt es also erhalten.
@@ -163,8 +164,8 @@
 <script src="js/ui-zurueck.js?v=ad865d3e4a"></script>
 <script src="js/ds-wappen.js?v=4a9abedffd"></script>
 <script src="js/ui-datensatz.js?v=4dfa6b9b3e"></script>
-<script src="js/ui-app.js?v=f3b9b4977b"></script>
-<script src="js/ui.js?v=911edaad26"></script>
+<script src="js/ui-app.js?v=a94e203a81"></script>
+<script src="js/ui.js?v=515eef672f"></script>
 <!-- /SKRIPTE -->
 </body>
 </html>

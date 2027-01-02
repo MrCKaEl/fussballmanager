@@ -1,0 +1,86 @@
+// Prüft die App auf einem Android-Gerät oder Emulator gegen den Stand in diesem Ordner. Läuft am Pull Request (android.yml), Aufruf: node pruefen.mjs erste.apk neuere.apk
+// Beide APKs mit TEST=true SEITE=http://localhost:8080/fussballmanager/ gebaut, die zweite mit höherer VERSION.
+import {execFileSync, spawn} from 'node:child_process';
+import {writeFileSync, mkdirSync, readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const PAKET = 'io.github.mrckael.fussballmanager', [erste, neuere] = process.argv.slice(2);
+const adb = (...a) => execFileSync('adb', a, {maxBuffer:1e8}).toString(), sh = b => adb('shell', b);
+const warte = ms => new Promise(r => setTimeout(r, ms));
+mkdirSync('bilder', {recursive:true});
+const bild = n => writeFileSync(`bilder/${n}.png`, execFileSync('adb', ['exec-out','screencap','-p'], {maxBuffer:1e8}));
+async function bis(was, f, ms=90000){ const ende = Date.now()+ms; let letzter; while(Date.now()<ende){ try{ const x = await f(); if(x) return x; }catch(e){ letzter = e; } await warte(700); } bild('fehler'); throw new Error(`Zeit abgelaufen: ${was} ${letzter||''}`); }
+
+async function js(code, geste=false){
+  const pid = sh(`pidof ${PAKET}`).trim(); adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
+  const seiten = await (await fetch('http://localhost:9333/json')).json(), s = seiten.find(x => x.type==='page');
+  const ws = new WebSocket(s.webSocketDebuggerUrl); await new Promise((j,n) => { ws.onopen = j; ws.onerror = n; });
+  const antwort = new Promise((j,n) => { ws.onmessage = e => j(JSON.parse(e.data)); setTimeout(() => n(new Error('keine Antwort')), 30000); });
+  ws.send(JSON.stringify({id:1, method:'Runtime.evaluate', params:{expression:code, awaitPromise:true, returnByValue:true, userGesture:geste}}));
+  const a = await antwort; ws.close();
+  if(a.result.exceptionDetails) throw new Error(JSON.stringify(a.result.exceptionDetails).slice(0,400));
+  return a.result.result.value;
+}
+const start = async () => { sh(`am start -n ${PAKET}/.Spiel`); await bis('Spiel geladen', () => js('!!window.fmBereit')); };
+const ende = () => sh(`am force-stop ${PAKET}`);
+const oberflaeche = () => { sh('uiautomator dump /sdcard/o.xml'); return sh('cat /sdcard/o.xml'); };
+async function tippe(muster){ // Knopf in einem Fenster von Android
+  const k = await bis(`Knopf ${muster}`, () => [...oberflaeche().matchAll(/<node [^>]*>/g)].map(m => m[0]).find(n => muster.test(n)));
+  const [,a,b,c,d] = k.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).map(Number); sh(`input tap ${(a+c)>>1} ${(b+d)>>1}`);
+}
+async function tippeSeite(wahl){ // echter Fingertipp, damit Verlauf und Dateiauswahl sich verhalten wie von Hand
+  const [x,y] = await js(`(()=>{ const e = document.querySelector(${JSON.stringify(wahl)}); e.scrollIntoView({block:'center'}); const r = e.getBoundingClientRect(), o = devicePixelRatio; return [(r.left+Math.min(r.width/2,60))*o, (r.top+r.height/2)*o]; })()`);
+  const oben = +(sh('dumpsys window').match(/statusBars[^\n]*frame=\[0,0\]\[\d+,(\d+)\]/)||[0,0])[1]; sh(`input tap ${Math.round(x)} ${Math.round(y+oben)}`);
+}
+const vorn = () => sh('dumpsys activity activities').split('\n').find(z => /(top|m)ResumedActivity/.test(z)).includes(PAKET);
+const ok = t => console.log(`::notice::${t}`);
+
+const server = spawn('python3', ['-m','http.server','8080','-d','..'], {stdio:'ignore', cwd:process.env.SEITENORDNER});
+process.on('exit', () => server.kill());
+adb('reverse', 'tcp:8080', 'tcp:8080'); adb('install', erste);
+
+await start(); bild('1-start');
+assert.equal(await js('alsApp() && inHuelle'), true);
+await js(`document.querySelector('[data-neu]').click()`);
+await bis('neues Spiel gespeichert', () => js(`!!localStorage.getItem(KEY)`));
+await js(`S.probe = 'bleibt'; speichern(); ansichtSetzen('buero'); render()`); bild('2-buero');
+ok('Start und neues Spiel');
+
+const berechtigungen = sh(`dumpsys package ${PAKET}`).match(/requested permissions:([\s\S]*?)install permissions/)[1].trim();
+assert.equal(berechtigungen, 'android.permission.INTERNET'); ok(`Berechtigungen: ${berechtigungen}`);
+assert.equal(await js(`fetch('https://www.google.com/',{mode:'no-cors'}).then(r=>r.status||'leer',()=>'zu')`)!==200, true);
+assert.equal(await js(`navigator.clipboard.writeText('x').then(()=>'ja',e=>String(e))`, true), 'ja'); ok('Text kopieren geht');
+
+await js(`ansichtSetzen('optionen'); render()`); await warte(800); bild('3-optionen');
+await js(`document.querySelector('[data-akt=export]').click()`, true);
+await tippe(/text="(SAVE|Save|SPEICHERN|Speichern)"/);
+const datei = await bis('Sicherungsdatei', () => sh('find /sdcard/Download /sdcard/Documents /sdcard -maxdepth 1 -name "fussballmanager-*" 2>/dev/null || true').trim().split('\n')[0]);
+await warte(1500); const gesichert = JSON.parse(sh(`cat '${datei}'`)); assert.equal(gesichert.probe, 'bleibt'); assert.equal(await js('JSON.stringify(S).length'), JSON.stringify(gesichert).length); ok(`Sichern als Datei: ${datei}`);
+
+// Zurück-Taste
+await js(`ansichtSetzen('buero'); render()`); await warte(500);
+await js(`ansichtSetzen('tabelle'); render()`, true); await warte(1200); sh('input keyevent 4');
+await bis('zurück im Büro', () => js(`ansicht==='buero'`), 10000); ok('Zurück-Taste führt eine Seite zurück');
+for(let i=0;i<12 && vorn();i++){ sh('input keyevent 4'); await warte(900); }
+assert.equal(vorn(), false); assert.ok(sh(`pidof ${PAKET}`).trim()); ok('Zurück am Anfang legt die App weg, beendet sie nicht');
+
+// Offline nach komplettem Beenden
+await start(); await bis('offline bereit', () => js(`appPruefen().then(x=>x==='aktuell')`)); await warte(6000);
+ende(); server.kill(); adb('reverse','--remove-all'); await warte(1000);
+await start(); assert.equal(await js('S.probe'), 'bleibt'); bild('4-offline'); ok('Spielstand nach Beenden da, Start ohne Netz');
+
+// Neue Fassung der App darüber installieren
+ende(); adb('install','-r',neuere); await start();
+assert.equal(await js('S.probe'), 'bleibt'); assert.match(await js('navigator.userAgent'), /FussballmanagerApp\/2/); ok('Spielstand übersteht das Aktualisieren der App');
+
+// Drehen lädt nicht neu
+await js('window.nichtneu = 1'); sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 1'); await warte(3000); bild('5-quer'); assert.equal(await js('window.nichtneu'), 1); sh('settings put system user_rotation 0'); ok('Drehen lädt nicht neu');
+
+// Leere App ohne Netz zeigt den Hinweis, danach Spielstand aus der Datei laden
+sh(`pm clear ${PAKET}`); sh(`am start -n ${PAKET}/.Spiel`); await bis('Hinweis ohne Netz', () => js(`document.body.innerText.includes('Gerade nicht erreichbar')`)); bild('6-ohne-netz');
+const server2 = spawn('python3', ['-m','http.server','8080','-d','..'], {stdio:'ignore', cwd:process.env.SEITENORDNER}); process.on('exit', () => server2.kill());
+adb('reverse','tcp:8080','tcp:8080'); await warte(1500);
+await js('FmApp.neuVersuchen()').catch(()=>{}); await bis('Spiel nach neuem Versuch', () => js('!!window.fmBereit'));
+await js(`document.querySelector('#importDatei').scrollIntoView({block:'center'})`); await warte(2500); await tippeSeite('#importDatei');
+await warte(3000); bild('7-auswahl'); await tippe(/text="fussballmanager-[^"]*"/);
+await bis('Spielstand geladen', () => js(`S && S.probe==='bleibt'`)); await warte(800); bild('8-geladen'); ok('Spielstand aus Datei geladen');
+process.exit(0);

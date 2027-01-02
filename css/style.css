@@ -87,6 +87,7 @@ nav button.an{color:#fff;border-top-color:#fff;background:#ffffff14}
 .gross{display:block;width:100%;min-height:58px;border-radius:10px;background:var(--knopf);color:#fff;font-size:20px;font-weight:600;margin:8px 0}
 .gross.dunkel{background:var(--dunkel);color:#fff}
 .knopf{min-height:46px;padding:0 16px;border-radius:8px;background:var(--hell);color:var(--ink);font-weight:600;border:1px solid transparent}
+a.knopf{display:inline-flex;align-items:center;text-decoration:none}
 .knopf.voll{background:var(--knopf);color:#fff}
 .knopf .sym,.gross .sym{width:20px;height:20px;vertical-align:-4px;margin-right:7px}
 .gross:active,.knopf:active,.zeile:active,.wahl button:active{opacity:.75}

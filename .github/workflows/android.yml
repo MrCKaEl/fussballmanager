@@ -1,0 +1,38 @@
+# Baut die Android-App mit einem Wegwerfschlüssel und prüft sie auf einem simulierten Gerät. Die echte, signierte Datei entsteht nicht hier (siehe android/README.md).
+name: Android-App
+on:
+  pull_request:
+    paths: ['android/**', '.github/workflows/android.yml']
+permissions:
+  contents: read
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Bauen
+        run: |
+          W=$(ls -d $ANDROID_HOME/build-tools/3[4-6]* | head -1); export PATH="$W:$PATH"
+          keytool -genkeypair -keystore /tmp/w.p12 -storepass wegwerfen -alias w -keyalg RSA -keysize 2048 -dname CN=Wegwerf
+          export ANDROID_JAR=$ANDROID_HOME/platforms/android-34/android.jar R8_JAR=$W/lib/d8.jar SCHLUESSEL=/tmp/w.p12 KENNWORT=wegwerfen TEST=true SEITE=http://localhost:8080/fussballmanager/
+          ls $ANDROID_HOME/platforms
+          [ -f "$ANDROID_JAR" ] || yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-34' > /dev/null
+          VERSION=1 android/bauen.sh /tmp/eins.apk; VERSION=2 android/bauen.sh /tmp/zwei.apk
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          working-directory: android
+          script: node pruefen.mjs /tmp/eins.apk /tmp/zwei.apk
+        env:
+          SEITENORDNER: ${{ github.workspace }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: bilder, path: android/bilder}
