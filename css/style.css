@@ -117,7 +117,15 @@ nav button.an{color:#fff;border-top-color:#fff;background:#ffffff14}
 .mzahl{display:inline-block;min-width:24px;padding:3px 7px;border-radius:12px;background:var(--knopf);color:#fff;font:600 14px/18px Barlow,sans-serif;text-align:center;vertical-align:2px;margin-left:4px}
 .mzeile{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12px;align-items:center;width:100%;min-height:48px;padding:8px 0;text-align:left;border-top:1px solid var(--linie);line-height:1.35}
 .mzeile .sym{color:var(--gtext)}.mzeile.alt{color:var(--leise);font-size:15px}.mzeile.alt .sym{color:var(--leise)}
-.post-alt summary{border-top:1px solid var(--linie);color:var(--leise)}.post-alt h4{margin:10px 0 4px;font-size:14px}
+/* Neues: getönt, grüner Rand, kräftige Schrift. Älteres: eigene blasse Karte, zugeklappt */
+.mneu{background:var(--hell);border:2px solid var(--gruen)}.mneu .mzeile{font-weight:600;border-top-color:var(--gruen)}.mneu .mzeile .rand{font-weight:400}
+.mneu .mkopf .knopf{background:var(--karte)}
+.malt{padding-top:4px;padding-bottom:4px;background:none}
+.mhin{display:grid;grid-template-columns:auto minmax(0,1fr) 12px;gap:10px;align-items:center;width:100%;min-height:50px;margin:0 0 12px;padding:6px 16px;border-radius:12px;background:var(--hell);border:2px solid var(--gruen);text-align:left;font-weight:600}.mhin .pfeil{transform:rotate(135deg)}
+@media(min-width:740px){.mhin{display:none}}
+.frist{display:block;font-size:14px;font-weight:600;color:var(--gelb)}.frist.knapp{color:var(--rot)}
+nav button{position:relative}nav .mzahl{position:absolute;top:3px;left:50%;margin:0 0 0 6px;min-width:20px;padding:0 5px;background:#f5cf6b;color:#14201a}
+.post-alt summary{color:var(--leise)}.post-alt h4{margin:10px 0 4px;font-size:14px}
 /* Offene Entscheidungen im Büro */
 .pult h3{margin:0;padding:12px 16px 4px}
 .pult{margin:0 0 12px;border-radius:12px;overflow:hidden;background:var(--warnbg);border:1px solid var(--warnrand)}

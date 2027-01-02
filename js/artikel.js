@@ -33,6 +33,13 @@ function neuFaktor(S, v, k, t, plan){ // plan: Schätzung des Assistenten, solan
   const n = artikelNeu(S,v)[k]; if(!n) return 0;
   return (plan && !n.urteil ? n.g : n.x)*neuReiz(artikelAlter(S,n,t))*BALANCE.fans.entwicklung.nachfrage;
 }
+// Ideen, über die noch niemand entschieden hat. Liefert, wie viele Spieltage sie noch auf dem Tisch liegen, sonst 0. e.weg: diese drei hat der Manager abgelehnt
+function ideenFrist(S, v){
+  const s = shopVon(S,v), e = s.entw, b = BALANCE.fans.entwicklung;
+  if(!e || e.lauf || !e.ideen.length || e.weg===e.seit || Object.keys(s.neu||{}).length>=b.plaetze) return 0;
+  let n = 1; while(n<b.pause && artZeit(S, S.spieltag+n-1)+1-e.seit<b.pause) n++;
+  return n;
+}
 const ARTZEIT = {immer:'geht das ganze Jahr', sommer:'läuft im Sommer', winter:'läuft im Winter', weihnachten:'nur vor Weihnachten'};
 function neuSaisonFaktor(k, t){
   const z = BALANCE.fans.neuheit[k].zeit;
@@ -93,7 +100,7 @@ function artikelStreichen(S, v, k, t){
 // Nach jedem Spieltag: fertige Artikel ins Regal, Urteil der Fans, neue Ideen
 function artikelSpieltag(S, v, t){
   const s = shopVon(S,v), neuAn = !s.entw, e = entwicklungVon(S,v), b = BALANCE.fans.entwicklung, st = shopStufe(S), morgen = artZeit(S,t)+1;
-  const melden = text => S.nachrichten.push({t, text, typ:'shop'});
+  const melden = (text, typ) => S.nachrichten.push({t, text, typ:typ||'shop'});
   for(const k of Object.keys(s.neu)){ const n = s.neu[k], N = NEUHEIT[k]; if(!N) continue;
     if(!n.urteil && morgen-n.seit>=2){ // zwei Spieltage im Regal, dabei war ein Heimspiel
       n.urteil = n.x>=b.renner ? 'renner' : n.x<b.flop ? 'flop' : 'solide';
@@ -113,6 +120,6 @@ function artikelSpieltag(S, v, t){
   }
   if(!e.lauf && (neuAn || morgen-e.seit>=b.pause)){
     if(!neuAn) ideenSammeln(S, v, t+1);
-    if(e.ideen.length && Object.keys(s.neu).length<b.plaetze) melden(`${st ? `${STAB.fanartikel.namen[st-1]} hat` : 'Im Ideenkasten liegen'} neue Einfälle für den Fanshop: ${e.ideen.map(i=>NEUHEIT[i.k].name).join(', ')}.`);
+    if(e.ideen.length && Object.keys(s.neu).length<b.plaetze) melden(`${st ? `${STAB.fanartikel.namen[st-1]} hat` : 'Im Ideenkasten liegen'} neue Einfälle für den Fanshop: ${e.ideen.map(i=>NEUHEIT[i.k].name).join(', ')}.`, 'shopidee');
   }
 }

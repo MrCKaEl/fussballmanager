@@ -42,7 +42,7 @@ function rueckPresse(r){ const b = r.saison===S.saison && S.presse && S.presse.b
 function presseAufgaben(){
   const a = !amSpieltag(S) && presseAnfrage(S), o = vorfallOffen(S);
   return [[o, 'blitz', o && `${esc(VORFALL[o.k].titel)}: deine Entscheidung`, 'data-nav="woche"'],
-    [a, 'zeitung', a && (a.art==='pk' ? `Pressekonferenz, ${a.fragen.length===1 ? 'eine Frage' : a.fragen.length+' Fragen'} (freiwillig)` : `${presseTitel(a)} (freiwillig)`), 'data-nav="presse"']];
+    [a, 'zeitung', a && (a.art==='pk' ? `Pressekonferenz, ${a.fragen.length===1 ? 'eine Frage' : a.fragen.length+' Fragen'} (freiwillig)` : `${presseTitel(a)} (freiwillig)`), 'data-nav="presse"', 1]];
 }
 
 // ----- Vorfälle in der Trainingswoche -----
