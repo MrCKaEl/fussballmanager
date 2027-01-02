@@ -108,9 +108,9 @@ a.knopf{display:inline-flex;align-items:center;text-decoration:none}
 .reiter{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--linie);margin-bottom:12px}
 .reiter .knopf{flex:1 1 0;background:none;padding:0 6px;border:0}.reiter .knopf.voll{background:var(--karte);color:var(--ink)}
 /* Büro: auf dem Handy eine Spalte (Aufgaben, Spiel, Meldungen, Überblick), ab Tablet zwei */
-.buero{display:flex;flex-direction:column}.buero>div{display:contents}
+.buero{display:flex;flex-direction:column}.buero>div:not(.lage){display:contents}
 .b-pult{order:1}.b-spiel{order:2}.b-post{order:3}.b-lage{order:4}
-@media(min-width:740px){.buero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:start}.buero>div{display:block}}
+@media(min-width:740px){.buero{display:grid;grid-template-columns:minmax(0,1.618fr) minmax(0,1fr);gap:0 13px;align-items:start}.buero>div:not(.lage){display:block}}
 .lage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .lage button{min-height:76px;padding:10px 14px;text-align:left;border-radius:12px;background:var(--karte);border:1px solid var(--linie)}
 .lage span{display:block}.lage .zahl{font-size:27px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lage button:active,.mzeile:active{opacity:.75}
@@ -669,3 +669,22 @@ td.pbew,th.pbew{width:22px;padding-left:9px;padding-right:0;text-align:center}td
 .wgzeile{display:grid;grid-template-columns:34px 30px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 6px;border-top:1px solid var(--linie)}.wgzeile:first-of-type{border-top:0}.wgzeile.ich{background:var(--linie);border-radius:8px}
 .wgzeile .st{font-size:20px;font-weight:700}.zeile.wgkurs{grid-template-columns:minmax(0,1fr) auto}
 .wgknopf{order:5;display:flex;width:100%;align-items:center;gap:8px;margin:0 0 12px;text-align:left}.wgknopf span{flex:1}
+
+/* Goldener Schnitt: Hauptspalte zu Nebenspalte 1,618 zu 1, Abstände 8, 13, 21, 34, Schriften 16, 20, 26, 42, 68. Auf dem Handy eine Spalte */
+.golden{display:flex;flex-direction:column}.golden>div{display:contents}.v1{order:1}.v2{order:2}.v3{order:3}.v4{order:4}.v5{order:5}
+.golden .karte,.buero .karte:not(.malt){padding:13px 16px;margin-bottom:13px}.golden h3{margin:0 0 8px}.v1 h3{font-size:26px}
+.gs-kopf{display:flex;justify-content:space-between;align-items:baseline;gap:13px;margin-bottom:5px}
+.v1 .zielzeile{grid-template-columns:34px minmax(0,1fr);gap:13px;padding:13px 0;align-items:center}.v1 .zielzeile>span:last-child{font-weight:600;line-height:1.35}.v1 .info{font-weight:400;font-size:14px;color:var(--leise)}.v1 .haken{width:34px;height:34px}.v1 .haken.plus{background:var(--hell);border-color:var(--gruen)}
+.vtafel{display:grid;gap:13px;padding:21px;margin-bottom:13px}.vtafel p{margin:0}.vtafel .zahl{font-size:68px;line-height:1}.vtafel .zahl small{font-size:26px}.vtafel .balken{height:13px;border-radius:7px;margin-top:8px}
+.vwort{display:flex;flex-direction:column;gap:13px;justify-content:space-between}.vwort>b{font:700 26px/1.1 "Barlow Condensed",sans-serif}.vwort .wgknopf{margin:0}
+.golden .zlog{display:grid;grid-template-columns:42px minmax(0,1fr);gap:13px;padding:8px 0;align-items:baseline;border-top:1px solid var(--linie)}.golden h3+.zlog{border-top:0}
+.zlog>b{text-align:right;font:700 20px/1 "Barlow Condensed",sans-serif}.zlog small{display:block;font-size:14px;color:var(--leise)}
+.b-lage{order:5}.buero .lage{gap:8px;margin-bottom:13px}.b-spiel .stadion{margin-bottom:13px}.gs-vor{margin-top:13px}.gs-drei{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gs-drei .knopf{padding:0 4px}
+.b-spiel .vvzeile{margin-top:8px}.gs-los{margin-top:13px}.gs-los .gross{margin:0 0 8px}
+@media(min-width:740px){.golden{display:grid;grid-template-columns:minmax(0,1.618fr) minmax(0,1fr);gap:0 13px;align-items:start}.golden>div{display:block}
+ .vtafel{grid-template-columns:minmax(0,1.618fr) minmax(0,1fr);gap:34px}
+ .buero .lage{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}.b-spiel .stadion{height:auto;aspect-ratio:1.618}
+ .b-spiel .gs-zwei{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.b-spiel .gs-zwei>:only-child{grid-column:1/-1}
+ .mkopf h3{white-space:nowrap}.mkopf .knopf{padding:0 10px}.buero .mzeile,.pult button{gap:8px;font-size:15px}}
+@media(max-width:739px){.b-spiel{display:flex;flex-direction:column}.b-spiel>*{flex:none}.b-spiel .gs-los{order:1}.b-spiel .b-elf{order:2;margin:8px 0 0}.b-spiel .gs-vor{order:2;margin-top:8px}.b-spiel .stadion{height:34vw}.b-spiel>p{margin:0 0 8px}.b-spiel .gs-los{margin-top:8px}}
+@media(min-width:1000px){.b-spiel .stadion{aspect-ratio:2.618}}

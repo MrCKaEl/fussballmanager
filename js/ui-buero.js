@@ -91,9 +91,9 @@ function spielTafel(tab, platz){
   const gt = tab.findIndex(r=>r.id===(heim?sp.g:sp.h))+1;
   return `<div class="tafel b-spiel">${stadionbild(ort, istPokal(sp) && (sp.neutral || H.liga) ? 1 : Math.min(1, zuschauerSchaetzung(H)/H.plaetze*(istPokal(sp) ? 1 : titelAndrang(S, sp, tab))), monatVon(S.spieltag), sp)}<p class="leise mitte">${anlass()} · ${ortText(sp)}${geg.liga?` · Gegner ${esc(gegnerAus(geg))}`:S.spieltag>1?` · Gegner auf Platz ${gt}`:''}${istDerby(H,G)?' · <b class="U">Derby</b>':''}</p>${istPokal(sp) ? '' : titelZeile(tab)}
     <div class="paar"><div>${wp(sp.h,'gross-w')}<b>${vname(sp.h)}</b>${mensch(sp.h)}</div><div class="zahl vs">gegen</div><div>${wp(sp.g,'gross-w')}<b>${vname(sp.g)}</b>${mensch(sp.g)}</div></div>
-    <p class="leise mitte">${pr.formation}, ${AUSRICHTUNG[taktikVon(vereinVon(S,S.eigen)).ausrichtung]} · Schiedsrichter ${esc(schiri.name)}, ${STRENGE[schiri.strenge]}</p>
-    <div class="reihe" style="justify-content:center"><button class="knopf" data-nav="gegner">${stabVon(S).scout?'Scoutbericht':'Gegner'}</button><button class="knopf" data-nav="elf">Aufstellung</button><button class="knopf" data-nav="taktik">Taktik</button></div>${vorverkaufZeile()}${epZeile()}${praemieZeile()}
-    ${spielKnoepfe()}</div>`;
+    <p class="leise mitte b-elf">${pr.formation}, ${AUSRICHTUNG[taktikVon(vereinVon(S,S.eigen)).ausrichtung]} · Schiedsrichter ${esc(schiri.name)}, ${STRENGE[schiri.strenge]}</p>
+    <div class="gs-vor"><div class="gs-drei"><button class="knopf" data-nav="gegner">${stabVon(S).scout?'Scoutbericht':'Gegner'}</button><button class="knopf" data-nav="elf">Aufstellung</button><button class="knopf" data-nav="taktik">Taktik</button></div>${vorverkaufZeile()}<div class="gs-zwei">${epZeile()}${praemieZeile()}</div></div>
+    <div class="gs-los">${spielKnoepfe()}</div></div>`;
 }
 // Vier Werte auf einen Blick, Einzelheiten stehen auf der Seite dahinter
 function lageTeil(v){
@@ -112,7 +112,7 @@ function buero(){
   return `<div class="band kopf">${wappen(v)}<div><h1>${esc(v.name)}</h1><p>${mehrere(S)?esc(managerName(S,S.aktiv))+' · ':''}Saison ${saisonText(S.saison)}${S.spieltag>SPIELTAGE && !pokalDran(S)?' · beendet':''}</p></div>${me.sp?`<div class="rang"><b>${platz}.</b>${me.pkt} Punkte</div>`:''}</div>
   ${feierBand()}${S.hinweis?`<div class="karte warn"><p style="margin-top:0">${esc(S.hinweis)}</p><div class="reihe"><button class="knopf voll" data-akt="hinweisElf">Zur Aufstellung</button><button class="knopf" data-akt="hinweisWeg">Verstanden</button></div></div>`:''}
   <div class="buero"><div>${spielTafel(tab, platz)}</div>
-  <div>${pult.length?`<div class="pult b-pult"><h3>Zu erledigen</h3>${pult.map(aufgabeZeile).join('')}</div>`:''}${post}${lageTeil(v)}</div></div>
+  <div>${pult.length?`<div class="pult b-pult"><h3>Zu erledigen</h3>${pult.map(aufgabeZeile).join('')}</div>`:''}${post}</div>${lageTeil(v)}</div>
   ${mitspielerKarte(tab)}
   ${S.historie.length?`<details class="karte" style="padding:4px 16px"><summary>Frühere Saisons</summary>${S.historie.map(h=>`<p>${saisonText(h.saison)}: ${h.liga ? LAND[h.liga].name+', ' : ''}Platz ${h.platz}, ${h.punkte} Punkte. ${h.platz===1 ? `<b class="U">Meister!</b> <button class="knopf" data-feier="${h.saison}|${h.meister}">Feier ansehen</button>` : `Meister ${vname(h.meister)}`}${h.pokal?`. Pokal: ${h.pokal}`:''}</p>`).join('')}</details>`:''}
   <div class="reihe">${b&&!b.neu?`<button class="knopf" data-nav="bericht">${esc(b.titel)}</button>`:''}</div>`;

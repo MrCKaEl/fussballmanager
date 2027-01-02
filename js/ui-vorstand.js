@@ -56,19 +56,23 @@ function vorstandSeite(){
   const x = vorstandVon(S);
   if(x.entlassen) return entlassenSeite(x);
   const w = Math.round(x.vertrauen), [,text,ton] = vertrauenLage(x.vertrauen), u = x.ult, nein = zuschussSperre(S), frueh = x.urteil && x.urteil.saison===S.saison-1 ? x.urteil : null;
-  return `<div class="tafel"><div class="reihe" style="justify-content:space-between;align-items:flex-end"><div><p class="leise" style="margin:0">Vertrauen des Vorstands</p><p class="zahl" style="margin:0">${w}<small style="font-size:20px"> von 100</small></p></div><b>${text}</b></div>
-      <div class="balken" style="height:12px;margin-top:10px"><i style="width:${w}%;background:${{S:'#3fc47e',U:'#f0c048',N:'#e5604f'}[ton]}"></i></div></div>
+  const st = x.ziel && S.spieltag<=SPIELTAGE ? zielStand(S,x.ziel) : [];
+  return `<div class="tafel vtafel"><div><p class="leise">Vertrauen des Vorstands</p><p class="zahl">${w}<small> von 100</small></p>
+      <div class="balken"><i style="width:${w}%;background:${{S:'#3fc47e',U:'#f0c048',N:'#e5604f'}[ton]}"></i></div></div>
+      <div class="vwort"><b>${text}</b>${wgKnopf()}</div></div>
+  <div class="golden"><div>
   ${u?`<div class="karte warn"><h3 style="margin-top:0">Ultimatum bis zum ${u.bis}. Spieltag</h3><p>${u.art==='geld'?`Das Konto muss ins Plus, zurzeit steht es bei <b class="minus">${mio(vereinVon(S,S.eigen).konto)}</b>.`:`<b>${u.hat} von ${u.punkte} Punkten</b> sind geholt.`} ${x.sicher?'Scheiterst du, sperrt der Vorstand Verpflichtungen.':'Scheiterst du, bist du den Posten los.'}</p></div>`:''}
-  ${schuldenTeil()}${vorstandUrteilTeil()}${vorstandZielTeil()}${stellenTeil()}${wgKnopf()}
-  ${x.ziel && S.spieltag<=SPIELTAGE?`<div class="karte"><h3 style="margin-top:0">Deine Ziele ${saisonText(S.saison)}</h3>${zielStand(S,x.ziel).map(zielZeile).join('')}
+  ${schuldenTeil()}${vorstandUrteilTeil()}${vorstandZielTeil()}${stellenTeil()}
+  ${st.length?`<div class="karte v1"><div class="gs-kopf"><h3>Deine Ziele ${saisonText(S.saison)}</h3><span class="leise">${st.filter(z=>z[2]).length} von ${st.length} erfüllt</span></div>${st.map(zielZeile).join('')}
     ${zielAenderbar(S)?`<p class="leise">${mitPause() ? 'In der Winterpause' : 'Zum Jahreswechsel'} lässt sich das Tabellenziel einmal ändern. Senken kostet ${BALANCE.vorstand.zielRunter} Vertrauen, erhöhen bringt ${BALANCE.vorstand.zielRauf}.</p><div class="reihe">${[[1,'Senken'],[-1,'Erhöhen']].map(([d,t])=>zielStufe(S,d)?`<button class="knopf" data-vaendern="${d}">${t}: ${zielName(S, zielStufe(S,d))}</button>`:'').join('')}</div>`:''}</div>`:''}
-  <div class="karte"><h3 style="margin-top:0">Was zuletzt zählte</h3>${x.log.length?x.log.slice(-5).reverse().map(([t,d,g])=>`<div class="reihe zlog"><span><span class="leise">${t>SPIELTAGE?'Ende':t+'.'}</span> ${esc(g)}</span><b class="${d<0?'minus':d>0?'plus':''}">${(d>0?'+':d<0?'−':'')+Math.abs(d).toLocaleString('de-DE')}</b></div>`).join(''):'<p class="leise">Noch nichts. Der Vorstand beobachtet.</p>'}
-    <p class="leise">Es zählen Ergebnisse gegen die Erwartung, der Tabellenplatz im Vergleich zum Ziel, der Pokal und das Konto. Viel Vertrauen vergrößert den Kreditrahmen, wenig verkleinert ihn.</p></div>
-  <div class="karte"><h3 style="margin-top:0">Um Geld bitten</h3><p>Einmal je Saison hilft der Vorstand mit <b>${mio(zuschussHoehe(S))}</b> aus. Das kostet ${BALANCE.vorstand.bitteKostet} Vertrauen.</p>${nein?`<p class="leise">${nein}</p>`:''}<button class="knopf" data-akt="vBitte" ${nein?'disabled':''}>Um Zuschuss bitten</button></div>
-  ${frueh?`<div class="karte"><h3 style="margin-top:0">Saison ${saisonText(frueh.saison)}</h3><p>${esc(urteilText(frueh))}</p>${frueh.punkte.map(([t,ok])=>zielZeile([t,'',ok])).join('')}</div>`:''}
-  <div class="karte"><h3 style="margin-top:0">Der Vorstand</h3><p>${Object.values(VORSTAND).join(', ')}.</p>
+  <div class="karte v3"><h3 style="margin-top:0">Um Geld bitten</h3><p>Einmal je Saison hilft der Vorstand mit <b style="white-space:nowrap">${mio(zuschussHoehe(S))}</b> aus. Das kostet ${BALANCE.vorstand.bitteKostet} Vertrauen.</p>${nein?`<p class="leise">${nein}</p>`:''}<button class="knopf" data-akt="vBitte" ${nein?'disabled':''}>Um Zuschuss bitten</button></div>
+  ${frueh?`<div class="karte v4"><h3 style="margin-top:0">Saison ${saisonText(frueh.saison)}</h3><p>${esc(urteilText(frueh))}</p>${frueh.punkte.map(([t,ok])=>zielZeile([t,'',ok])).join('')}</div>`:''}
+  </div><div>
+  <div class="karte v2"><h3>Was zuletzt zählte</h3>${x.log.length?x.log.slice(-5).reverse().map(([t,d,g])=>`<div class="zlog"><b class="${d<0?'minus':d>0?'plus':''}">${(d>0?'+':d<0?'−':'')+Math.abs(d).toLocaleString('de-DE')}</b><span>${esc(g)}<small>${t>SPIELTAGE?'Saisonende':t+'. Spieltag'}</small></span></div>`).join(''):'<p class="leise">Noch nichts. Der Vorstand beobachtet.</p>'}
+    <details class="post-alt"><summary>Was zählt?</summary><p class="leise">Es zählen Ergebnisse gegen die Erwartung, der Tabellenplatz im Vergleich zum Ziel, der Pokal und das Konto. Viel Vertrauen vergrößert den Kreditrahmen, wenig verkleinert ihn.</p></details></div>
+  <div class="karte v5"><h3 style="margin-top:0">Der Vorstand</h3><p>${Object.values(VORSTAND).join(', ')}.</p>
     <button class="knopf ${x.sicher?'':'voll'}" data-akt="vSicher">${x.sicher?'Entlassung ist ausgeschaltet':'✓ Entlassung möglich'}</button>
-    <p class="leise">Vor einer Entlassung in der laufenden Saison kommt immer ein Ultimatum. Danach suchst du dir im selben Spielstand einen neuen Verein. Ausgeschaltet behältst du deinen Posten immer.</p></div>`;
+    <p class="leise">Vor einer Entlassung in der laufenden Saison kommt immer ein Ultimatum. Danach suchst du dir im selben Spielstand einen neuen Verein. Ausgeschaltet behältst du deinen Posten immer.</p></div></div></div>`;
 }
 // Zeilen für das Pult im Büro
 function vorstandAufgaben(){
