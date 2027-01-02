@@ -885,7 +885,7 @@ const wocheFertig = S => wocheDa(S) && (!S.woche.tage || S.woche.tage.length>=5)
 const wocheBereit = S => (wocheFertig(S) || pokalHalt(S)) && !terminFaellig(S) && !vorfallOffen(S); // Jetzt kann angepfiffen werden
 const wocheLaeuft = S => wocheDa(S) && !wocheFertig(S);
 // Plan mit den Einheiten, die an den gelaufenen Tagen wirklich dran waren
-const planJetzt = S => S.training.plan.map((e,i)=> wocheLaeuft(S) && S.woche.tage[i] ? S.woche.tage[i].e : i===2 && !wocheFertig(S) && pokalSpielAm(S, S.eigen, S.spieltag) ? 'pokal' : i===jugendtagAm(S, S.spieltag + (wocheFertig(S) ? 1 : 0)) ? 'jugendtag' : e);
+const planJetzt = S => trainingVon(S).plan.map((e,i)=> wocheLaeuft(S) && S.woche.tage[i] ? S.woche.tage[i].e : i===2 && !wocheFertig(S) && pokalSpielAm(S, S.eigen, S.spieltag) ? 'pokal' : i===jugendtagAm(S, S.spieltag + (wocheFertig(S) ? 1 : 0)) ? 'jugendtag' : e);
 const trainingVon = S => S.training || (S.training = {plan:['erholung','spielform','athletik','spezial','erholung'], sf:'tempo'});
 const notizTage = () => { const [a,b] = BALANCE.notizen.tag, i = ganz(0,4); return Math.random()<a ? Math.random()<b ? [i, (i+ganz(2,3))%5] : [i] : []; }; // Tage mit einer Randnotiz
 function wocheBeginnen(S){
