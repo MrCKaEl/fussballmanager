@@ -624,6 +624,8 @@ button.rpresse{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12
 .z-kein{--z:transparent}.z-me{--z:#e3b21f}.z-cl{--z:#2f74c9}.z-clq{--z:#86b6ec}.z-el{--z:#e8792b}.z-ecq{--z:#1fa7a0}.z-auf{--z:#1d9053}.z-po{--z:#8cc63f}.z-rel{--z:#f08a80}.z-ab{--z:#c9362a}
 .l-me{--l:#e3b21f}.l-cl{--l:#2f74c9}.l-clq{--l:#86b6ec}.l-el{--l:#e8792b}.l-ecq{--l:#1fa7a0}.l-auf{--l:#1d9053}.l-po{--l:#8cc63f}.l-rel{--l:#f08a80}.l-ab{--l:#c9362a}
 .liga tr[class*="z-"] td:first-child{box-shadow:inset 5px 0 var(--z)}.liga tr.tgrenze td{border-bottom:2px solid var(--l)}
+/* Platz gewonnen, verloren oder gehalten (platzBew) */
+td.pbew,th.pbew{width:22px;padding-left:9px;padding-right:0;text-align:center}td.pbew{font-size:12px;line-height:1;color:var(--leise)}td.pbew.hoch{color:var(--gtext)}td.pbew.runter{color:var(--rot)}td.pbew:not(.hoch):not(.runter){font-size:8px}
 .tzonen{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px;margin:0 0 10px}.tzonen i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--z)}
 
 /* Verhandlungstisch mit Mimik (js/mimik.js) */
