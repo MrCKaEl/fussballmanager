@@ -11,12 +11,12 @@ const BEREICHE = [
   {name:'Verein', bild:'stadion', reiter:[['geld','Finanzen'],['fans','Fans'],['stadion','Stadion'],['stab','Personal']], ohne:{heimspiele:'stadion'}}];
 const bereichVon = a => BEREICHE.find(b=>b.reiter.some(([k])=>k===a) || (b.ohne && a in b.ohne)) || BEREICHE[0];
 // Zahl am Reiter: dort wartet eine Entscheidung
-const REITER_ZAHL = {privat:()=>heimFall() ? 1 : 0, presse:()=>presseAnfrage(S) ? 1 : 0, vorstand:()=>vorstandZahl(), verkaufen:()=>(S.angebote||[]).length, vertraege:()=>S.spieltag>=WINTER ? auslaufende().length : 0, fans:()=>fanpostKarte() ? 1 : 0, jugend:()=>probeOffen(jugendHier()), medizin:()=>medOffen(S).length};
+const REITER_ZAHL = {privat:()=>heimFall() ? 1 : 0, presse:()=>presseAnfrage(S) ? 1 : 0, vorstand:()=>vorstandZahl(), verkaufen:()=>(S.angebote||[]).length, vertraege:()=>S.spieltag>=WINTER ? auslaufende().length : 0, fans:()=>(fanpostKarte() ? 1 : 0) + (!amSpieltag(S) && ideenFrist(S,vereinVon(S,S.eigen)) ? 1 : 0), jugend:()=>probeOffen(jugendHier()), medizin:()=>medOffen(S).length};
 const auslaufende = () => spielerVon(S,S.eigen).filter(p=>laeuftAus(S,p)).sort((a,c)=>c.staerke-a.staerke);
 
 function leisteTeil(){
-  const hier = bereichVon(ansicht);
-  return BEREICHE.map(b=>`<button data-nav="${b.reiter[0][0]}" class="${b===hier?'an':''}">${symbol(b.bild)}${b.name}</button>`).join('');
+  const hier = bereichVon(ansicht), n = aufgaben().filter(x=>x[4]!==undefined).length; // Zahl am Büro: Fragen, die sonst verfallen
+  return BEREICHE.map(b=>`<button data-nav="${b.reiter[0][0]}" class="${b===hier?'an':''}">${symbol(b.bild)}${b.name}${b===BEREICHE[0] && n ? `<b class="mzahl" aria-label="${n} Fragen mit Frist">${n}</b>` : ''}</button>`).join('');
 }
 function reiterTeil(){
   if(ansicht==='woche' || ansicht==='planung' || ansicht==='winter' || ansicht==='sommer') return ''; // geführte Seiten brauchen den Platz

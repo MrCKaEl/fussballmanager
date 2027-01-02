@@ -45,7 +45,7 @@ function wochenSeite(){
   if(f) return `<div class="tafel">${wochenKopf()}</div>${gespraechSeite(f)}${wochenLog()}`;
   if(!wochenUhr && vorfallOffen(S)) return `<div class="tafel">${wochenKopf()}</div>${vorfallKarte()}${wochenLog()}`;
   if(wocheBereit(S) && !wochenUhr) return `<div class="tafel">${wochenKopf()}</div>${gespraechErgebnis()}${vorfallErgebnis()}
-    <div class="karte">${ausfallTeil()}</div><div style="margin-bottom:12px">${spielKnoepfe()}</div>${wochenLog()}`;
+    <div class="karte">${ausfallTeil()}</div>${letzteChance()}<div style="margin-bottom:12px">${spielKnoepfe()}</div>${wochenLog()}`;
   const n = terminNaechster(S);
   return `<div class="leiste"><div class="tafel"><div id="wKopf">${wochenKopf()}</div>
     <div class="reihe" style="margin-top:10px"><button class="knopf voll" data-akt="${wochenUhr?'wochePause':'woche'}" style="flex:1 1 110px">${wochenUhr?'Pause':'Weiter'}</button>

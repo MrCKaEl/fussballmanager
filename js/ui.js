@@ -158,7 +158,7 @@ const wechselOrtMerken = el => { wechselOrt = ankerSetzen(el && el.closest('#rau
 function wechselFertig(){ const a = wechselOrt; wechselOrt = null; renderAnker(a); }
 function wechselZeigen(){ renderHalten(); insBild(document.querySelector('#inhalt .feldbank .ersatz')); }
 
-function render(){ ortMerken(); seiteBauen(); raumBinden(); document.querySelectorAll('.vlog').forEach(l=>{ l.scrollTop = l.scrollHeight; }); szBilder(); neuBand(); losMelden(); }
+function render(){ ortMerken(); seiteBauen(); raumBinden(); document.querySelectorAll('.vlog').forEach(l=>{ l.scrollTop = l.scrollHeight; }); szBilder(); neuBand(); losMelden(); meldungenSehen(); }
 function seiteBauen(){
   const main = $('inhalt'); document.body.classList.remove('mitnav'); document.body.classList.toggle('plant', ansicht==='planung' || ansicht==='winter' || ansicht==='sommer');
   if(!S){ $('nav').hidden = true; main.innerHTML = startSeite(); return; }
@@ -991,7 +991,8 @@ document.addEventListener('click', async e=>{
   const akt = d.akt;
   if(akt==='platzTausch'){ platzTauschAn = !platzTauschAn; renderHalten(); const f = eigenesFeld(); if(platzTauschAn && f) window.scrollTo(0, f.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 90); return; }
   if(akt==='ordnen'){ const v = vereinVon(S,S.eigen); elfOrdnen(S, v, v.formation); feldWahl = null; speichern(); renderHalten(); melde('Alle stehen auf ihrem besten Platz.'); return; }
-  if(akt==='gelesen'){ meldungenAblegen(S); speichern(); renderHalten(); return; }
+  if(akt==='zuMeldungen'){ const z = document.querySelector('.b-post'); if(z) z.scrollIntoView({block:'start'}); return; }
+  if(akt==='gelesen'){ meldungenAblegen(S, true); speichern(); renderHalten(); return; }
   if(akt==='hinweisWeg' || akt==='hinweisElf'){ delete S.hinweis; speichern(); if(akt==='hinweisElf') zeige('elf'); else renderHalten(); return; }
   if(akt==='wechselAbbruch'){ platzTauschAn = false; wechselRaus = null; wechselFertig(); return; }
   if(akt==='fortsetzen'){ S = lokalLaden(); ansicht='buero'; render(); feierMelden(); return; }

@@ -59,7 +59,7 @@ function wgSucht(vid){
   if(!coachAn(S)) return ''; const k = vereinSucht(S, vid), ja = coachPasst(S, k);
   return `<br><span class="info">Sucht einen ${SCHWERPUNKT[k].name}. ${ja ? '<b class="plus">Das passt zu dir.</b>' : 'Nehmen würden sie dich trotzdem.'}</span>`;
 }
-const wgAufgabe = () => [kursOffen(S), 'leute', 'Fortbildung aussuchen', 'data-nav="trainerprofil"'];
+const wgAufgabe = () => [kursOffen(S), 'leute', 'Fortbildung aussuchen', 'data-nav="trainerprofil"', coachVon(S).kurs===undefined ? undefined : 1];
 const wgRede = () => !uhr && redeMoeglich(S) ? '<button class="knopf voll" data-wg="rede">Ansprache halten</button>' : '';
 function wgKlick(d){
   if(!d.wg) return false; let text = '';

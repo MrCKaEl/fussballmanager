@@ -87,10 +87,10 @@ const managerName = (S, i) => S.manager[i].name || `Manager ${i+1}`;
 function feldVon(S, vid, k){ const i = managerIdx(S, vid); return i<0 ? undefined : i===S.aktiv ? S[k] : S.manager[i].daten[k]; }
 // typ (optional) bestimmt Symbol und Ziel beim Antippen, siehe MELDUNG in js/ui-buero.js
 const nachrichtAn = (S, vid, text, typ) => { const n = feldVon(S, vid, 'nachrichten'); if(n) n.push({t:S.spieltag, text, typ, ...(pokalDran(S) ? {pk:1} : {})}); }; // pk: gehört zum Pokalspiel dieser Woche
-// Neu ist eine Meldung, bis die nächste Trainingswoche oder das nächste Spiel beginnt oder jemand sie abhakt (alt).
-// Meldungen aus älteren Spielständen tragen kein alt, dort entscheidet der Spieltag.
-const meldungNeu = (S, n) => !n.alt && n.t>=S.spieltag-1;
-const meldungenAblegen = S => S.nachrichten.forEach(n=>{ n.alt = 1; });
+// Neu ist eine Meldung, bis jemand sie abhakt (alt). Von selbst alt wird sie mit der nächsten Trainingswoche oder dem nächsten Spiel, aber nur,
+// wenn sie einen Spieltag lang gewartet hat oder schon im Büro auf dem Bildschirm war (da, gesetzt in js/ui-buero.js) oder im Tagesablauf der gelaufenen Woche stand (tag).
+const meldungNeu = (S, n) => !n.alt;
+const meldungenAblegen = (S, alle) => S.nachrichten.forEach(n=>{ if(alle || n.da || n.t<S.spieltag-1) n.alt = 1; });
 function aktivieren(S, j){
   if(j===S.aktiv) return;
   const d = {vhs:{}}, neu = S.manager[j];
@@ -976,7 +976,7 @@ function wochenTag(S){
   zufallsfall('knoechel', 0.06, kader, p=>{ verletzen(S, p, 1); p.vl.a = 'Knöchelprellung'; melden('verletzt', `${nm(p)} ${wahl(['hat sich beim Freizeitkick am Knöchel verletzt','ist auf der Kellertreppe umgeknickt','ist beim Aussteigen aus dem Auto umgeknickt, es stand noch','wollte dem Nachbarskind einen Trick zeigen und ist umgeknickt'])} und fällt für das Spiel aus.`, p); });
   zufallsfall('glanz', 0.12, kader.filter(p=>p.form<3), p=>{ p.form++; melden('plus', `${nm(p)} ${wahl(['glänzt im Training','trifft im Training alles, auch das, was er gar nicht wollte','spielt im Training so gut, dass die anderen nach den Schuhen fragen'])} (Form ${vz(p.form)}).`, p); }, true);
   zufallsfall('spaet', 0.08, kader.filter(p=>['Launisch','Egoist'].includes(p.charakter) && p.form>-3), p=>{ p.form--; melden('minus', `${nm(p)} ${wahl(['kommt zu spät zum Training und wirkt lustlos','kommt zu spät zum Training. Schuld war der Wecker, dann der Verkehr, dann die Uhr in der Kabine','trabt beim Warmlaufen so gemütlich, dass ihn der Rasenmäher überholt'])} (Form ${vz(p.form)}).`, p); }, true);
-  if(!termineVon(S).some(x=>x.t===S.spieltag && x.tag===i)) zufallsfall('wunsch', BALANCE.gespraechswunsch, kader.filter(p=>p.moral<=-2 && !terminVon(S,p.id,'einzel')), p=> melden('gespraech', `${nm(p)} ist ${MORAL[p.moral]} und möchte mit dir reden.`, p));
+  if(!termineVon(S).some(x=>x.t===S.spieltag && x.tag===i)) zufallsfall('wunsch', BALANCE.gespraechswunsch, kader.filter(p=>p.moral<=-2 && !terminVon(S,p.id,'einzel')), p=>{ W.will = p.id; melden('gespraech', `${nm(p)} ist ${MORAL[p.moral]} und möchte mit dir reden.`, p); });
   vorverkaufTag(S, v, i).forEach(sp=> melden('stadion', `Ausverkauft! Für das ${istPokal(sp) ? 'Pokalspiel' : istDerby(v, vereinVon(S,sp.g)) ? 'Derby' : 'Heimspiel'} gegen ${vereinVon(S,sp.g).name} gibt es keine Karten mehr.`));
   if((W.wurf.notiz||[]).includes(i)){ const text = notizTag(S, e); if(text) melden('notiz', text); }
   if(i===BALANCE.privat.tag) melden('privat', privatAbend(S));
@@ -1173,7 +1173,7 @@ function spieltagStarten(S){
 }
 // Vor dem Anpfiff für den aktiven Manager: Woche nachholen, Ausfälle ersetzen, unvollständige Elf auffüllen
 function elfFertigstellen(S){
-  meldungenAblegen(S); // vor der Woche: was sie noch bringt, bleibt neu
+  S.nachrichten.forEach(n=>{ if(n.da || n.tag!==undefined || n.t<S.spieltag-1) n.alt = 1; }); // vor der Woche: was sie noch bringt, bleibt neu
   wocheSpielen(S);
   if(!pokalDran(S)) presseAnpfiff(S);
   const t = S.spieltag, eigen = vereinVon(S,S.eigen), m = spielerMap(S);
@@ -1617,8 +1617,11 @@ function verhandelnSpieler(S, pid, gehalt, jahre, handgeld, kl){
 
 // Eigene Listenspieler: andere Vereine bieten nach dem Spieltag
 function gebote(S){
-  if(!fensterOffen(S)) { S.angebote = []; return; }
-  S.angebote = (S.angebote||[]).filter(a=>S.spieltag-a.t<2);
+  S.angebote = (S.angebote||[]).filter(a=>{ if(fensterOffen(S) && S.spieltag-a.t<2) return true;
+    const p = S.spieler.find(x=>x.id===a.pid), v = vereinVon(S,a.vid);
+    if(p && p.verein===S.eigen && v) S.nachrichten.push({t:S.spieltag-1, text:`${v.name} hat auf deine Antwort gewartet. Das Gebot über ${mioT(a.betrag)} für ${p.vorname} ${p.name} gilt nicht mehr.`, typ:'markt'});
+    return false; });
+  if(!fensterOffen(S)) return;
   spielerVon(S,S.eigen).filter(p=>p.vk && !p.leihe && !p.ende && !p.frei).forEach(p=>{
     if(S.angebote.some(a=>a.pid===p.id)) return;
     const q = marktwert(p)/p.vk;
