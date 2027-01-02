@@ -14,5 +14,5 @@ javac -encoding UTF-8 --release 8 -Xlint:-options -cp "$ANDROID_JAR" -d "$tmp/kl
 java -cp "$R8_JAR" com.android.tools.r8.D8 --release --min-api 24 --lib "$ANDROID_JAR" --output "$tmp/dex" $(find "$tmp/klassen" -name '*.class')
 (cd "$tmp/dex" && aapt add "$tmp/roh.apk" classes.dex >/dev/null)
 zipalign -f 4 "$tmp/roh.apk" "$tmp/fertig.apk"
-KENNWORT="$KENNWORT" apksigner sign --ks "$SCHLUESSEL" --ks-pass env:KENNWORT --out "$ziel" "$tmp/fertig.apk"
+KENNWORT="$KENNWORT" apksigner sign --v4-signing-enabled false --ks "$SCHLUESSEL" --ks-pass env:KENNWORT --out "$ziel" "$tmp/fertig.apk"
 apksigner verify --print-certs "$ziel" | grep -E "SHA-256" ; ls -l "$ziel"
