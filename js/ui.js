@@ -1063,6 +1063,7 @@ render();
 feierMelden();
 appStart();
 window.fmBereit = true; // das Notprogramm in index.html greift nur, wenn es bis hierher nicht kommt
+fmDateiDa(); // kam die Datei, bevor die Seite geladen war
 cloudHolen().then(async ref=>{
   cloudRef = ref; if(!ref) return;
   try{

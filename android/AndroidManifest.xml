@@ -15,6 +15,16 @@
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
+      <!-- „Öffnen mit“ und „Teilen“, etwa aus WhatsApp. Ein eigenes Dateiformat hilft nicht: Messenger reichen Dateien ohne Namen im Verweis weiter, Android wählt die App allein nach der Art.
+           Ältere Geräte kennen JSON nicht und nennen es octet-stream. -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <action android:name="android.intent.action.SEND"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:mimeType="application/json"/>
+        <data android:mimeType="text/json"/>
+        <data android:mimeType="application/octet-stream"/>
+      </intent-filter>
     </activity>
   </application>
 </manifest>

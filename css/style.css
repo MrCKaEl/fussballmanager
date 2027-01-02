@@ -619,7 +619,7 @@ button.rpresse{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12
 
 /* Als App: Band bei neuer Version, Sperre bei zwei offenen Fenstern */
 #neuband{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--warnbg);border-bottom:1px solid var(--warnrand);padding:10px 16px}#neuband[hidden]{display:none}
-#fremd{position:fixed;inset:0;z-index:40;background:#000b;display:grid;place-items:center;padding:16px}#fremd .karte{max-width:480px}
+#fremd,.davor{position:fixed;inset:0;z-index:40;background:#000b;display:grid;place-items:center;padding:16px}#fremd .karte,.davor .karte{max-width:480px}
 .taktikmarke{display:inline-block;padding:4px 10px;margin:0 4px 6px 0;border:1px solid var(--linie);border-radius:8px;font-size:14px}
 
 /* Kabine */

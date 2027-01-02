@@ -6,6 +6,7 @@ const appGeht = !!('serviceWorker' in navigator && window.isSecureContext && /^h
 const inHuelle = !!window.FmApp; // die Android-App aus dem Ordner android/, mit eigenem Speicher unabhängig vom Browser
 const alsApp = () => inHuelle || matchMedia('(display-mode: standalone)').matches;
 const APK = 'app/fussballmanager.apk';
+const HUELLE = 2, huelleAlt = inHuelle && +(navigator.userAgent.match(/FussballmanagerApp\/(\d+)/)||[0,0])[1]<HUELLE; // neueste Fassung der App, siehe android/VERSION
 // Die Android-App sichert über die Dateiauswahl von Android und meldet sich danach hier
 window.fmGesichert = gut => melde(gut ? 'Datei gespeichert.' : 'Die Datei ließ sich nicht speichern. Wähle bitte einen anderen Ordner.');
 const eigenerStand = () => [...document.querySelectorAll('link[rel=stylesheet],script[src]')].map(e => ((e.getAttribute('href')||e.getAttribute('src')).match(/\?v=\w+/)||[''])[0]).join('');
@@ -78,11 +79,27 @@ const apkTeil = () => alsApp() || !/Android/.test(navigator.userAgent) || !/^htt
 function appKarte(){
   if(!appGeht) return apkTeil() && `<div class="karte">${apkTeil()}</div>`;
   const weg = istSamsung ? 'Im Menü des Samsung-Browsers „Seite hinzufügen zu“ und dann „Startbildschirm“ wählen. Heißt es dort anders, steht der Punkt nahe bei „Lesezeichen“.' : 'Im Menü des Browsers (drei Punkte) „Zum Startbildschirm hinzufügen“ und dann „Installieren“ wählen.';
-  return `<div class="karte" id="appKarte"><h3>Als App</h3>${alsApp() ? `<p>Das Spiel läuft als App.${inHuelle ? ' Der Spielstand liegt im eigenen Speicher der App, kein Browser kann ihn löschen. Mit der App verschwindet auch er, also vorher als Datei sichern.' : ''}</p>`
+  return `<div class="karte" id="appKarte"><h3>Als App</h3>${alsApp() ? `<p>Das Spiel läuft als App.${inHuelle ? ' Der Spielstand liegt im eigenen Speicher der App, kein Browser kann ihn löschen. Mit der App verschwindet auch er, also vorher als Datei sichern.' : ''}</p>${huelleAlt ? '<p><b>Die App gibt es in einer neuen Fassung.</b> Öffne die Spielseite im Browser, lade sie dort herunter und installiere sie darüber. Dein Spielstand bleibt. Danach lassen sich Dateien aus WhatsApp direkt mit dem Spiel öffnen.</p>' : ''}`
     : `<p>Mit eigenem Symbol auf dem Startbildschirm und ohne Adressleiste. Der Spielstand kommt mit, solange du in dem Browser installierst, in dem du jetzt spielst.</p>${installFrage ? '' : `<p>${weg}</p>`}`}
   <p class="leise">${versionText()} Neue Versionen holt sich das Spiel beim Start selbst.${appOffline ? ' Es läuft auch ohne Internet.' : ''}</p>
   <div class="reihe">${installFrage && !alsApp() ? '<button class="knopf voll" data-akt="appInstall">Als App installieren</button>' : ''}<button class="knopf" data-akt="appSuchen">Nach neuer Version suchen</button></div>${apkTeil()}</div>`;
 }
+// ----- Eine Datei kommt aus einer anderen App (WhatsApp, Dateien): Datensatz oder Spielstand -----
+function dateiFrage(x){
+  const alt = S || lokalLaden(); if(!alt){ laden(x, 'Datei'); return; }
+  const da = $('dateiFrage'); if(da) da.remove(); if(uhr) uhrStop(); wochenUhrStop(); pausenUhrStop();
+  const d = document.createElement('div'); d.id = 'dateiFrage'; d.className = 'davor';
+  d.innerHTML = `<div class="karte"><h2>Diesen Spielstand laden?</h2><p>In der Datei steckt <b>${esc(standName(x))}</b>, ${+x.spieltag||1}. Spieltag. Dein jetziges Spiel <b>${esc(standName(alt))}</b> wird damit überschrieben.</p><p class="leise">Willst du es aufheben, brich ab und speichere es unter „Optionen“ als Datei.</p><div class="reihe"><button class="knopf voll" id="dateiJa">Laden und überschreiben</button><button class="knopf" id="dateiNein">Abbrechen</button></div></div>`;
+  document.body.appendChild(d); $('dateiNein').onclick = () => d.remove(); $('dateiJa').onclick = () => { d.remove(); laden(x, 'Datei'); };
+}
+window.fmDateiDa = () => {
+  const t = inHuelle && window.FmApp.datei ? window.FmApp.datei() : null; if(t===null || t===undefined) return;
+  beruehrt = true; // kein stilles Neuladen, sonst wäre die Frage weg
+  let x = null; try{ x = JSON.parse(t); }catch(e){}
+  if(!x || (x.art!=='fm-datensatz' && !gueltig(x))){ melde(t ? 'In dieser Datei steckt weder ein Spielstand noch ein Datensatz.' : 'Die Datei ließ sich nicht lesen.'); return; }
+  if(gefuehrtJetzt()){ melde('Gerade läuft ein Spiel. Bring es zu Ende und öffne die Datei dann noch einmal.'); return; }
+  if(x.art==='fm-datensatz') laden(x, 'Datei'); else dateiFrage(x);
+};
 const appStartHinweis = () => !alsApp() ? (apkTeil() && `<div class="karte">${apkTeil()}</div>`) : !appGeht ? '' : inHuelle ? `<div class="karte"><h3 style="margin-top:0">Du hast schon einen Spielstand?</h3><p>Die App hat ihren eigenen Speicher. Sichere den Stand im Browser unter „Optionen“ als Datei und wähle sie hier ganz unten bei „Spielstand importieren“ aus.</p></div>` : `<div class="karte"><h3 style="margin-top:0">Du hast schon einen Spielstand?</h3><p>Jeder Browser hat seinen eigenen Speicher, und die App nutzt den, aus dem sie installiert wurde. Hast du bisher in einem anderen gespielt, sichere den Stand dort unter „Optionen“ als Datei und wähle sie hier ganz unten bei „Spielstand importieren“ aus.</p></div>`;
 async function appKlick(akt){
   if(akt==='appNeu'){ neuLaden(); return; }
