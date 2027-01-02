@@ -33,8 +33,10 @@ async function tippeSeite(wahl){ // echter Fingertipp, damit Verlauf und Dateiau
 }
 const vorn = () => sh('dumpsys activity activities').split('\n').find(z => /(top|m)ResumedActivity/.test(z)).includes(PAKET);
 const ok = t => console.log(`::notice::${t}`);
+// Warum Android die App beendet hat und was davor geschah
+const protokoll = () => console.log(sh(`dumpsys activity exit-info ${PAKET}`).split('\n').slice(0,60).join('\n') + '\n' + adb('logcat','-d').split('\n').filter(z => /fussballmanager|lowmemorykiller: Kill|FATAL|Killing|has died|Force stopping|chromium/.test(z)).slice(-70).join('\n'));
 let fehler = 0; // ein Schritt darf scheitern, ohne die folgenden zu verdecken
-async function schritt(name, f){ try{ await f(); ok(name); }catch(e){ fehler++; bild('fehler-'+fehler); console.log(sh('logcat -d -b crash -t 60; logcat -d | grep -iE "fussballmanager|lowmemory|lmkd|FATAL|Killing" | tail -60 || true')); console.log(`::error::${name}: ${String(e && e.message || e).replace(/\n/g,' ').slice(0,400)}`); } }
+async function schritt(name, f){ try{ await f(); ok(name); }catch(e){ fehler++; bild('fehler-'+fehler); protokoll(); } }
 
 const server = spawn('python3', ['-m','http.server','8080','-d','..'], {stdio:'ignore', cwd:process.env.SEITENORDNER});
 process.on('exit', () => server.kill());
