@@ -74,10 +74,10 @@ function vorstandSeite(){
 function vorstandAufgaben(){
   const x = vorstandVon(S), n = schuldenStufe(S), u = x.ult;
   return [[u, 'vorstand', u && (u.art==='geld' ? `Ultimatum: Konto bis zum ${u.bis}. Spieltag ins Plus bringen` : `Ultimatum: ${u.hat} von ${u.punkte} Punkten, Frist ${u.bis}. Spieltag`), 'data-nav="vorstand"'],
-    [x.notverkauf, 'vorstand', 'Der Vorstand verlangt einen Verkauf', 'data-nav="vorstand"'],
+    [x.notverkauf, 'vorstand', 'Der Vorstand verlangt einen Verkauf', 'data-nav="vorstand"', 0],
     [n && !x.notverkauf, 'geld', n>=2 ? 'Ausgabensperre: Konto ins Plus bringen' : 'Das Konto ist im Minus', 'data-nav="vorstand"'],
-    [jobsOffen(S).length, 'vorstand', `${jobsOffen(S).length===1?'Ein Verein will':jobsOffen(S).length+' Vereine wollen'} dich als Trainer`, 'data-nav="vorstand"'],
-    [zielOffen(S), 'vorstand', 'Saisonziel mit dem Vorstand vereinbaren', 'data-nav="vorstand"']];
+    [jobsOffen(S).length, 'vorstand', `${jobsOffen(S).length===1?'Ein Verein will':jobsOffen(S).length+' Vereine wollen'} dich als Trainer`, 'data-nav="vorstand"', 1],
+    [zielOffen(S), 'vorstand', 'Saisonziel mit dem Vorstand vereinbaren', 'data-nav="vorstand"', 0]];
 }
 const vorstandZahl = () => { const x = vorstandVon(S); return (zielOffen(S)?1:0) + (x.notverkauf?1:0) + (x.entlassen?1:0); };
 // Nach einer Entlassung geht es erst mit einem neuen Verein weiter. Bericht und Tabelle darf man sich noch ansehen

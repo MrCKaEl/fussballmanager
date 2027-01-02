@@ -16,7 +16,7 @@ function wgZeile(x, platz){
 const wgSchalter = () => `<div class="karte"><h3 style="margin-top:0">Trainerprofil ein- und ausschalten</h3>
   <button class="knopf ${coachAn(S) ? 'voll' : ''}" data-wg="schalter" aria-pressed="${coachAn(S)}">${coachAn(S) ? '✓ Trainerprofil ist an' : 'Trainerprofil einschalten'}</button>
   <p class="leise">${coachAn(S) ? 'Ausgeschaltet wirkt nichts davon, weder bei dir noch bei den anderen Trainern.' : 'Zurzeit wirkt nichts davon, weder bei dir noch bei den anderen Trainern.'} Ruf und Schwerpunkte laufen im Hintergrund weiter, du kannst also jederzeit hin und her schalten.${mehrere(S) ? ' Der Schalter gilt für alle Manager.' : ''}</p></div>`;
-// Für Büro und Vorstand
+// Für den Vorstand
 const wgKnopf = () => coachAn(S) ? `<button class="knopf wgknopf" data-nav="trainerprofil">${symbol('leute')}<span>Dein Trainerprofil</span><b>Ruf ${Math.round(coachVon(S).ruf)}</b></button>` : '';
 
 function wgKursTeil(){
@@ -59,7 +59,7 @@ function wgSucht(vid){
   if(!coachAn(S)) return ''; const k = vereinSucht(S, vid), ja = coachPasst(S, k);
   return `<br><span class="info">Sucht einen ${SCHWERPUNKT[k].name}. ${ja ? '<b class="plus">Das passt zu dir.</b>' : 'Nehmen würden sie dich trotzdem.'}</span>`;
 }
-const wgAufgabe = () => [kursOffen(S), 'leute', 'Fortbildung aussuchen', 'data-nav="trainerprofil"'];
+const wgAufgabe = () => [kursOffen(S), 'leute', 'Fortbildung aussuchen', 'data-nav="trainerprofil"', coachVon(S).kurs===undefined ? undefined : 1];
 const wgRede = () => !uhr && redeMoeglich(S) ? '<button class="knopf voll" data-wg="rede">Ansprache halten</button>' : '';
 function wgKlick(d){
   if(!d.wg) return false; let text = '';

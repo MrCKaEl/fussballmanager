@@ -1,10 +1,11 @@
 // ================= Gesprächstermine: Tag wählen, Terminkalender, das Gespräch selbst =================
 // Überall, wo ein Gespräch beginnen könnte, steht terminWahl. Geführt wird es nur auf der Seite „woche“ (gespraechSeite), am Tag des Termins.
 let terminAuf = null; // 'Spieler-ID|Art', für die gerade der Tag gewählt wird
-const wtagName = i => i<0 ? 'Sonntag' : WOCHENTAG[i];
-const terminDatum = (t, tag) => { const d = plusTage(datumVon(S,t), tag-5); return `${d.getUTCDate()}.${d.getUTCMonth()+1}.`; };
+const wtagKurz = (t, tag) => WTAGE[(tagDatum(S,t,tag).getUTCDay()+6)%7], wtagName = (t, tag) => ['Sonntag',...WOCHENTAG][tagDatum(S,t,tag).getUTCDay()]; // in englischen Wochen ist der erste Trainingstag kein Montag
+const englischHinweis = t => tagDatum(S,t,0).getUTCDay()===1 ? '' : '<p class="leise">Englische Woche: Bis zum Spiel sind es nur wenige Tage, deshalb passen mehrere Gespräche auf denselben Tag.</p>';
+const terminDatum = (t, tag) => { const d = tagDatum(S,t,tag); return `${d.getUTCDate()}.${d.getUTCMonth()+1}.`; };
 const heuteText = d => d.t===S.spieltag && d.tag===heuteTag(S) && !wocheFertig(S); // nach dem Training am Freitag steht oben schon Samstag, dann heißt der Tag beim Namen
-const terminText = x => x.t>SPIELTAGE ? 'jetzt in der Sommerpause' : heuteText(x) ? 'heute' : `${wtagName(x.tag)}, ${terminDatum(x.t, x.tag)}`;
+const terminText = x => x.t>SPIELTAGE ? 'jetzt in der Sommerpause' : heuteText(x) ? 'heute' : `${wtagName(x.t, x.tag)}, ${terminDatum(x.t, x.tag)}`;
 const terminKnopf = {einzel:'Einzelgespräch vereinbaren', vertrag:'Vertragsgespräch vereinbaren', verein:'Termin mit dem Verein vereinbaren', berater:'Termin mit dem Berater vereinbaren', frei:'Termin mit dem Berater vereinbaren', leihe:'Leihgespräch vereinbaren', gebot:'Termin zum Nachverhandeln'};
 // Knopf zum Vereinbaren, aufgeklappt die freien Tage. Steht schon ein Termin, lässt er sich verschieben oder absagen
 function terminWahl(p, art){
@@ -15,8 +16,8 @@ function terminWahl(p, art){
   if(pause) return `<div class="terminwahl"><button class="knopf voll" data-tsetzen="${k}|${tage[0].t}|-1">${TERMINART[art].name} führen</button><p class="leise">${pausenName(S)}: Gespräche gehen sofort, noch ${pausenTage(S)===1?'eines':pausenTage(S)}.</p></div>`;
   if(terminAuf!==k) return `<div class="terminwahl">${x ? `<p><b>${TERMINART[art].name}:</b> ${terminText(x)}</p>` : ''}<div class="reihe"><button class="knopf ${x?'':'voll'}" data-tauf="${k}">${x ? 'Verschieben' : terminKnopf[art]}</button>${x?`<button class="knopf" data-tweg="${k}">Absagen</button>`:''}</div></div>`;
   const m = spielerMap(S), kauf = art==='verein' || art==='berater', knopf = d => { const eigen = d.x===x && !!x, zu = kauf && fensterOffen(S) && !fensterAmTag(d.t);
-    return `<button class="tagknopf ${eigen?'an':''}" data-tsetzen="${k}|${d.t}|${d.tag}" ${d.x && !eigen?'disabled':''}><b>${heuteText(d) ? 'Heute' : WTAGE[(d.tag+7)%7]}</b><span>${d.x && !eigen ? esc((m[d.x.pid]||{name:'belegt'}).name) : zu ? 'Fenster zu' : terminDatum(d.t, d.tag)}</span></button>`; };
-  const woche = t => { const l = tage.filter(d=>d.t===t); return l.length ? `<p class="leise">Vor dem ${t}. Spieltag</p><div class="tagwahl">${l.map(knopf).join('')}</div>` : ''; };
+    return `<button class="tagknopf ${eigen?'an':''}" data-tsetzen="${k}|${d.t}|${d.tag}" ${d.x && !eigen?'disabled':''}><b>${heuteText(d) ? 'Heute' : wtagKurz(d.t, d.tag)}</b><span>${d.x && !eigen ? esc((m[d.x.pid]||{name:'belegt'}).name) : zu ? 'Fenster zu' : terminDatum(d.t, d.tag)}</span></button>`; };
+  const woche = t => { const l = tage.filter(d=>d.t===t); return l.length ? `<p class="leise">Vor dem ${t}. Spieltag</p>${englischHinweis(t)}<div class="tagwahl">${l.map(knopf).join('')}</div>` : ''; };
   const letzte = kauf && fensterOffen(S) && !fensterAmTag(S.spieltag+1);
   return `<div class="terminwahl"><p><b>${TERMINART[art].name}:</b> Wann?</p>${woche(S.spieltag)}${woche(S.spieltag+1)}${letzte ? `<p class="gelb">Nach dem ${S.spieltag}. Spieltag schließt das Transferfenster. Soll er sofort kommen, müssen die Gespräche mit Verein und Berater vorher stattfinden, an zwei verschiedenen Tagen.</p>` : ''}
     <button class="knopf" data-tauf="">Abbrechen</button></div>`;
@@ -78,8 +79,8 @@ function terminKalender(){
     return `<div class="karte"><p>In der ${pausenName(S)} führst du Gespräche sofort. Noch ${pausenTage(S)} sind möglich.</p>${l.map(x=>`<div class="reihe" style="justify-content:space-between;margin-top:8px"><span>${esc(terminName(S, x))}, ${terminText(x)}</span>${x===terminFaellig(S) ? '<button class="knopf voll" data-nav="woche">Führen</button>' : `<button class="knopf" data-tweg="${x.pid}|${terminArt(x)}">Absagen</button>`}</div>`).join('')}</div>`; }
   const tage = terminTage(S), m = spielerMap(S);
   if(!tage.length) return '<div class="karte"><p class="leise">Am Spieltag gibt es keine Gespräche.</p></div>';
-  return [S.spieltag, S.spieltag+1].map(t=>{ const l = tage.filter(d=>d.t===t); return l.length ? `<h4>Vor dem ${t}. Spieltag</h4><div class="karte liste">${l.map(d=>{ const x = d.x;
-    return `<div class="tzeile ${x?'':'frei'}"><span><b>${heuteText(d) ? 'Heute' : wtagName(d.tag)}</b><small>${terminDatum(d.t, d.tag)}</small></span><span>${x ? `${TERMINART[terminArt(x)].name}<br><span class="info">${m[x.pid] ? `${pname(m[x.pid])}, ${esc(vereinVon(S,m[x.pid].verein).kurz)}` : ''}</span>` : 'frei'}</span>
+  return [S.spieltag, S.spieltag+1].map(t=>{ const l = tage.filter(d=>d.t===t); return l.length ? `<h4>Vor dem ${t}. Spieltag</h4>${englischHinweis(t)}<div class="karte liste">${l.map(d=>{ const x = d.x;
+    return `<div class="tzeile ${x?'':'frei'}"><span><b>${heuteText(d) ? 'Heute' : wtagName(d.t, d.tag)}</b><small>${terminDatum(d.t, d.tag)}</small></span><span>${x ? `${TERMINART[terminArt(x)].name}<br><span class="info">${m[x.pid] ? `${pname(m[x.pid])}, ${esc(vereinVon(S,m[x.pid].verein).kurz)}` : ''}</span>` : 'frei'}</span>
       ${!x || x.ok ? (x ? '<span class="leise">erledigt</span>' : '') : x===terminFaellig(S) ? '<button class="knopf voll" data-nav="woche">Führen</button>' : `<button class="knopf" data-tweg="${x.pid}|${terminArt(x)}">Absagen</button>`}</div>`; }).join('')}</div>` : ''; }).join('');
 }
 function gespraecheSeite(){

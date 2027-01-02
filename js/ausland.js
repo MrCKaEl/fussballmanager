@@ -87,7 +87,14 @@ function ligaTag(S, L, t){
       [[h,th,tg],[g,tg,th]].forEach(([v,x,y])=>{ v.b[0]++; v.b[x>y ? 1 : x===y ? 2 : 3]++; v.b[4] += x; v.b[5] += y; tor(v, x); });
       return [h.id, g.id, th, tg]; });
 }
-const auslandTabelle = L => L.klubs.map(v=>{ const [sp,s,u,n,tp,tm] = v.b; return {id:v.id, sp, s, u, n, tp, tm, pkt:s*3+u}; }).sort((a,b)=> b.pkt-a.pkt || (b.tp-b.tm)-(a.tp-a.tm) || b.tp-a.tp);
+const auslandTabelle = (L, b) => L.klubs.map(v=>{ const [sp,s,u,n,tp,tm] = b ? b[v.id] : v.b; return {id:v.id, sp, s, u, n, tp, tm, pkt:s*3+u}; }).sort((a,b)=> b.pkt-a.pkt || (b.tp-b.tm)-(a.tp-a.tm) || b.tp-a.tp);
+// Wie tabelleVor: zieht die Ergebnisse des letzten Spieltags wieder ab
+function auslandTabelleVor(L){
+  if(L.t<2 || !L.letzt.length) return null;
+  const b = Object.fromEntries(L.klubs.map(v=>[v.id, v.b.slice()]));
+  L.letzt.forEach(([h,g,x,y])=>[[h,x,y],[g,y,x]].forEach(([id,p,m])=>{ const z = b[id]; if(!z) return; z[0]--; z[p>m ? 1 : p===m ? 2 : 3]--; z[4] -= p; z[5] -= m; }));
+  return auslandTabelle(L, b);
+}
 
 // ----- Entwicklung im Winter und am Saisonende, nach denselben Regeln wie bei den Computervereinen der eigenen Liga -----
 function weltEntwickeln(S){

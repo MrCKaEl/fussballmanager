@@ -145,7 +145,7 @@ function themaSetzen(x){ thema = x; try{ localStorage.setItem('fm_thema', x); }c
   const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = x==='dunkel' ? '#0a2a1a' : '#0c3d24'; }
 themaSetzen(thema);
 const istDunkel = () => thema==='dunkel' || (thema==='auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-function ansichtSetzen(a){ szeneWeg(); rueckSchliessen(); wochenUhrStop(); pausenUhrStop(); if(uhr){ uhrStop(); speichern(); } ansicht = a; offen = heimAuf = null; spieleTag = bilanzTag = null; wechselRaus = null; tabLand = ''; tabVerein = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; anwWahl = null; anwModus = false; }
+function ansichtSetzen(a){ szeneWeg(); rueckSchliessen(); wochenUhrStop(); pausenUhrStop(); if(uhr){ uhrStop(); speichern(); } if(a==='plan' && ansicht!=='plan') kalHeute(); ansicht = a; offen = heimAuf = null; spieleTag = bilanzTag = null; wechselRaus = null; tabLand = ''; tabVerein = null; feldWahl = null; platzTauschAn = false; deckWahl = null; bankWahl = null; anwWahl = null; anwModus = false; }
 function zeige(a){ ansichtSetzen(a); render(); window.scrollTo(0,0); }
 function renderHalten(){ const y = window.scrollY; render(); window.scrollTo(0,y); }
 // Spieler wechseln, ohne die Stelle zu verlieren: Die Auswahl rückt ins Bild, danach steht alles wieder dort, wo man vorher war.
@@ -158,7 +158,7 @@ const wechselOrtMerken = el => { wechselOrt = ankerSetzen(el && el.closest('#rau
 function wechselFertig(){ const a = wechselOrt; wechselOrt = null; renderAnker(a); }
 function wechselZeigen(){ renderHalten(); insBild(document.querySelector('#inhalt .feldbank .ersatz')); }
 
-function render(){ ortMerken(); seiteBauen(); raumBinden(); document.querySelectorAll('.vlog').forEach(l=>{ l.scrollTop = l.scrollHeight; }); szBilder(); neuBand(); losMelden(); }
+function render(){ ortMerken(); seiteBauen(); raumBinden(); document.querySelectorAll('.vlog').forEach(l=>{ l.scrollTop = l.scrollHeight; }); szBilder(); neuBand(); losMelden(); meldungenSehen(); }
 function seiteBauen(){
   const main = $('inhalt'); document.body.classList.remove('mitnav'); document.body.classList.toggle('plant', ansicht==='planung' || ansicht==='winter' || ansicht==='sommer');
   if(!S){ $('nav').hidden = true; main.innerHTML = startSeite(); return; }
@@ -172,7 +172,7 @@ function seiteBauen(){
   $('nav').hidden = false; document.body.classList.add('mitnav');
   $('nav').innerHTML = leisteTeil();
   const seiten = {buero, gespraeche:gespraecheSeite, medizin:medizinSeite, kabine:kabineSeite, vertraege:vertraegeSeite, verkaufen:marktSeite, leihen:marktSeite, suche:sucheTeil, spiele:spieleSeite, elf:elfSeite, taktik:taktikSeite, deckung:deckungSeite, anweisung:anweisungSeite, matchplan:matchplanSeite, kader:kaderSeite, tabelle:tabellenSeite, geld:geldSeite, spieltag:spieltagSeite,
-    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, einzeln:einzelnSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, winter:winterSeite, sommer:sommerSeite, heimspiele:heimspieleSeite, pokalspiel:pokalspielSeite, vorstand:vorstandSeite, presse:presseSeite, privat:privatSeite, trainerprofil:trainerprofilSeite, national:nationalSeite};
+    optionen:optionenSeite, bericht:berichtSeite, gegner:gegnerSeite, live:liveSeite, markt:marktSeite, training:trainingSeite, einzeln:einzelnSeite, plan:kalenderSeite, stab:stabSeite, fans:fansSeite, jugend:jugendSeite, stadion:stadionSeite, woche:wochenSeite, pokal:pokalSeite, statistik:statistikSeite, planung:planungSeite, winter:winterSeite, sommer:sommerSeite, heimspiele:heimspieleSeite, pokalspiel:pokalspielSeite, vorstand:vorstandSeite, presse:presseSeite, privat:privatSeite, trainerprofil:trainerprofilSeite, national:nationalSeite, nationaltrainer:nationaltrainerSeite};
   main.innerHTML = reiterTeil() + planungsRueckweg() + winterRueckweg() + sommerRueckweg() + wochenRueckweg() + zurueckTipp() + (seiten[ansicht]||buero)();
 }
 
@@ -781,16 +781,16 @@ function verkaufTeil(v, m, kader){
 
 function tabellenSeite(){
   if(tabLand && ligaIn(S, tabLand)) return auslandLigaSeite();
-  const tab = tabelle(S);
-  return `${ligaWahl()}<div class="karte" style="padding:6px 8px"><table class="liga"><thead><tr><th class="r">Pl.</th><th>Verein</th><th class="r">Sp</th><th class="r weg">S</th><th class="r weg">U</th><th class="r weg">N</th><th class="r weg">Tore</th><th class="r">Diff</th><th class="r">Pkt</th></tr></thead><tbody>
-  ${tab.map((r,i)=>`<tr class="${r.id===S.eigen?'eigen ':''}${zoneZeile(p=>tabZone(ligaKey(S),p), i+1, tab.length)}"><td class="r platz">${i+1}</td><td>${vereinKnopf(r.id)}${mensch(r.id)}</td><td class="r">${r.sp}</td><td class="r weg">${r.s}</td><td class="r weg">${r.u}</td><td class="r weg">${r.n}</td><td class="r weg">${r.tp}:${r.tm}</td><td class="r">${vz(r.tp-r.tm)}</td><td class="r"><b>${r.pkt}</b></td></tr>`).join('')}
+  const tab = tabelle(S), vor = tabelleVor(S);
+  return `${ligaWahl()}<div class="karte" style="padding:6px 8px"><table class="liga"><thead><tr>${PBEW_KOPF}<th class="r">Pl.</th><th>Verein</th><th class="r">Sp</th><th class="r weg">S</th><th class="r weg">U</th><th class="r weg">N</th><th class="r weg">Tore</th><th class="r">Diff</th><th class="r">Pkt</th></tr></thead><tbody>
+  ${tab.map((r,i)=>`<tr class="${r.id===S.eigen?'eigen ':''}${zoneZeile(p=>tabZone(ligaKey(S),p), i+1, tab.length)}">${platzBew(vor, r.id, i+1)}<td class="r platz">${i+1}</td><td>${vereinKnopf(r.id)}${mensch(r.id)}</td><td class="r">${r.sp}</td><td class="r weg">${r.s}</td><td class="r weg">${r.u}</td><td class="r weg">${r.n}</td><td class="r weg">${r.tp}:${r.tm}</td><td class="r">${vz(r.tp-r.tm)}</td><td class="r"><b>${r.pkt}</b></td></tr>`).join('')}
   </tbody></table></div>
   ${folgeLegende(ligaKey(S))}<p class="leise">${euroHinweis(ligaKey(S))}Verein antippen für das ganze Profil.${S.vereine.filter(v=>abzugVon(S,v.id)).map(v=>` ${esc(v.name)}: ${abzugVon(S,v.id)} Punkte Abzug.`).join('')}</p>
   ${relKarte()}
   <button class="knopf" data-besten="tore">Torjäger und beste Noten</button>`;
 }
 
-// ----- Kalender, die Termine kommen aus js/kalender.js -----
+// ----- Termine für den Kalender, die Seite steht in js/ui-kalender.js -----
 const tagKey = d => d.toISOString().slice(0,10), plusTage = (d, n) => { const x = new Date(d); x.setUTCDate(x.getUTCDate()+n); return x; };
 const MONATE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'], WTAGE = ['Mo','Di','Mi','Do','Fr','Sa','So'];
 // Alle Termine der Saison als Tabelle Tag → Liste
@@ -800,10 +800,10 @@ function termine(){
   for(let t=1; t<=SPIELTAGE; t++){
     const d = datumVon(S,t), sp = S.spiele.find(s=>s.t===t && (s.h===S.eigen||s.g===S.eigen));
     const heim = sp.h===S.eigen, geg = vereinVon(S, heim ? sp.g : sp.h), gesp = sp.th!==null && !(S.live && t===S.spieltag);
-    add(d, 'spiel', `${t}. Spieltag: ${heim?'gegen':'bei'} ${geg.name}${gesp?`, ${heim?sp.th+':'+sp.tg:sp.tg+':'+sp.th}`:''}`, {erg: gesp ? ausgang(sp) : '', t, heim});
+    add(d, 'spiel', `${t}. Spieltag: ${heim?'gegen':'bei'} ${geg.name}${gesp?`, ${heim?sp.th+':'+sp.tg:sp.tg+':'+sp.th}`:''}`, {erg: gesp ? ausgang(sp) : '', t, heim, offen:!gesp});
     const pk = pokalSpielAm(S, S.eigen, t);
-    const jt = jugendtagAm(S, t); if(jt>=0) add(plusTage(d, jt-5), 'termin', 'Jugendtag, kein Training');
-    if(t>=S.spieltag) plan.forEach((e,i)=> pk && i===2 || i===jt ? 0 : add(plusTage(d, i-5), 'training', `Training: ${EINHEIT[e]}${e==='spezial'?` (${SF[S.training.sf][0]})`:''}${e==='frei'?'':(M[i]||[]).filter(Boolean).map(z=>`, ${EINHEIT[z]}`).join('')}`));
+    const jt = jugendtagAm(S, t); if(jt>=0) add(tagDatum(S,t,jt), 'termin', 'Jugendtag, kein Training');
+    if(t>=S.spieltag) plan.forEach((e,i)=> pk && i===2 || i===jt ? 0 : add(tagDatum(S,t,i), 'training', `Training: ${EINHEIT[e]}${e==='spezial'?` (${SF[S.training.sf][0]})`:''}${e==='frei'?'':(M[i]||[]).filter(Boolean).map(z=>`, ${EINHEIT[z]}`).join('')}`));
   }
   for(let t=2; t<=SPIELTAGE; t++) if(laenderpauseVor(S,t)) add(plusTage(datumVon(S,t-1),2), 'termin', `Länderspielpause bis zum ${kurzTag(datumVon(S,t))}`);
   pokalTage().forEach(x=> add(...x));
@@ -814,46 +814,15 @@ function termine(){
   const reise = (vereinVon(S,S.eigen).jugend||{}).reise; if(reise && S.spieltag+reise.rest-1<=SPIELTAGE) add(plusTage(datumVon(S,S.spieltag+reise.rest-1),1), 'termin', `${SICHTER} kommt von seiner Reise zurück`);
   winterTermine().forEach(x=> add(...x)); sommerTermine().forEach(x=> add(...x));
   add(fensterAuf(BALANCE.frei.ab), 'termin', 'Ab jetzt sind ablösefreie Wechsel für den Sommer verhandelbar');
-  termineOffen(S).filter(x=>x.t<=SPIELTAGE).forEach(x=> add(plusTage(datumVon(S,x.t), x.tag-5), 'termin', terminName(S, x)));
+  termineOffen(S).filter(x=>x.t<=SPIELTAGE).forEach(x=> add(tagDatum(S,x.t,x.tag), 'termin', terminName(S, x)));
   freiZugaenge(S,S.eigen).forEach(p=> add(new Date(Date.UTC(S.saison+1,6,1)), 'termin', `${p.vorname} ${p.name} kommt ablösefrei`));
   add(plusTage(datumVon(S,SPIELTAGE),1), 'termin', 'Auf- und Abwertungen zum Saisonende, Sommerpause und Transferfenster');
   add(new Date(Date.UTC(S.saison+1,5,30)), 'termin', `Verträge bis ${vertragJahr(S.saison)} laufen aus. 18-Jährige aus der Jugend brauchen einen Profivertrag, danach kommt der neue Jahrgang`);
-  for(const k in T) if(T[k].some(x=>x.typ==='spiel')) T[k] = T[k].filter(x=>x.typ!=='training'); // in englischen Wochen liegt ein Spiel auf einem Trainingstag
   return T;
 }
 // Das Winterfenster öffnet gleich nach dem letzten Spieltag des Jahres, damit in der Pause verhandelt werden kann
 const fensterAuf = a => a===WINTER+1 ? plusTage(datumVon(S,WINTER),1) : plusTage(datumVon(S,a),-6), kurzTag = d => `${d.getUTCDate()}. ${MONATE[d.getUTCMonth()]}`;
 const fensterAm = d => { const k = tagKey(d); return BALANCE.transferFenster.some(([a,c])=> k>=tagKey(fensterAuf(a)) && k<=tagKey(datumVon(S,c))) || k<tagKey(plusTage(datumVon(S,1),-6)) || k>tagKey(datumVon(S,SPIELTAGE)); };
-function kalenderSeite(){
-  const T = termine(), heuteD = winterOffen(S) ? plusTage(datumVon(S,WINTER), 7) : sommerOffen(S) ? plusTage(datumVon(S,SPIELTAGE), 7) : planungOffen(S) ? plusTage(datumVon(S,1), -35) : datumVon(S, Math.min(S.spieltag, SPIELTAGE));
-  const tabs = `<div class="reiter">${[['woche','Woche'],['monat','Monat'],['liste','Spielplan']].map(([k,tx])=>`<button class="knopf ${kTab===k?'voll':''}" data-ktab="${k}" style="flex:1">${tx}</button>`).join('')}</div>`;
-  const zeileTag = (d, kurz) => { const ts = T[tagKey(d)]||[];
-    return ts.map(x=>`<div class="ktermin ${x.typ} ${x.erg||''}">${esc(x.text)}</div>`).join('') || (kurz?'':'<div class="leise">frei</div>'); };
-  if(kTab==='liste') return `<h2>Kalender ${saisonText(S.saison)}</h2>${tabs}${planSeite()}`;
-  if(kTab==='woche'){
-    const mo = plusTage(heuteD, -5 + kWoche*7);
-    const tage = [0,1,2,3,4,5,6].map(i=>plusTage(mo,i));
-    return `<h2>Kalender ${saisonText(S.saison)}</h2>${tabs}
-    <div class="reihe wblatt"><button class="knopf" data-kw="-1">‹ Woche</button><b>${tage[0].getUTCDate()}. ${MONATE[tage[0].getUTCMonth()]} bis ${tage[6].getUTCDate()}. ${MONATE[tage[6].getUTCMonth()]}</b><button class="knopf" data-kw="1">Woche ›</button></div>
-    <div class="karte liste">${tage.map((d,i)=>`<div class="kwoche ${fensterAm(d)?'fen':''} ${tagKey(d)===tagKey(heuteD)?'heute':''}"><div class="kdat"><b>${WTAGE[i]}</b><span>${d.getUTCDate()}.${d.getUTCMonth()+1}.</span></div><div>${zeileTag(d)}</div></div>`).join('')}</div>
-    <div class="reihe"><button class="knopf" data-nav="training">Training planen</button><button class="knopf" data-kw="0">Zur aktuellen Woche</button></div>
-    <p class="leise">Grün hinterlegt: Transferfenster offen.</p>`;
-  }
-  // Monatsansicht
-  const m0 = new Date(Date.UTC(heuteD.getUTCFullYear(), heuteD.getUTCMonth()+kMonat, 1)), jahr = m0.getUTCFullYear(), mon = m0.getUTCMonth();
-  const erster = (m0.getUTCDay()+6)%7, tageImMonat = new Date(Date.UTC(jahr, mon+1, 0)).getUTCDate();
-  const zellen = []; for(let i=0;i<erster;i++) zellen.push('<div class="ktag leer"></div>');
-  for(let n=1;n<=tageImMonat;n++){ const d = new Date(Date.UTC(jahr,mon,n)), ts = T[tagKey(d)]||[], sp = ts.find(x=>x.typ==='spiel');
-    const marken = (sp?`<i class="kball ${sp.erg||''}">${sp.heim?'H':'A'}</i>`:'') + (ts.some(x=>x.typ==='training')?'<i class="kpunkt"></i>':'') + (ts.some(x=>x.typ==='termin'||x.typ==='fenster')?'<i class="kstern">★</i>':'');
-    zellen.push(`<button class="ktag ${fensterAm(d)?'fen':''} ${tagKey(d)===tagKey(heuteD)?'heute':''} ${kTag===tagKey(d)?'an':''}" data-ktag="${tagKey(d)}"><span>${n}</span>${marken}</button>`); }
-  const gew = kTag && T[kTag] ? `<div class="karte"><b>${(d=>`${WTAGE[(d.getUTCDay()+6)%7]}, ${d.getUTCDate()}. ${MONATE[d.getUTCMonth()]}`)(new Date(kTag+'T00:00:00Z'))}</b>${T[kTag].map(x=>`<div class="ktermin ${x.typ} ${x.erg||''}">${esc(x.text)}</div>`).join('')}</div>` : '';
-  return `<h2>Kalender ${saisonText(S.saison)}</h2>${tabs}
-  <div class="reihe" style="justify-content:space-between;align-items:center;margin-bottom:8px"><button class="knopf" data-km="-1">‹</button><b style="font-size:20px">${MONATE[mon]} ${jahr}</b><button class="knopf" data-km="1">›</button></div>
-  <div class="kmonat">${WTAGE.map(w=>`<div class="kkopf">${w}</div>`).join('')}${zellen.join('')}</div>
-  <p class="leise">H/A: Heim- oder Auswärtsspiel, nach dem Spiel grün, gelb oder rot. Punkt: Training. Stern: Termin. Grün hinterlegt: Transferfenster. Tag antippen für Details.</p>
-  ${gew}`;
-}
-
 const freiText = t => { const n = Math.round((datumVon(S,t)-datumVon(S,t-1))/(7*864e5))-1; return n===1 ? 'ein Wochenende frei' : `${n} Wochenenden frei`; };
 function planSeite(){
   const meine = S.spiele.filter(s=>s.h===S.eigen||s.g===S.eigen);
@@ -963,8 +932,9 @@ document.addEventListener('click', async e=>{
   if(d.markt){ offen = offen===d.markt ? null : d.markt; vh = null; renderHalten(); return; }
   if(terminKlick(d)) return;
   if(d.gespr){ const x = terminFaellig(S), r = x && x.pid===d.gpid && terminArt(x)==='einzel' ? gespraech(S, d.gpid, d.gespr) : 'Dafür brauchst du erst einen Termin.'; speichern(); renderHalten(); melde(r); return; }
-  if(d.ktab){ kTab = d.ktab; kTag = null; renderHalten(); return; }
-  if(d.km){ kMonat += +d.km; kTag = null; renderHalten(); return; }
+  if(d.ktab){ kTab = d.ktab; kalHeute(); renderHalten(); if(kTab==='liste') insBild(document.querySelector('#inhalt tr.eigen')); return; }
+  if(d.km!==undefined){ kMonat = +d.km===0 ? 0 : kMonat + +d.km; kTag = null; renderHalten(); return; }
+  if(d.kspiel){ kalSpringen(d.kspiel); renderHalten(); return; }
   if(d.kw!==undefined){ kWoche = +d.kw===0 ? 0 : kWoche + +d.kw; renderHalten(); return; }
   if(d.ktag){ kTag = kTag===d.ktag ? null : d.ktag; renderHalten(); return; }
   if(d.akt==='vertraege'){ gWahl = null; zeige('vertraege'); return; }
@@ -991,7 +961,8 @@ document.addEventListener('click', async e=>{
   const akt = d.akt;
   if(akt==='platzTausch'){ platzTauschAn = !platzTauschAn; renderHalten(); const f = eigenesFeld(); if(platzTauschAn && f) window.scrollTo(0, f.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 90); return; }
   if(akt==='ordnen'){ const v = vereinVon(S,S.eigen); elfOrdnen(S, v, v.formation); feldWahl = null; speichern(); renderHalten(); melde('Alle stehen auf ihrem besten Platz.'); return; }
-  if(akt==='gelesen'){ meldungenAblegen(S); speichern(); renderHalten(); return; }
+  if(akt==='zuMeldungen'){ const z = document.querySelector('.b-post'); if(z) z.scrollIntoView({block:'start'}); return; }
+  if(akt==='gelesen'){ meldungenAblegen(S, true); speichern(); renderHalten(); return; }
   if(akt==='hinweisWeg' || akt==='hinweisElf'){ delete S.hinweis; speichern(); if(akt==='hinweisElf') zeige('elf'); else renderHalten(); return; }
   if(akt==='wechselAbbruch'){ platzTauschAn = false; wechselRaus = null; wechselFertig(); return; }
   if(akt==='fortsetzen'){ S = lokalLaden(); ansicht='buero'; render(); feierMelden(); return; }

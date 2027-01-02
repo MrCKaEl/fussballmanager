@@ -118,7 +118,15 @@ a.knopf{display:inline-flex;align-items:center;text-decoration:none}
 .mzahl{display:inline-block;min-width:24px;padding:3px 7px;border-radius:12px;background:var(--knopf);color:#fff;font:600 14px/18px Barlow,sans-serif;text-align:center;vertical-align:2px;margin-left:4px}
 .mzeile{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12px;align-items:center;width:100%;min-height:48px;padding:8px 0;text-align:left;border-top:1px solid var(--linie);line-height:1.35}
 .mzeile .sym{color:var(--gtext)}.mzeile.alt{color:var(--leise);font-size:15px}.mzeile.alt .sym{color:var(--leise)}
-.post-alt summary{border-top:1px solid var(--linie);color:var(--leise)}.post-alt h4{margin:10px 0 4px;font-size:14px}
+/* Neues: getönt, grüner Rand, kräftige Schrift. Älteres: eigene blasse Karte, zugeklappt */
+.mneu{background:var(--hell);border:2px solid var(--gruen)}.mneu .mzeile{font-weight:600;border-top-color:var(--gruen)}.mneu .mzeile .rand{font-weight:400}
+.mneu .mkopf .knopf{background:var(--karte)}
+.malt{padding-top:4px;padding-bottom:4px;background:none}
+.mhin{display:grid;grid-template-columns:auto minmax(0,1fr) 12px;gap:10px;align-items:center;width:100%;min-height:50px;margin:0 0 12px;padding:6px 16px;border-radius:12px;background:var(--hell);border:2px solid var(--gruen);text-align:left;font-weight:600}.mhin .pfeil{transform:rotate(135deg)}
+@media(min-width:740px){.mhin{display:none}}
+.frist{display:block;font-size:14px;font-weight:600;color:var(--gelb)}.frist.knapp{color:var(--rot)}
+nav button{position:relative}nav .mzahl{position:absolute;top:3px;left:50%;margin:0 0 0 6px;min-width:20px;padding:0 5px;background:#f5cf6b;color:#14201a}
+.post-alt summary{color:var(--leise)}.post-alt h4{margin:10px 0 4px;font-size:14px}
 /* Offene Entscheidungen im Büro */
 .pult h3{margin:0;padding:12px 16px 4px}
 .pult{margin:0 0 12px;border-radius:12px;overflow:hidden;background:var(--warnbg);border:1px solid var(--warnrand)}
@@ -236,13 +244,16 @@ p.gelb{color:var(--gelb);font-weight:600}
 .kmonat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:8px}
 .kkopf{text-align:center;font-size:12px;color:var(--leise);font-weight:600}
 .ktag{min-height:62px;border-radius:8px;background:var(--karte);border:1px solid var(--linie);display:flex;flex-direction:column;align-items:center;padding:3px 0;gap:2px;font-size:13px}
-.ktag.leer{background:none;border:0}.ktag.fen{background:var(--hell)}.ktag.heute{border:2px solid var(--gruen)}.ktag.an{outline:3px solid var(--gelb)}
+.ktag.leer{background:none;border:0}.ktag.fen{background:var(--hell)}.ktag.naechst{border:2px solid var(--gelb)}.ktag.alt{opacity:.7}.ktag.heute{background:var(--knopf);border:2px solid var(--knopf);color:#fff;font-weight:700}.ktag.an{outline:3px solid var(--gelb)}
+.ktag.heute .kpunkt{background:#fff}.ktag.heute .kstern{color:#ffe08a}.ktag.heute .kball{box-shadow:0 0 0 1px #fff}.kmarke{font-size:11px;line-height:1.1}
 .kball{font-style:normal;font-size:11px;font-weight:600;width:24px;height:22px;border-radius:6px;display:grid;place-items:center;background:var(--ball);color:#fff}
 .kball.S{background:#17804a;color:#fff}.kball.N{background:#c0392b;color:#fff}.kball.U{background:#8f6200;color:#fff}
 .kpunkt{width:6px;height:6px;border-radius:50%;background:var(--leise)}.kstern{font-style:normal;font-size:11px;color:var(--gelb)}
 .kwoche{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:10px 12px;border-bottom:1px solid var(--linie)}
 .kwoche:last-child{border-bottom:0}
-.kwoche.fen{background:var(--hell)}.kwoche.heute .kdat b{color:var(--gtext)}
+.kwoche.fen{background:var(--hell)}.kwoche.alt{opacity:.7}.kwoche.naechst{box-shadow:inset 6px 0 var(--gelb)}.kwoche.heute{box-shadow:inset 0 0 0 3px var(--knopf)}
+.kmerk{display:inline-block;border-radius:6px;padding:1px 8px;margin-bottom:3px;font-size:13px;font-weight:700}.kmerk.jetzt{background:var(--knopf);color:#fff}.kmerk.spiel{background:var(--warnbg);color:var(--gelb);border:1px solid var(--warnrand)}
+.kstand p{margin:2px 0}.kstand .knopf{margin-top:8px}
 .kdat{display:flex;flex-direction:column}.kdat span{font-size:13px;color:var(--leise)}
 .ktermin{padding:2px 0;font-size:15px}.ktermin.spiel{font-weight:600}.ktermin.training{color:var(--leise);font-size:14px}.ktermin.termin,.ktermin.fenster{color:var(--gelb);font-weight:600}
 .ktermin.S{color:var(--gtext)}.ktermin.N{color:var(--rot)}
@@ -395,6 +406,7 @@ p.gelb{color:var(--gelb);font-weight:600}
 /* Statistik */
 .suchpos{margin-bottom:8px}.suchpos .knopf{flex:1 1 auto;padding:0 10px}
 .landwahl{flex-wrap:nowrap;gap:6px}.landwahl .knopf{padding:0 5px;font-size:clamp(12px,3.3vw,16px)}
+.landwahl .knopf .mzahl{min-width:20px;padding:0 6px;background:#f5cf6b;color:#14201a}
 .suchfelder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .suchfelder>*{width:100%}
 @media(min-width:740px){.suchfelder:not(.zwei){grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -621,6 +633,8 @@ button.rpresse{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:12
 .z-kein{--z:transparent}.z-me{--z:#e3b21f}.z-cl{--z:#2f74c9}.z-clq{--z:#86b6ec}.z-el{--z:#e8792b}.z-ecq{--z:#1fa7a0}.z-auf{--z:#1d9053}.z-po{--z:#8cc63f}.z-rel{--z:#f08a80}.z-ab{--z:#c9362a}
 .l-me{--l:#e3b21f}.l-cl{--l:#2f74c9}.l-clq{--l:#86b6ec}.l-el{--l:#e8792b}.l-ecq{--l:#1fa7a0}.l-auf{--l:#1d9053}.l-po{--l:#8cc63f}.l-rel{--l:#f08a80}.l-ab{--l:#c9362a}
 .liga tr[class*="z-"] td:first-child{box-shadow:inset 5px 0 var(--z)}.liga tr.tgrenze td{border-bottom:2px solid var(--l)}
+/* Platz gewonnen, verloren oder gehalten (platzBew) */
+td.pbew,th.pbew{width:22px;padding-left:9px;padding-right:0;text-align:center}td.pbew{font-size:12px;line-height:1;color:var(--leise)}td.pbew.hoch{color:var(--gtext)}td.pbew.runter{color:var(--rot)}td.pbew:not(.hoch):not(.runter){font-size:8px}
 .tzonen{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px;margin:0 0 10px}.tzonen i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--z)}
 
 /* Verhandlungstisch mit Mimik (js/mimik.js) */

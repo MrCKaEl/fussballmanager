@@ -61,12 +61,12 @@ function shopTeil(){
       <button class="knopf voll" data-shopkauf="${k}" ${amSpieltag(S) || m*einkaufspreis(S,k,m)>v.konto?'disabled':''}>Bestellen, ${euro(m*einkaufspreis(S,k,m))}</button></div>${r?`<p class="leise" style="margin:6px 0 0">Mengenrabatt ${Math.round(r*100)} %</p>`:''}${neuheitWeg(v,k)}</div>`; };
   return `<div class="raster"><div class="karte"><p class="leise">${l&&l.wo ? `Umsatz beim letzten Heimspiel, ${l.wo}` : 'Umsatz am letzten Spieltag'}</p><p class="zahl">${l?euro(l.umsatz):'–'}</p></div>
     <div class="karte"><p class="leise">Gewinn mit Fanartikeln in dieser Saison</p><p class="zahl ${bilanz<0?'minus':'plus'}">${mio(bilanz)}</p></div></div>
-    ${assi}${entwicklungKarte(v,st)}<div class="raster">${[...Object.keys(artikelNeu(S,v)), ...Object.keys(ARTIKEL)].map(karte).join('')}</div>
+    ${!amSpieltag(S) && ideenFrist(S,v) ? entwicklungKarte(v,st)+assi : assi+entwicklungKarte(v,st)}<div class="raster">${[...Object.keys(artikelNeu(S,v)), ...Object.keys(ARTIKEL)].map(karte).join('')}</div>
     <p class="leise">Verkauft wird im Stadion bei allen Heimspielen, auch in Pokal und Europa, und das ganze Jahr im Netz. Familien kaufen am meisten, zufriedene Fans zahlen auch höhere Preise. Schals und Mützen laufen im Winter, Trikots zum Saisonstart und vor Weihnachten. Nach dem letzten Spieltag kommt das neue Trikot, alte gehen dann als Restposten weg. Entwickelte Artikel ziehen am Anfang am besten, nach einer guten halben Saison sind sie Auslaufmodelle. Das Lager kostet je Spieltag ${(BALANCE.fans.lagerkosten*100).toLocaleString('de-DE')} % des Warenwerts.</p>`;
 }
 function fansSeite(){
-  const tabs = {fans:'Stimmung', shop:'Fanshop'};
-  return `<div class="reiter">${Object.keys(tabs).map(k=>`<button class="knopf ${fanTab===k?'voll':''}" data-fantab="${k}" style="flex:1 1 0">${tabs[k]}</button>`).join('')}</div>
+  const tabs = {fans:'Stimmung', shop:'Fanshop'}, zahl = x => x ? ' <b class="mzahl">1</b>' : '';
+  return `<div class="reiter">${Object.keys(tabs).map(k=>`<button class="knopf ${fanTab===k?'voll':''}" data-fantab="${k}" style="flex:1 1 0">${tabs[k]}${k==='shop' ? zahl(!amSpieltag(S) && ideenFrist(S,vereinVon(S,S.eigen))) : zahl(fanpostKarte())}</button>`).join('')}</div>
   ${fanTab==='shop' ? shopTeil() : `${fanpostKarte()}${stimmungKarte()}${aktionenKarte()}${dauerkartenKarte()}`}`;
 }
 // Eigene Bedienung, damit ui.js schlank bleibt
