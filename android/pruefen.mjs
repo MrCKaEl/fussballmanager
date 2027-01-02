@@ -34,7 +34,7 @@ async function tippeSeite(wahl){ // echter Fingertipp, damit Verlauf und Dateiau
 const vorn = () => sh('dumpsys activity activities').split('\n').find(z => /(top|m)ResumedActivity/.test(z)).includes(PAKET);
 const ok = t => console.log(`::notice::${t}`);
 let fehler = 0; // ein Schritt darf scheitern, ohne die folgenden zu verdecken
-async function schritt(name, f){ try{ await f(); ok(name); }catch(e){ fehler++; bild('fehler-'+fehler); console.log(sh('logcat -d -b crash -t 60; logcat -d -t 4000 | grep -E "fussballmanager|lowmemory|lmkd|DEBUG  |FATAL" | tail -40 || true')); console.log(`::error::${name}: ${String(e && e.message || e).replace(/\n/g,' ').slice(0,400)}`); } }
+async function schritt(name, f){ try{ await f(); ok(name); }catch(e){ fehler++; bild('fehler-'+fehler); console.log(sh('logcat -d -b crash -t 60; logcat -d | grep -iE "fussballmanager|lowmemory|lmkd|FATAL|Killing" | tail -60 || true')); console.log(`::error::${name}: ${String(e && e.message || e).replace(/\n/g,' ').slice(0,400)}`); } }
 
 const server = spawn('python3', ['-m','http.server','8080','-d','..'], {stdio:'ignore', cwd:process.env.SEITENORDNER});
 process.on('exit', () => server.kill());
@@ -74,9 +74,10 @@ await start(); await bis('offline bereit', () => js(`appPruefen().then(x=>x==='a
 ende(); server.kill(); adb('reverse','--remove-all'); await warte(1000);
 await start(); assert.equal(await js('S.probe'), 'bleibt'); bild('4-offline'); ok('Spielstand nach Beenden da, Start ohne Netz');
 
-// Neue Fassung der App darüber installieren
+await schritt('Spielstand übersteht das Aktualisieren der App', async () => {
 ende(); adb('install','-r',neuere); await start();
-assert.equal(await js('S.probe'), 'bleibt'); assert.match(await js('navigator.userAgent'), /FussballmanagerApp\/2/); ok('Spielstand übersteht das Aktualisieren der App');
+assert.equal(await js('S.probe'), 'bleibt'); assert.match(await js('navigator.userAgent'), /FussballmanagerApp\/2/); await warte(6000); assert.ok(await js('!!S'));
+});
 
 await schritt('Drehen lädt nicht neu', async () => {
 await js('window.nichtneu = 1'); sh('settings put system accelerometer_rotation 0'); const pid = sh(`pidof ${PAKET}`);
