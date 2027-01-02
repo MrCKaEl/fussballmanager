@@ -85,6 +85,11 @@ function euroTabelle(S, C){
   C.spiele.forEach(sp=>{ if(!sp.liga || sp.th===null || amSpieltag(S) && C.dran && sp.pk===C.runde) return; [[sp.h,sp.th,sp.tg],[sp.g,sp.tg,sp.th]].forEach(([id,a,b])=>{ const z = Z[id]; z.sp++; z.tp += a; z.tm += b; z[a>b ? 's' : a===b ? 'u' : 'n']++; z.pkt += a>b ? 3 : a===b ? 1 : 0; }); });
   return Object.values(Z).sort((a,b)=>b.pkt-a.pkt || (b.tp-b.tm)-(a.tp-a.tm) || b.tp-a.tp);
 }
+// Wie tabelleVor, ohne den letzten gespielten Spieltag der Ligaphase
+function euroTabelleVor(S, C){
+  const da = [...new Set(C.spiele.filter(sp=>sp.liga && sp.th!==null && !(amSpieltag(S) && C.dran && sp.pk===C.runde)).map(sp=>sp.pk))], t = Math.max(...da);
+  return da.length<2 ? null : euroTabelle(S, {...C, spiele:C.spiele.filter(sp=>sp.pk<t)});
+}
 // Paarungen je Runde. In den K.-o.-Runden hat der Bessere der Ligaphase das Rückspiel zu Hause
 function euroPaare(S, C){
   const r = C.runde, R = planVon(C)[r]; if(R.quali) return C.quali.map(([h,g])=>({h,g}));

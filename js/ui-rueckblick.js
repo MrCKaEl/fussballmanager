@@ -29,12 +29,12 @@ function rueckMeins(sp){
 }
 function rueckHtml(r){
   const pokal = r.pk!==undefined, runde = pokal ? pokalSpiele(S, r.pk, r.w) : S.spiele.filter(sp=>sp.t===r.t), meins = runde.find(sp=>sp.h===S.eigen || sp.g===S.eigen);
-  const tab = pokal ? [] : tabelle(S), ich = platzVon(tab, S.eigen), zeigen = tab.map((x,i)=>[x,i+1]).filter(([,p])=>p<=3 || Math.abs(p-ich)<=1);
+  const tab = pokal ? [] : tabelle(S), vor = pokal ? null : tabelleVor(S), ich = platzVon(tab, S.eigen), zeigen = tab.map((x,i)=>[x,i+1]).filter(([,p])=>p<=3 || Math.abs(p-ich)<=1);
   return `<div class="pkarte rueck" role="dialog" aria-modal="true" aria-label="Rückblick ${rueckTitel(r)}">
     <div class="pleiste"><h2 style="margin:0">${rueckTitel(r)}</h2><button class="knopf voll" data-rueck="zu">${meins && ['spieltag','pokalspiel'].includes(ansicht) ? 'Zum Spielbericht' : 'Schließen'}</button></div>
     ${rueckMeins(meins)}${pokal ? '' : rueckPresse(r)}
     <div class="${r.elf.length ? 'rspalten' : ''}"><div>${rueckElfTeil(r)}
-      ${tab.length ? `<div class="karte" style="padding:6px 8px"><table>${zeigen.map(([x,p])=>`<tr class="${x.id===S.eigen?'eigen':''}"><td class="r">${p}.</td><td>${wp(x.id)}${vname(x.id,1)}</td><td class="r"><b>${x.pkt}</b> Pkt</td></tr>`).join('')}</table></div>` : ''}</div><div>
+      ${tab.length ? `<div class="karte" style="padding:6px 8px"><table>${zeigen.map(([x,p])=>`<tr class="${x.id===S.eigen?'eigen':''}">${platzBew(vor, x.id, p)}<td class="r">${p}.</td><td>${wp(x.id)}${vname(x.id,1)}</td><td class="r"><b>${x.pkt}</b> Pkt</td></tr>`).join('')}</table></div>` : ''}</div><div>
       <div class="karte"><h3>Das war los</h3>${r.txt.length ? `<ul class="rliste">${r.txt.map(x=>`<li class="${x.v.includes(S.eigen)?'an':''}">${rueckBild(x.typ)}<span>${esc(x.text)}</span></li>`).join('')}</ul>` : '<p>Ein Spieltag ohne besondere Vorkommnisse. Auch das gibt es.</p>'}
         <p class="leise">${stk(r.tore)} Tore in ${runde.length===1?'einem Spiel':runde.length+' Spielen'}, ${stk(r.z)} Zuschauer, ${r.gelb} Gelbe Karten${r.rot?`, ${r.rot===1?'ein Platzverweis':r.rot+' Platzverweise'}`:''}.</p></div>
       <div class="karte" style="padding:6px 8px"><table class="erg">${runde.map(sp=>`<tr class="${sp===meins?'eigen':''}"><td>${vname(sp.h,1)}${mensch(sp.h)}${wp(sp.h)}</td><td>${sp.th}:${sp.tg}${sp.nv?`<small>${sp.elf?`${sp.elf[0]}:${sp.elf[1]} i. E.`:'n. V.'}</small>`:''}</td><td>${wp(sp.g)}${vname(sp.g,1)}${mensch(sp.g)}</td></tr>`).join('')}</table></div>

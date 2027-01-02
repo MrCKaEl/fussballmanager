@@ -16,6 +16,11 @@ const ligaWahl = () => { const knopf = k => `<button class="knopf ${(tabLand||li
 const tabZone = (liga, platz) => platz===1 && EUROPLATZ[liga] ? 'me' : platzFolge(liga, platz)||euroPlatz(S, liga, platz);
 // Klassen einer Zeile. An jeder Grenze steht eine Linie in der Farbe des Bereichs, den sie abtrennt: unten die des Abstiegs, sonst die des besseren Platzes
 const zoneZeile = (zone, platz, n) => { const z = zone(platz), u = platz<n ? zone(platz+1) : z; return `z-${z||'kein'}${u!==z ? ` tgrenze l-${['rel','ab'].includes(u) ? u : z||u}` : ''}`; };
+// Erste Spalte: Plätze gewonnen (Pfeil hoch), verloren (Pfeil runter) oder gleich (Punkt). vor: Tabelle einen Spieltag früher oder null
+const PBEW_KOPF = '<th class="pbew" aria-label="Veränderung"></th>';
+const platzBew = (vor, id, platz) => { const alt = vor ? platzVon(vor, id) : 0, d = alt-platz; if(!alt) return '<td class="pbew"></td>';
+  const text = d ? `${Math.abs(d)} ${Math.abs(d)===1?'Platz':'Plätze'} ${d>0?'gewonnen':'verloren'}` : 'Platz gehalten';
+  return `<td class="pbew ${d>0?'hoch':d<0?'runter':''}"><span role="img" aria-label="${text}" title="${text}">${d>0?'▲':d<0?'▼':'●'}</span></td>`; };
 // Legende: gleiche Plätze nebeneinander werden zu einem Eintrag. text: Name je Bereich
 const zoneLegende = (zone, n, text) => { const l = []; for(let p=1;p<=n;p++){ const z = zone(p), v = l.at(-1); if(v && v[0]===z) v[2] = p; else l.push([z,p,p]); }
   return `<div class="tzonen">${l.filter(([z])=>z).map(([z,a,b])=>`<span class="z-${z}"><i></i><b>${a===b ? a : `${a}–${b}`}</b> ${text[z]}</span>`).join('')}</div>`; };
@@ -25,10 +30,10 @@ const folgeLegende = liga => { const P = pyramide(liga), i = P.indexOf(liga), ob
 const folgeText = platz => { const w = folgeAmEnde(S, S.eigen, platz); return w==='auf' ? ' <b class="U">Aufgestiegen!</b>' : w==='ab' ? ' <b class="U">Abstiegsplatz.</b>' : ''; };
 function auslandLigaSeite(){
   if(tabVerein && ligaVon(S,tabVerein)) return auslandVereinTeil(tabVerein);
-  const L = ligaIn(S, tabLand), tab = auslandTabelle(L), tor = L.sp.filter(z=>z[AZ.tore]>0).sort((a,b)=>b[AZ.tore]-a[AZ.tore]).slice(0,5);
+  const L = ligaIn(S, tabLand), tab = auslandTabelle(L), vor = auslandTabelleVor(L), tor = L.sp.filter(z=>z[AZ.tore]>0).sort((a,b)=>b[AZ.tore]-a[AZ.tore]).slice(0,5);
   const news = S.welt.news.filter(x=>[x[4],x[5]].some(id=>(vereinVon(S,id)||{}).land===tabLand)).slice(0,6);
-  return `${ligaWahl()}<div class="karte" style="padding:6px 8px"><table class="liga"><thead><tr><th class="r">Pl.</th><th>Verein</th><th class="r">Sp</th><th class="r weg">S</th><th class="r weg">U</th><th class="r weg">N</th><th class="r weg">Tore</th><th class="r">Diff</th><th class="r">Pkt</th></tr></thead><tbody>
-  ${tab.map((r,i)=>`<tr class="${zoneZeile(p=>tabZone(tabLand,p), i+1, tab.length)}"><td class="r platz">${i+1}</td><td>${auslandKnopf(r.id)}</td><td class="r">${r.sp}</td><td class="r weg">${r.s}</td><td class="r weg">${r.u}</td><td class="r weg">${r.n}</td><td class="r weg">${r.tp}:${r.tm}</td><td class="r">${vz(r.tp-r.tm)}</td><td class="r"><b>${r.pkt}</b></td></tr>`).join('')}</tbody></table></div>
+  return `${ligaWahl()}<div class="karte" style="padding:6px 8px"><table class="liga"><thead><tr>${PBEW_KOPF}<th class="r">Pl.</th><th>Verein</th><th class="r">Sp</th><th class="r weg">S</th><th class="r weg">U</th><th class="r weg">N</th><th class="r weg">Tore</th><th class="r">Diff</th><th class="r">Pkt</th></tr></thead><tbody>
+  ${tab.map((r,i)=>`<tr class="${zoneZeile(p=>tabZone(tabLand,p), i+1, tab.length)}">${platzBew(vor, r.id, i+1)}<td class="r platz">${i+1}</td><td>${auslandKnopf(r.id)}</td><td class="r">${r.sp}</td><td class="r weg">${r.s}</td><td class="r weg">${r.u}</td><td class="r weg">${r.n}</td><td class="r weg">${r.tp}:${r.tm}</td><td class="r">${vz(r.tp-r.tm)}</td><td class="r"><b>${r.pkt}</b></td></tr>`).join('')}</tbody></table></div>
   ${folgeLegende(tabLand)}<p class="leise">${euroHinweis(tabLand)}Verein antippen für den Kader.</p>
   <div class="reihe"><button class="knopf voll" data-asuche="${tabLand}">Spieler ${LAND[tabLand].in} suchen</button></div>
   ${tor.length?`<div class="karte"><h3>Torjäger</h3>${tor.map(z=>`<p><b>${z[AZ.tore]}</b> ${esc(z[AZ.vor])} ${esc(z[AZ.name])} <span class="leise">${esc(kurzname(auslandVerein(S,'a'+z[AZ.v]), S.vereine))}</span></p>`).join('')}</div>`:''}
