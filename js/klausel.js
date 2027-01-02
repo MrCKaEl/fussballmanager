@@ -288,7 +288,7 @@ function altvereinLegtNach(S, p, g, wert){
   if(runde>1 || Math.random()>=zwischen(b.chance, eifer)*(runde ? b.nochmal*eifer : 1)) return '';
   g.altRunden = runde+1;
   // Wert des Gegenangebots auf derselben Skala wie deins, dazu, wie sehr er an seinem Verein hängt
-  const treue = begrenzt((0.5-interesse(S,p))*0.2 + p.moral*0.015 + (p.charakter==='Teamplayer' ? 0.03 : p.charakter==='Egoist' ? -0.03 : 0), -0.08, 0.1), soll = zufall(zwischen(b.von, eifer), zwischen(b.bis, eifer)) + treue - (weg ? b.wegwill : 0);
+  const treue = begrenzt((0.5-interesse(S,p))*0.2 + p.moral*0.015 + (p.charakter==='Teamplayer' ? 0.03 : p.charakter==='Egoist' ? -0.03 : 0), -0.08, 0.1), soll = zufall(zwischen(b.von, eifer), zwischen(b.bis, eifer)) + treue - (weg ? zwischen(b.wegwill, eifer) : 0);
   const hand = Math.round(g.hand*zufall(0.75,1)/10000)*10000, gehalt = Math.max(p.gehalt, Math.round(g.gehalt*(soll-treue-(hand-g.hand)/g.gehalt*BALANCE.frei.handgeldZaehlt)/5000)*5000);
   g.alt = {gehalt, hand, jahre:laufzeitWunsch(p)};
   const bietet = `${tsdT(gehalt)} im Jahr, ${tsdT(hand)} Treueprämie und ${jahreText(g.alt.jahre)}`;

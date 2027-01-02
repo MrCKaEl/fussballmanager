@@ -355,7 +355,7 @@ Sobald ein Wechsel erst im Sommer möglich wäre, sagt `nurAbloesefrei` wahr: De
 Das Handgeld verteilt sich auf die Vertragsjahre (`handRate`): erste Rate bei der Unterschrift, die weiteren bucht `handratenZahlen` in `neueSaison`. Offene Raten stehen je Manager in `S.handraten` und laufen weiter, auch wenn der Spieler geht.
 Laufende Gespräche (`S.freigespraeche`) gehören dem Manager. Alles wird bei Bedarf angelegt, ohne neue Formatnummer.
 
-Der alte Verein lässt niemanden kampflos ziehen: Seid ihr euch einig, legt er oft nach (`altvereinLegtNach`, bei wertvollen Spielern bis zu zweimal je Gespräch, Stand in `g.alt` und `g.altRunden`). Ist sein Angebot besser, steigt die Forderung. Wer dann zu lange wartet oder scheitert, verliert den Spieler an seinen alten Verein.
+Der alte Verein lässt niemanden kampflos ziehen: Seid ihr euch einig, legt er oft nach (`altvereinLegtNach`, bei wertvollen Spielern bis zu zweimal je Gespräch, Stand in `g.alt` und `g.altRunden`). Ist sein Angebot besser, steigt die Forderung. Will der Spieler ohnehin weg, zählt es weniger, bei unverzichtbaren Spielern aber kaum (`BALANCE.klausel.halten.wegwill`). Wer dann zu lange wartet oder scheitert, verliert den Spieler an seinen alten Verein.
 
 ## Klauseln und gestaffelte Ablösen
 

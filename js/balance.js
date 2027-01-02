@@ -376,8 +376,8 @@ const BALANCE = {
     nachSpiele: 20, nachChance: {Stamm:0.75, Rotation:0.45, 'Ergänzung':0.15}, // Nachzahlung nach so vielen Einsätzen, wie wahrscheinlich der Verein sie findet
     tausch: {Stamm:0.9, Rotation:0.75}, // Tauschspieler als Anteil am Marktwert, je nach Rolle beim neuen Verein
     weiterMarkt: 0.15,                  // Chance je Fenster, dass ein Computerverein einen Spieler weiterverkauft, an dem du beteiligt bist
-    halten: {chance: [0.1,0.95], nochmal: 0.5, // Gegenangebot des alten Vereins bei ablösefreien Wechseln, für ihn entbehrlich bis unverzichtbar; Faktor für ein zweites
-      von: [0.85,1.02], bis: [1.02,1.35], wegwill: 0.12, woche: 0.2}}, // Wert im Verhältnis zur Forderung, Chance je Spieltag, dass er danach verlängert
+    halten: {chance: [0.1,1], nochmal: 0.5, // Gegenangebot des alten Vereins bei ablösefreien Wechseln, für ihn entbehrlich bis unverzichtbar; Faktor für ein zweites
+      von: [0.85,1.02], bis: [1.02,1.35], wegwill: [0.12,0.03], woche: 0.2}}, // Wert im Verhältnis zur Forderung, Abzug, wenn er ohnehin weg will, Chance je Spieltag, dass er danach verlängert
   bilanz: {mindest: 150000, anteil: 0.3, vergleich: 3, gleich: 20000, zeilen: 4}, // Ausschlag ab diesem Betrag oder Anteil an den laufenden Ausgaben, Vergleich ab so vielen gleichartigen Spielen, gilt als gleich, Zeilen in der Liste
   vorverkauf: {
     tage: 17,             // so viele Trainings- und Spieltage vorher gehen Karten in den Verkauf (eine Woche hat sechs)
