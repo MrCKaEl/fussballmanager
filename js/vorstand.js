@@ -146,8 +146,9 @@ function vorstandTag(S, sp, buch){
   const heim = sp.h===v.id, g = vereinVon(S, heim ? sp.g : sp.h), d = heimAus(sp, v.id), kraft = id => { const k = spielerVon(S,id).map(p=>p.staerke).sort((a,b)=>b-a).slice(0,14); return k.reduce((a,b)=>a+b,0)/Math.max(1,k.length); };
   const e = begrenzt(0.5 + (kraft(v.id)-kraft(g.id))*B.jeStaerke + (heim ? B.heim : -B.heim), 0.15, 0.85), derby = istDerby(v,g);
   const spiel = ((d>0 ? 1 : d<0 ? 0 : 0.4) - e)*B.spiel*(derby ? 1.5 : 1), platz = platzVon(tabelle(S), v.id), vor = z.platz-platz;
-  const stufe = schuldenStufe(S), soll = begrenzt(vor>=0 ? B.zielGut + vor*3 : B.zielSchlecht + vor*4, 5, B.schuldenDeckel[stufe]), zug = t>=B.zugAb || stufe>1 ? (soll-x.vertrauen)*B.zug : 0, geld = -B.schulden[stufe];
-  const alt = vertrauenLage(x.vertrauen), grund = Math.abs(geld)>Math.max(Math.abs(spiel),Math.abs(zug)) ? 'Minus auf dem Konto' : Math.abs(zug)>Math.abs(spiel) ? (stufe>1 ? 'Schulden' : zug>0 ? `Platz ${platz} passt zum Saisonziel` : `Platz ${platz}, Ziel ist Platz ${z.platz}`)
+  // Wer sein Ziel erfüllt, verliert durch den Platz kein Vertrauen, auch nicht oberhalb des Sollwerts. Nach unten ziehen dann nur Schulden
+  const stufe = schuldenStufe(S), roh = vor>=0 ? Math.max(B.zielGut + vor*3, x.vertrauen) : B.zielSchlecht + vor*4, soll = begrenzt(roh, 5, stufe ? B.schuldenDeckel[stufe] : Math.max(B.schuldenDeckel[0], x.vertrauen)), zug = t>=B.zugAb || stufe>1 ? (soll-x.vertrauen)*B.zug : 0, geld = -B.schulden[stufe];
+  const alt = vertrauenLage(x.vertrauen), grund = Math.abs(geld)>Math.max(Math.abs(spiel),Math.abs(zug)) ? 'Minus auf dem Konto' : Math.abs(zug)>Math.abs(spiel) ? (stufe>1 ? 'Schulden' : vor>=0 && zug<0 ? 'Minus auf dem Konto' : zug>0 ? `Platz ${platz} passt zum Saisonziel` : `Platz ${platz}, Ziel ist Platz ${z.platz}`)
     : `${derby?'Derby: ':''}${d>0?'Sieg':d<0?'Niederlage':'Remis'} ${heim?'gegen':'bei'} ${g.kurz}`;
   vertrauenAendern(S, spiel+zug+geld, grund, t);
   const lage = vertrauenLage(x.vertrauen);

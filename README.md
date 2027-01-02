@@ -477,7 +477,7 @@ Neue Texte in `TEXTE.standard` für `chance` und `szene` brauchen einen Eintrag 
 ## Vorstand
 
 `S.vorstand` gehört dem Manager und wird bei Bedarf angelegt, auch mitten in der Saison, ohne neue Formatnummer. `vorstandVon` macht je Saison einen Vorschlag aus Kaderstärke, Ansehen, Schwierigkeit und ab dem 6. Spieltag der Tabelle. Der Manager wählt eine von drei Haltungen (`zielWaehlen`), wer nicht wählt, bekommt am Montag den Vorschlag (`vorstandWoche`).
-`vorstandTag` läuft am Ende von `kasseAbrechnen`: Ergebnis gegen die Erwartung, Tabellenplatz gegen das Ziel und Schulden ändern das Vertrauen. Es wirkt auf den Kreditrahmen (`vertrauenKredit`) und den Zuschuss. Unter `ultUnter` folgt ein Ultimatum, danach die Entlassung.
+`vorstandTag` läuft am Ende von `kasseAbrechnen`: Ergebnis gegen die Erwartung, Tabellenplatz gegen das Ziel und Schulden ändern das Vertrauen. Wer auf oder über dem Zielplatz steht, verliert durch den Tabellenplatz nie Vertrauen. Es wirkt auf den Kreditrahmen (`vertrauenKredit`) und den Zuschuss. Unter `ultUnter` folgt ein Ultimatum, danach die Entlassung.
 `schuldenStufe` liefert 0 bis 3: Zinsen, Ausgabensperre, erzwungener Verkauf. Jede neue Art von Verpflichtung muss `vorstandSperre(S)` abfragen. Punktabzüge stehen in `S.abzug` und zählen in `tabelle`, auch die aus Vorfällen.
 Nach einer Entlassung (`x.entlassen`) führt jede Seite zur Wahl des neuen Vereins, `vereinWechseln` setzt alle `MANAGER_FELDER` zurück. Bestehen bleiben nur frühere Saisons und Randnotizen.
 Die Wertung am Saisonende (`vorstandUrteil`) rechnet nur, die Folgen zieht `neueSaison` über `vorstandSaisonende` und `vorstandSaisonstart`. Werte in `BALANCE.vorstand`.
