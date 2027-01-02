@@ -3,7 +3,7 @@
 // Art der Meldung → Symbol und Seite beim Antippen
 const MELDUNG = {verletzt:['verletzt','medizin'], medizin:['verletzt','medizin'], krank:['verletzt','elf'], gesperrt:['wechsel','elf'], elf:['elf','elf'], markt:['markt','markt'], ausland:['markt','ausland'], gebot:['markt','verkaufen'],
   fans:['fans','fans'], shop:['fans','shop'], shopidee:['fans','shop'], post:['post','fans'], gespraech:['leute','gespraeche'], kabine:['leute','kabine'], plus:['bericht','kader'], minus:['training','kader'], stab:['stab','training'],
-  jugend:['jugend','jugend'], jugendgebot:['jugend','jugend'], abschied:['vertrag','kader'], pokal:['pokal','pokal'], stadion:['stadion','stadion'], planung:['plan','planung'], winter:['plan','winter'], vorstand:['vorstand','vorstand'], presse:['zeitung','presse'], vorfall:['blitz','presse'], notiz:['tasse'], titel:['schale','tabelle'], liga:['plan','tabelle'], job:['vorstand','vorstand'], trainer:['leute','statistik'], privat:['sofa','privat'], coach:['leute','trainerprofil'], national:['pokal','national']};
+  jugend:['jugend','jugend'], jugendgebot:['jugend','jugend'], abschied:['vertrag','kader'], pokal:['pokal','pokal'], stadion:['stadion','stadion'], planung:['plan','planung'], winter:['plan','winter'], vorstand:['vorstand','vorstand'], presse:['zeitung','presse'], vorfall:['blitz','presse'], notiz:['tasse'], titel:['schale','tabelle'], liga:['plan','tabelle'], job:['vorstand','vorstand'], trainer:['leute','statistik'], privat:['sofa','privat'], coach:['leute','trainerprofil'], national:['pokal','national'], amt:['trainer','nationaltrainer']};
 const MELDUNG_AUFGABE = ['post','gebot','jugendgebot','presseruf','shopidee']; // stehen im Büro schon als Aufgabe
 
 function meldungZeile(n, alt){
@@ -112,7 +112,7 @@ function buero(){
   return `<div class="band kopf">${wappen(v)}<div><h1>${esc(v.name)}</h1><p>${mehrere(S)?esc(managerName(S,S.aktiv))+' · ':''}Saison ${saisonText(S.saison)}${S.spieltag>SPIELTAGE && !pokalDran(S)?' · beendet':''}</p></div>${me.sp?`<div class="rang"><b>${platz}.</b>${me.pkt} Punkte</div>`:''}</div>
   ${feierBand()}${S.hinweis?`<div class="karte warn"><p style="margin-top:0">${esc(S.hinweis)}</p><div class="reihe"><button class="knopf voll" data-akt="hinweisElf">Zur Aufstellung</button><button class="knopf" data-akt="hinweisWeg">Verstanden</button></div></div>`:''}
   <div class="buero"><div>${spielTafel(tab, platz)}</div>
-  <div>${pult.length?`<div class="pult b-pult"><h3>Zu erledigen</h3>${pult.map(aufgabeZeile).join('')}</div>`:''}${post}${lageTeil(v)}${wgKnopf()}</div></div>
+  <div>${pult.length?`<div class="pult b-pult"><h3>Zu erledigen</h3>${pult.map(aufgabeZeile).join('')}</div>`:''}${post}${lageTeil(v)}</div></div>
   ${mitspielerKarte(tab)}
   ${S.historie.length?`<details class="karte" style="padding:4px 16px"><summary>Frühere Saisons</summary>${S.historie.map(h=>`<p>${saisonText(h.saison)}: ${h.liga ? LAND[h.liga].name+', ' : ''}Platz ${h.platz}, ${h.punkte} Punkte. ${h.platz===1 ? `<b class="U">Meister!</b> <button class="knopf" data-feier="${h.saison}|${h.meister}">Feier ansehen</button>` : `Meister ${vname(h.meister)}`}${h.pokal?`. Pokal: ${h.pokal}`:''}</p>`).join('')}</details>`:''}
   <div class="reihe">${b&&!b.neu?`<button class="knopf" data-nav="bericht">${esc(b.titel)}</button>`:''}</div>`;

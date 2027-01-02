@@ -1,17 +1,30 @@
 // ================= Aufbau: Bereiche der Leiste und ihre Reiter =================
-// Jede Seite hat genau einen Platz. Eine neue Seite bekommt hier einen Reiter, sonst nirgends. Höchstens vier Reiter je Bereich, mehr passen auf dem Handy nicht.
+// Jede Seite hat genau einen Platz. Eine neue Seite bekommt hier einen Reiter, sonst nirgends. Vier Reiter je Bereich, fünf passen nur mit kurzen Namen aufs Handy (Liga).
 // Die erste Seite öffnet der Knopf in der Leiste. ohne: Seiten des Bereichs ohne eigenen Reiter und der Reiter, der dabei hell bleibt.
 const BEREICHE = [
-  {name:'Büro', bild:'buero', reiter:[['buero','Übersicht'],['plan','Kalender'],['vorstand','Vorstand'],['presse','Presse']], ohne:{optionen:'optionen', bericht:'', planung:'', winter:'', sommer:'', privat:'privat', trainerprofil:'buero'}},
+  {name:'Büro', bild:'buero', reiter:[['buero','Übersicht'],['plan','Kalender'],['vorstand','Vorstand'],['presse','Presse']], ohne:{optionen:'optionen', bericht:'', planung:'', winter:'', sommer:'', trainerprofil:'trainer', privat:'trainer', nationaltrainer:'trainer'}},
   {name:'Elf', bild:'elf', reiter:[['elf','Aufstellung'],['taktik','Taktik'],['deckung','Deckung'],['gegner','Gegner']], ohne:{anweisung:'taktik', matchplan:'taktik'}},
   {name:'Training', bild:'training', reiter:[['training','Wochenplan'],['einzeln','Individuell'],['gespraeche','Gespräche'],['medizin','Medizin']]},
   {name:'Kader', bild:'kader', reiter:[['kader','Spieler'],['vertraege','Verträge'],['kabine','Kabine'],['jugend','Jugend']]},
   {name:'Markt', bild:'markt', reiter:[['markt','Kaufen'],['verkaufen','Verkaufen'],['leihen','Leihen'],['suche','Suche']]},
-  {name:'Liga', bild:'tabelle', reiter:[['tabelle','Tabelle'],['spiele','Spieltag'],['pokal','Pokale'],['statistik','Statistik']], ohne:{spieltag:'spiele', pokalspiel:'pokal', national:'pokal'}},
+  {name:'Liga', bild:'tabelle', reiter:[['tabelle','Tabelle'],['spiele','Spieltag'],['pokal','Pokale'],['national','Länderspiele'],['statistik','Statistik']], ohne:{spieltag:'spiele', pokalspiel:'pokal'}},
   {name:'Verein', bild:'stadion', reiter:[['geld','Finanzen'],['fans','Fans'],['stadion','Stadion'],['stab','Personal']], ohne:{heimspiele:'stadion'}}];
 const bereichVon = a => BEREICHE.find(b=>b.reiter.some(([k])=>k===a) || (b.ohne && a in b.ohne)) || BEREICHE[0];
 // Zahl am Reiter: dort wartet eine Entscheidung
-const REITER_ZAHL = {privat:()=>heimFall() ? 1 : 0, presse:()=>presseAnfrage(S) ? 1 : 0, vorstand:()=>vorstandZahl(), verkaufen:()=>(S.angebote||[]).length, vertraege:()=>S.spieltag>=WINTER ? auslaufende().length : 0, fans:()=>(fanpostKarte() ? 1 : 0) + (!amSpieltag(S) && ideenFrist(S,vereinVon(S,S.eigen)) ? 1 : 0), jugend:()=>probeOffen(jugendHier()), medizin:()=>medOffen(S).length};
+const REITER_ZAHL = {presse:()=>presseAnfrage(S) ? 1 : 0, vorstand:()=>vorstandZahl(), verkaufen:()=>(S.angebote||[]).length, vertraege:()=>S.spieltag>=WINTER ? auslaufende().length : 0, fans:()=>(fanpostKarte() ? 1 : 0) + (!amSpieltag(S) && ideenFrist(S,vereinVon(S,S.eigen)) ? 1 : 0), jugend:()=>probeOffen(jugendHier()), medizin:()=>medOffen(S).length};
+// Abgeschaltete Teile des Spiels haben keinen Reiter
+const REITER_DA = {national:()=>nmAn(S)};
+// Alles, was dem Trainer gehört und nicht dem Verein, liegt hinter dem Kopf neben dem Zahnrad: [Name, eingeschaltet, wartende Entscheidungen]
+const TRAINERSEITEN = {
+  trainerprofil:['Profil', ()=>coachAn(S), ()=>kursOffen(S) ? 1 : 0],
+  privat:['Zuhause', ()=>true, ()=>heimFall() ? 1 : 0],
+  nationaltrainer:['Nationaltrainer', ()=>nmAn(S), ()=>ntAufgaben().length]};
+const trainerTeile = () => Object.entries(TRAINERSEITEN).filter(([k,[,an]])=>k===ansicht || an()).map(([k,[name,an,zahl]])=>({k, name, n:an() ? zahl() : 0}));
+// Der Kopf öffnet die Seite, auf der etwas wartet, sonst die erste
+const trainerZiel = l => (l.find(x=>x.n) || l[0]).k;
+const trainerLeiste = () => { const l = trainerTeile(); return !(ansicht in TRAINERSEITEN) || l.length<2 ? '' : `<div class="reihe suchpos landwahl">${l.map(x=>`<button class="knopf ${x.k===ansicht?'voll':''}" data-nav="${x.k}" ${x.k===ansicht?'aria-current="page"':''}>${x.name}${x.n?`<b class="mzahl">${x.n}</b>`:''}</button>`).join('')}</div>`; };
+function trainerKnopf(an){ const l = trainerTeile(), n = l.reduce((a,x)=>a+x.n, 0);
+  return `<button data-nav="${trainerZiel(l)}" class="zahnrad ${an?'an':''}" aria-label="Trainer">${symbol('trainer')}${n?`<b class="mzahl">${n}</b>`:''}</button>`; }
 const auslaufende = () => spielerVon(S,S.eigen).filter(p=>laeuftAus(S,p)).sort((a,c)=>c.staerke-a.staerke);
 
 function leisteTeil(){
@@ -21,8 +34,8 @@ function leisteTeil(){
 function reiterTeil(){
   if(ansicht==='woche' || ansicht==='planung' || ansicht==='winter' || ansicht==='sommer') return ''; // geführte Seiten brauchen den Platz
   const b = bereichVon(ansicht), an = b.ohne && ansicht in b.ohne ? b.ohne[ansicht] : ansicht;
-  return `<div class="haupt ${b===BEREICHE[0]?'eng':''}">${b.reiter.map(([k,t])=>{ const n = REITER_ZAHL[k] ? REITER_ZAHL[k]() : 0;
-    return `<button data-nav="${k}" class="${k===an?'an':''}" ${k===an?'aria-current="page"':''}>${t}${n?`<b class="mzahl">${n}</b>`:''}</button>`; }).join('')}${b===BEREICHE[0]?`<button data-nav="privat" class="zahnrad ${an==='privat'?'an':''}" aria-label="Zuhause">${symbol('sofa')}${heimFall()?'<b class="mzahl">1</b>':''}</button><button data-nav="optionen" class="zahnrad ${an==='optionen'?'an':''}" aria-label="Optionen">${symbol('zahnrad')}</button>`:''}</div>`;
+  return `<div class="haupt ${b===BEREICHE[0] || b.reiter.length>4?'eng':''}">${b.reiter.filter(([k])=>!REITER_DA[k] || REITER_DA[k]()).map(([k,t])=>{ const n = REITER_ZAHL[k] ? REITER_ZAHL[k]() : 0;
+    return `<button data-nav="${k}" class="${k===an?'an':''}" ${k===an?'aria-current="page"':''}>${t}${n?`<b class="mzahl">${n}</b>`:''}</button>`; }).join('')}${b===BEREICHE[0]?`${trainerKnopf(an==='trainer')}<button data-nav="optionen" class="zahnrad ${an==='optionen'?'an':''}" aria-label="Optionen">${symbol('zahnrad')}</button>`:''}</div>${trainerLeiste()}`;
 }
 
 // ----- Kader, Reiter „Verträge“ -----

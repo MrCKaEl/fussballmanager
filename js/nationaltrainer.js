@@ -22,7 +22,7 @@ function ntStellen(S, n, extra = []){ // Entlassungen: die übergebenen Länder,
 function ntNeues(S){
   const N = S.nm, B = BALANCE.national.amt; ntFrei(S); N.frei = N.frei.filter(()=>Math.random()>B.besetzt); ntStellen(S, Math.max(0, 3-N.frei.length)+(Math.random()<0.3 ? 1 : 0));
   jederManager(S, ()=>{ delete S.ntRuft; if(S.nt) return; const ruf = NTRUF(S,S.eigen), l = N.frei.filter(k=>ruf>=ntRufFuer(S,k)-(k===nmHeimat(S) ? B.heimat : 0)).sort((a,b)=>ntRufFuer(S,b)-ntRufFuer(S,a)); if(!l.length || Math.random()>B.anruf) return;
-    S.ntRuft = l[0]; S.nachrichten.push({t:S.spieltag, typ:'national', text:`Der Verband ${nmVonwo(l[0])} hat angerufen und sucht einen Nationaltrainer. Den Verein dürftest du behalten. Frau Behrens hat sicherheitshalber „ja, vielleicht“ gesagt.`}); });
+    S.ntRuft = l[0]; S.nachrichten.push({t:S.spieltag, typ:'amt', text:`Der Verband ${nmVonwo(l[0])} hat angerufen und sucht einen Nationaltrainer. Den Verein dürftest du behalten. Frau Behrens hat sicherheitshalber „ja, vielleicht“ gesagt.`}); });
 }
 // Chance auf eine freie Stelle: 1 sicher, 0 aussichtslos
 function ntChance(S, nat){ const B = BALANCE.national.amt, d = NTRUF(S,S.eigen)+(nat===nmHeimat(S) ? B.heimat : 0)-ntRufFuer(S,nat); return S.ntRuft===nat || d>=0 ? 1 : d>=-B.knapp ? 0.35 : 0; }
@@ -38,7 +38,7 @@ function ntAntreten(S, nat){
 }
 function ntWeg(S, i, grund, gefeuert){ // i: Manager
   mitManager(S, i, ()=>{ const k = S.nt.land; delete S.nt; S.ntNein = S.nm.z; (S.nm.frei = S.nm.frei||[]).push(k); nmMerk = {}; if(gefeuert) ntPlus(S, S.eigen, BALANCE.national.amt.ruf.weg, `Als Nationaltrainer entlassen: ${nmName(k)}`);
-    S.nachrichten.push({t:S.spieltag, typ:'national', text:grund}); });
+    S.nachrichten.push({t:S.spieltag, typ:'amt', text:grund}); });
 }
 // Jahre später oder nach einem Vereinswechsel bleibt das Amt: MANAGER_FELDER und vereinUebernehmen nehmen S.nt mit
 
@@ -53,7 +53,7 @@ function ntUrteil(S, i, fehl, was, plus){
   const R = BALANCE.national.amt.ruf, nt = feldVon(S, S.manager[i].verein, 'nt'), L = nmVonwo(nt.land);
   if(fehl>0 && (fehl>1 || nt.warn)){ ntWeg(S, i, `${was} Der Verband ${L} trennt sich von dir und dankt für „die gemeinsame Zeit“. Dein Name ist schon vom Parkplatz gekratzt.`, true); return; }
   mitManager(S, i, ()=>{ S.nt.warn = fehl>0 ? 1 : 0; ntPlus(S, S.eigen, fehl>0 ? R.fehl : R.ziel+(plus||0), `Nationaltrainer: ${was}`);
-    S.nachrichten.push({t:S.spieltag, typ:'national', text:fehl>0 ? `${was} Der Präsident des Verbands ${L} spricht dir das Vertrauen aus. Du weißt, was das heißt.` : /(Welt|Europa)meister\.$/.test(was) ? `${was} Der Verband ${L} will eine Straße nach dir benennen. Frei ist im Moment nur der Wendehammer.` : `${was} Der Verband ${L} ist zufrieden und verlängert per Handschlag.`}); });
+    S.nachrichten.push({t:S.spieltag, typ:'amt', text:fehl>0 ? `${was} Der Präsident des Verbands ${L} spricht dir das Vertrauen aus. Du weißt, was das heißt.` : /(Welt|Europa)meister\.$/.test(was) ? `${was} Der Verband ${L} will eine Straße nach dir benennen. Frei ist im Moment nur der Wendehammer.` : `${was} Der Verband ${L} ist zufrieden und verlängert per Handschlag.`}); });
 }
 function ntQuali(S, s, T){
   const art = nmTurnierArt(s), gruppe = k => T.findIndex(t=>t.some(r=>r.id===k)), platz = k => T[gruppe(k)].findIndex(r=>r.id===k)+1, pech = [];

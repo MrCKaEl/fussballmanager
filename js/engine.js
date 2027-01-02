@@ -1319,6 +1319,9 @@ function tabelle(S){
   return Object.values(z).sort((a,b)=> b.pkt-a.pkt || (b.tp-b.tm)-(a.tp-a.tm) || b.tp-a.tp);
 }
 
+// Tabelle einen Spieltag früher, für die Pfeile vor dem Platz. Nach dem ersten Spieltag gibt es noch nichts zu vergleichen: null
+function tabelleVor(S){ const t = Math.min(S.spieltag, SPIELTAGE+1)-1; return t<2 ? null : tabelle({...S, spiele:S.spiele.filter(sp=>sp.t<t)}); }
+
 function kaderRang(S, vid){
   vid = vid || S.eigen;
   const w = S.vereine.map(v=>{ const k = spielerVon(S,v.id).map(p=>p.staerke).sort((a,b)=>b-a).slice(0,14); return [v.id, k.reduce((a,b)=>a+b,0)]; });
