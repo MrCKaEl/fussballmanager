@@ -15,7 +15,7 @@ Ein Fußballmanager im Geist der Klassiker, als Web-App für Tablet und Handy. E
 | `js/ansehen.js` | Ansehen und Niveau der Vereine ohne Oberfläche: Entwicklung nach jeder Saison, Bericht |
 | `js/randnotiz.js` | Randnotizen ohne Auswirkung: Texte, Auswahl, Fortsetzungsgeschichten |
 | `js/privat.js` | Zuhause ohne Oberfläche: freier Abend des Trainers, Vorhaben, Entscheidungen, alle Texte |
-| `js/ui-privat.js` | Seite „Zuhause“ (Sofa neben dem Zahnrad) mit dem gezeichneten Wohnzimmer |
+| `js/ui-privat.js` | Seite „Zuhause“ (beim Trainer, Kopf neben dem Zahnrad) mit dem gezeichneten Wohnzimmer |
 | `js/raum.js` | Freie Positionen, Freiraum, Raum- und Manndeckung ohne Oberfläche |
 | `js/standard.js` | Ecken, Freistöße, Elfmeter: Schützen und ihre Wirkung, ohne Oberfläche |
 | `js/ui-standard.js` | Karte „Standardschützen“ in der Taktik und in der Spielpause |
@@ -157,7 +157,8 @@ Ablauf je Spieltag: alle Büros (`zugBeenden`), dann die eigenen Spiele nacheina
 
 ## Aufbau der Seiten
 
-Sieben Bereiche stehen in der Leiste, jeder hat oben seine Reiter. Beides steht in `BEREICHE` in `js/ui-aufbau.js`. Jede Seite gehört zu genau einem Bereich, Verweise von anderswo laufen über `data-nav`. Mehr als vier Reiter passen auf dem Handy nicht nebeneinander.
+Sieben Bereiche stehen in der Leiste, jeder hat oben seine Reiter. Beides steht in `BEREICHE` in `js/ui-aufbau.js`. Jede Seite gehört zu genau einem Bereich, Verweise von anderswo laufen über `data-nav`. Vier Reiter sind die Regel, fünf passen auf dem Handy nur mit kurzen Namen und ohne Zahlen (Liga).
+Was dem Trainer gehört und nicht dem Verein, steht in `TRAINERSEITEN`: Profil, Zuhause, Nationaltrainer. Erreichbar sind sie im Büro über den Kopf neben dem Zahnrad, er öffnet die Seite, auf der etwas wartet. Abgeschaltete Teile fallen dort und in `REITER_DA` weg.
 Eine Zahl am Reiter (`REITER_ZAHL`) heißt, dass dort eine Entscheidung wartet. Vorgesehen ist eine Ligaauswahl über der Tabelle.
 
 ## Zurück
@@ -192,7 +193,7 @@ Ton: trocken und beiläufig, die Pointe nie erklären, keine Wortspiele um ihrer
 
 ## Zuhause
 
-Die Seite hat im Büro keinen Reiter, sondern das Sofa neben dem Zahnrad, weil fünf Reiter auf dem Handy nicht passen.
+Die Seite liegt beim Trainer (`TRAINERSEITEN`), zusammen mit Profil und Nationaltrainer.
 `S.privat` gehört dem Manager, wird bei Bedarf angelegt (ohne neue Formatnummer) und bleibt bei einem Vereinswechsel. Drei Bedürfnisse (`ruhe`, `leute`, `kopf`) sinken jede Woche, der freie Abend am Donnerstag (`privatAbend`) hebt eines davon. Ohne Wahl des Managers ist es das niedrigste, Pflicht ist hier nichts.
 Der Abend erzählt den nächsten Teil eines Vorhabens (`VORHABEN`) oder einen einzelnen Text (`ABEND`), dazwischen kommt der Kater. Montags stellt `privatWoche` ab und zu eine Frage (`HEIMFALL`), unbeantwortet entscheidet `heimEntscheiden` nach dem Spieltag selbst.
 Auf den Fußball wirkt nur `privatFaktor` in `gespraechFuehren` (Lob, Kritik, Versprechen, nicht Verträge), bei zwei Antworten dazu ein Punkt Fanstimmung. Werte in `BALANCE.privat`.
@@ -442,7 +443,7 @@ Saisons, die vor diesem Kalender begonnen haben, tragen `S.kalAlt` und rechnen m
 
 ## Länderspiele, EM und WM
 
-`js/national-daten.js` kennt 102 Länder mit Flagge, Namenspool und Niveau, `js/national.js` rechnet, die Seite „national“ hängt ohne eigenen Reiter unter „Pokale“. Der Stand liegt in `S.nm` und gehört allen Managern gemeinsam, angelegt wird er bei Bedarf, ohne neue Formatnummer. In laufenden Spielen wird die aktuelle Qualifikation dabei nachgespielt.
+`js/national-daten.js` kennt 102 Länder mit Flagge, Namenspool und Niveau, `js/national.js` rechnet, die Seite „national“ ist ein Reiter im Bereich „Liga“. Der Stand liegt in `S.nm` und gehört allen Managern gemeinsam, angelegt wird er bei Bedarf, ohne neue Formatnummer. In laufenden Spielen wird die aktuelle Qualifikation dabei nachgespielt.
 `nmKader` nominiert 26 Spieler aus allen Ligen des Spiels. Lücken füllen erfundene Profis (`nmFremd`), die nur aus festem Zufall bestehen und nie im Spielstand oder auf dem Markt auftauchen. Gespeichert werden Kader nur während eines Turniers.
 Termine sind die Länderspielpausen des Kalenders (`NMTAGE`), acht Spiele je Saison. `nmTag` spielt sie aus `freieTage` heraus und sagt, wer gereist ist. `nmTermin` rechnet einen Termin, neue Wettbewerbe gehören dorthin. Länder anderer Kontinente bestreiten nur Testspiele, ihre WM-Plätze vergibt `nmQualifiziert` nach Stärke.
 Die EM (gerade Jahre, durch vier teilbar) hat 24, die WM 48 Mannschaften. Solange `sommerOffen` gilt, lässt sie sich Runde für Runde verfolgen, sonst spielt `nmSommer` sie beim Saisonwechsel zu Ende. Gastgeber, Spiel um Platz drei, Nations League und Playoffs der Qualifikation fehlen.
@@ -450,7 +451,7 @@ Die EM (gerade Jahre, durch vier teilbar) hat 24, die WM 48 Mannschaften. Solang
 
 ## Nationaltrainer
 
-Das Amt läuft neben dem Vereinsjob, je Manager in `S.nt` (js/nationaltrainer.js). Freie Stellen stehen in `S.nm.frei`, den nötigen Ruf liefert `ntRufFuer` aus der Rangliste. Den eigenen Ruf holt `NTRUF` aus dem Trainerprofil (`coachRuf`), ohne dieses aus dem Ansehen des Vereins. Ziele setzen `ntZiele` und `ntTurnierZiel`, `ntUrteil` wertet sie: einmal verfehlt ist eine Warnung, zweimal oder deutlich die Entlassung.
+Das Amt läuft neben dem Vereinsjob, je Manager in `S.nt` (js/nationaltrainer.js). Seine Seite „nationaltrainer“ liegt beim Trainer, Meldungen dazu haben den Typ `amt`. Freie Stellen stehen in `S.nm.frei`, den nötigen Ruf liefert `ntRufFuer` aus der Rangliste. Den eigenen Ruf holt `NTRUF` aus dem Trainerprofil (`coachRuf`), ohne dieses aus dem Ansehen des Vereins. Ziele setzen `ntZiele` und `ntTurnierZiel`, `ntUrteil` wertet sie: einmal verfehlt ist eine Warnung, zweimal oder deutlich die Entlassung.
 Ein Spiel der eigenen Nationalmannschaft wird in `nmTermin` nicht gerechnet, sondern kommt in `S.nm.offen` und hält die folgenden Termine an. Wer es nicht spielt, überlässt es vor dem nächsten Vereinsspiel dem Co-Trainer (`ntVorAnpfiff`). Duelle zweier Manager werden immer gerechnet.
 `ntSpiel` baut für ein Länderspiel einen kleinen Spielstand mit den Mannschaften v1 und v2, der `S` ersetzt und das Vereinsleben in `S.eltern` mitführt. `S.mini` markiert ihn. Aufstellung, Taktik und Live-Spiel laufen darin unverändert, `ntAbpfiff` ersetzt `spielEnde`, `ntZurueck` überträgt Ergebnis, Verletzungen und Sperren. Was nur zum Verein gehört, muss `S.mini` abfragen. Gespeichert wird beides zusammen, `migrieren` kennt den Fall.
 Werte in `BALANCE.national.amt`.

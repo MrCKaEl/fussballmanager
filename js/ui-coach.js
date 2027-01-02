@@ -16,7 +16,7 @@ function wgZeile(x, platz){
 const wgSchalter = () => `<div class="karte"><h3 style="margin-top:0">Trainerprofil ein- und ausschalten</h3>
   <button class="knopf ${coachAn(S) ? 'voll' : ''}" data-wg="schalter" aria-pressed="${coachAn(S)}">${coachAn(S) ? '✓ Trainerprofil ist an' : 'Trainerprofil einschalten'}</button>
   <p class="leise">${coachAn(S) ? 'Ausgeschaltet wirkt nichts davon, weder bei dir noch bei den anderen Trainern.' : 'Zurzeit wirkt nichts davon, weder bei dir noch bei den anderen Trainern.'} Ruf und Schwerpunkte laufen im Hintergrund weiter, du kannst also jederzeit hin und her schalten.${mehrere(S) ? ' Der Schalter gilt für alle Manager.' : ''}</p></div>`;
-// Für Büro und Vorstand
+// Für den Vorstand
 const wgKnopf = () => coachAn(S) ? `<button class="knopf wgknopf" data-nav="trainerprofil">${symbol('leute')}<span>Dein Trainerprofil</span><b>Ruf ${Math.round(coachVon(S).ruf)}</b></button>` : '';
 
 function wgKursTeil(){
